@@ -1,10 +1,18 @@
-import { queryOptions, useMutation, useQueryClient } from '@tanstack/react-query'
+import { notifyManager, queryOptions, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '@/features/auth'
 import { config } from '@/shared/lib/config'
 import { slowPollMs } from '@/shared/lib/live-poll'
-import type { CampaignRepository } from './domain/campaign'
+import type {
+  Campaign,
+  CampaignCover,
+  CampaignRepository,
+  ChosenContent,
+  CreateCampaignInput,
+} from './domain/campaign'
+import type { CoverChange } from './domain/campaign-cover'
 import { syncCampaignShells } from './domain/campaign-shell'
-import { setDiceSettings, setPartyLevel } from './data/settings-repository'
+import { CampaignStartError, chosenKey, type StartChange } from './domain/campaign-start'
+import { setCampaignCover, setDiceSettings, setPartyLevel } from './data/settings-repository'
 import { CampaignSettingsError, type DiceSettings } from './domain/settings'
 
 async function repository(): Promise<CampaignRepository> {
@@ -67,14 +75,41 @@ export const auditEventsQuery = (userId: string, campaignId: string, characterId
       (await repository()).auditEvents(campaignId, signal, characterId),
     ...campaignPoll,
   })
+/**
+ * RYT-246: the start record of a new campaign (null for older ones), read by its DM. It follows the
+ * members, invitations and encounters through the slow poll and the invalidations below.
+ */
+export const campaignStartQuery = (userId: string, campaignId: string) =>
+  queryOptions({
+    queryKey: ['private', userId, 'campaign', campaignId, 'start'],
+    queryFn: async ({ signal }) => (await repository()).start(campaignId, signal),
+    ...campaignPoll,
+  })
+/**
+ * RYT-255: the DM landing's one aggregate read (shop orders, counts, prep facts). Polled every 30 s
+ * while the tab is visible; the landing's own mutations invalidate it. Rest, join requests, the
+ * live session and combat keep their realtime-backed queries under their own keys.
+ */
+export const dmHomeQuery = (userId: string, campaignId: string) =>
+  queryOptions({
+    queryKey: ['private', userId, 'campaign', campaignId, 'dm-home'],
+    queryFn: async ({ signal }) =>
+      (await import('./data/dm-home-repository')).getDmHome(campaignId, signal),
+    refetchInterval: 30_000,
+    refetchIntervalInBackground: false,
+    refetchOnWindowFocus: true,
+    refetchOnReconnect: true,
+  })
+/** RYT-246: how many items the basic set brings for a content choice; no polling, it only changes with the choice. */
+export const basicItemsCountQuery = (userId: string, chosen: readonly ChosenContent[]) =>
+  queryOptions({
+    queryKey: ['private', userId, 'basic-items', chosenKey(chosen)],
+    queryFn: async ({ signal }) => (await repository()).countBasicItems([...chosen], signal),
+    staleTime: 5 * 60_000,
+  })
+
 export type CampaignAction =
-  | {
-      kind: 'create'
-      name: string
-      description: string
-      /** RYT-167: the pack categories the campaign uses. */
-      chosen?: { pack: string; category: string }[]
-    }
+  | ({ kind: 'create' } & CreateCampaignInput)
   | { kind: 'invite'; campaignId: string; email: string }
   | { kind: 'respond'; invitationId: string; accept: boolean }
   | { kind: 'revoke'; invitationId: string }
@@ -96,7 +131,16 @@ export function useCampaignAction() {
       if (controller?.getSnapshot().user?.id !== userId) throw new Error('Identity changed')
       switch (action.kind) {
         case 'create':
-          return repo.create(action.name, action.description, action.chosen)
+          return repo.create({
+            name: action.name,
+            description: action.description,
+            chosen: action.chosen,
+            modules: action.modules,
+            cover: action.cover,
+            basicItems: action.basicItems,
+            language: action.language,
+            requestId: action.requestId,
+          })
         case 'invite':
           return repo.invite(action.campaignId, action.email)
         case 'respond':
@@ -150,6 +194,35 @@ export function useSetPartyLevel(campaignId: string) {
 }
 
 /**
+ * RYT-262: the DM sets the campaign's cover (null: the one derived from it). A plain function, not a
+ * mutation, because the undo notice calls it after the sheet that made the change has gone. The
+ * campaign lists take the answer once it is stored: a poll already on its way is dropped, as it may
+ * bring the cover from before, and the list is read again. It resolves when the screens have
+ * the new cover, so whoever showed it while it was being saved can let go without a flash.
+ */
+export function useChangeCampaignCover(campaignId: string) {
+  const { state, controller } = useAuth()
+  const userId = state.user?.id
+  const client = useQueryClient()
+  return async (cover: CampaignCover | null, requestId: string): Promise<CoverChange> => {
+    const same = () => Boolean(userId) && controller?.getSnapshot().user?.id === userId
+    if (!navigator.onLine || !same()) throw new CampaignSettingsError('unavailable')
+    const change = await setCampaignCover(campaignId, cover, requestId)
+    if (!same()) return change
+    const queryKey = ['private', userId, 'campaigns']
+    await client.cancelQueries({ queryKey })
+    client.setQueriesData<Campaign[]>({ queryKey }, (list) =>
+      list?.map((campaign) =>
+        campaign.id === campaignId ? { ...campaign, cover: change.cover } : campaign,
+      ),
+    )
+    void client.invalidateQueries({ queryKey })
+    await new Promise<void>((resolve) => notifyManager.schedule(resolve))
+    return change
+  }
+}
+
+/**
  * RYT-133: the DM sets how the table rolls and who reads the rolls. Each intent carries one
  * request id, as the party level does; the campaign list reloads so every screen follows.
  */
@@ -164,6 +237,61 @@ export function useSetDiceSettings(campaignId: string) {
       if (!navigator.onLine || !userId || controller?.getSnapshot().user?.id !== userId)
         throw new CampaignSettingsError('unavailable')
       return setDiceSettings(campaignId, input.settings, input.requestId)
+    },
+    onSuccess: async () => {
+      if (controller?.getSnapshot().user?.id !== userId) return
+      await client.invalidateQueries({ queryKey: ['private', userId] })
+    },
+  })
+}
+
+/**
+ * RYT-246: the DM closes the storeroom notice or hides "Prepara tu mesa". Both are stored per
+ * campaign and idempotent; the answer is the new start record, so the screen follows at once.
+ */
+export function useCampaignStartChange(campaignId: string) {
+  const { state, controller } = useAuth()
+  const userId = state.user?.id
+  const client = useQueryClient()
+  return useMutation({
+    retry: false,
+    networkMode: 'always',
+    mutationFn: async (change: StartChange) => {
+      if (!navigator.onLine) throw new CampaignStartError('unavailable')
+      if (!userId || controller?.getSnapshot().user?.id !== userId)
+        throw new CampaignStartError('unavailable')
+      return (await repository()).updateStart(campaignId, change)
+    },
+    onSuccess: async (start) => {
+      if (!userId || controller?.getSnapshot().user?.id !== userId) return
+      const { queryKey } = campaignStartQuery(userId, campaignId)
+      client.setQueryData(queryKey, start)
+      // RYT-255: an older campaign's Ocultar lives in get_dm_home's prep facts.
+      await Promise.all([
+        client.invalidateQueries({ queryKey }),
+        client.invalidateQueries({ queryKey: dmHomeQuery(userId, campaignId).queryKey }),
+      ])
+    },
+  })
+}
+
+/**
+ * RYT-246: Deshacer takes the basic set out of the storeroom (archives exactly those items). One
+ * intent carries one request id, so pressing it again never archives twice. An open order refuses
+ * it ('open-orders'). The storeroom and the start record reload.
+ */
+export function useUndoStarterItems(campaignId: string) {
+  const { state, controller } = useAuth()
+  const userId = state.user?.id
+  const client = useQueryClient()
+  return useMutation({
+    retry: false,
+    networkMode: 'always',
+    mutationFn: async (input: { requestId: string }) => {
+      if (!navigator.onLine) throw new CampaignStartError('unavailable')
+      if (!userId || controller?.getSnapshot().user?.id !== userId)
+        throw new CampaignStartError('unavailable')
+      return (await repository()).undoStarterItems(campaignId, input.requestId)
     },
     onSuccess: async () => {
       if (controller?.getSnapshot().user?.id !== userId) return

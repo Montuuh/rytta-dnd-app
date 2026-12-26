@@ -6,6 +6,11 @@ export type CampaignSettingsFunctions = {
     Args: { target_campaign: string; new_level: number | null; request_id: string }
     Returns: number | null
   }
+  /** RYT-262 (20270225120000): `{ cover, previous }`; null is the painting derived from the campaign. */
+  set_campaign_cover: {
+    Args: { target_campaign: string; new_cover: string | null; request_id: string }
+    Returns: Json
+  }
   set_dice_settings: {
     Args: {
       target_campaign: string

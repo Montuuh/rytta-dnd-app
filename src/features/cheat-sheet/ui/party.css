@@ -1,0 +1,427 @@
+/* RYT-268 (D6): a brass ruler with the party standing on it. The brass is the same metal in both
+ * themes, so its inks are its own and not the theme's; party.test.ts holds their contrast. */
+.chs-ruler {
+  --chs-metal: linear-gradient(178deg, #f2d194, #e2b970 26%, #d9ac60 66%, #c8974a);
+  --chs-metal-ink: #2b1705;
+  --chs-metal-line: #951707;
+  --chs-metal-rim: #e3bd7b;
+  --chs-metal-fall: 0 6px 12px rgb(0 0 0 / 55%);
+  --chs-stem: color-mix(in srgb, var(--app-muted) 80%, var(--app-surface));
+  user-select: none;
+  -webkit-user-select: none;
+}
+html[data-mantine-color-scheme='light'] .chs-ruler {
+  --chs-metal-fall: 0 4px 9px rgb(90 60 25 / 34%);
+}
+
+.chs-skills {
+  display: flex;
+  flex-wrap: wrap;
+}
+.chs-skill {
+  flex: 1 1 auto;
+  min-height: 44px;
+  padding: 4px 5px;
+  font-family: inherit;
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+/* ---- the party ---- */
+.chs-faces {
+  position: relative;
+  margin-top: 6px;
+}
+.chs-faces > svg {
+  position: absolute;
+  inset: 0;
+  fill: none;
+  stroke: var(--chs-stem);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+.chs-faces path[data-up] {
+  stroke: var(--mark);
+  stroke-width: 2.25;
+}
+.chs-faces ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.chs-faces li {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  translate: -50% 0;
+  color: var(--app-muted);
+  transition: transform 140ms ease;
+}
+.chs-faces li[data-up] {
+  transform: translateY(-5px);
+  color: var(--app-text);
+}
+.chs-faces b {
+  max-width: 100%;
+  padding-inline: 2px;
+  overflow: hidden;
+  font-size: 0.9375em;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.chs-faces[data-close] b {
+  padding-inline: 0;
+  font-size: 0.8125em;
+  line-height: 1.38;
+}
+.chs-faces strong {
+  font-family: var(--font-title);
+  font-size: 1.1875em;
+  font-variant-numeric: lining-nums;
+  line-height: 1.06;
+}
+.chs-face {
+  position: relative;
+  flex: none;
+}
+.chs-face > .combat-token {
+  --ring: var(--chs-stem);
+}
+.chs-faces li:not([data-up]) .combat-token-face {
+  filter: grayscale(0.75);
+  opacity: 0.62;
+}
+[data-up] > .chs-face > .combat-token {
+  --ring: var(--mark);
+}
+/* The tick says it to whoever does not tell the two rims apart. */
+.chs-face > svg {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  box-sizing: content-box;
+  padding: 2.5px;
+  border-radius: 50%;
+  background: var(--mark);
+  box-shadow: 0 0 0 1.5px var(--app-surface);
+  color: var(--app-bg);
+}
+.chs-faces li:not([data-up]) .chs-face > svg,
+[data-waiting] :is(.chs-faces > svg, .chs-face > svg, strong) {
+  display: none;
+}
+.chs-face-waiting {
+  height: 100%;
+  border-radius: 50%;
+}
+@media (prefers-reduced-motion: reduce) {
+  .chs-faces li {
+    transition: none;
+  }
+}
+
+/* ---- the brass ---- */
+.chs-stock {
+  position: relative;
+  height: 4.6em;
+  overflow: hidden;
+  background: var(--chs-metal);
+  /* style-ok: the brass is the same in every theme */
+  box-shadow:
+    inset 0 1.5px 0 #fff0cdbf,
+    inset 0 -2px 0 #4626088c,
+    0 0 0 0.5px var(--chs-brass-edge),
+    var(--chs-metal-fall);
+  color: var(--chs-metal-ink);
+}
+/* Brushed along its length. */
+.chs-stock::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  /* style-ok: the brass is the same in every theme */
+  background:
+    repeating-linear-gradient(180deg, #fff4d624 0 1px, transparent 1px 4px),
+    linear-gradient(90deg, #fff0c833, transparent 22% 70%, #fff0c829);
+}
+.chs-stock > svg {
+  position: absolute;
+  inset: 0 auto auto 0;
+  stroke: currentColor;
+}
+.chs-stock ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.chs-stock li {
+  position: absolute;
+  top: 19px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: min-content;
+  translate: -50% 0;
+  text-align: center;
+}
+.chs-stock b {
+  font-family: var(--font-title);
+  font-size: 1.3125em;
+  font-variant-numeric: lining-nums;
+  line-height: 1;
+}
+.chs-stock li > span {
+  margin-top: 2px;
+  font-size: max(0.75em, 0.75rem); /* style-ok: never under the smallest size */
+  font-weight: 600;
+  line-height: 1.05;
+}
+/* The longest name is the one against the edge. */
+.chs-stock li:last-child > span {
+  translate: -4px 0;
+}
+/* By turns in two lines, each name whole. */
+.chs-stock[data-tight] {
+  height: 6.2em;
+}
+.chs-stock[data-tight] li > span {
+  white-space: nowrap;
+}
+.chs-stock[data-tight] li:nth-child(even) > span {
+  margin-top: calc(2px + 1.05em);
+}
+.chs-stock[data-tight] li:first-child > span {
+  translate: 5px 0;
+}
+.chs-stock[data-tight] li:last-child > span {
+  translate: -7px 0;
+  white-space: normal;
+}
+.chs-bar {
+  position: relative;
+  --chs-grip: 38px;
+  padding-bottom: var(--chs-grip);
+  /* Up and down scrolls the leaf; across moves the mark, and never the strip of leaves. */
+  touch-action: pan-y;
+  cursor: pointer;
+}
+.chs-slider {
+  position: absolute;
+  inset: -7px 0 0;
+  pointer-events: none;
+}
+.chs-mark {
+  position: absolute;
+  inset-block: 0;
+  width: 44px;
+  translate: -50% 0;
+  outline: none;
+}
+/* A glass runner with a hair line, and a grip under the brass for the finger. */
+.chs-mark::before,
+.chs-mark::after {
+  content: '';
+  position: absolute;
+  bottom: calc(var(--chs-grip) - 6px);
+}
+.chs-mark::before {
+  inset-inline: 8px;
+  top: 0;
+  border: 2px solid var(--chs-metal-ink);
+  border-radius: var(--r-1);
+  background: linear-gradient(120deg, #ffffff6b, #ffffff0f 45%, #ffffff29); /* style-ok: glass */
+  box-shadow:
+    0 0 0 1px var(--chs-metal-rim),
+    var(--lift-1);
+}
+.chs-mark::after {
+  top: -3px;
+  left: calc(50% - 1.1px);
+  width: 2.2px;
+  background: var(--chs-metal-line);
+}
+.chs-grip {
+  position: absolute;
+  z-index: 1;
+  inset: auto -3px 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  height: var(--chs-grip);
+  border: 1px solid var(--leather-edge);
+  border-radius: var(--r-2);
+  background: var(--leather-body);
+  box-shadow: var(--leather-shadow);
+  color: var(--leather-ink);
+}
+.chs-mark:focus-visible > .chs-grip {
+  outline: 3px solid var(--app-focus);
+  outline-offset: 2px;
+}
+
+/* ---- what it says ---- */
+.chs-says {
+  display: grid;
+  margin: 0;
+  padding: 0.6rem var(--chs-pad) 0.7rem;
+  font-family: var(--font-title);
+  font-size: 1.4em;
+  font-variant-numeric: lining-nums;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.chs-says > span {
+  grid-area: 1 / 1;
+}
+.chs-says > [aria-hidden] {
+  visibility: hidden;
+}
+.chs-ruler-note {
+  margin: 0;
+  padding: 14px var(--chs-pad) 6px;
+  color: var(--app-muted);
+  line-height: 1.4;
+}
+
+.chs-who {
+  border-top: 1px solid var(--rule);
+}
+.chs-table.chs-who :is(th, td) {
+  padding-block: 3px;
+  vertical-align: middle;
+}
+.chs-table.chs-who thead th {
+  padding-block: 7px 1px;
+}
+.chs-companion .combat-token {
+  --ring: var(--chs-stem);
+}
+.chs-companion > [aria-hidden] {
+  display: flex;
+}
+.chs-companion {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.chs-companion b {
+  min-width: 0;
+  color: var(--app-text);
+  overflow-wrap: anywhere;
+}
+.chs-who .chs-unfinished {
+  color: var(--app-muted);
+  font: inherit;
+  white-space: normal;
+}
+
+/* A phone lying down: the party, the brass, the mark and what they say, all in sight. */
+[data-low] .chs-faces {
+  margin-top: 2px;
+}
+[data-low] .chs-stock {
+  height: 4.25em;
+}
+[data-low] .chs-bar {
+  --chs-grip: 28px;
+}
+/* It is in sight already: taking the focus does not scroll the leaf. */
+[data-low] .chs-mark {
+  scroll-margin-block: -48px -28px;
+}
+[data-low] .chs-says {
+  padding-block: 4px 0;
+  font-size: 1.1em;
+  line-height: 1.15;
+}
+[data-low='narrow'] > .chs-standing {
+  display: flex;
+  flex-direction: column;
+}
+[data-low='narrow'] .chs-says {
+  order: -1;
+}
+[data-low='wide'] {
+  position: relative;
+}
+[data-low='wide'] > .chs-skills {
+  width: 50%;
+}
+[data-low='wide'] .chs-says {
+  position: absolute;
+  inset: 0 0 auto 50%;
+  align-content: center;
+  height: 45px;
+  padding-block: 0;
+  border-bottom: 1px solid var(--rule);
+}
+[data-low='wide'] .chs-stock {
+  height: 3.75em;
+}
+[data-low='wide'] .chs-stock li > span {
+  white-space: nowrap;
+}
+[data-low='wide'] .chs-stock li:last-child > span {
+  translate: -22px 0;
+}
+
+/* Whole: the narrow leaf, at 14 px, where the party has rows of 21 px. */
+.chs-board .chs-skill {
+  min-height: 30px;
+  padding-inline: 2px;
+  font-size: var(--fs-13);
+  letter-spacing: -0.02em;
+}
+.chs-board .chs-faces {
+  margin-top: 0;
+}
+.chs-board .chs-stock[data-tight] {
+  height: 5.6em;
+}
+.chs-board .chs-stock[data-tight] li {
+  top: 17px;
+}
+.chs-board .chs-bar {
+  --chs-grip: 25px;
+}
+.chs-board .chs-says {
+  padding: 0.15rem 12px 0.2rem;
+  font-size: 1.0625em;
+  letter-spacing: -0.02em;
+}
+.chs-board .chs-table.chs-who :is(th, td) {
+  padding-block: 0;
+}
+.chs-board .chs-table.chs-who thead th {
+  padding-block: 0;
+}
+/* A long name takes a second line: the two figures beside it are never cut. */
+.chs-board .chs-table.chs-who tbody th {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.chs-board .chs-table.chs-who td:not(.chs-unfinished) {
+  white-space: nowrap;
+}
+.chs-board .chs-companion {
+  gap: 8px;
+}
+.chs-board .chs-companion .combat-token {
+  --token-size: 20px !important;
+}
+/* The ruler takes what the tables under it can give, so that the leaf is read without scrolling. */
+.chs-board [data-leaf='checks'] .chs-scroll {
+  padding-bottom: 2px;
+}
+.chs-board [data-leaf='checks'] :is(.chs-table :is(th, td), .chs-pairs > div) {
+  padding-block: 0;
+}
+.chs-board [data-leaf='checks'] .chs-source {
+  padding-top: 1px;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}

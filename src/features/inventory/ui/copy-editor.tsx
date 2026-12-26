@@ -7,7 +7,7 @@ import { localizedName } from '@/shared/lib/translations'
 import { usePhone } from '@/shared/ui/use-viewport'
 import { useItemCopy } from '../api'
 import type { ItemDefinition, ItemStack } from '../domain/item'
-import { ItemIcon } from './item-icon'
+import { ItemThing } from './item-thing'
 import { useItemImage } from './item-image'
 import { ItemImageField } from './item-image-field'
 
@@ -121,7 +121,7 @@ export function CopyEditor({
               removed={picture.image === null}
               stored={
                 stack.image_path ? (
-                  <ItemIcon icon={definition.icon} size={56} imagePath={stack.image_path} />
+                  <ItemThing item={definition} image={stack.image_path} size={64} print />
                 ) : null
               }
               onPick={(file) => {
@@ -173,7 +173,7 @@ export function CopyEditor({
         <Stack gap="md">
           <Text>{t('forge.discardBody')}</Text>
           <Group justify="flex-end" gap="sm">
-            <Button variant="default" data-autofocus onClick={() => setDiscarding(false)}>
+            <Button variant="subtle" data-autofocus onClick={() => setDiscarding(false)}>
               {t('forge.keepEditing')}
             </Button>
             <Button color="red" variant="light" onClick={onClose}>

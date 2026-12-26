@@ -1,8 +1,5 @@
 /* RYT-153: the super admin panel, its banner inside a campaign and the supervised list. */
 /* Every tab stays in view: on a phone the five wrap onto two lines instead of scrolling. */
-.admin-tabs {
-  flex-wrap: wrap;
-}
 .admin-tabs .mantine-Tabs-tab {
   min-height: 44px;
   padding-inline: 12px;
@@ -15,7 +12,7 @@
   outline: none;
 }
 .admin-summary-title:focus-visible {
-  outline: 2px solid var(--app-focus, var(--app-accent));
+  outline: 3px solid var(--app-focus);
   outline-offset: 4px;
 }
 .admin-campaigns {
@@ -28,63 +25,16 @@
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
 }
-.admin-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  border-top: 1px solid var(--app-border);
-}
-.admin-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  border-bottom: 1px solid var(--app-border);
-}
-.admin-row[data-selected] {
-  background: var(--app-raised);
-}
-.admin-row-main {
-  flex: 1 1 auto;
-  min-width: 0;
-  display: grid;
-  gap: 2px;
-  min-height: 56px;
-  padding: 8px 10px;
-  text-align: left;
-  font: inherit;
-  color: inherit;
-  background: none;
-  border: 0;
-  cursor: pointer;
-}
-.admin-row.is-static .admin-row-main {
-  cursor: default;
-}
-.admin-row-main:focus-visible {
-  outline: 2px solid var(--app-focus, var(--app-accent));
-  outline-offset: -2px;
-}
-.admin-row-name {
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-.admin-row-meta {
-  font-size: 0.875rem;
-  color: var(--app-muted);
-  overflow-wrap: anywhere;
-}
 .admin-row-access {
-  font-size: 0.8125rem;
+  font-size: var(--fs-13);
   font-weight: 600;
   color: var(--warn);
 }
-.admin-star {
-  flex-shrink: 0;
-  color: var(--app-accent);
-}
-.admin-card {
-  border: 1px solid var(--app-border);
-  background: var(--app-surface);
+/* A favourite is told by its filled star, not by a sunk key. */
+.btn-quiet.admin-star[aria-pressed='true'] {
+  border-color: transparent;
+  background: none;
+  box-shadow: none;
 }
 .admin-facts {
   display: grid;
@@ -99,39 +49,13 @@
   margin: 0;
   overflow-wrap: anywhere;
 }
-.admin-table-wrap {
-  overflow-x: auto;
-  max-width: 100%;
-}
-.admin-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-variant-numeric: tabular-nums;
-}
-.admin-table th,
-.admin-table td {
-  text-align: left;
-  vertical-align: top;
-  padding: 8px 6px;
-  border-bottom: 1px solid var(--app-border);
-  white-space: nowrap;
-}
-.admin-table thead th,
-.admin-table tbody th {
-  white-space: normal;
-}
-.admin-table thead th {
-  color: var(--app-muted);
-  font-weight: 600;
-  font-size: 0.875rem;
-}
+/* The share goes under its figure. */
 .admin-share {
   display: block;
   color: var(--app-muted);
-  font-size: 0.8125rem;
-}
-.admin-table tr[data-total] {
-  font-weight: 700;
+  font-family: var(--mantine-font-family);
+  font-size: var(--fs-13);
+  font-weight: 400;
 }
 .admin-lookup {
   display: flex;
@@ -141,9 +65,6 @@
 }
 .admin-lookup .mantine-TextInput-root {
   flex: 1 1 18rem;
-}
-.admin-lookup .mantine-Button-root {
-  min-height: 44px;
 }
 .admin-plain-list {
   margin: 0;
@@ -155,7 +76,6 @@
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  color: var(--app-accent);
 }
 .admin-banner {
   display: flex;
@@ -175,25 +95,4 @@
 .admin-banner-text {
   flex: 1 1 12rem;
   min-width: 0;
-}
-.admin-banner-exit {
-  min-height: 44px;
-}
-.admin-supervised-card {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 56px;
-  border: 1px solid var(--app-border);
-  background: var(--app-surface);
-  color: inherit;
-  text-decoration: none;
-}
-.admin-supervised-card:focus-visible {
-  outline: 2px solid var(--app-accent);
-  outline-offset: 2px;
-}
-.admin-supervised-star {
-  color: var(--app-accent);
-  flex-shrink: 0;
 }

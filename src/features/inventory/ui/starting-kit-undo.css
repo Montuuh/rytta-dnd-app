@@ -1,0 +1,52 @@
+/* RYT-247: undoing a starting kit, in the Bitácora and the gold journal. */
+.kit-undo {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+}
+.kit-undo-trigger.kit-undo-trigger {
+  justify-self: start;
+  min-height: 44px;
+}
+.kit-undo-ask {
+  display: grid;
+  gap: 10px;
+  padding: 10px 0 4px 12px;
+  border-inline-start: 3px solid var(--danger);
+}
+.kit-undo-question {
+  margin: 0;
+  line-height: 1.45;
+}
+.kit-undo-actions .mantine-Button-root {
+  min-height: 44px;
+  height: auto;
+  white-space: normal;
+}
+.kit-undo-outcome,
+.kit-undo-error {
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+  margin: 8px 0 0;
+  font-size: var(--fs-meta);
+  line-height: 1.45;
+}
+.kit-undo-outcome:focus-visible {
+  outline: 3px solid var(--app-focus);
+  outline-offset: 2px;
+}
+.kit-undo-error svg {
+  flex: none;
+  margin-top: 3px;
+  color: var(--danger);
+}
+/* On a phone the two answers stack; each then takes the whole width. */
+.kit-undo-actions > .mantine-Button-root {
+  flex: 1 1 auto;
+}
+.kit-undo-outcome {
+  padding: 4px 6px;
+  margin-inline: -6px;
+  border-radius: var(--r-2);
+}

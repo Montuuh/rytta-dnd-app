@@ -4,30 +4,19 @@ import { Button, FileButton, Select, Slider, Switch, Textarea, TextInput } from 
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { CopyArtPrompt } from '@/shared/ui/copy-art-prompt'
+import { useShow } from '@/shared/ui/show-context'
 import {
-  Beer,
-  Bell,
-  Castle,
-  CloudLightning,
-  CloudRain,
-  Coins,
-  DoorOpen,
-  Flame,
   ImageUp,
-  Mountain,
   Music,
   Play,
   Plus,
   Search,
+  SmartphoneNfc,
   Square,
-  Swords,
   Trash2,
-  TreePine,
   Upload,
-  Users,
   Volume2,
   VolumeX,
-  Waves,
 } from 'lucide-react'
 import { useAuth } from '@/features/auth'
 import { usePicture } from '@/shared/ui/use-picture'
@@ -64,6 +53,20 @@ import { propCategories, propLibrary, type PropCategory } from '../domain/props'
 import { groundColors, tokenColorValues } from './palette'
 import { PropIcon } from './prop-art'
 import type { TableAudio } from '../audio/engine'
+import { CampfireGlyph } from '@/shared/ui/glyphs/drawings/campfire'
+import { CastleGlyph } from '@/shared/ui/glyphs/drawings/castle'
+import { CaveGlyph } from '@/shared/ui/glyphs/drawings/cave'
+import { CoinsGlyph } from '@/shared/ui/glyphs/drawings/coins'
+import { CrossedSwordsGlyph } from '@/shared/ui/glyphs/drawings/crossed-swords'
+import { DoorGlyph } from '@/shared/ui/glyphs/drawings/door'
+import { GongGlyph } from '@/shared/ui/glyphs/drawings/gong'
+import { MugGlyph } from '@/shared/ui/glyphs/drawings/mug'
+import { PartyGlyph } from '@/shared/ui/glyphs/drawings/party'
+import { PineGlyph } from '@/shared/ui/glyphs/drawings/pine'
+import { RainGlyph } from '@/shared/ui/glyphs/drawings/rain'
+import { StormGlyph } from '@/shared/ui/glyphs/drawings/storm'
+import { WaveGlyph } from '@/shared/ui/glyphs/drawings/wave'
+import './story-panel.css'
 
 /** One glyph per table sound, so the keys read apart at a glance. */
 /** About what the table shows at a readable size; longer cards shrink their type to fit. */
@@ -72,22 +75,22 @@ const storyFit = 900
 /** A drawn glyph per ambience, so the choice reads without the word. */
 const ambienceGlyphs = {
   none: VolumeX,
-  dungeon: Castle,
-  cave: Mountain,
-  forest: TreePine,
-  rain: CloudRain,
-  storm: CloudLightning,
-  campfire: Flame,
-  tavern: Beer,
-  sea: Waves,
+  dungeon: CastleGlyph,
+  cave: CaveGlyph,
+  forest: PineGlyph,
+  rain: RainGlyph,
+  storm: StormGlyph,
+  campfire: CampfireGlyph,
+  tavern: MugGlyph,
+  sea: WaveGlyph,
 } as const
 
 const effectGlyphs = {
-  door: DoorOpen,
-  thunder: CloudLightning,
-  gong: Bell,
-  swords: Swords,
-  coins: Coins,
+  door: DoorGlyph,
+  thunder: StormGlyph,
+  gong: GongGlyph,
+  swords: CrossedSwordsGlyph,
+  coins: CoinsGlyph,
 }
 
 const normalize = (value: string) =>
@@ -226,7 +229,7 @@ export function TokensPanel({
               </Button>
               <Button
                 variant="default"
-                leftSection={<Users size={18} aria-hidden="true" />}
+                leftSection={<PartyGlyph size={20} aria-hidden="true" />}
                 disabled={!unplacedParty.length}
                 onClick={() => onPlace(unplacedParty.map(tokenFor))}
               >
@@ -282,7 +285,6 @@ export function TokensPanel({
         <TileGroup
           legend={t('tabletop.token.color')}
           className="tt-tiles-compact"
-          seal={false}
           value={color}
           onChange={setColor}
           options={tokenColors.map((c) => ({
@@ -352,7 +354,6 @@ export function PropsPanel({
       <TileGroup
         legend={t('tabletop.props.category')}
         className="tt-tiles-compact"
-        seal={false}
         value={category}
         onChange={setCategory}
         options={(['all', ...propCategories] as const).map((c) => ({
@@ -388,7 +389,7 @@ export function PropsPanel({
 }
 
 // ---------------------------------------------------------------------------------------------
-// Story cards (RYT-060)
+// Story cards (RYT-060): written here, and shown to the phones and the table screen (RYT-266)
 // ---------------------------------------------------------------------------------------------
 
 export function StoryPanel({ campaignId, live }: { campaignId: string; live: Live }) {
@@ -399,6 +400,7 @@ export function StoryPanel({ campaignId, live }: { campaignId: string; live: Liv
   const upload = useMediaUpload(campaignId)
   const [editing, setEditing] = useState<Card | 'new' | null>(null)
   const cards = library.data?.cards ?? []
+  const tools = useShow()
   return (
     <div className="tt-panel-body">
       {editing ? (
@@ -412,7 +414,7 @@ export function StoryPanel({ campaignId, live }: { campaignId: string; live: Liv
             if (file)
               image_path = await upload.mutateAsync({
                 kind: 'card',
-                file: (await prepareImage(file, 2048)).blob,
+                file: (await prepareImage(file, 2048, true)).blob,
               })
             await action.mutateAsync({
               kind: 'saveCard',
@@ -434,24 +436,43 @@ export function StoryPanel({ campaignId, live }: { campaignId: string; live: Liv
           {cards.length === 0 && <p className="tt-note">{t('tabletop.story.empty')}</p>}
           <ul className="tt-list">
             {cards.map((card) => {
+              // Put on the map by an app that has not been updated: it can still be taken away.
               const shown = live.card_id === card.id
               return (
-                <li key={card.id} className={`tt-card-row ${shown ? 'is-shown' : ''}`}>
+                <li key={card.id} className="tt-story-row">
                   <button type="button" className="tt-card-open" onClick={() => setEditing(card)}>
                     <span className="tt-card-title">{card.title}</span>
                     <span className="tt-card-excerpt">{card.body.slice(0, 90)}</span>
                   </button>
-                  {shown && <span className="tt-placed">{t('tabletop.story.shown')}</span>}
-                  <Button
-                    size="compact-md"
-                    variant={shown ? 'filled' : 'default'}
-                    disabled={action.isPending}
-                    onClick={() =>
-                      action.mutate({ kind: 'live', patch: { card_id: shown ? null : card.id } })
-                    }
-                  >
-                    {shown ? t('tabletop.story.hide') : t('tabletop.story.show')}
-                  </Button>
+                  {(tools || shown) && (
+                    <div className="tt-story-actions">
+                      {tools && (
+                        <Button
+                          variant="default"
+                          leftSection={<SmartphoneNfc size={18} aria-hidden="true" />}
+                          aria-label={`${t('tabletop.story.show')}: ${card.title}`}
+                          onClick={() =>
+                            tools.showCard({
+                              title: card.title,
+                              body: card.body,
+                              image_path: card.image_path,
+                            })
+                          }
+                        >
+                          {t('tabletop.story.show')}
+                        </Button>
+                      )}
+                      {shown && (
+                        <Button
+                          variant="subtle"
+                          disabled={action.isPending}
+                          onClick={() => action.mutate({ kind: 'live', patch: { card_id: null } })}
+                        >
+                          {t('tabletop.story.hide')}
+                        </Button>
+                      )}
+                    </div>
+                  )}
                 </li>
               )
             })}
@@ -676,7 +697,7 @@ export function AudioPanel({
             <button
               key={s}
               type="button"
-              className="tt-effect"
+              className="tt-effect btn btn-leather"
               onClick={() => {
                 send({ kind: 'live', patch: { sound: s } })
                 if (listenHere) engine.playEffect(s)
@@ -684,7 +705,7 @@ export function AudioPanel({
             >
               {(() => {
                 const Glyph = effectGlyphs[s]
-                return <Glyph size={16} aria-hidden="true" className="tt-effect-glyph" />
+                return <Glyph size={16} aria-hidden="true" />
               })()}
               {t(`tabletop.effect.${s}`)}
             </button>
@@ -858,7 +879,6 @@ export function ScenePanel({
         <TileGroup
           legend={t('tabletop.scene.ground')}
           className="tt-tiles-compact"
-          seal={false}
           value={scene.ground}
           onChange={(ground) => save({ ground })}
           options={grounds.map((g) => ({

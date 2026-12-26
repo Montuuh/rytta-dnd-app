@@ -6,7 +6,6 @@ import {
   duplicatePlan,
   loadContinuity,
   loadEncounterPlan,
-  loadSharedRecap,
   saveContinuity,
   savePlan,
 } from './data/session-repository'
@@ -15,11 +14,6 @@ export const sessionContinuityQuery = (userId: string, campaignId: string) =>
   queryOptions({
     queryKey: [...combatScope(userId, campaignId), 'session-continuity'],
     queryFn: ({ signal }) => loadContinuity(campaignId, signal),
-  })
-export const sharedRecapQuery = (userId: string, campaignId: string) =>
-  queryOptions({
-    queryKey: [...combatScope(userId, campaignId), 'shared-recap'],
-    queryFn: ({ signal }) => loadSharedRecap(campaignId, signal),
   })
 export const encounterPlanQuery = (userId: string, campaignId: string, encounterId: string) =>
   queryOptions({

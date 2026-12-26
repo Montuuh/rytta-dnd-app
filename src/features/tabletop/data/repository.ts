@@ -95,7 +95,8 @@ export type TabletopAction =
   | { kind: 'deleteCard'; cardId: string }
   | { kind: 'addTrack'; title: string; path: string; mime: string; size: number }
   | { kind: 'deleteTrack'; trackId: string; path: string }
-  | { kind: 'fireEvent'; itemId: string; reset: boolean }
+  /** `withCard` false: whoever fires it shows its story card (RYT-266), instead of the map. */
+  | { kind: 'fireEvent'; itemId: string; reset: boolean; withCard: boolean }
 
 const json = (value: unknown) => value as Json
 
@@ -232,6 +233,7 @@ export async function changeTabletop(campaignId: string, action: TabletopAction)
         target_campaign,
         target_item: uuid(action.itemId),
         reset: action.reset,
+        with_card: action.withCard,
         request_id,
       })
       if (result.error) fail(result.error.message)

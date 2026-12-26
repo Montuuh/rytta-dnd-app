@@ -4,7 +4,6 @@ import { useAuth } from '@/features/auth'
 import { liveChannelUp, livePollInterval } from '@/shared/lib/live-poll'
 import { albumScope } from './album-api'
 import { chroniclesScope, useChronicleAccess } from './api'
-import { bookScope } from './book-api'
 import { addPicture, uploadPictureFiles } from './data/album-repository'
 import {
   dropPicture,
@@ -22,6 +21,7 @@ import {
   getLive,
   getSessionNotes,
   liveChannelKey,
+  openSession,
   subscribeLive,
   type CloseDraft,
 } from './data/live-repository'
@@ -72,6 +72,20 @@ export function useSessionNotes(chapterId: string | null) {
     enabled: open && chapterId !== null,
     retry: 1,
   })
+}
+
+/** Whether a session's close made this chapter: another close never writes in it (T4). */
+export function useMadeByClose() {
+  const { campaign, userId } = useChronicleAccess()
+  const cache = useQueryClient()
+  return async (chapterId: string) => {
+    const { session } = await cache.fetchQuery({
+      queryKey: sessionNotesKey(userId, campaign.id, chapterId),
+      queryFn: ({ signal }) => getSessionNotes(campaign.id, chapterId, signal),
+      retry: 1,
+    })
+    return session !== null
+  }
 }
 
 export type SentNote = { queued: QueuedNote; note: LiveNote | null; fresh: boolean }
@@ -293,11 +307,33 @@ export function useCloseSession() {
       if (!navigator.onLine) throw new Error('unavailable')
       return closeSession(campaign.id, input.sessionId, input.chapterId, input.draft)
     },
-    onSettled: () => {
-      void cache.invalidateQueries({ queryKey: liveScope(userId, campaign.id) })
-      void cache.invalidateQueries({ queryKey: bookScope(userId, campaign.id) })
-      void cache.invalidateQueries({ queryKey: chroniclesScope(userId, campaign.id), exact: true })
-      void cache.invalidateQueries({ queryKey: albumScope(userId, campaign.id) })
+    // The episode, its summary, "La última vez", the album's roll and the notes all move at once.
+    onSettled: () =>
+      void cache.invalidateQueries({ queryKey: chroniclesScope(userId, campaign.id) }),
+  })
+}
+
+/**
+ * RYT-255 (M3, R1): "Empezar sesión". The answer is written into the live key, so the landing
+ * flips to "Sesión abierta" without waiting for a refetch; Players learn of it through the signal.
+ * One press carries one request id: a retry never opens a second session.
+ */
+export function useOpenSession() {
+  const { campaign, userId } = useChronicleAccess()
+  const { controller } = useAuth()
+  const cache = useQueryClient()
+  return useMutation({
+    retry: false,
+    networkMode: 'always',
+    mutationFn: async (input: { requestId: string }) => {
+      if (!navigator.onLine) throw new Error('unavailable')
+      if (!userId || controller?.getSnapshot().user?.id !== userId) throw new Error('unavailable')
+      return openSession(campaign.id, input.requestId)
     },
+    onSuccess: ({ live }) => {
+      if (controller?.getSnapshot().user?.id !== userId) return
+      cache.setQueryData<Live>(liveScope(userId, campaign.id), live)
+    },
+    onSettled: () => void cache.invalidateQueries({ queryKey: liveScope(userId, campaign.id) }),
   })
 }

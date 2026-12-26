@@ -6,6 +6,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { parseConfig } from './src/shared/lib/env-schema.ts'
 import { mediaWorkerOrigin, paintingsBase } from './src/shared/lib/paintings.ts'
+import { bootScript } from './src/shared/lib/boot-shape.ts'
 import { assetsNotFoundPage, headersFile } from './scripts/lib/security-headers.mts'
 import { serviceWorkerSource, shellUrls } from './scripts/lib/service-worker.mts'
 
@@ -31,6 +32,32 @@ function absoluteShareUrls(siteUrl: string | undefined, base: string): Plugin {
             `<meta property="og:url" content="${origin}${base}" />
     <meta property="og:type"`,
           )
+      },
+    },
+  }
+}
+
+/**
+ * RYT-262: writes into index.html what a device sees before the app runs: the decision for the boot
+ * script and the page's shape, both from the app's own sources. The CSP hashes the built script.
+ */
+function bootShapes(): Plugin {
+  return {
+    name: 'rytta-boot-shapes',
+    transformIndexHtml: {
+      order: 'pre',
+      async handler(html) {
+        const { module } = await runnerImport<{ bootFrames: () => string }>(
+          '/src/app/boot-frames.ts',
+          {
+            configFile: false,
+            logLevel: 'silent',
+            resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
+          },
+        )
+        return html
+          .replace('/* boot-shape */', () => bootScript())
+          .replace('<!-- boot-frames -->', () => module.bootFrames())
       },
     },
   }
@@ -108,18 +135,31 @@ function securityHeaders(
  * crawlers that never run JavaScript or read the hash route, such as Google's brand verification,
  * find them. Same texts as the in-app page.
  */
-type StaticLegalOptions = { base: string; owner?: string; contact?: string; siteUrl?: string }
+type StaticLegalOptions = {
+  base: string
+  owner?: string
+  contact?: string
+  siteUrl?: string
+  titleFont?: string
+}
 type StaticLegalModule = {
   staticLegalPages: (options: StaticLegalOptions) => { path: string; html: string }[]
 }
 
 function staticLegal(options: StaticLegalOptions): Plugin {
   let outDir = 'dist'
+  let titleFont: string | undefined
   return {
     name: 'rytta-static-legal',
     apply: 'build',
     configResolved(config) {
       outDir = resolve(config.root, config.build.outDir)
+    },
+    writeBundle(_, bundle) {
+      const file = Object.keys(bundle).find((name) =>
+        /literata-latin-wght-normal[^/]*\.woff2$/.test(name),
+      )
+      titleFont = file && options.base + file
     },
     async closeBundle() {
       // Loaded through Vite so the app's '@/' imports resolve; the texts are the app's own.
@@ -128,7 +168,7 @@ function staticLegal(options: StaticLegalOptions): Plugin {
         logLevel: 'silent',
         resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
       })
-      for (const page of module.staticLegalPages(options)) {
+      for (const page of module.staticLegalPages({ ...options, titleFont })) {
         const file = resolve(outDir, page.path)
         mkdirSync(dirname(file), { recursive: true })
         writeFileSync(file, page.html)
@@ -164,6 +204,7 @@ export default defineConfig(({ mode, command }) => {
     plugins: [
       react(),
       tailwindcss(),
+      bootShapes(),
       buildVersion(buildId),
       offlineShell(buildId),
       securityHeaders(env.VITE_SUPABASE_URL, [

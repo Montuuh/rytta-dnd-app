@@ -1,0 +1,8 @@
+/* RYT-269: a class emblem is painted on dark, so in the light themes its plate melts into the dark inks
+   the plate itself keeps, not into the page (RYT-272). */
+html[data-mantine-color-scheme='light'] .portrait-plate[data-emblem] {
+  --page-1: var(--app-surface);
+}
+html[data-mantine-color-scheme='light'] .portrait-plate[data-emblem] .portrait-plate-words {
+  padding-bottom: 14px;
+}

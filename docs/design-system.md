@@ -1,44 +1,187 @@
 # Design system
 
-A quiet field journal: warm paper, forest green, serif headings and readable Inter body text,
-self-hosted ([ADR 066](decisions/066-inter-self-hosted.md)). Clear hierarchy suits dim tables
-and short mobile visits. This shell is the foundation, not final design approval for every
-gameplay screen.
+A field journal and the things that lie beside it: brass, leather, wax and ruled pages, titles in
+Literata and body text in Inter, both self-hosted ([ADR 066](decisions/066-inter-self-hosted.md),
+[ADR 083](decisions/083-materials-of-the-interface.md)). Clear hierarchy suits dim tables and short
+mobile visits.
+
+## Materials (RYT-270, ADR 083)
+
+**What is pressed has a body, where one writes is a hollow, what is read is a ruled page.**
+
+| Material | What it is for                                 | Tokens (`src/app/materials.css`)                                                                                                      |
+| -------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Metal    | The main action, and the mark of where one is  | `--metal-body`, `--metal-ink`, `--metal-edge`, `--metal-lip`, `--metal-shadow`, `--metal-shadow-pressed`, `--metal-letter`            |
+| Leather  | Every other action                             | `--leather-body`, `--leather-ink`, `--leather-edge`, `--leather-lip`, `--leather-shadow`, `--leather-shadow-pressed`, `--leather-cut` |
+| Sunk     | A key or a toggle that stays down              | `--sunk-body`, `--sunk-ink`, `--sunk-shadow`                                                                                          |
+| Wax      | What cannot be undone                          | `--wax-body`, `--wax-ink`, `--wax-edge`, `--wax-shadow`, `--wax-shadow-pressed`                                                       |
+| Hollow   | Where one writes                               | `--hollow`, `--hollow-edge`, `--hollow-shadow`                                                                                        |
+| Page     | What is read, one level only                   | `--page-body`, `--page-lift`, `--rule`, `--hairline`                                                                                  |
+| Mark     | Where one is, what is chosen, whose turn it is | `--mark`, `--marker-shadow`, `--select-rail`, `--select-underline`, `--app-select-tint`                                               |
+
+Each class theme has its own metal, leather, wax, hollow and page, made from its colours by
+`src/shared/theme/materials.ts` (a druid's metal is moss enamel, a fighter's steel; the rogue's and the
+barbarian's are red, so their wax is nearly black). A place that stays dark in every theme takes Hearth's
+materials: add `.dark-ground` to it.
+
+**The accent is not an ink.** Words, icons, titles, links and prices are `--app-text` or `--app-muted`;
+lines are `--rule`, `--hairline` or `--quiet-line`; what is chosen is `--mark`. `--app-accent` lies under
+the metal and nowhere else, except in the phone's bottom bar, which keeps its look.
+
+### Buttons
+
+A Mantine `Button` or `ActionIcon` takes one of four roles from its variant and colour (`buttonRole` in
+`src/app/theme.ts`). Do not give a button a background, a border or a shadow of its own.
+
+| Role          | Mantine                                | By hand              | Use                                                      |
+| ------------- | -------------------------------------- | -------------------- | -------------------------------------------------------- |
+| Metal         | `filled` (the default)                 | `btn-metal`          | The one main action of a screen or a dialog              |
+| Leather       | `default`, `light`, `outline`          | `btn-leather`        | Every other action that needs a body                     |
+| Quiet         | `subtle`, `transparent`                | `btn-quiet`          | A word over a fine line; in an `ActionIcon`, a bare mark |
+| Wax, red word | `color="red"` with a body, or `subtle` | `btn-wax`, `btn-red` | What removes, deletes or cannot be undone                |
+
+- A button or a link drawn by hand is `className="btn btn-leather"` (`btn` is its box, 44px).
+- Pressed, it sinks 2px in `--press` (80ms); with reduced motion it only darkens. A toggle with
+  `aria-pressed="true"` stays sunk, whatever its role.
+- Disabled (`disabled`, `data-disabled` or `aria-disabled`) it has no body, only a plain faint edge
+  (`--off-edge`): a dashed edge is a place to put something ("Añadir un objeto", "Dejar algo"), never a key. Busy
+  (`loading` or `aria-busy`) it keeps the body and shows the spinner in its own ink.
+- Several actions in one plate with a cut: `Button.Group`, or `.btn-split` around buttons of one role.
+- The lip under a button takes 3px: leave at least 4px of padding under a row of buttons inside anything
+  that scrolls or hides what overflows, and 10px between two rows.
+
+### Tabs, filters and views
+
+- **Tabs** change the part of the page that is read: words over a rule with a piece of metal under the
+  open one. Mantine `Tabs`; `.ink-segments` around links or buttons with `aria-current`; `.view-switch` on
+  a `SegmentedControl`; the row of sections of a tablet. Tabs that do not fit never go to a second row: theirs
+  slides, fades at the edge where more waits and keeps the open one in sight. Mantine's do it by themselves; a row
+  drawn by hand takes `ref={tabRow}` (`shared/ui/tab-row.ts`).
+- **Filters and ways of seeing** are a strip of keys with the one in force sunk. A Mantine
+  `SegmentedControl` is one by itself. For your own row, `className="key-strip"` on the container and
+  nothing on the keys, which can be buttons, links, `ActionIcon`s or `Chip`s:
+
+  ```tsx
+  <div className="key-strip" role="group" aria-label={t('inventory.filter')}>
+    <UnstyledButton aria-pressed={on} onClick={choose}>
+      <Icon size={18} aria-hidden="true" /> {label}
+    </UnstyledButton>
+  </div>
+  ```
+
+  The key in force is the one with `aria-pressed`, `aria-current`, `aria-selected` or `aria-checked` (or the
+  checked `Chip`). What does not fit slides sideways and the last key is seen cut. `data-grow` shares the
+  whole width among the keys.
+
+- **Chips** in a row that wraps are keys one by one: choices of which several can be on.
+
+### Fields and choices
+
+Inputs, selects, text areas and searches are hollows; a field drawn by hand takes `.hollow`. A checkbox and
+a radio are small hollows that fill with metal. A switch says its state by the place of its thumb and by a
+ring (off) or a bar (on) in the room the thumb leaves, never by colour alone.
+
+With forced colours the bodies, the shades and the mark disappear: `controls.css` says what is chosen with
+`Highlight`. A new way of being chosen needs its line there or beside its own rule.
+
+### Links
+
+A link in a text is ink over a fine line: Mantine `Anchor`, or `.quiet-word` by hand.
+
+### Measures
+
+- Corners: `--r-1` 4px (a mark, a tag), `--r-2` 9px (a control), `--r-3` 14px (a page, a sheet),
+  `--r-round`. A corner inside another follows it: `calc(var(--r-2) - 1px)`.
+- Heights: `--lift-1` (rests on the page), `--lift-2` (floats: menus, notices), `--lift-3` (dialogs).
+- Letters: the tokens of "Type scale" below. Titles take `--font-title`, long reading in
+  Crónicas `--font-book`; figures that are data take `.tabular` (lining, one width).
+- A title that hides what overflows is listed in `styles.css` ("the tail of a g"): it needs room under its
+  last line in the engines that ignore `ascent-override`.
+- `npm run check:style` refuses literal corners, letter sizes, faces, colours (also by their names) and shadows,
+  and the accent, in every stylesheet. An exception carries its reason, on the declaration or on the line over it:
+  `/* style-ok: reason */`. What a notice or an error says by its colour takes `--danger`, `--warn`, `--info` or
+  `--success` (`tones` in `theme.ts`), never Mantine's own red or yellow.
+
+## Shared pieces (RYT-270)
+
+- **Health with numbers** is a `HealthTube`: dim when full, broken and hatched when critical, a striped second tone for
+  temporary points. Without numbers it stays a band. Each feature passes its own band as `tone`.
+- **Initiative** and other stamped numbers are a `PlateNumber`, of metal only for whoever acts.
+- **Rarity** is a `RarityMark`: each rarity has its own outline, and its word where there is room.
+- **Quantity** is a `QuantityTag`; one of something draws nothing.
+- **Tables** are `table.ledger` in a `LedgerFrame`: figures at the right, a head that sorts, and on a phone the first
+  column stays while the rest slides.
+- **Lists** are `.rows`, hairlines and not a card for each row. What is read is one `.page-card`; a card inside another
+  loses its body and becomes a ruled part.
+- **Names of items** are in Inter in lists, in the satchel and on cards; only the ledger table has them in the title face.
+- **A chosen row** is tinted with the theme's metal, never with `--mark`: the mark is only its rail, which stands
+  outside the line, so every line keeps one left edge.
+- **People in lists show their face**, or `LetterFace` (their first letter) when they have no character.
+- **Sheets from below** are one: a `Drawer` with `position="bottom"` gets `bottom-sheet` from the theme (round
+  corners, the page's surface, never the whole screen). With `size="auto"` it is as tall as what it holds. Inside it,
+  what needs the ground of its place takes `--mantine-color-body`, never `--app-bg`.
+- **What could not be loaded** is a `LoadError`: the notice in the middle of the place it would take, or
+  `look="line"` for one part of a form or a list. `error` picks the words: without a connection, without access,
+  gone, or the general one. What failed because somebody acted keeps its own notice beside that action.
+- **A stepper** is one plate: a hollow between two keys of leather. Inventory's `Stepper` where the number is typed,
+  `StepRow` where it is not.
+- **The foot of a dialog**: the way back is a quiet word, always there, before the action in metal or in wax.
+- **Things** lie without frames (`ItemThing`, from inventory) on `.wood` or on a dark page, and are small prints on a
+  light one, from 32px up. No parent of a `Thing` may isolate it (opacity, transform, z-index). Things that lie
+  diagonally are masked along themselves: after adding paintings run `scripts/art-gen/lean.py`.
+
+- **An item is read** through `ItemReadout`, or `ItemPlate` with other words: the painting on wood and the figures in
+  `.fact-lines`. On wood use `LyingThing` inside `.lying`. A container with `container-type` needs a ground of its own, or
+  the paintings melt into nothing.
+- **A choice among a few** is a `.choice-key`, a leather key that stays sunk, without a seal: categories and rarities of
+  an item, the groups of tiles in the bestiary (`TileGroup`). In sheets of a character it is `.pick-lines` (ruled
+  lines with a ring) or `.pick-keys`.
+- **The figures of a character**: armour and initiative are a `.figure-medal`; what is left of a resource is a
+  `UseMeter`, never as bright as health.
+- **The fight**: the actions on a combatant are one `.key-strip.combat-keys`, with the glyph of damage and healing in its
+  colour. Whoever acts is lit with `--metal-2` and a rail of `--mark`; the tube of the defeated is grey.
+- **Commerce**: a product is one ruled line with its painting, name, rarity and weight, price, what one owns and how many
+  are left. Its key is metal, as the cart's and the one that buys: adding is what the Player comes to do. An order is a receipt whose foot is the gold. A
+  trade lies on `.wood` and is closed with wax. The Treasury's sheets share `economy/ui/sheet.css`; the tone of a slip is
+  in its torn edge and always comes with words.
+- **Titles** h1 to h3 take the title face by themselves; names in rows stay in Inter. The title of a DM's panel is a
+  `DmPanelTitle`. A list that follows another drops its first rule.
+- **What could not be loaded** is a `LoadError`, through `QueryFeedback` in a campaign's screens. Cancel is quiet in the
+  foot of every dialog.
 
 ## Appearance and language
 
 Dark is the first-visit default, regardless of the OS preference. The warm hearth palette
 uses background #140F0B, surface #1E1610, raised surface #2A1F16, warm cream text #F5EBD6,
-secondary sand text #CBB699 and amber/orange accents #EDA145. Warm gold #F6C478 is the focus
-indicator. Filled amber controls use deep espresso text #181009, including their hover state.
+secondary sand text #CBB699 and an amber #EDA145 that is only the base of its metal. Warm gold #F6C478 is the
+focus indicator. The main action is brass with deep espresso letters.
 
 Light mode uses warm parchment #F7EFE2, surface #FFFDF9, text #2A1C11, secondary text #664F3A
-and roasted chestnut accents (#6E3410 for primary buttons, #974D13 secondary). Focus uses
-#844112. Both palettes preserve the same hierarchy; the palette is a product choice verified
-with contrast tests. The dark values are the default Hearth theme and the light values are
+and a roasted chestnut (#6E3410); its main action is brass too. Focus uses #844112. The dark values are the default Hearth theme and the light values are
 Parchment; every theme owns one scheme (RYT-069, ADR 034).
 
-Semantic tokens live in src/app/styles.css and feed Mantine variables. Avoid hardcoded
-light backgrounds or white text on pale dark-mode accents. The header has no left sidebar.
-Row 1 shows the logo, the RYTTA brand and the campaign name, plus a DM `Player view` switch
-and a unified Profile menu (My campaigns, App setup, Sign out). Theme and language are changed
+Semantic tokens live in src/app/tokens.css and feed Mantine variables. The header has no left sidebar.
+Row 1 shows the logo, the RYTTA brand and the campaign name, plus the search and a unified Profile
+menu (My campaigns, the open campaign's own group for its DM, Settings, Sign out and, last and apart,
+leaving the campaign). The DM enters the Player
+view from that group, from the search or from Active modules (RYT-262). Theme and language are changed
 only in the Settings drawer (RYT-033, RYT-069, ADR 021, ADR 034). Tablets and laptops show reachable modules in a second row: one non-wrapping,
 scrollable line. Phones (< 48em) use a fixed bottom bar with up to five destinations; when
 there are more, the extras go in a `More` drawer. Planned modules are never navigation items.
-They fold into the campaign home `Coming soon` accordion and the DM module switch list. A
-sticky banner marks the Player preview. All controls have 44px targets. Preferences persist
+One thin
+sticky line under the header marks the Player preview and leads back. All controls have 44px targets. Preferences persist
 locally and remain usable in memory if storage is blocked (ADR 015).
 
 ## Type scale and layout
 
 Use the fluid tokens instead of literal sizes: `--fs-display` (HP), `--fs-h1..h3`,
 `--fs-stat` (stat values), `--fs-body` (16px; never shrink body copy on phones),
-`--fs-meta` (14px) and `--fs-tag` (12px minimum for badges and labels). Badges are sentence
-case. Content width is `--content-max` (1280px); DM layouts use 1360px. Reuse
+`--fs-meta` (14px) and `--fs-tag` (12px minimum for badges and labels). Between them stand fixed
+steps named by their size: `--fs-13`, `--fs-15`, `--fs-17`, `--fs-18`, `--fs-20`, `--fs-22`, `--fs-24`,
+`--fs-28`, `--fs-32`, `--fs-40` and `--fs-48`. Badges are sentence case. Content width is `--content-max` (1280px); DM layouts use 1360px. Reuse
 `RefreshControl` for refresh actions (icon button plus a relative timestamp, visible on tablets and laptops and announced on phones),
 `PullToRefresh` as a touch-only addition, `useLongPress` for ×5 steppers, `Switch` for
-visibility toggles, `Chip` for multi-select states, pips for spendable uses and `Tabs` for
-panels that are shown one at a time.
+visibility toggles and `UseMeter` for spendable uses.
 
 Spanish is the first-visit language even on English browsers. English is selectable.
 Use src/shared/i18n catalogs and typed keys for visible text, accessible names, loading,
@@ -53,10 +196,28 @@ skeletons, sheets that follow the finger, command lists and carousels. Never sho
 of one control on a screen: buttons, switches, text inputs and modals are Mantine's. Kit
 utilities carry the `tw:` prefix and read the same semantic tokens (`tw:bg-card` is
 `--app-surface`); adjust every kit component to 44px targets and the gold focus ring before
-use. Lucide supplies icons.
+use. Lucide supplies the verbs of the interface; the things of the game are in `src/shared/ui/glyphs`.
 
-Theme tokens: src/app/theme.ts. Layout: src/app/styles.css. Keep campaign art optional;
-the compass is decorative. Self-host future fonts and document licenses.
+Tokens: src/app/tokens.css and materials.css. Controls: src/app/controls.css and theme.ts. Layout:
+src/app/styles.css. Keep campaign art optional; the compass is decorative. Self-host future fonts and
+document licenses.
+
+## Empty pages and emblems (RYT-269)
+
+A page with nothing in it yet is `EmptyPage` (`src/shared/ui/empty-page.tsx`), and nothing else: a
+painting, what is missing as a heading ("Aún no hay…", "No … yet"), one sentence and the action, which
+goes back to its usual place once there is something. In the dark themes the painting reaches the
+page's edges (`--page-pad`) and the words rest on its foot, over a shade that hangs from them and holds
+4.5:1 over pure white; in the light ones it is a framed print over the words, and with a phone lying
+down a print beside them in every theme. The box is 3:2 on phones and 16:8 from 48em, at most half the
+screen; it has its size before the picture and keeps it when the file is lost. A new painting gets its
+own crop in `empty-page.css`: what a wide page keeps of its height, and how far the words may climb.
+Empty parts inside a page (a shelf, a tray) stay a line of text.
+
+A character without a portrait wears the emblem of their class filling the plate, or the adventurer.
+At 52px and below it is drawn closer and lighter; under 36px the initial stays, and so it does on the
+tokens of a fight. While it is not known whether there is a portrait or a pack picture nothing stands
+in for it: plain ground, then the picture.
 
 ## Interaction
 
@@ -79,13 +240,11 @@ Every interface change gets an independent UI review.
 
 The DM Command Center is a home board plus panels in three groups (At the table, Party, Settings).
 Panels are links with a current-page mark, in a side navigation from 48em and in a sheet opened
-from the panel name on phones, never tabs (ADR 056); counts are numerals in the row, and the home
-keeps one filled action, the live encounter.
+from the panel name on phones, never tabs (ADR 056); counts are words in the row. The home is one
+page with what happens now and its one metal action, then ruled lists: the party's faces, who waits for the DM.
 DM-only tools live in the DM Command Center panels (`?panel=` deep links), not in separate
-navigation items. Item collections use dense 64px rows (rarity-tinted icon, name, one meta
-line, icon actions) with an optional compact grid. Actions that fit stay as 44px icon buttons
-with accessible names; on phones they fold into one ⋯ menu. Avoid stacks of plain text
-buttons on cards. Campaign pages share one width for every role.
+navigation items. Actions that fit in a row stay as 44px icon buttons with accessible names; on phones they fold
+into one ⋯ menu. Campaign pages share one width for every role.
 
 Amounts (RYT-104, ADR 043): every gp field is the inventory `GpInput`: two decimals, the
 interface language's separator, the decimal keypad on phones, and half-typed decimals ("12,")
@@ -102,23 +261,18 @@ and theme (RYT-069, ADR 034). It is a medium panel (`calc(min(100vw - 1.5rem, 30
 the current screen; the route and title stay, Escape or the 44px close button closes it and
 focus returns to the profile button. Old `#/settings` links open it over the home screen. The
 drawer title is the h2; each preference is a section with an h3 and one line of help, then one
-radio group: Language first, then Weight (kg or lb, RYT-104), then Theme. Radio cards are native radios kept in the
-accessibility tree and painted as cards (`.choice-card`). They have a 1px border, a 2px accent
-border plus a check badge when selected (never color alone), a 3px `--app-focus` ring on
-keyboard focus and at least 56px of height. Arrow keys move the selection, and Tab moves
+radio group: Language first, then Weight (kg or lb, RYT-104), then Theme. The choices are native radios kept in the
+accessibility tree: languages and units are ruled lines, the one in force with its rail and a check; themes
+are tiles, the chosen one with a double ring and a check (never color alone). Arrow keys move the selection, and Tab moves
 between groups. Do not reintroduce quick toggles in the profile menu or elsewhere.
 
-- Language: Español and English cards with a language-tagged label, side by side when a name
-  fits whole and stacked on narrow phones or at enlarged text (names never break inside a word).
+- Language: Español and English, each label tagged with its language; names never break inside a word.
 - Theme: one radio group of 14 swatch tiles split into a Dark and a Light subgroup
   (`role="group"`, an h4 with a moon or sun glyph and a one-line hint). There is no separate
-  light/dark switch: each theme owns its scheme (ADR 034). Each tile is painted in its own
-  theme's background, border and text, with a round seal in the theme's surface showing the
-  class glyph in the accent and a secondary ring, and the name below; the tagline is the
-  radio's screen-reader description. Tiles are at least 4.75rem wide: five a row in the drawer,
-  four on phones, fewer at 150% text. The glyphs are Lucide icons: Compass, Music, HandHeart,
-  Leaf, Swords, HandFist, ShieldHalf, BowArrow, VenetianMask, Flame, Feather, Axe, Eye and
-  WandSparkles.
+  light/dark switch: each theme owns its scheme (ADR 034). Theme tiles wear their own metal
+  (`data-theme-tile`): the theme's background, border and text, a stud of its metal with the class glyph and the
+  name below; the tagline is the radio's screen-reader description. Tiles are at least 4.75rem wide: five a row in the drawer,
+  four on phones, fewer at 150% text.
 
 Dark themes: Hearth (default, campfire amber), Bard (velvet and rose), Cleric (radiant gold),
 Druid (moss and bark), Fighter (tempered steel), Monk (saffron and jade), Paladin (gold and
@@ -134,11 +288,12 @@ How it works:
   `--app-muted`, `--app-accent`, `--app-accent-secondary`, `--app-focus` and `--app-on-accent`.
   Dark themes also override Mantine's `dark-4..8` slots.
 - `--app-accent` is always the Mantine filled shade: `palette[3]` in dark themes and
-  `palette[8]` in light themes. Filled primary controls use `--app-on-accent` text. Light
-  palettes keep their tints in shades 1–2 for Mantine's light variants.
+  `palette[8]` in light themes. It is the colour the theme's metal is made from.
+- The materials come from the same tokens through `src/shared/theme/materials.ts`; what a theme's
+  colours do not give is written there by hand (`drawn`), Hearth and Parchment whole.
 - `src/app/class-themes.css` is generated. Do not edit it by hand. After changing the
   source, run `UPDATE_THEME_CSS=1 npx vitest run tests/unit/class-themes.test.ts`. Hearth and
-  Parchment stay in the base blocks of `src/app/styles.css`, and the test keeps them equal.
+  Parchment stay in `src/app/tokens.css` and `materials.css`, and the tests keep them equal.
 - Applied as `html[data-rytta-theme]` together with `data-mantine-color-scheme`, which always
   follows the theme. The `index.html` bootstrap sets both before the first paint, the theme
   store sets both on change and `MantineProvider` gets `forceColorScheme`. One effect in
@@ -149,29 +304,27 @@ How it works:
 - Contrast is enforced in `tests/unit/class-themes.test.ts` for each theme in its own scheme.
   Text, muted, accent and secondary accent need 4.5:1 on bg, surface, raised and hero.
   On-accent needs 4.5:1 on the accent and on the filled hover shade, and Mantine's light and
-  outline variants need 4.5:1. The focus ring needs 3:1 on every surface. A new theme must
+  outline variants need 4.5:1. `tests/unit/materials.test.ts` asks 4.5:1 of ink on every stop of metal,
+  leather, wax and a sunk key, and 3:1 of the edges of metal, leather and hollow, of `--mark` and of
+  `--quiet-line` on bg, surface and raised. The focus ring needs 3:1 on every surface. A new theme must
   pass this test, and axe on Settings, before it ships.
 - Never hardcode a theme color in components. Use the tokens. Resource and status colors
   (gold, water, rations, danger, success, rarity) keep their meaning across themes.
 
 ## Primary action and selection (RYT-151)
 
-The filled accent marks one action per screen: the one the DM uses at the table. Item
+Metal marks one action per screen: the one the DM uses at the table. Item
 storeroom (RYT-206): New item, split from a chevron that lists the other ways to create (blank,
-from an existing item, describe with AI, import); Distribute loot sits beside it outlined, and
+from an existing item, describe with AI, import); Distribute loot sits beside it in leather, and
 `···` keeps Import items and Manage catalogue. Members: Invite
-player. Party level: Raise to level N (Set level N under "Another level" is outlined). Content:
-Review changes, only while a pack version waits. Dice, Modules and Audit have none. Shops: Add item (New shop outlined). Combat: the fight-flow button (Start, Next turn);
-adding party members or creatures uses the light variant. Bestiary: Add to encounter in the
+player. Party level: Raise to level N (Set level N under "Another level" is leather). Content:
+Review changes, only while a pack version waits. Dice, Modules and Audit have none. Shops: Add item (New shop in leather). Combat: the fight-flow button (Start, Next turn);
+adding party members or creatures is leather. Bestiary: Add to encounter in the
 stat block (New creature in the `···` menu). Dialogs and drawers are their own screen with their own fill.
 
-Selection is never the fill. The selected command-centre tab, shop, segment or pressed toggle
-uses accent ink on `--app-select-tint` with a 3px rail (`--select-rail`, vertical lists) or
-underline (`--select-underline`, tabs, tiles and segments). A pressed `.category-chip` adds
-an accent outline and a check in place of its glyph. Shared pieces in `src/app/styles.css`:
-`.ink-segments` for a row of views (current one with `aria-current`), `.select-toggle` for
-an `aria-pressed` button and `.tabular` for figures. States such as the acting combatant's
-initiative or a spent use follow the same ink-and-outline treatment.
+Selection is never the metal of an action. What is chosen outside `.rows` takes `--app-select-tint` (the metal,
+thinned) with a rail of `--mark` at its side (`--select-rail`) or under it (`--select-underline`), and its words
+stay ink; tabs and strips of keys have their own marks (Materials, above).
 
 An icon-only control that gives, shows to the group, cancels or deletes carries a visible verb
 (Add, Remove) or sits in a named ⋯ menu; the cross only closes. Hit points, gold and initiative
@@ -184,28 +337,32 @@ Every page starts with `PageHead`: the h1, one short lede, primary actions and t
 relative timestamp is announced through `aria-describedby` instead of a separate visible row;
 pages whose frame already names them (the DM Command Center panels) hide the lede and the
 repeated panel title on phones. Inside a
-campaign the phone header drops the RYTTA wordmark for the campaign name, and bottom-bar labels
-stay on one line. Keep ledes to one line on laptops. Overlays that mount on
+campaign the phone header drops the RYTTA wordmark for the campaign name, which wraps to at most
+three lines before it is cut (RYT-257), and bottom-bar labels stay on one line. Keep ledes to one line on laptops. Overlays that mount on
 open use `usePhone`/`useWide` so phones never paint the desktop variant first. Destructive and
-dismissive actions (remove, reject, decline, leave) use `color="red"` with the subtle, light or
-outline variant; they map to `--danger`. Visibility toggles are labelled switches. Read-only
-exhaustion is a dot meter; the DM gets six 44px numbered pips on one row.
+dismissive actions (remove, reject, decline, leave) use `color="red"`: a red word with `subtle`, wax
+with any other variant. Visibility toggles are labelled switches. The DM
+sets exhaustion with six 44px numbered pips on one row.
 
 ## Glossary (RYT-008)
 
 The glossary reads like a field dictionary: serif headwords and rules text, a quiet sans UI.
 
+- The page opens on its categories (RYT-257): one row each with its count and three examples, a link,
+  so Back works. The tab strip appears inside a category, never on that first page. The licence is one
+  44px line at the foot that unfolds the attribution in place.
 - Search is the page's lead element: one large serif field (press `/`), Enter opens the best
   match, ArrowDown/ArrowUp move through the results, Escape clears or returns to search. The
-  field owns its value and mirrors it to the URL (`?q=`) after a short pause. Categories are underlined `Tabs`
+  field owns its value and mirrors it to the URL (`?q=`) after a short pause. Categories are `Tabs`
   with counts. Results are ranked; without a query the index is alphabetical with a thumb index
-  (44px letter targets, one Tab stop with arrow keys) and sticky letter rules. No card grids or pills.
+  (44px letter targets, one Tab stop with arrow keys) and sticky letter rules. No card grids.
+- States carry their glyph at 36px, other entries at 28px; house rules stand between double rules.
 - From 62em the index and the reader sit side by side; below, the reader is its own route with
-  a back link. Entries show category glyph, headword, the other language's name as a gloss,
-  a stat-block "At a glance" list (Lucide icons, ruled like a monster stat block), the rules
-  text, house rules in a gold callout, the 2014 rule in an Accordion and the SRD page.
-- Inline terms anywhere: dotted accent underline, no background, 44px hit area via a
-  pseudo-element. They open the reference sheet (bottom sheet on phones that hugs its content
+  a back link. Entries show their glyph, the headword, the other language's name as a gloss,
+  a ruled "At a glance" list, the rules text, the house rules, the 2014 rule in an Accordion and the SRD page.
+- Inline terms anywhere: a dotted underline in the ink of their text, no background, 44px hit area via a
+  pseudo-element. The punctuation that touches a term goes with it (`before` and `after` of `GlossaryTerm`), or a
+  full stop could start the next line alone. They open the reference sheet (bottom sheet on phones that hugs its content
   up to 86dvh, side sheet from 48em, z-index above other drawers). The headword is the dialog
   title and takes focus on every move through nested terms. Never wrap a term inside another
   control.
@@ -217,9 +374,31 @@ The glossary reads like a field dictionary: serif headwords and rules text, a qu
   shows edit and delete for homebrew definitions; the editor and the delete modal open above the
   sheet (z-index 410), Escape closes only the topmost, and focus returns to the control that
   opened them. Delete asks in a modal titled with the entry name, Cancel holds the initial focus
-  and the red `light` confirm names the action. A stale revision shows a recoverable conflict
+  and the wax confirm names the action. A stale revision shows a recoverable conflict
   alert (load the current version or save yours over it). Saving moves focus to the saved
   headword instead of showing a toast (top-right toasts would cover entry actions).
+
+## Campaign search (RYT-257, ADR 074)
+
+The search reads as a page of the field journal: what each thing is stands in the margin, in italics,
+and the thing itself on the page. Mantine owns the `Drawer`, the field and the buttons; the kit supplies
+`Skeleton`. The option rows are hand-built, since neither kit has a listbox whose first option is an
+answer.
+
+- **Trigger**: a magnifier in the header, 44px, with its word where there is room.
+- **Surface**: on phones a sheet with the field beside the keyboard, whose height does not change while
+  typing; from 48em a 440px panel at the right, where the reference sheet also stands. A light veil
+  keeps the turn in sight.
+- **Keyboard**: focus stays in the field (combobox and listbox) while the arrows move. Enter takes the
+  first result of typed words and does nothing on an empty field. The cross clears the words first and
+  closes when there are none. Closing returns focus to the control that opened it.
+- **Best match**: readable where it stands. A spell answers with its dice, saving throw and reach, not
+  with how it looks; a condition with what it does. It keeps the room of its text from the start.
+- **Groups**: three rows by kind in a fixed order, then "Ver los N" in place. What arrives late goes
+  below what is on screen.
+- **Marks** ("Oculto para los jugadores", "Terminada", "Cerrada", "En el archivo") are words, never
+  colour alone. Rows carry an icon, not a painted thumbnail.
+- **Notes** (what is still loading, what failed with Retry, no connection) sit below every row.
 
 ## Combat tokens and health bands (RYT-043)
 
@@ -230,11 +409,8 @@ skull is reserved for defeated and dead. The image (portrait or bestiary image) 
 shape; without one, a monogram of up to two initials in the heading face (a castle glyph for the
 lair) sits on a radial wash of the rim colour and is decorative. In order rows AC closes the name
 line and moves under the name when it needs the room; the hit point value and the band phrase never
-break inside, so the full-width bar keeps its length on phones. The acting token's rim becomes `--app-accent` with a
-soft glow; defeated tokens use a grey rim and a colourless image; tokens hidden from Players have a
-broken rim (DM only). Sizes come from `--token-size` set by the context: 44px in the console order
-(36px on phones),
-60px in the table order (44px on phones), 56–104px for "Now" in the table banner, 36px in the turn
+break inside, so the full-width bar keeps its length on phones. The acting token's rim is `--mark`; defeated tokens use a grey rim and a colourless image; tokens hidden from Players have a
+broken rim (DM only). Sizes come from `--token-size` set by the context: 44px in the console order (36px on phones), 60px in the table order (44px on phones), 56–104px for "Now" in the table banner, 36px in the turn
 bar (hidden below 30em) and recap rows, 64px in the bestiary and 72px in the DM detail (a creature
 with art opens on its plate instead, below).
 
@@ -250,23 +426,19 @@ around the token. Progress and success are announced; failures appear under the 
 
 ## Bestiary and storeroom at the table (RYT-181, ADR 058)
 
-This section takes precedence over older passages below where they differ (rows with a CR chip
-and a star, removable filter chips, the stat block led by its plate, the storeroom row menu).
-
 Both screens open on the search with Filters and one `···` menu beside it (New creature and
 Creature packs; New item and Manage catalogue). Search ranks names that start with the query, then
 names where a word starts with it, then the rest; Enter opens the first. Active filters are one
 muted line with a text button to clear them; a filter is removed one by one in the Filters sheet.
-Rows are one button with one tab stop and no badge: a creature row is about 57px (32px token, name,
-"type · AC · HP", "CR n" as text; a small bookmark after the name marks a favourite; RYT-227: its
-origin, "SRD", the pack in a few words or the campaign's own, in accent text, as on the cards), an item row
-about 64px (icon, name, "category · rarity · weight", price as text). Rare actions live inside the
+Rows are one button with one tab stop and no badge: a creature is its painting (76px, 64px in a narrow list), its
+name, its kind, size and origin in muted words, and AC, HP, initiative and CR in columns, or under the name where
+there is no room; an item is its painting, name, "category · rarity · weight" and price. Rare actions live inside the
 open creature or item.
 
 Stat block (RYT-226, the table book; RYT-227, the plate): a creature with a picture leads with it
 across the head, shown whole on a blurred copy of itself (at most 22rem tall; pressing it opens the
 picture's window), then the name, kind, the origin in full and the CR under it, and armor class,
-hit points, initiative and speed as four tiles (two by two on phones) with the book's extra text
+hit points, initiative and speed as one ruled strip between double rules, with the book's extra text
 small under each number. Without a picture: an 84px portrait beside the name (image editing is also
 in `···`), the meta line with the CR ("CR 3 estimated" and one line
 saying for which level, when the book gives none), a parts index of text links (44px rows) that
@@ -286,19 +458,17 @@ encounter in progress, or the one opened last in the session, the bar is a count
 to {encounter}"; a ruled status line above the bar says what was added, with Undo and a link to
 the encounter. The dialog stays for another encounter, a new one or other options, under `···`.
 
-Storeroom (RYT-206): the whole panel width; one toolbar (search, list/table/cards toggle, Sort,
+Storeroom (RYT-206): the whole panel width; one toolbar (search, a strip for list, table or cards, Sort,
 Filters | Distribute loot, New item, `···`) that takes two rows below a 1120px panel (below a
 700px panel Sort shows its glyph and New item its short label) and on phones keeps Distribute loot docked above the bottom
 bar; category tabs with counts; Filters holds rarity, price and templates; Sort is not a filter.
 The proposals row shows only while one waits and opens the proposal itself when it is the only
 one. An item opens in a pane beside the items from an 832px panel (↑/↓ move it, Escape closes
-it), otherwise in a side or bottom sheet: a large picture, both names, the properties, weight and
-price, then Give (filled), Edit and `···`. The item form is a wide window with the live card
+it), otherwise in a side or bottom sheet: its `ItemReadout`, then Give (metal), Edit and `···`. The item form is a wide window with the live card
 beside it (one row above the steps on phones and narrow windows), in three steps: names and
 descriptions in both languages with the picture, type and rules, value and delivery; a new
 storeroom item first chooses how to start. Giving is quantity, the characters as a radio list and "Give to
-{character}"; the result is a status line on the list. Loot is one line per item (recipients as
-toggles in ink and underline, an All toggle, quantity per recipient), a searchable alphabetical
+{character}"; the result is a status line on the list. Loot is one line per item (recipients as faces, an All toggle, quantity per recipient), a searchable alphabetical
 picker, a summary per character and one pinned "Deliver n items" action that says why when it
 cannot act. A proposal offers "Accept and give to {character}" when its draft is valid, "Review
 first" and Reject. Status lines keep their region mounted and use the rail line; a quick creature
@@ -309,13 +479,13 @@ or a new item with typed content asks before it is discarded.
 - One sheet (`ContentSheet`, tall) opened from the bestiary menu, the glossary head and the
   storeroom menu of a campaign whose DM has the importer. The Library import dialog offers the same
   runner as its second mode.
-- Composer: one textarea for text or a link, then "Foto" and "PDF" as default buttons (an
-  attachment replaces the box with a chip and a 44px remove button), then one full-width "Leer"
+- Composer: one textarea for text or a link, then "Foto" and "PDF" in leather (an
+  attachment takes the place of the box, with a 44px remove button), then one full-width "Leer"
   and the quiet spend line.
 - While reading, the status line and "Detener" stay pinned above the cards; cards arrive one by
   one (a short fade, none under reduced motion) and a skeleton holds the next place.
-- Each proposal is a slip with a 1px border in its destination's colour (bestiary red, glossary
-  accent, storeroom blue) and a real preview: mini stat block, glossary card or item row. The whole
+- Each proposal is a ruled part with a rail in its destination's colour (bestiary red, storeroom blue, the page's
+  own rule for the glossary) and a real preview: mini stat block, glossary card or item row. The whole
   head (tick, name and destination) is the tick's target; "Editar" changes the name and the
   summary or description and ends with "Listo". A refused card says why in one plain line.
 - "Importar otra cosa" and the one primary "Añadir N" sit in the sheet's pinned footer; the primary
@@ -331,11 +501,11 @@ or a new item with typed content asks before it is discarded.
   the party, one primary "Crear borrador" and the quiet spend line.
 - While it works, one status line names the step ("Buscando en el bestiario") beside "Detener".
   The draft then reads as what it will become (the full stat block, a glossary card, an item) and
-  takes focus; a creature shows Rytta's computed CR under it, on a gold-tinted box when it still
+  takes focus; a creature shows Rytta's computed CR under it, tinted with `--warn` when it still
   misses the request. Below: "Cambiar" (one line and "Aplicar cambio"), then "Otra versión" and the
   primary "Abrir en el editor", which fills the place's own editor; nothing saves until the DM does.
-- "Proponer" (encounter, shop stock, loot, quest hook, NPC) is a light button inside the form that
-  uses it. It opens a short description and lists the proposals as bordered rows: a title, the line
+- "Proponer" (encounter, shop stock, loot, quest hook, NPC) is a leather button inside the form that
+  uses it. It opens a short description and lists the proposals as ruled rows: a title, the line
   the place computes (XP and difficulty, item names) and "Usar".
 - The Oracle is a tall sheet opened from "Preguntar" in the glossary head, from a glossary search
   without results and from "Preguntar sobre mi personaje" on one's own sheet. Answers read as notes:
@@ -348,81 +518,31 @@ or a new item with typed content asks before it is discarded.
 
 ## Bestiary (ADR 028)
 
-The bestiary is a DM Command Center panel (`?panel=bestiary`, `&creature=` deep link), never a
-navigation item. It reads like a field guide: a large search first (both languages, accents ignored,
-Enter opens the best match, ArrowDown enters the list, `/` focuses it from anywhere on the panel)
-with the Filters button beside it (active count; popover from 48em, bottom drawer on phones: CR
-range slider, type and size chips, sort), then a source segmented control (all, SRD, campaign,
-favourites) and the live count on one row. Active filters and a CR sort show below as removable
-44px chips that name what they remove ("Remove the Dragon filter"); removing one keeps focus on the
-next chip or returns it to Filters (RYT-050). Without a query the list reads like an index: serif
-letter rules by name or CR rules when sorted by challenge, each with its size (sticky inside the
-laptop list); a query keeps the ranked order without rules. Rows are 60px buttons with a hexagonal
-token (campaign creatures keep their side's shape and image), the name, the other language's name on
-its own italic line, one meta line (type · size · AC · HP) and a fixed CR chip on the row's edge;
-only campaign creatures carry a source badge. The star is a separate 44px toggle. Arrow keys, Home
-and End move through rows across groups.
+A DM Command Center panel (`?panel=bestiary`, `&creature=` deep link), never a navigation item. Beyond what
+"Bestiary and storeroom at the table" says:
 
-From 62em the stat block sits beside the sticky list, its action bar pinned to the top of the
-viewport while the block scrolls; below it opens in a full-screen bottom sheet
-titled "Bestiary" with a sticky action bar (add to an encounter first). The stat block is ruled like a
-printed one: core numbers between accent rules, six ability tiles (score, modifier, save; the full
-reading is visually hidden text), detail lines, section headings in the accent and italic entry names;
-rules terms and spells link to the glossary. SRD blocks show their page and licence; the panel ends
-with the official SRD 5.2.1 statement and Rytta's adaptations.
-
-Dialogs that open from the sheet stack above it (z-index 400; their menus 410–420). The editor is a
-full-screen modal on phones and a wide one from 62em with the live preview beside the form (a
-segmented switch below), accordion sections, entries with 44px move and remove buttons and a sticky
-footer with the balance hint ("numbers like CR x–y") and Save.
-
-Bestiary instruments (RYT-051, ADR 029) replace generic pills, segmented controls and selects:
-painted tile groups over native radios or checkboxes (accent border, inset ring and a check seal),
-type tiles with a glyph per creature type, a size scale of miniature bases drawn to scale, a side
-toggle that shows the token shape, number dials (serif value between 44px steppers; hold for ±5), a
-CR spin button with a ladder and XP/PB, choice cards for hit points and sort, CR bands under the
-Filters slider, a token stack for the count and a seal for saving throw proficiency. Favourites are
-a bookmark ribbon. Selects stay only for long textual lists (SRD creature, trait library, usage).
-
-Critique pass (RYT-052): on phones and tablets the search row sticks to the top of the panel while
-the list scrolls, and the filters sheet keeps Clear and "Show N creatures" in a sticky footer. List
-tokens without an image show the creature type's glyph instead of initials. Add to an encounter asks
-for the encounter, the count and hit points; side, table name, hidden and shared initiative fold under
-"Table options" with a one-line summary. The submit names the target ("Add 3 to Crypt") and the
-success state shows the tokens, the hit point mode and visibility. Customise is the one way to copy an
-SRD creature (its editor title says what it is based on); Duplicate stays for campaign creatures.
-Notices avoid gendered participles ("Saved to the bestiary: X."). Delete says it cannot be undone. Console trackers are 44px: a recharge toggle with a
-battery glyph and its state in words, and daily uses as numbered round pips (crossed when spent).
-
-Creature art (RYT-053, RYT-088, ADR 030): every SRD creature shows its painted art in its list
-token, and the stat block leads with it as a plate: the print on the raised mat (12px, inset hairline)
-held by four 16px accent photo corners, full width above the name on phones (at most 416px or 44svh).
-From a 31rem pane (RYT-091) the plate sits beside the name and the core numbers (hit points on their
-own row) and the rest of the stat block runs underneath at full width; from 44rem it leads a stat
-column with the core numbers and the abilities beside the reading, which stays in view in sheets
-when it fits between the header and the action bar (on short sheets the abilities lead the reading
-and the plate shrinks). In dark themes list
-thumbnails and prints are toned down slightly. The print is a button that opens the viewer; a 44px
-round pencil in the mat's corner changes the image, or opens a short menu (change, then restore the
-original art for an SRD creature with the DM's image, or remove the image of a campaign creature,
-which asks first). Without any image the token beside the name stays the file picker with the filled
-accent seal. Saving, saved and removed notices show in words under the plate or token. The DM's
-combat detail opens on a 112px portrait (88px on phones; dimmed when defeated, dashed when hidden)
-that opens the viewer. Creature art opens in the shared image viewer (below) with a museum label as
-its caption: italic terms for author, licence and source in 44px rows, underlined links with an
-external-link glyph and "opens in a new tab" for screen readers, and the adaptation note. The DM's
-own image says it is the campaign's; when it cannot load, the viewer shows the bundled art with its
-credit, as the token does. The plate's print develops from sepia in 220ms unless motion is reduced.
-No licence badges or art pills.
-
-Creature and combat pictures open a window over the dimmed page (RYT-226, `ArtViewer`), full screen
-on phones: the picture as large as it fits, the name and what the creature is in the title, the
-credit in one line (author and licence) with a Details disclosure for the museum label above, then
-the actions on its last row, which stays reachable when details make the window scroll: Change
-image, the removal or restoring of the DM's own image, and Full screen, which opens the shared image
-viewer below. Escape closes the image viewer alone, then the window; ×, a tap outside and Back close
-it too, and focus returns to the picture that opened it (after a change made from the window, to
-the portrait).
+- **Search**: both languages, accents ignored; ArrowDown enters the list, `/` focuses it from anywhere on the
+  panel, and on phones and tablets it stays at the top while the list scrolls. Without a query the list reads like
+  an index, with letter rules by name or CR rules by challenge. Arrow keys, Home and End move through rows.
+- **Instruments** (RYT-051, ADR 029), over native radios and checkboxes: type tiles with a glyph each, a size scale
+  of bases drawn to scale, a side choice that shows the token's shape, number dials (hold for ±5), a CR dial with a
+  ladder and XP/PB, a seal for proficient saves. Selects stay only for long textual lists.
+- **Editor**: full screen on phones, wide from 62em with the live preview beside the form; accordion sections and a
+  sticky footer with the balance hint ("numbers like CR x–y") and Save. It opens above the sheet stack (z-index 400;
+  menus 410–420). Customise is the one way to copy an SRD creature; Duplicate is for campaign creatures.
+- **Add to an encounter** asks for the encounter, the count and hit points; the rest folds under "Table options" with
+  a one-line summary. The submit names the target ("Add 3 to Crypt").
+- **Words**: notices avoid gendered participles ("Saved to the bestiary: X."); Delete says it cannot be undone.
+- **Trackers of the console** are 44px: recharge with its state in words, daily uses as numbered pips.
+- **Pictures** (RYT-053, ADR 030): list paintings are toned down slightly in dark themes. The DM's combat detail opens
+  on a 112px portrait (88px on phones; dimmed when defeated, dashed when hidden). When the DM's own image cannot
+  load, the bundled art shows with its credit.
+- **The picture's window** (RYT-226, `ArtViewer`), full screen on phones: the picture as large as it fits, the name
+  and kind in the title, the credit in one line with a Details disclosure (author, licence and source in 44px rows,
+  external links named as such, the adaptation note), then the actions on a last row that stays reachable: Change
+  image, the removal or restoring of the DM's own, and Full screen, which opens the viewer below. Escape closes the
+  viewer alone, then the window; ×, a tap outside and Back close it too, and focus returns to the picture.
+- The panel ends with the official SRD 5.2.1 statement and Rytta's adaptations.
 
 ## Image viewer (RYT-098)
 
@@ -450,8 +570,7 @@ and icon fallbacks are never buttons. The tabletop board does not use it.
 ## Encounter builder (RYT-054, ADR 031)
 
 A draft (and an encounter collecting initiative) shows a difficulty card under the flow strip of the
-DM console, labelled "Encounter difficulty" for screen readers. It reads like an instrument, not a
-slider or a progress bar with chips: a 44px seal with the band's glyph (scale: no enemies, feather:
+DM console, labelled "Encounter difficulty" for screen readers. It reads like an instrument: a 44px seal with the band's glyph (scale: no enemies, feather:
 Low, swords: Moderate, flame: High, skull: over High, the only filled seal) beside the band as an h2
 in the heading face, then one reading line in tabular numbers ("1100 de 1500 PX; quedan 400"; Spanish groups thousands from five digits).
 Numbers use the interface language, and a no-break space keeps each number with its unit.
@@ -462,10 +581,9 @@ for the Low, Moderate and High budgets, each band's word in italics in the middl
 spent XP as the fill and a 3px pointer with a caret (moved by transform), and the stretch beyond High
 hatched in `--danger`. A fight beyond the scale pins the pointer at the end with a chevron.
 
-Below sit the party it is measured against, the one action "Suggest creatures" (light variant; full
+Below sit the party it is measured against, the one action "Suggest creatures" (leather; full
 width on phones, under the reading where the thumb is; beside the reading from 48em; replaced by a
-quiet line once the High budget is spent), SRD notes as margin notes (italic heading face, a pen
-glyph in the secondary accent and a hairline above; never alert boxes or a thick side rule; a note
+quiet line once the High budget is spent), SRD notes as margin notes (italic heading face, a pen glyph and a hairline above; never alert boxes; a note
 also names characters without a sheet) and a quiet 44px disclosure for the party and creature
 ledgers (hairline-ruled rows, tabular XP, not-counted rows in italics with the reason in words) and
 the SRD source line. "Ask for initiative" stays the console's primary action. One polite live region
@@ -504,17 +622,20 @@ load falls back to it. The look travels with the table projection
 (never the recipe), so the table and phones match the DM. On uploaded maps the picture already draws its
 doors: Rytta shows the DM dashed handles only and the table nothing extra. The Universal VTT preview tints
 each fog area with its number (sized to the picture), draws the file's doors and says what is not imported
-(RYT-065). The DM editor has a compact head (back, the scene
+(RYT-065).
+
+Tools, panels and zoom are strips of keys; what is drawn over a map takes `--tt-*`, the same in every theme;
+the bars over it are `.dark-ground`. The DM editor has a compact head (back, the scene
 name in the serif, the "On the table" seal or the one primary action "Put on the table", "Move the table
 here" and "Open the table screen"), then the option strip, the board and the dock. The tool kit is one
-radio group of square keys (glyph, word and the key letter engraved in a corner): a left rail from 62em,
+radio group (glyph, word and the key letter in a corner): a left rail from 62em,
 one row of nine keys under the board on portrait tablets, and a bottom tray of five keys plus "More" on
 phones. Arrows, Home and End move the choice; the letters V, M, A, F, D, N, E, P and X work while focus is
 in the editor, outside text fields (entering the editor focuses its title). The option strip shows only the
-active tool's instruments (painted tiles, number dials, switches, the measuring readout with feet as a large
+active tool's instruments (tiles, number dials, switches, the measuring readout with feet as a large
 serif figure); on phones it is one scrolling row so the board keeps its height.
 
-Panels (Tokens, Props, Story, Audio, Scene) open from disclosure keys (`aria-expanded`): beside the board
+Panels (Tokens, Props, Story, Audio, Scene) open from their keys (`aria-expanded`): beside the board
 from 75em, as a sheet floating over the board from 62em, below the board on portrait tablets, and as a
 bottom drawer at 75dvh on phones. The selection opens the
 inspector in the same place; door toggles never open the phone sheet. The board is one Tab stop with a
@@ -552,7 +673,7 @@ parchment plate set large.
 ## Level up (RYT-130)
 
 The DM sets the party level in the DM Command Center (Party level panel, RYT-180, ADR 057): the
-level as a display numeral with how many characters are below it, a filled action for the next
+level as a display numeral with how many characters are below it, a metal action for the next
 level, and "Another level" with the 44px −/value/+ stepper (it starts at the highest finished
 sheet), Set level N and Clear. A change saves at once: no sheet changes until its Player confirms,
 so instead of a confirmation the panel keeps a status line with Undo until the DM leaves or
@@ -587,8 +708,8 @@ opens no map channel and shows no start card; with no fight it says no fight is 
 network failure of the fight says so with a retry.
 
 - With a scene on the table: the map fills the screen and the turn plate sits over a corner while a
-  fight is live. The plate is a raised surface in the semantic tokens with an accent border (so it
-  reads over any map in Hearth and in Parchment): the round, a 44px move key and a 44px shrink key,
+  fight is live. The plate is a surface of the theme with a `--rule` border (so it reads
+  over any map): the round, a 44px move key and a 44px shrink key,
   then "Now" (token and name in the serif) and "Up next" under a hairline. It moves by dragging the
   move key (it follows the pointer and snaps to the corner it is released in), by the arrow keys on
   that key, or by pressing it (next corner clockwise); each move is said in a live region. Shrinking
@@ -606,8 +727,8 @@ network failure of the fight says so with a retry.
   (`orderLayout`: one column up to 4 combatants, two up to 10, three beyond that from 1000px; a tablet
   keeps two). Each row is as tall as the screen allows (container units), so 16 combatants fit without
   scrolling at 1280x720, 1920x1080 and 820x1180, with names from 26px to 40px; a longer order scrolls
-  and the acting row is scrolled into view. The acting row has a chevron, bold weight, the raised mat
-  and a ruled accent bar, never colour alone. Names take at most two lines at word boundaries and then
+  and the acting row is scrolled into view. The acting row has a chevron, bold weight, the metal's tint
+  and a rail of `--mark`, never colour alone. Names take at most two lines at word boundaries and then
   end in an ellipsis (the full name is the tooltip and the accessible name), so a row never spills
   into the next one or under the status bar, also at 150% text; tokens scale with the row. Below
   640px the order is one column read in rows. The list is a Tab stop so a long order can be scrolled
@@ -623,7 +744,7 @@ On a phone (under 48em wide, or a short screen up to 60em wide, so landscape too
 `#/campaign/:id/tabletop` is the page: the header, notices and bottom bar are removed, not covered, and
 the page does not scroll. A compact turn strip (semantic tokens, 56px) leads: a 44px back link to the
 campaign, "Now" with the acting token and name, "Up next", and the round. On the Player's own turn the
-strip turns to the accent and says "Your turn!" with a glyph (never colour alone); a hidden creature's
+strip turns to metal and says "Your turn!" with a glyph (never colour alone); a hidden creature's
 turn says only "Hidden turn"; collecting initiative shows how many are ready; stale data adds a dashed
 rule and an "offline" line. With no fight the strip names the scene. The map fills the rest edge to
 edge (no frame, no radius) and keeps pan, pinch and wheel zoom. Three round 48px keys float at the
@@ -638,7 +759,7 @@ Name plates, the acting ring and the measuring readout keep their size on screen
 reads the Player projection only: hidden creatures, notes, events, secret doors, the room list and
 fog stay as hidden as on the page layout.
 
-RYT-132 review changes: the map opens on the own token at a zoom where the map covers the screen
+The map opens on the own token at a zoom where the map covers the screen
 (covering the screen, centred, when the Player has no token); it keeps the world point at its centre
 across rotation and a layout switch. Name plates appear from a zoom where a square can hold them
 (`labelMinZoom`), are at most three squares wide, and give way to the tokens' monograms below it.
@@ -661,7 +782,7 @@ strip (preview and rest first, then the update notice); on a phone on its side t
 row and the update notice moves to the bottom left. While initiative is collected, the Player's own
 roll is the main line and "n of m ready" the small one.
 
-RYT-135 polish: the board is a keyboard stop at every width and announces its keys (`aria-keyshortcuts`
+The board is a keyboard stop at every width and announces its keys (`aria-keyshortcuts`
 and a description): the arrows pan the map by 96px, `+` and `-` zoom, `0` fits (while measuring the arrows
 move the cursor, as before). Its focus ring is a 3px border drawn above the map on all four edges. On a
 phone a long name keeps its trailing number outside the ellipsis ("Goblin arquero 14" and "… 15" stay
@@ -678,7 +799,7 @@ each means; arrow keys move without committing. Choosing another option asks onc
 change, saying what it does to earlier rolls; failures focus the reason and the retry repeats the
 same request. There is no Apply button. "Each Player chooses" is kept on the Player's
 device (`rytta-dice-choice:<user>:<campaign>` in localStorage, in memory for the session where storage
-is blocked): a two-way control "Physical / In the app" on the sheet, the initiative entry and the hit
+is blocked): a strip of two keys, "Physical / In the app", on the sheet, the initiative entry and the hit
 dice, physical until it is used.
 
 In app mode Rytta rolls: the server rolls (`log_roll` with source `app`) and its dice and total are the
@@ -691,9 +812,9 @@ network failure or the rate limit, a retry that repeats the same request id (the
 roll it already made). When the DM has changed the mode, the refusal says so, the campaign is read
 again and the sheet switches.
 
-A rollable number on the sheet is the number itself with a solid accent underline (the glossary keeps
-its dotted one), a 44px target, never a chip or a button face. With physical dice the number reads as
-what to roll (`d20 + 5`, `1d8 + 3`; `d20+5` inside the ability medals) and a tap opens a dialog where
+A rollable number on the sheet is the number itself over a solid `--quiet-line` (the glossary's is dotted), a 44px
+target, never a chip or a button face. With physical dice the number reads as
+what to roll (`d20 + 5`, `1d8 + 3`; `d20+5` in the table of abilities) and a tap opens a dialog where
 the dice are typed and checked; with dice in the app the modifier stays and a tap rolls. Its accessible
 name holds what is on screen plus what a tap does. Checks, saves, skills, attack, damage and two-handed
 damage lines are rollable; a flat damage (unarmed without a die) is not. The result is one card, under
@@ -706,8 +827,7 @@ as keys and read in the viewer's language.
 
 ## Casting spells (RYT-134, ADR 046)
 
-"Lanzar" is a quiet 44px text action on each cantrip and prepared spell, never a bar of filled
-buttons. A levelled spell opens a dialog that offers only the slot levels from the spell's own up
+"Lanzar" is a quiet 44px text action on each cantrip and prepared spell, never a bar of buttons. A levelled spell opens a dialog that offers only the slot levels from the spell's own up
 that still have a slot (pact slots as the one pact level); a spell with no usable slot shows a
 muted reason instead of a button. A concentration spell says it will be marked on the sheet and
 names the marker it replaces. A cast is one write: it spends the slot and sets the marker
@@ -727,44 +847,44 @@ that resends the same request.
 ## Treasury (RYT-208, ADR 064)
 
 The DM's economy panel (`?panel=treasury`, Party group). Mantine owns the shell, the charter sheet
-(a bottom `Drawer` on phones, a `Modal` from 48em), segmented choices, switch, text areas, buttons
-and alerts; the kit supplies `Empty` and `Skeleton`. Four widgets are hand-built because neither
-kit has them, all on semantic tokens and readable in Hearth and Parchment:
+(a bottom `Drawer` on phones, a `Modal` from 48em) and the controls; the kit supplies `Empty` and `Skeleton`.
+Four widgets are hand-built because neither kit has them:
 
-- **Ledger slip** (`tr-slip`): a perforated left edge, the kind line with its icon, a one-sentence
-  headline naming the subjects, the evidence with the real numbers, a light "Fix" button when the
+- **Ledger slip** (`tr-slip`): a page torn along its left edge, whose holes carry the tone, the kind line with its icon, a one-sentence
+  headline naming the subjects, the evidence with the real numbers, a leather "Fix" when the
   engine confirms a fix (otherwise the fix written as a sentence) and "It is intended" (a note is
   optional). Tone (`--danger`,
   `--warn`, `--info`, muted) always travels with words and an icon, never alone.
-- **Purse on its band** (`role="meter"`, after the inventory Balanza): a log track, the band shaded,
-  a target notch and a token; outside the band the token is a diamond. The status is written under it.
+- **Purse on its band** (`role="meter"`, `eco-bed`): the face and the name, then a hollow groove on a log scale
+  with the band in it, a notch where the purse should be and a coin where it is; outside the band the coin is a
+  diamond. The status is written under it.
 - **Pips**: filled circle held within the allotment, ring still due, diamond ahead of time; the count
   is written beside them.
 - **Price ruler** (from 48em, `role="img"`): log scale 1 to 1,000,000 gp, the SRD band of each rarity,
   a tick per priced magic item; flagged items have a heavy tick and also appear in a text list.
 
-Steppers are two 44px icon buttons around the value. A finding of the accepted list is revoked with
+A finding of the accepted list is revoked with
 its own button. Findings lists, loading skeleton, empty invitation, retry alert and the partial-analysis
 notice are part of the panel; the home row is hidden while the snapshot loads or fails.
 
 ### Marks and fixes (RYT-209)
 
 The DM's Treasury reaches the shops and items screens through `treasury-context` (DM only; a Player
-mounts none of it). All of it is quiet warn text with an icon, never colour alone; red appears only in
-the merge confirmation.
+mounts none of it). All of it is one line of text in its tone with an icon, never colour alone; wax
+is only for the merge confirmation.
 
 - **Listing mark** (`fx-mark`): one line under the stock meta, linked to the row toggle with
-  `aria-describedby`; the open editor shows the note with its evidence and a light "Fix".
+  `aria-describedby`; the open editor shows the note with its evidence, torn like a slip,
+  and its "Fix".
 - **Fix sheet**: a Mantine `Drawer` (bottom on phones, right from 48em) titled with the finding in
   the serif face. Radio cards choose among the fixes the engine confirms (a reversible fix is the
-  default, a merge never), hairline-ruled before and after rows, and one filled action: "Apply N
-  changes". Slips use a light Fix, so the filled accent stays one action per screen.
+  default, a merge never), hairline-ruled before and after rows, and one metal action: "Apply N
+  changes".
 - **Undo notice**: a Mantine notification that stays until used or closed; the result replaces it in
   place, so no second toast moves the button. Focus returns to the row or slip, or to the next slip.
-- **Merge**: a two-step confirmation; the confirming button is `color="red"` `variant="light"` (a filled
-  red fails contrast in Hearth). It has no Undo.
+- **Merge**: a two-step confirmation; the confirming button is wax. It has no Undo.
 - **Hints**: the resale and modifier lines sit under their sliders; a permanent visually hidden status
-  region announces only a change between safe and over. The Forge check is a quiet warn line.
+  region announces only a change between safe and over. The item form's check is one more such line.
 
 ## Gold with a purpose (RYT-211, ADR 064)
 
@@ -772,11 +892,11 @@ The DM's gold tools: Give gold and Charge gold (one sheet, two directions), the 
 promised rewards on quests and in the session close. DM only; a Player mounts none of it. A bottom
 `Drawer` on phones (`gd-sheet`, up to 92dvh) and a full-height side `Drawer` from 48em. Mantine owns
 fields, the split `SegmentedControl` (its labels wrap at large text), buttons and notifications; the
-kit supplies `Empty` and `Skeleton`. Ledger pages, not cards: ruled lines, tabular numerals, no pills.
+kit supplies `Empty` and `Skeleton`. Ruled lines and tabular figures, not cards.
 
 - **Give and Charge** (`gd-*`): a `<form>`, so Enter sends it while the action is enabled. The people
-  list is ruled rows with the purse after the move written in the row (`+33,34 → 3033,34 po`; a deficit
-  uses the true minus and a "Short by" line with an icon). One filled action pinned in the footer, with
+  list is ruled rows, each with its tick, its face (`PersonLine`) and the purse after the move (`+33,34 → 3033,34 po`; a deficit
+  uses the true minus and a "Short by" line with an icon). One metal action pinned in the footer, with
   a status line above it that stays mounted and says what is missing. The cents hint shows only when
   cents are left over. Charge starts with nobody ticked.
 - **Focus**: the host remembers the control that opened a sheet and gives focus back when it closes,
@@ -789,8 +909,7 @@ kit supplies `Empty` and `Skeleton`. Ledger pages, not cards: ruled lines, tabul
   kind, character, time and purse on the next; the kind is not repeated when the reason says it. A run of
   three or more plain movements of one kind for one character folds into one line ("Bera · 9 ventas").
   Every fold shows a chevron that turns when it opens.
-- **Promise rows**: the row is the edit button and "Pay now" is its only action (a light button; the
-  filled accent stays one per screen). Void lives in the form, in the danger tone. "Promise a reward" is a
+- **Promise rows**: the row is the edit button and "Pay now", in leather, is its only action. Void lives in the form, in the danger tone. "Promise a reward" is a
   quiet link beside the heading. Settled promises fold under "Settled (n)" with a chevron.
 - **Loot gold line**: "Add gold" and "Remove" move focus to the amount field and back to "Add gold".
 
@@ -798,9 +917,9 @@ kit supplies `Empty` and `Skeleton`. Ledger pages, not cards: ruled lines, tabul
 
 The **Mercado** section closes the Treasury's side column. Mantine owns the new-event sheet (a bottom
 `Drawer` on phones, a full-height side drawer from 48em), the end `Modal`, radios, checkbox groups,
-switch, chips and notifications; the kit supplies `Empty` and `Skeleton`.
+switch and notifications; the kit supplies `Empty` and `Skeleton`.
 
-- **Event slip** (`mk-event`): neutral border, the perforated edge carries the tone (`--warn` dearer,
+- **Event slip** (`mk-event`): a slip like the Treasury's, whose torn edge carries the tone (`--warn` dearer,
   `--success` cheaper); name left and the signed percent right as a tabular figure, the scope in one
   quiet line ("Armas y consumibles en El Yunque y Puerto"), what Players read, and one quiet "End".
   Ended events fold under a toggle.
@@ -810,17 +929,17 @@ switch, chips and notifications; the kit supplies `Empty` and `Skeleton`.
   switch the DM turned off nor replaces text the DM typed), and "what changes" before to after,
   grouped by shop, with one primary action.
 - **End dialog**: what returns and what stays ("Se quedan") with the shop and the price.
-- **Storefront notice** (`market-note`): one quiet dashed line per active event above the listings;
+- **Storefront notice** (`market-note`): one quiet line per active event above the listings;
   never a percentage.
 
 ## Your AI (RYT-233 to RYT-237, ADR 067)
 
-The member's own AI app in Rytta, from the options page answers (all A, 17 December 2026).
+The member's own AI app in Rytta.
 
-- Consent at `/oauth/consent`: one card with the app's seal (its initial in a disc), name and real
+- Consent at `/oauth/consent`: one page with the app's seal (its initial in a disc), name and real
   return host, a first-time line, the campaigns as a tick list (those whose DM has not switched the
   AI on stay disabled with the reason), what it can do, the DM toolsets folded behind a disclosure
-  row with the count chosen, a warning with an accent rule, and one primary action, Allow. Refused
+  row with the count chosen, a warning, and one primary action, Allow. Refused
   apps and expired requests get their own notice with no action.
 - DM toolsets come in two groups: Create (ticked by default) and Run the game (unticked, with one
   line saying its changes need approval). A group switches its toolsets together.
@@ -828,8 +947,8 @@ The member's own AI app in Rytta, from the options page answers (all A, 17 Decem
   use) opening a modal to change campaigns and toolsets or disconnect (confirmed). The modal tells
   the Settings drawer it is open, so Escape closes it first.
 - The DM Command Center's Settings group has "External AI": the module switch rows for the DMs' and
-  the Players' AI, then the members' connections with a confirmed, subtle "Cut off".
-- Changes waiting for approval: a strip with an accent rule at the top of the DM home and above
+  the Players' AI, then the members' connections with a confirmed "Cut off", a red word.
+- Changes waiting for approval: a strip tinted with metal, with its rail, at the top of the DM home and above
   Party for Players, with one action, Review; a right-hand drawer lists each change with its title
   (Rytta's words), a "Players will see it" mark, the database preview as a definition list (unchanged
   lines left out), the AI's own words only quoted, who asked and when it expires, and Reject and
@@ -837,3 +956,149 @@ The member's own AI app in Rytta, from the options page answers (all A, 17 Decem
   "See" tells the member when their AI asks for something new.
 - The guide at `/connect-ai` shows the address with Copy, one tab per app with numbered steps and
   the plans that allow it, and the date it was checked.
+
+## Crónicas cover and summary (RYT-258, ADR 075)
+
+The cover is the front of the table's own book: the campaign's painting with the title on it, the last
+summary as its first page and the episodes hanging from one thread. The book font is for what the table
+wrote; red belongs to the drop cap alone, as in the Libro. Mantine owns the "+" sheet (a `Menu` from
+48em), fields and buttons; the kit supplies `Skeleton`. The painting, the thread and the pages are
+hand-built.
+
+- **Front** (`cov-front`): a fixed band, so a late or lost painting moves nothing. The scrim hangs from
+  the words, so the title reads on every painting at any text size.
+- **Pages**: one column on phones; from 48em the two pages of an open book, the last summary at the left
+  and the thread at the right.
+- **Thread**: the thread and its knots are `--rule` with ink figures; a hollow knot is an episode nobody has told. Up to five chapters show
+  their summary and picture; in a longer chronicle the three latest earlier ones do and the rest are
+  titles. Twenty rows, then "Ver los N anteriores" in place.
+- **Who has no picture** is two letters in leather, rimmed in the faction's colour (`chr-mono`), in a shape of its own.
+- **Tabs**: none while the cover is the only place. At large text they scroll inside their row.
+- **First steps**: three rows that say in words who did each. The next one is the metal action.
+- **Summary box**: a title and one text. The first prompt is the placeholder; the other two add a line
+  when touched. The count says what is left or in excess, and nothing is ever cut.
+- **Two texts**: when someone else saved first, both show together with the two choices named by
+  what they do; keeping the other text asks first and says that one's own is lost.
+- **La última vez** (`last-time-card`): one line at the top of Grupo, a single link. Its room is kept from
+  the first paint, and nothing is drawn when there is no summary.
+- **Close**: the row with the reason and "Guardar y cerrar" stays in reach on a phone. The box has no
+  picture: that is chosen on the episode's page.
+
+## Lines, notes and the edit line (RYT-262, ADR 076, ADR 077)
+
+- **Party line** (`party-line`): one row per character at every width. The row is a button with
+  `aria-expanded`; its counters open in place and several rows may be open. The "⋯" menu stays on the row,
+  apart from the button. From 48em the row also gives water, rations and gold as values.
+- **Nota** (`<NoteSlot place="turn|head" />`): never fixed over the page. It sits beside the turn actions of a
+  fight or in the page's header, where `PageHead` draws it. A page that already offers a note of its
+  own passes `note={false}`.
+- **Distances**: always `useDistanceFormat`; fields use `DistanceInput`. Never a number with "pies" in a
+  component or a catalogue.
+- **Edit line of the sheet** (`edit-line`): one owner for "Editando", Cancelar and Guardar, fixed over
+  the bottom bar on phones and at the bottom of wide screens. Errors show in it, above the buttons.
+- **Waiting page** (`PageFrame`): the header stays mounted and the page shows its shape. A new route
+  with a shape of its own adds it to `page-frame.tsx`, which also feeds the static start page.
+- **Player view line** (`preview-line`): one thin line under the header with a single way back.
+- **Creating beside a search**: "+" beside the field, with a menu when there are two ways; "⋯" by the title
+  keeps what is not creating.
+
+## The next session (RYT-263, ADR 078)
+
+- **The date plate** (`DatePlate`) is a leaf torn from a calendar: weekday, number, month. It is one image
+  with the whole date as its name. Struck for the day that no longer counts, dashed with a calendar when
+  there is no date, and with "hoy" on the day itself. It is not a badge: it appears once per card.
+- **The hour** (`When`) is the largest text of the card, with the place under it and how many days are left.
+  Days are counted in the zone of the session. Who reads it from another zone gets their own hour below.
+- **Who comes** (`WhoComes`) is a row of faces. The answer is a shape and a word, never colour alone: a tick,
+  a cross, or a dashed ring with an empty circle. The notes of the others go under the faces.
+- **An answer folds.** "Voy" is metal only while it is the question of the page. Once answered it is one line
+  with "Cambiar", and the sheet or the inventory below has its metal action back (`useClaimMainAction`,
+  `useMainActionClaimed` in `src/shared/ui/main-action.ts`). Use the pair whenever a card above asks for
+  an answer.
+- **A card keeps its room** while its answer is read, from the size it had last time on that device, so
+  nothing under it moves. Without a date there is no card and no gap.
+- **The month grid** (`month-grid.tsx`) is for choosing one day: Monday first, one stop of the keyboard, arrows
+  by day and week, Page Up and Page Down by month. Past days are passed over. Cells are 44 px or more.
+- **What a change erases is said before the button**, in the same place and only when it is true: moving the
+  date to another day clears the answers; another hour or place does not and says nothing.
+
+## The stash (RYT-265, ADR 080)
+
+- **The table** (`StashTable`) is wood with things on it, large and without frames: no card, no border, one
+  number on the corner when there is more than one. The purse is on the same wood, at the top.
+- **Nothing moves under the finger.** Each place keeps room for the line that says who took from it, and an
+  emptied place stays, dimmed, for a few seconds before the others close up.
+- **A thing opens its sheet** (`StashSheet`), whose metal action says the amount: "Coger 2". What a request did is
+  one notice at the foot, with the way back in it ("Devolver", "Ver el alijo").
+- **Destinations** (`destinations.tsx`): the sack first and square, a rule, then the people, round. The one
+  who has not come is dashed and says it in words. "Todos" is under the sack and never in a row of its own.
+- **Names under a face** break between words only. `nameFit` (`src/shared/lib/name-fit.ts`) makes a long one smaller
+  and cuts one that still does not fit with "…"; the whole name is in its title.
+- **From 25 things on** the search, "Dejar algo" and "Movimientos" are together over the table.
+- **The stash is always the sack** (`SackGlyph`), never a box or a chest.
+
+## Answers that do not come (RYT-265)
+
+- **A request without an answer is not a failure.** The screen stays as it was, its controls locked, and says
+  that nobody knows whether it was done. "Reintentar" sends the same request, never another.
+- **While a write is on its way** its sheet cannot be closed: the cross is dimmed and, after a second and a half
+  or when somebody tries, the sheet says why.
+- **The second tap of a double tap does nothing** (`ignoreSecondTap`). Call it where what is under the finger
+  changes: a sheet that closes, a step that takes the place of another.
+- **A list that is read after a press** says it on what was pressed, and opens only if the person is still there.
+
+## Showing to the table (RYT-266, ADR 081)
+
+- **The papers** (`Paper`): a letter with folds and a seal, a torn note, a poster with nails. The text is real text
+  in the reading face; only the signature is handwritten. They look the same in every theme, over a dark
+  curtain, and grow with "Ampliar". A picture on a poster gets a light sepia, never a darker blend.
+- **On a dark curtain** the buttons are Hearth's in every theme: the curtain is in the list of dark places
+  of `src/app/materials.css`, which `tests/unit/curtain-contrast.test.ts` reads.
+- **It never takes over.** With something being written, bought or confirmed (`inUse`), or a dialog open, the
+  Player gets one line at the top and opens it when they want.
+- **The button says who**: "Mostrar a los 3", "Mostrar solo a Ilse". Without anybody it is off and says why. Whoever
+  the DM takes out stays out, whatever happens to them meanwhile.
+- **The strip** (`ShowStrip`) is one row: what, how many have opened it, "Ver" and "Dejar de mostrar". On a page
+  the faces go under it, on phones up to four people. The tick is green only when everybody has opened it. On
+  a screen the table looks at, it says "Mostrando algo" and nothing else, for everybody or for some: if the two
+  differed, the table would know.
+- **What lies at the top of a page** publishes its height as `--notices-h` (`src/app/use-notices-height.ts`).
+  Every bar that sticks uses it: `top: var(--notices-h)`. Over a map it lies on the board and moves nothing.
+- **What closes everybody's phone can be undone**: "Ya no se muestra · Deshacer", eight seconds, waiting while it is
+  touched, and gone when something else is shown.
+
+## Beside the page: the DM's cheat sheet (RYT-268, ADR 082)
+
+- **One sheet, four frames** (`src/features/cheat-sheet/ui`): from below on phones, over the page at the right,
+  **at the side** of the fight and the map (`beside.tsx`), and **whole**, four leaves at once (`whole.tsx`). The leaf,
+  its open rule and how far each leaf was read go from one frame to another; what a leaf holds is mounted again, so
+  anything typed lives outside it.
+- **At the side it is a part of the page**, an `aside` after `main`: it takes no focus but at its opening, Escape in
+  it only leaves a rule, and Back leaves the page. It stays until it is closed there. On a page that is not a fight or
+  a map it goes away, and comes back with them without taking focus.
+- **It is offered only with room**: 48 of the reader's letters across and 30 down (`domain/beside.ts`). Without it the
+  sheet opens over, and nothing is said about it. A keyboard that lowers the window while somebody writes in the sheet
+  is not a loss of room (`use-room.ts`).
+- **It never brings the DM's own paper by itself** to a fight that shows the view of the table: left at "Lo tuyo", it
+  comes back at its first leaf.
+- **In the DM's fight the header's row stays**, with the sheet's button, while the sheet is not at the side and the
+  window has height for it (`use-head-height.ts`). What sticks under it adds `--head-h` to `--notices-h`: 0 elsewhere.
+- **What the page has left** is `--aside-w` (0 without the column). Anything fixed that is centred uses it:
+  `left: calc(50% - var(--aside-w) / 2)` and `100vw - var(--aside-w)`. Layout in code asks `usePageAtLeast(em)`
+  (`src/shared/ui/use-page-at-least.ts`), never a media query, on a screen the sheet can stand beside. Styles use
+  `html[data-aside='narrow']`: the page is under 40 letters, as on a phone. No container goes around the turn bar.
+- **Whole** is read from a distance: text of 14 px, names of 13. Its rows are the one accepted exception to targets of
+  44 px: 24 at least, as WCAG 2.5.8 (AA) asks. They touch each other, the whole row is the target, and a slip only
+  opens the rule beside, which is left at a touch. Its head keeps 44. One of its rules opens in the place of its leaf and the other three stay. Under 70 letters it is two by two.
+  On a tablet lying down nothing scrolls in either language, with nobody's turn over the actions: a line too long for
+  that has a shorter wording (`glance`, in the feature's `content`), used only there, and its tests say what it keeps.
+- **The party stands on a ruler** (`ruler.tsx`): brass from 5 to 30, each face over its passive value with a stem to its
+  mark. Who notices is said in words ("CD 13: Sael y Bruna") and with a tick, never only by its glow. One mark, moved by
+  dragging, touching or the arrows; what is under the ruler does not move with it.
+- **"Ahora"** heads the fight's leaf while there is one: whoever has the turn, then whoever has something on them. When
+  it grows or shrinks, the line being read stays where it was.
+- **"Fijar"** is one control (`PinSlot`, `src/shared/ui/pin-slot.tsx`), a pin beside the name of a rule, a spell, a
+  creature or an item: empty for a DM only where it can be used, filled when it is on their leaf. Taking one off on the
+  leaf leaves its line there with "Deshacer".
+- **The paper saves itself**: every key is on the device first and leaves it when the server has it. Two devices are
+  joined by lines, so nobody is asked which one is right.

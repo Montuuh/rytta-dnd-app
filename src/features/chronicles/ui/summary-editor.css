@@ -1,0 +1,356 @@
+/* RYT-258 (H7): writing an episode's summary. A page of the book with nothing on it but the words:
+   the only filled thing is Guardar. On a phone it takes the whole screen. */
+
+/* The session's close shows the box and both texts outside the editor. */
+.sum-editor,
+.sum-box,
+.sum-clash {
+  --sum-font: var(--font-book);
+  /* The pen notice is the Libro's (book.css); its ribbon is set there per theme. */
+  --ribbon: #b8493a;
+}
+.sum-editor {
+  width: 100%;
+  max-width: 40rem;
+  margin-inline: auto;
+  color: var(--app-text);
+}
+html[data-mantine-color-scheme='light'] :is(.sum-editor, .sum-clash) {
+  --ribbon: #9e3b2c;
+}
+.sum-editor.is-choosing {
+  max-width: 60rem;
+}
+.sum-top {
+  position: relative;
+  border-bottom: 1px solid var(--rule);
+}
+.sum-bar {
+  display: grid;
+  grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr);
+  align-items: center;
+  gap: 4px;
+  min-height: 60px;
+  padding: 6px 12px;
+}
+.sum-bar > :last-child:not(h1) {
+  justify-self: end;
+}
+.sum-bar > :first-child {
+  justify-self: start;
+}
+.sum-bar h1 {
+  margin: 0;
+  /* Large text on a phone: the two actions keep their words, the title takes what is left. */
+  font: 600 min(1.0625rem, 4.1vw) / 1.25 var(--font-title); /* style-ok: grows with the window */
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.sum-line {
+  margin: 0;
+  padding: 10px 16px;
+  border-top: 1px solid var(--hairline);
+  font-size: var(--fs-15);
+}
+.sum-line.is-over {
+  color: var(--mantine-color-error);
+  font-weight: 700;
+}
+.sum-sheet {
+  border-radius: var(--r-3);
+  background: var(--page-body);
+  box-shadow: var(--page-lift);
+  overflow: clip;
+}
+.sum-body {
+  display: grid;
+  gap: 14px;
+  padding: 24px 28px 28px;
+}
+:is(.sum-body, .sum-clash) .chr-book-pen {
+  margin: 0;
+}
+
+/* The box */
+.sum-box {
+  display: grid;
+  gap: 6px;
+}
+.sum-field {
+  width: 100%;
+  padding: 6px 4px;
+  border-radius: var(--r-2);
+  background: transparent;
+  color: var(--app-text);
+  font-family: var(--sum-font);
+  resize: none;
+  overflow-wrap: anywhere;
+}
+.sum-field::placeholder {
+  color: var(--app-muted);
+  opacity: 1;
+  font-style: italic;
+}
+.sum-field:focus-visible {
+  outline: 2px solid var(--app-focus);
+  outline-offset: 2px;
+}
+.sum-title {
+  min-height: 44px;
+  font-size: var(--fs-28);
+  font-weight: 600;
+  line-height: 1.2;
+}
+.sum-text {
+  font-size: var(--fs-17);
+  line-height: 1.62;
+  margin-bottom: 8px;
+}
+.sum-prompt {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 48px;
+  padding: 8px 4px;
+  border: 0;
+  border-top: 1px dashed var(--rule);
+  background: transparent;
+  color: var(--app-muted);
+  font: italic 400 var(--fs-17)/1.3 var(--sum-font);
+  text-align: start;
+  cursor: pointer;
+}
+.sum-prompt svg {
+  flex: none;
+}
+@media (hover: hover) {
+  .sum-prompt:hover {
+    color: var(--app-text);
+  }
+}
+.sum-prompt:focus-visible {
+  outline: 3px solid var(--app-focus);
+  outline-offset: -1px;
+  border-radius: var(--r-2);
+}
+.sum-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding-top: 10px;
+  border-top: 1px solid var(--rule);
+}
+.sum-picture {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+.sum-thumb {
+  flex: none;
+  width: 64px;
+  height: 48px;
+  overflow: hidden;
+  border-radius: var(--r-2);
+  background: var(--app-raised);
+}
+.sum-thumb > * {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.sum-count-side {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px 14px;
+  margin-left: auto;
+}
+.sum-count {
+  color: var(--app-muted);
+  font-size: var(--fs-meta);
+  font-variant-numeric: tabular-nums;
+}
+.sum-count[data-level='near'],
+.sum-count[data-level='full'] {
+  color: var(--app-text);
+  font-weight: 600;
+}
+.sum-count[data-level='over'] {
+  color: var(--mantine-color-error);
+  font-weight: 700;
+}
+.sum-share .mantine-Checkbox-body {
+  align-items: center;
+  min-height: 44px;
+}
+.sum-share .mantine-Checkbox-label {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+/* In a form (the session's close) they are fields like the ones around them. */
+.sum-box.is-fields {
+  gap: 12px;
+}
+.is-fields .sum-field {
+  padding: 8px 12px;
+  background: var(--hollow);
+}
+.is-fields .sum-title {
+  font-size: var(--fs-20);
+}
+.is-fields .sum-text {
+  margin-bottom: 0;
+}
+.sum-outcome {
+  margin: 0;
+}
+
+/* Someone else is writing: their text, to read */
+.sum-read {
+  display: grid;
+  gap: 8px;
+}
+.sum-read h2,
+.sum-version-title {
+  margin: 0;
+  font: 600 var(--fs-22)/1.25 var(--sum-font);
+  overflow-wrap: anywhere;
+}
+.sum-version-title.is-untitled {
+  color: var(--app-muted);
+  font-style: italic;
+  font-weight: 400;
+}
+.sum-read p,
+.sum-version-text {
+  margin: 0;
+  font: 400 var(--fs-17)/1.62 var(--sum-font);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+/* Both texts */
+.sum-clash {
+  display: grid;
+  gap: 18px;
+}
+.sum-clash > h2 {
+  margin: 0;
+  font: 600 var(--fs-22)/1.25 var(--sum-font);
+  overflow-wrap: anywhere;
+}
+.sum-clash > h2:focus-visible {
+  outline: 3px solid var(--app-focus);
+  outline-offset: 4px;
+  border-radius: var(--r-1);
+}
+.sum-versions {
+  display: grid;
+  gap: 20px;
+}
+.sum-version {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 8px;
+  min-width: 0;
+}
+.sum-version + .sum-version {
+  padding-top: 20px;
+  border-top: 1px solid var(--rule);
+}
+.sum-version h3 {
+  margin: 0;
+  color: var(--app-muted);
+  font: 600 var(--fs-meta)/1.3 var(--mantine-font-family);
+}
+.sum-version-title {
+  font-size: var(--fs-20);
+}
+.sum-choice {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+@media (min-width: 48em) {
+  .sum-versions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0;
+  }
+  .sum-version {
+    padding-inline: 0 24px;
+  }
+  .sum-version + .sum-version {
+    padding: 0 0 0 24px;
+    border-top: 0;
+    border-left: 1px solid var(--rule);
+  }
+  .sum-title {
+    font-size: var(--fs-32);
+  }
+}
+
+@media (max-width: 47.99em) {
+  /* The whole screen: with the keyboard open there is room for the words and little else. */
+  .app-layout:has(.sum-editor) :is(.app-header, .bottom-nav) {
+    display: none;
+  }
+  .app-layout:has(.sum-editor) .workspace {
+    padding-bottom: 0;
+    background: var(--app-surface);
+  }
+  .app-layout:has(.sum-editor) main {
+    padding: 0;
+  }
+  .sum-sheet {
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    overflow: visible;
+  }
+  .sum-top {
+    position: sticky;
+    top: var(--notices-h);
+    z-index: 5;
+    padding-top: env(safe-area-inset-top);
+    background: var(--app-surface);
+  }
+  .sum-bar {
+    padding-inline: 6px;
+  }
+  .sum-body {
+    padding: 14px 16px calc(24px + env(safe-area-inset-bottom));
+  }
+  /* The choice stays in reach under two long texts. */
+  .sum-editor .sum-choice {
+    position: sticky;
+    bottom: 0;
+    margin-inline: -16px;
+    padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--rule);
+    background: var(--app-surface);
+  }
+  .sum-choice > * {
+    flex: 1 1 auto;
+  }
+}
+.sum-loading {
+  display: grid;
+  gap: 16px;
+}
+.sum-loading-title {
+  height: 40px;
+  width: 60%;
+}
+.sum-loading-text {
+  height: 220px;
+}

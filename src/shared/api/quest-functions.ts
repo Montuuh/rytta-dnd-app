@@ -18,4 +18,6 @@ export type QuestFunctions = {
     Returns: Json
   }
   mark_quest_seen: { Args: { target_campaign: string; target_quest: string }; Returns: string }
+  // RYT-243 (20270207120000_quest_order).
+  reorder_quests: { Args: { target_campaign: string; ordered: string[] }; Returns: Json }
 }

@@ -1,7 +1,6 @@
 // ADR 028: DM bestiary (SRD 5.2.1 catalogue, campaign creatures, editor and combat).
 export const bestiaryEn = {
   'dm.panelBestiary': 'Bestiary',
-  'bestiary.title': 'Bestiary',
   'bestiary.context.back': 'Back to encounter',
   'bestiary.context.backList': 'View encounters',
   'bestiary.context.unavailable': 'This encounter can no longer accept new creatures.',
@@ -142,7 +141,6 @@ export const bestiaryEn = {
   'bestiary.origin.own': "The campaign's own",
   'bestiary.backToList': 'Back to the list',
   'bestiary.crShort': 'CR\u00a0{{cr}}',
-  'bestiary.rowNumbersInit': 'AC {{ac}} · HP {{hp}} · Init. {{initiative}}',
   'bestiary.rowNumbers': 'AC\u00a0{{ac}} · HP\u00a0{{hp}}',
   'bestiary.badge.version': 'Modified',
   // RYT-089: the campaign's official bestiary.
@@ -413,6 +411,10 @@ export const bestiaryEn = {
   'bestiary.add.noUndo': 'To remove them, open the encounter.',
   'bestiary.add.another': 'Another encounter or a new one',
   'bestiary.headMenu': 'More bestiary actions',
+  'bestiary.addMenu': 'Add a creature',
+  'bestiary.newHint': 'Quick, from the SRD or by archetype',
+  'bestiary.import': 'Import',
+  'bestiary.importHint': 'From text, a website, a photo or a PDF',
   'bestiary.picture.title': 'Image',
   'bestiary.picture.unnamed': 'New creature',
   'bestiary.picture.add': 'Choose an image',

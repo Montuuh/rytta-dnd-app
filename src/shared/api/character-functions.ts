@@ -94,6 +94,8 @@ export type CharacterFunctions = {
       party_level: number | null
       dice_mode: string
       roll_visibility: string
+      // RYT-246 (20270211120000): null for campaigns created before it.
+      cover: string | null
     }[]
   }
   save_character_sheet: {
@@ -255,5 +257,30 @@ export type CharacterFunctions = {
       // RYT-130: complete sheet below the party level (20261130120000).
       below_party_level: boolean
     }[]
+  }
+  // RYT-247 (20270214120000): the starting kit, once per character, read from the base pack.
+  // Previews return { class, background, names }: each side null or { options }, names (20270215120000)
+  // { <ref>: { en, es } } for the listed refs the base pack names; claims never carry items or
+  // gold: choice is { class_option, background_option, picks?: { class?, background? } }.
+  preview_starting_kit: {
+    Args: { target_campaign: string; class_key: string | null; background_key: string | null }
+    Returns: Json
+  }
+  claim_starting_kit: {
+    Args: { target_campaign: string; target_character: string; choice: Json; request_id: string }
+    Returns: Json
+  }
+  undo_starting_kit: {
+    Args: { target_campaign: string; target_character: string; request_id: string }
+    Returns: Json
+  }
+  // RYT-247 (20270215120000): the character's owner or the DM reads its kit; anyone else, and a
+  // character outside the campaign, gets Forbidden. Returns { status: 'none' | 'granted' | 'undone',
+  // kit_id, granted_at, gold (null without a kit), can_claim, blocked: null | 'history' | 'limit' |
+  // 'undone' | 'no-kit' | 'incomplete' | 'archived', can_undo }. can_claim follows the claim's own
+  // guards for this caller; blocked is null while a kit is granted (status says why).
+  starting_kit_status: {
+    Args: { target_campaign: string; target_character: string }
+    Returns: Json
   }
 }

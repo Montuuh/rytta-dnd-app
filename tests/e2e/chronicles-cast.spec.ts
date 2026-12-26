@@ -3,6 +3,8 @@ import AxeBuilder from '@axe-core/playwright'
 import { campaignId, identityFixture } from './fixtures/identity.ts'
 import { capture, expectTouchTargets, limitMatrix } from './fixtures/audit.ts'
 import { andyId, celiaId, chronicleServer } from './fixtures/chronicles.ts'
+import { coverCampaign } from './fixtures/chronicles-cover.ts'
+import { enterPlayerView } from './fixtures/player-view.ts'
 
 // RYT-213: Crónicas and its cast. The whole table writes people, statuses and milestones by
 // episode, with history and restore; DM-only rows and the DM note never reach a Player.
@@ -55,9 +57,7 @@ for (const [language, theme] of [
     await identityFixture(page, player)
     const server = chronicleServer()
     await server.install(page)
-    await page.goto(chronicles)
-    // The module opens on the cast; the other places say what will live there.
-    await expect(page).toHaveURL(/\/chronicles\/cast$/)
+    await page.goto(`${chronicles}/cast`)
     const places = page.getByRole('navigation', {
       name: es ? 'Sitios de Crónicas' : 'Places in Chronicles',
     })
@@ -82,7 +82,7 @@ for (const [language, theme] of [
     await page.getByRole('button', { name: es ? 'Episodio anterior' : 'Previous episode' }).click()
     await expect(
       page.getByRole('group', { name: es ? 'Momento de la historia' : 'Moment in the story' }),
-    ).toContainText(es ? 'Tras el ep. 8' : 'After ep. 8')
+    ).toContainText(es ? 'Cómo estaba todo tras el episodio 8' : 'How things stood after episode 8')
     await expect(andy).toContainText(es ? 'Con vida' : 'Alive')
     // A status from 3 until 8 holds at 7, not at 8.
     const elenor = cast.getByRole('button', { name: /^Elenor/ })
@@ -103,7 +103,9 @@ for (const [language, theme] of [
     await andy.click()
     const card = page.getByRole('article', { name: 'Andy' })
     await expect(card).toBeVisible()
-    await expect(card.getByText(es ? 'Tras el episodio 7' : 'After episode 7')).toBeVisible()
+    await expect(
+      card.getByText(es ? 'Tras el episodio 7' : 'After episode 7', { exact: true }),
+    ).toBeVisible()
     // The DM-only milestone and the DM note are not there.
     await expect(card.getByText('Was cursed by the nobles')).toHaveCount(0)
     await expect(card.getByText(es ? 'Nota del DM' : 'DM note')).toHaveCount(0)
@@ -145,7 +147,7 @@ for (const [language, theme] of [
 
     // A milestone in one line at the end of the life line, at the episode on screen (M1 A).
     const quick = card.getByRole('textbox', {
-      name: es ? 'Nuevo hito en el ep. 7' : 'New milestone in ep. 7',
+      name: es ? 'Nuevo hito en el episodio 7' : 'New milestone in episode 7',
     })
     await quick.fill('Swears revenge')
     await quick.press('Enter')
@@ -238,7 +240,7 @@ test('RYT-213 the DM previewing as a Player sees exactly what a Player would', a
   await page.goto(`${chronicles}/cast`)
   const cast = page.getByRole('navigation', { name: 'Reparto' })
   await expect(cast.getByText('Gobta')).toBeVisible()
-  await page.getByRole('switch', { name: 'Vista jugador', exact: true }).click()
+  await enterPlayerView(page, null)
   await cast.getByRole('button', { name: /^Andy/ }).click()
   const card = page.getByRole('article', { name: 'Andy' })
   await expect(card.getByText('Was cursed by the nobles')).toHaveCount(0)
@@ -258,7 +260,7 @@ test('RYT-213 the DM previewing as a Player sees the module closed while Players
   await chronicleServer({ dm: true }).install(page)
   await page.goto(`${chronicles}/cast`)
   await expect(page.getByRole('navigation', { name: 'Reparto' })).toBeVisible()
-  await page.getByRole('switch', { name: 'Vista jugador', exact: true }).click()
+  await enterPlayerView(page, null)
   await expect(page.getByText('El DM todavía no ha abierto las Crónicas.')).toBeVisible()
 })
 
@@ -287,7 +289,7 @@ test('RYT-213 focus follows editing and removing a life line entry', async ({ pa
   await expect(menu).toBeFocused()
   await menu.click()
   await page.getByRole('menuitem', { name: 'Editar' }).click()
-  await expect(card.getByRole('textbox', { name: 'Desde el ep.' })).toBeFocused()
+  await expect(card.getByRole('textbox', { name: 'Desde el episodio' })).toBeFocused()
   await card.getByRole('button', { name: 'Cancelar' }).click()
   // Cancel gives the focus back to the line it opened from (F1 A).
   await expect(card.getByRole('button', { name: /^Editar: Ha muerto/ })).toBeFocused()
@@ -370,14 +372,15 @@ test('People who would share letters get distinct monograms; the phone keeps add
   await page.goto(`${chronicles}/cast`)
   const cast = page.getByRole('navigation', { name: 'Reparto' })
   const search = page.getByRole('searchbox', { name: 'Buscar en el reparto' })
-  // Round ten, C2 A: on the phone the add button is an icon in the search row, two rows in all.
+  // Round ten, C2 A: on the phone the add button is an icon in the search row. The moment and the
+  // grouping follow, one row each (RYT-258 H8): three rows in all.
   const add = page.getByRole('button', { name: 'Nueva persona' })
   if (phone(info.project.name)) {
     const a = (await add.boundingBox())!
     const s = (await search.boundingBox())!
     expect(Math.abs(a.y + a.height / 2 - (s.y + s.height / 2))).toBeLessThan(4)
     const bar = (await page.locator('.chr-toolbar').boundingBox())!
-    expect(bar.height).toBeLessThan(110)
+    expect(bar.height).toBeLessThan(170)
   }
   await add.click()
   const dialog = page.getByRole('dialog', { name: 'Nueva persona' })
@@ -389,10 +392,51 @@ test('People who would share letters get distinct monograms; the phone keeps add
     cast
       .getByRole('button', { name: new RegExp(`^${name}`) })
       .locator('.chr-mono')
-      .innerText()
+      .getAttribute('data-letters')
   const celia = await letters('Celia')
   const celina = await letters('Celina')
+  expect(celia).toBeTruthy()
   expect(celia).not.toBe(celina)
   expect(server.people().some((p) => p.name === 'Celina')).toBe(true)
   await audit(page)
+})
+
+test('RYT-258 the moment of the story waits for the second episode and says what it does', async ({
+  page,
+  browser,
+}, info) => {
+  await identityFixture(page, player)
+  const { chronicle } = await coverCampaign(page, { campaign: { summaries: 1 } })
+  const moment = page.getByRole('group', { name: 'Momento de la historia' })
+  await page.goto(`${chronicles}/cast`)
+  await expect(page.getByRole('heading', { name: 'Aún no hay nadie en el reparto' })).toBeVisible()
+  await expect(moment).toHaveCount(0)
+  chronicle.nameEpisode(2, 'El relojero sordo', null)
+  await page.goto(`${chronicles}/cast`)
+  await expect(moment).toBeVisible()
+
+  const other = await browser.newContext({
+    baseURL: info.project.use.baseURL,
+    viewport: info.project.use.viewport,
+    serviceWorkers: 'block',
+  })
+  try {
+    const nine = await other.newPage()
+    await identityFixture(nine, player)
+    await coverCampaign(nine)
+    const name = 'Cómo estaba todo tras el episodio 9. Ver los episodios'
+    const group = nine.getByRole('group', { name: 'Momento de la historia' })
+    // Reparto writes the whole sentence; Hilos the short one, and both are heard in full.
+    await nine.goto(`${chronicles}/cast`)
+    await expect(group.getByRole('button', { name })).toHaveText(
+      'Cómo estaba todo tras el episodio 9',
+    )
+    await audit(nine)
+    await nine.goto(`${chronicles}/threads`)
+    await expect(group.getByRole('button', { name })).toHaveText('Tras el episodio 9')
+    await group.getByRole('button', { name: 'Episodio anterior' }).click()
+    await expect(group.getByRole('status')).toHaveText('Cómo estaba todo tras el episodio 8')
+  } finally {
+    await other.close()
+  }
 })

@@ -58,16 +58,21 @@ export function liveServer(
       addFact(personId: string, over: Json): unknown
       removeFact(id: string): void
     }
+    /** RYT-258: this many closes are done by the server and never heard by the page. */
+    lostCloses?: number
   } = {},
 ) {
   const isDm = options.dm ?? false
   const me = isDm ? dm : player
   const calls: { method: string; body: Json }[] = []
-  const nextEpisode = 10
+  const nextEpisode = () =>
+    options.book ? Math.max(0, ...options.book.chapters().map((c) => c.episode ?? 0)) + 1 : 10
+  let lost = options.lostCloses ?? 0
+  let sessions = options.open ? 1 : 0
   let session: Session | null = options.open
     ? {
         id: sessionId,
-        episode: nextEpisode,
+        episode: nextEpisode(),
         opened_at: today(21, 4),
         opened_by: dm,
         closed_at: null,
@@ -121,7 +126,7 @@ export function liveServer(
         }),
       ]
     : []
-  let closed: { chapter: string; notes: Note[]; session: Session } | null = null
+  const closed: { chapter: string; notes: Note[]; session: Session }[] = []
   const milestoneFact = (n: Note) =>
     n.kind === 'milestone' && n.person_id && n.fact_id
       ? options.cast?.addFact(n.person_id, {
@@ -129,7 +134,7 @@ export function liveServer(
           kind: 'milestone',
           status: null,
           body: n.body,
-          from_episode: session?.episode ?? nextEpisode,
+          from_episode: session?.episode ?? nextEpisode(),
           dm_only: n.dm_only,
         })
       : null
@@ -163,14 +168,13 @@ export function liveServer(
             return respond({
               now,
               dm: isDm,
-              next_episode: nextEpisode,
+              next_episode: nextEpisode(),
               session,
               notes: session ? visible(notes).map(noteJson) : [],
             })
           if (method === 'get_chronicle_session_notes') {
-            const done = closed
-            if (!done || done.chapter !== body.target_chapter)
-              return respond({ session: null, notes: [] })
+            const done = closed.find((c) => c.chapter === body.target_chapter)
+            if (!done) return respond({ session: null, notes: [] })
             return respond({ session: done.session, notes: visible(done.notes).map(noteJson) })
           }
           if (method === 'add_chronicle_live_note') {
@@ -180,8 +184,9 @@ export function liveServer(
             if (existing) return respond({ note: noteJson(existing), session })
             if (!session)
               session = {
-                id: sessionId,
-                episode: nextEpisode,
+                // Another session after the first one closed.
+                id: sessions++ ? crypto.randomUUID() : sessionId,
+                episode: nextEpisode(),
                 opened_at: String(payload.noted_at),
                 opened_by: me,
                 closed_at: null,
@@ -189,6 +194,7 @@ export function liveServer(
                 chapter_id: null,
               }
             const added = note(String(body.target_note), {
+              session_id: session.id,
               kind: payload.kind as Note['kind'],
               body: String(payload.body),
               person_id: (payload.person_id as string | null) ?? null,
@@ -214,9 +220,43 @@ export function liveServer(
           }
           // close_chronicle_session
           if (!isDm) return refuse('Forbidden')
-          if (closed) return respond({ session: closed.session, chapter: null })
+          const before = closed.find((c) => c.session.id === body.target_session)
+          if (before)
+            return respond({
+              session: before.session,
+              chapter: options.book?.read(before.chapter) ?? null,
+            })
           if (!session) return refuse('Unavailable')
           const payload = body.payload as Json
+          // RYT-258: the episode's only chapter is filled while it has no body, no session made it
+          // and nobody else is writing it; a title or summary the DM did not see is never replaced.
+          const same = (options.book?.chapters() ?? []).filter(
+            (c) => c.episode === Number(payload.episode),
+          )
+          const told = same.length === 1 ? same[0]! : null
+          const summary = String(payload.summary ?? '')
+          const title = String(payload.title ?? '')
+          const brings = payload.summary != null
+          const seen = (payload.summary_revision as number | null | undefined) ?? null
+          const writing =
+            told?.writer &&
+            told.writer.id !== me?.id &&
+            Date.now() - Date.parse(told.writer_seen_at ?? '') < 120_000
+          const fold =
+            told !== null &&
+            told.body.content.length === 0 &&
+            !writing &&
+            !closed.some((c) => c.chapter === told.id)
+          if (
+            told &&
+            ((seen !== null && told.revision !== seen) ||
+              (fold &&
+                seen === null &&
+                brings &&
+                ((told.summary && summary && summary !== told.summary) ||
+                  (told.title && title && title !== told.title))))
+          )
+            return refuse('Stale revision')
           const skip = new Set((payload.skip as string[] | null) ?? [])
           const kept = notes.filter((n) => !skip.has(n.id))
           const content = kept
@@ -243,23 +283,41 @@ export function liveServer(
                 ),
               }
             })
-          const chapter = options.book?.addChapter(String(body.target_chapter), {
-            episode: Number(payload.episode),
-            title: String(payload.title ?? ''),
-            body: { type: 'doc', content },
-            revision: 1,
-          })
+          const target = fold ? told.id : String(body.target_chapter)
+          const shares = summary !== '' && payload.share !== false
+          if (fold)
+            options.book!.saveAs(me, target, {
+              title: told.title !== '' && (title === '' || !brings) ? told.title : title,
+              summary: summary === '' ? told.summary : summary,
+              body: content.length ? { type: 'doc', content } : told.body,
+              shared_at: shares ? now : null,
+              writer: null,
+            })
+          else
+            options.book?.addChapter(target, {
+              episode: Number(payload.episode),
+              title,
+              summary,
+              body: { type: 'doc', content },
+              revision: 1,
+              created_at: now,
+              shared_at: shares ? now : null,
+            })
           session = {
             ...session,
             episode: Number(payload.episode),
             closed_at: now,
             closed_by: me,
-            chapter_id: String(body.target_chapter),
+            chapter_id: target,
           }
-          closed = { chapter: String(body.target_chapter), notes: kept, session }
-          const result = { session, chapter: chapter ?? null }
+          closed.push({ chapter: target, notes: kept, session })
+          const result = { session, chapter: options.book?.read(target) ?? null }
           session = null
           notes = []
+          if (lost > 0) {
+            lost -= 1
+            return route.abort()
+          }
           return respond(result)
         },
       )

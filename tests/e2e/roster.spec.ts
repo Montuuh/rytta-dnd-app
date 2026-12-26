@@ -8,7 +8,8 @@ import {
   freeIds,
   reserveIds,
 } from './fixtures/identity.ts'
-import { expectTouchTargets } from './fixtures/audit.ts'
+import { expectNamesHoldText, expectTouchTargets } from './fixtures/audit.ts'
+import { enterPlayerView } from './fixtures/player-view.ts'
 
 // RYT-044: Player character roster, first-character onboarding, limit of four and the
 // active character that alone appears in Party.
@@ -32,6 +33,16 @@ async function axeAndTargets(page: Page) {
   )
 }
 const rosterPath = `./campaign/${campaignId}/party/roster`
+
+test('RYT-262 the inventory of a Player without a character speaks to them', async ({ page }) => {
+  await identityFixture(page, { player: true, noCharacters: true, inventory: true })
+  await page.goto(`./campaign/${campaignId}/inventory`)
+  await expect(
+    page.getByRole('heading', { name: 'Aún no tienes personaje en esta campaña' }),
+  ).toBeVisible()
+  await page.getByRole('link', { name: 'Ir a Grupo' }).click()
+  await expect(page.getByRole('button', { name: 'Crear mi personaje' })).toBeVisible()
+})
 
 test('a Player without characters is guided to create the first one', async ({ page }, info) => {
   const f = await identityFixture(page, { player: true, noCharacters: true })
@@ -85,7 +96,7 @@ test('a Player creates characters up to the limit of four', async ({ page }, inf
   await expect(group.getByRole('radio', { name: 'Arin' })).toBeChecked()
   await axeAndTargets(page)
   await evidence(page, info.project.name, 'roster')
-  await page.getByRole('button', { name: 'Crear un personaje (hueco 4 de 4)' }).click()
+  await page.getByRole('button', { name: 'Nuevo personaje (hueco 4 de 4)' }).click()
   await page.getByRole('dialog').getByLabel('Nombre del personaje').fill('Dax')
   await page.getByRole('dialog').getByRole('button', { name: 'Crear y hacer la ficha' }).click()
   await expect(page).toHaveURL(/\/create$/)
@@ -237,9 +248,7 @@ test('archiving frees a slot; restoring needs one', async ({ page }, info) => {
   await dialog.getByRole('button', { name: 'Archivar' }).click()
   await expect(page.getByText('Bram está archivado. Queda un hueco libre.')).toBeVisible()
   await expect(group.getByRole('radio')).toHaveCount(3)
-  await expect(
-    page.getByRole('button', { name: 'Crear un personaje (hueco 4 de 4)' }),
-  ).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Nuevo personaje (hueco 4 de 4)' })).toBeVisible()
   // Now Old fits back in the free slot and returns in reserve.
   await expect(restoreOld).toBeEnabled()
   await restoreOld.click()
@@ -320,7 +329,7 @@ test('English light roster', async ({ page }, info) => {
   await expect(page.getByRole('heading', { level: 1, name: 'My characters' })).toBeVisible()
   await expect(page.getByRole('radio', { name: 'Arin' })).toBeChecked()
   await expect(page.getByText('In reserve')).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Create a character (slot 3 of 4)' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'New character (slot 3 of 4)' })).toBeVisible()
   await axeAndTargets(page)
   await evidence(page, info.project.name, 'roster-en-light')
 })
@@ -328,7 +337,7 @@ test('English light roster', async ({ page }, info) => {
 test('the DM Player preview shows the roster read-only', async ({ page }) => {
   const f = await identityFixture(page, { linkedPlayer: true, reserve: ['Bram'] })
   await page.goto(`./campaign/${campaignId}/party`)
-  await page.getByRole('switch', { name: 'Vista jugador', exact: true }).click()
+  await enterPlayerView(page)
   await page.getByRole('link', { name: 'Mis personajes, 2 en total' }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Personajes de Arin' })).toBeVisible()
   await expect(page.getByRole('radio')).toHaveCount(0)
@@ -553,7 +562,7 @@ test('RYT-096 the DM and the DM Player view never list free characters', async (
     page.getByRole('heading', { level: 1, name: 'Personajes de los jugadores' }),
   ).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Personajes libres' })).toHaveCount(0)
-  await page.getByRole('switch', { name: 'Vista jugador', exact: true }).click()
+  await enterPlayerView(page)
   await expect(page.getByRole('heading', { level: 1, name: 'Personajes de Arin' })).toBeVisible()
   await expect(page.getByRole('button', { name: /Jugar con/ })).toHaveCount(0)
   expect(f.calls.filter((c) => c.method === 'list_claimable_characters')).toHaveLength(0)
@@ -579,4 +588,13 @@ test('RYT-124 a double tap on Create sends one request with one id and makes one
   expect(f.calls.filter((c) => c.method === 'create_own_character')).toHaveLength(1)
   await page.goto(`./campaign/${campaignId}/party/roster`)
   await expect(page.getByText('Vex', { exact: true })).toHaveCount(1)
+})
+
+test('RYT-260 the way to one’s characters is named with the words it shows', async ({ page }) => {
+  await identityFixture(page, { player: true, party: true, sheet: 'complete', reserve: ['Bram'] })
+  await page.goto(`./campaign/${campaignId}/party`)
+  const link = page.getByRole('link', { name: 'Mis personajes, 2 en total' })
+  // The initials are drawn, not written: no word of the link is missing from its name.
+  await expect(link).toHaveText('Mis personajes')
+  await expectNamesHoldText(page, '#main-content')
 })

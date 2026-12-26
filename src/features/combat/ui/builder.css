@@ -7,9 +7,17 @@
   grid-template-columns: minmax(0, 1fr);
   gap: 10px;
   padding: 14px 16px 12px;
-  border: 1px solid var(--app-border);
-  border-radius: 14px;
-  background: var(--app-surface);
+  border-radius: var(--r-3);
+  background: var(--page-body);
+  box-shadow: var(--page-lift);
+}
+/* What else the fight has prepared follows as a ruled part. */
+.bld-preparation {
+  padding: 14px 0 16px;
+  border-radius: 0;
+  border-bottom: 1px solid var(--hairline);
+  background: none;
+  box-shadow: none;
 }
 .bld.band-low {
   --bld-tone: var(--info);
@@ -22,25 +30,25 @@
   --bld-tone: var(--danger);
 }
 /* From tablets the one action sits beside the reading; on phones it ends the reading, under the
-   thumb, before the notes. */
+   thumb, before the notes; and so it does beside the DM's cheat sheet when the page is as narrow. */
 @media (min-width: 48em) {
-  .bld:has(> .bld-head) {
+  :where(html:not([data-aside='narrow'])) .bld:has(> .bld-head) {
     grid-template-columns: minmax(0, 1fr) auto;
   }
-  .bld > * {
+  :where(html:not([data-aside='narrow'])) .bld > * {
     grid-column: 1 / -1;
   }
-  .bld > .bld-head {
+  :where(html:not([data-aside='narrow'])) .bld > .bld-head {
     grid-column: 1;
     grid-row: 1;
   }
-  .bld > .bld-suggest,
-  .bld > .bld-full {
+  :where(html:not([data-aside='narrow'])) .bld > .bld-suggest,
+  :where(html:not([data-aside='narrow'])) .bld > .bld-full {
     grid-column: 2;
     grid-row: 1;
     align-self: center;
   }
-  .bld > .bld-full {
+  :where(html:not([data-aside='narrow'])) .bld > .bld-full {
     max-width: 18rem;
   }
 }
@@ -60,7 +68,7 @@
   border: 2px solid var(--bld-tone);
   border-radius: 50%;
   color: var(--bld-tone);
-  background: color-mix(in srgb, var(--bld-tone) 10%, var(--app-surface));
+  background: color-mix(in srgb, var(--bld-tone) 10%, transparent);
 }
 /* Over the High budget is the only filled seal, as near death is for health. */
 .bld.band-aboveHigh .bld-seal {
@@ -72,7 +80,7 @@
 }
 .bld-title {
   margin: 0;
-  font-family: var(--mantine-font-family-headings);
+  font-family: var(--font-title);
   font-size: var(--fs-h2);
   line-height: 1.15;
   color: var(--app-text);
@@ -115,14 +123,14 @@
 .bld-track {
   position: relative;
   height: 14px;
-  border: 1px solid var(--app-border);
-  border-radius: 7px;
-  background: var(--app-raised);
+  border-radius: var(--r-2);
+  background: var(--hollow);
+  box-shadow: inset 0 0 0 1px var(--hollow-edge);
 }
 .bld-lethal {
   position: absolute;
   inset: 0 0 0 var(--bld-high);
-  border-radius: 0 6px 6px 0;
+  border-radius: 0 var(--r-2) var(--r-2) 0;
   background: repeating-linear-gradient(
     135deg,
     color-mix(in srgb, var(--danger) 38%, transparent) 0 3px,
@@ -132,8 +140,13 @@
 .bld-fill {
   position: absolute;
   inset: 0;
-  border-radius: 6px;
-  background: var(--bld-tone);
+  border-radius: var(--r-2);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--bld-tone) 82%, white),
+    var(--bld-tone) 42%,
+    color-mix(in srgb, var(--bld-tone) 66%, black)
+  );
   transform-origin: left center;
   transform: scaleX(var(--bld-fill-ratio));
   transition: transform 240ms cubic-bezier(0.2, 0.7, 0.2, 1);
@@ -148,7 +161,7 @@
   bottom: -6px;
   width: 2px;
   margin-left: -1px;
-  border-radius: 1px;
+  border-radius: var(--r-1);
   background: var(--app-text);
   box-shadow: 0 0 0 1px var(--app-surface);
 }
@@ -166,7 +179,7 @@
   bottom: -9px;
   left: -1.5px;
   width: 3px;
-  border-radius: 2px;
+  border-radius: var(--r-1);
   background: var(--app-text);
   box-shadow: 0 0 0 1px var(--app-surface);
 }
@@ -210,7 +223,7 @@
   order: -1;
 }
 .bld-mark-word {
-  font-family: var(--mantine-font-family-headings);
+  font-family: var(--font-title);
   font-style: italic;
   color: var(--app-text);
 }
@@ -253,15 +266,15 @@
   grid-template-columns: auto minmax(0, 1fr);
   gap: 10px;
   padding-top: 8px;
-  border-top: 1px solid var(--app-border);
-  font-family: var(--mantine-font-family-headings);
+  border-top: 1px solid var(--hairline);
+  font-family: var(--font-title);
   font-style: italic;
   line-height: 1.5;
   color: var(--app-text);
 }
 .bld-note > svg {
   margin-top: 4px;
-  color: var(--app-accent-secondary);
+  color: var(--app-muted);
 }
 
 /* Disclosure: a quiet ruled line with a chevron, 44px tall. */
@@ -271,14 +284,14 @@
   justify-content: space-between;
   min-height: 44px;
   padding: 0 4px;
-  border-top: 1px solid var(--app-border);
+  border-top: 1px solid var(--hairline);
   font-weight: 600;
   color: var(--app-text);
 }
 .bld-more:focus-visible {
   outline: 3px solid var(--app-focus);
   outline-offset: 2px;
-  border-radius: 6px;
+  border-radius: var(--r-2);
 }
 .bld-more-chevron {
   transition: transform 160ms ease;
@@ -293,7 +306,7 @@
   padding: 4px 0 8px;
 }
 @media (min-width: 48em) {
-  .bld-ledgers {
+  :where(html:not([data-aside='narrow'])) .bld-ledgers {
     grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
     gap: 24px;
   }
@@ -306,14 +319,17 @@
 }
 .bld-ledger-title {
   margin: 0;
-  font-family: var(--mantine-font-family-headings);
+  font-family: var(--font-title);
   font-size: var(--fs-h3);
 }
 .bld-rows {
-  display: grid;
   margin: 0;
   padding: 0;
+  border-block: 3px double var(--rule);
   list-style: none;
+}
+.bld-row + .bld-row {
+  border-top: 1px solid var(--hairline);
 }
 .bld-row {
   display: flex;
@@ -321,7 +337,6 @@
   gap: 10px;
   min-height: 48px;
   padding: 6px 0;
-  border-bottom: 1px solid var(--app-border);
 }
 .bld-row-what {
   display: grid;
@@ -338,6 +353,8 @@
 }
 .bld-row-xp {
   flex: none;
+  font-family: var(--font-title);
+  font-size: var(--fs-17);
   font-weight: 700;
   font-variant-numeric: lining-nums tabular-nums;
   text-align: right;
@@ -352,7 +369,7 @@
 .bld-budget {
   display: grid;
   /* Three columns while the words fit; fewer with large text. */
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 6.5rem), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 6rem), 1fr));
   gap: 2px 12px;
   margin: 6px 0 0;
 }
@@ -366,7 +383,7 @@
   margin: 0;
 }
 .bld-budget dd span {
-  font-family: var(--mantine-font-family-headings);
+  font-family: var(--font-title);
   font-style: italic;
 }
 .bld-budget dd strong {
@@ -390,17 +407,16 @@
   justify-items: start;
   gap: 2px;
   width: 100%;
-  /* Room on the right for the check seal of the chosen tile. */
-  padding: 10px 24px 10px 12px;
+  padding: 10px 12px;
 }
 .bld-target-word {
-  font-family: var(--mantine-font-family-headings);
+  font-family: var(--font-title);
   font-size: var(--fs-h3);
   font-weight: 700;
 }
 .bld-target-xp {
+  color: color-mix(in srgb, currentColor 82%, transparent);
   font-size: var(--fs-meta);
-  color: var(--app-muted);
   font-variant-numeric: lining-nums tabular-nums;
 }
 /* Phones (and large text): one row per difficulty, glyph, word and what is left on one line. */
@@ -422,15 +438,6 @@
     margin-left: auto;
     text-align: right;
   }
-}
-.bld-target.band-low > svg {
-  color: var(--info);
-}
-.bld-target.band-moderate > svg {
-  color: var(--warn);
-}
-.bld-target.band-high > svg {
-  color: var(--danger);
 }
 .bld-options {
   display: grid;
@@ -477,21 +484,20 @@
   margin-top: 8px;
 }
 .bld-ideas {
-  display: grid;
-  gap: 10px;
   margin: 8px 0 0;
   padding: 0;
+  border-block: 1px solid var(--rule);
   list-style: none;
+}
+.bld-idea + .bld-idea {
+  border-top: 1px solid var(--hairline);
 }
 .bld-idea {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   gap: 8px 14px;
   align-items: start;
-  padding: 12px 14px;
-  border: 1px solid var(--app-border);
-  border-radius: 14px;
-  background: var(--app-raised);
+  padding: 12px 0 14px;
 }
 .bld-idea-tokens {
   display: flex;
@@ -528,7 +534,6 @@
 .bld-idea-groups svg {
   flex: none;
   align-self: center;
-  color: var(--app-accent);
 }
 .bld-idea-total {
   display: flex;

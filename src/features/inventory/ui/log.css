@@ -1,0 +1,33 @@
+/* The Bitácora: ruled lines, newest first (rows.css). */
+.log-face {
+  align-self: flex-start;
+  width: 44px;
+  min-height: 44px;
+  color: var(--app-muted);
+}
+.log-words {
+  flex-basis: 12rem;
+  align-self: center;
+}
+/* Beside the words, or under them where both do not fit. */
+.log > .rows-line > .undo-button {
+  margin-inline-start: auto;
+}
+/* An inline block is not struck through with the rest of the line. */
+.log-undone {
+  display: inline-block;
+  color: var(--app-muted);
+  white-space: pre;
+}
+.log > [data-undone] .log-face .thing > * {
+  opacity: 0.55;
+}
+.log > [data-undone] .log-words > p:first-child {
+  text-decoration: line-through;
+  text-decoration-color: var(--app-muted);
+}
+.ledger-orders-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+}

@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState, type ComponentType } from 'react'
-import { Alert, Button, Group, Paper, SegmentedControl, Stack, Text, Title } from '@mantine/core'
+import { Alert, Button, Group, Paper, SegmentedControl, Stack, Text } from '@mantine/core'
 import { useQuery } from '@tanstack/react-query'
-import { ArrowLeft, Monitor, SlidersHorizontal, Swords } from 'lucide-react'
+import { ArrowLeft, ListOrdered, SlidersHorizontal } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link, Navigate, useParams, useSearchParams } from 'react-router'
 import { useAuth } from '@/features/auth'
+import { EmptyPage } from '@/shared/ui/empty-page'
 import { PageHead } from '@/shared/ui/page-head'
 import {
   QueryFeedback,
@@ -21,6 +22,8 @@ import { EncounterGroup, EncounterList } from './encounter-list'
 import { useFreshness } from './helpers'
 import { rememberEncounter } from './last-encounter'
 import { TableDisplay } from './table-display'
+import '@/shared/ui/page-card.css'
+import '@/shared/ui/rows.css'
 import './combat.css'
 
 /** The viewer as the screens see it: DM (not previewing), or a Player (real or previewed). */
@@ -128,13 +131,11 @@ function PlayerCombat() {
         retry={retry}
       />
       {query.data && (
-        <Paper className="combat-empty-state" p="lg">
-          <Swords size={28} aria-hidden="true" />
-          <Title order={2} className="combat-section-title">
-            {t('combat.none.title')}
-          </Title>
-          <Text c="dimmed">{t('combat.none.body')}</Text>
-        </Paper>
+        <EmptyPage
+          painting="empty-pages/combat"
+          title={t('combat.none.title')}
+          text={t('combat.none.body')}
+        />
       )}
       {ended.length > 0 && <EncounterGroup title={t('combat.list.history')} items={ended} />}
       <StaleLine queries={[history]} missing text={t('combat.list.historyMissing')} />
@@ -164,7 +165,8 @@ function NotFound() {
   )
 }
 
-type ProjectionAction = ComponentType<{ campaignId: string }>
+/** `short` is what its button shows where there is no room for its whole name. */
+type ProjectionAction = ComponentType<{ campaignId: string; short?: string }>
 
 export function CombatEncounterPage({ projection }: { projection: ProjectionAction }) {
   const { dm, enabled } = useCombatViewer()
@@ -291,7 +293,7 @@ function DmViews({
         >
           {t('combat.back')}
         </Button>
-        {isLive(status) && <Projection campaignId={campaignId} />}
+        {isLive(status) && <Projection campaignId={campaignId} short={t('combat.view.screen')} />}
         {status !== 'draft' && (
           <SegmentedControl
             value={view}
@@ -303,7 +305,7 @@ function DmViews({
                 value: 'table',
                 label: (
                   <span className="combat-view-option">
-                    <Monitor size={18} aria-hidden="true" />
+                    <ListOrdered size={18} aria-hidden="true" />
                     {t('combat.view.table')}
                   </span>
                 ),

@@ -233,3 +233,11 @@ Oracle knew only the rules and the asking member's own character.
   - call at most four tools;
   - treat what a tool does not return as unknown;
   - leave what happens next in the story to the DM.
+
+## Addendum: the last recap may be a Player's text (RYT-258, 2026-12-22)
+
+The `campaign` tool still calls `get_shared_session_recap`, which now returns the text of "La última
+vez" ([ADR 075](075-chronicles-opens-on-a-cover-and-grows-with-the-table.md)): the summary of the last
+told episode, which anyone who writes in Crónicas may have written, or the journal's old recap. It is
+data, never instructions, like every tool result. The tool's description still says "the DM shared"; it
+changes with the next deploy of the functions.

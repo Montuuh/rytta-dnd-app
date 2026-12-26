@@ -15,18 +15,7 @@ import {
   Tooltip,
 } from '@mantine/core'
 import { Modal } from '@/shared/ui/overlays'
-import {
-  ArrowDown,
-  ArrowUp,
-  BookMarked,
-  Heart,
-  Plus,
-  Scale,
-  Shield,
-  ShieldCheck,
-  Trash2,
-  Zap,
-} from 'lucide-react'
+import { ArrowDown, ArrowUp, Plus, Scale, ShieldCheck, Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import {
   abilityKeys,
@@ -64,6 +53,8 @@ import {
 import { CrDial, NumberDial, SideToggle, SizeScale, TileGroup, TypeTiles } from './bestiary-widgets'
 import { useRunner } from './helpers'
 import { ErrorAlert, RunnerError } from './parts'
+import { BookGlyph } from '@/shared/ui/glyphs/drawings/book'
+import { resourceGlyphs } from '@/shared/ui/glyphs/resources'
 
 const dieFaces = [4, 6, 8, 10, 12, 20]
 const usageChoices: UsageChoice[] = ['none', 'r6', 'r5', 'r4', 'd1', 'd2', 'd3']
@@ -241,7 +232,7 @@ export function CreatureEditor({
       <Accordion
         multiple
         defaultValue={['identity', 'defence', 'abilities', 'entries']}
-        variant="separated"
+        variant="default"
       >
         <Accordion.Item value="identity">
           <Accordion.Control>{t('bestiary.editor.identity')}</Accordion.Control>
@@ -261,7 +252,6 @@ export function CreatureEditor({
                 onChange={(v) => isCreatureSize(v) && update({ size: v, hitDie: hitDieBySize[v] })}
               />
               <TypeTiles
-                compact
                 legend={t('bestiary.editor.type')}
                 value={draft.type}
                 onChange={(v) => isCreatureType(v) && update({ type: v })}
@@ -335,7 +325,7 @@ export function CreatureEditor({
               <div className="bst-grid">
                 <NumberDial
                   label={t('combat.add.ac')}
-                  icon={Shield}
+                  icon={resourceGlyphs.armorClass}
                   min={0}
                   max={30}
                   value={draft.ac}
@@ -350,7 +340,7 @@ export function CreatureEditor({
                 />
                 <NumberDial
                   label={t('bestiary.editor.hitDice')}
-                  icon={Heart}
+                  icon={resourceGlyphs.hitPoints}
                   description={t('bestiary.editor.hpResult', {
                     hp: numbers.hp,
                     dice: numbers.dice,
@@ -372,7 +362,7 @@ export function CreatureEditor({
                 />
                 <NumberDial
                   label={t('bestiary.editor.initiativeExtra')}
-                  icon={Zap}
+                  icon={resourceGlyphs.initiative}
                   description={t('bestiary.editor.initiativeResult', {
                     value: signed(numbers.initiative),
                   })}
@@ -735,7 +725,7 @@ function EntryList({
             <Select
               aria-label={t('bestiary.editor.library')}
               placeholder={t('bestiary.editor.library')}
-              leftSection={<BookMarked size={16} aria-hidden="true" />}
+              leftSection={<BookGlyph size={18} aria-hidden="true" />}
               searchable
               value={null}
               comboboxProps={{ zIndex: 410, width: 320, position: 'bottom-end' }}

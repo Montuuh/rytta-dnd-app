@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { legalEn } from '@/shared/i18n/legal-en'
 import { legalEs } from '@/shared/i18n/legal-es'
+import { glyphAuthors } from '@/shared/ui/glyphs/credits'
 import { legalDocuments } from './legal-content'
 import { renderStaticLegal, staticLegalPages } from './static-legal'
 
@@ -46,6 +47,13 @@ describe('static legal pages', () => {
     expect(html).not.toContain('mailto:')
   })
 
+  it('draws its titles with the face of the application when the build gives its address', () => {
+    const html = renderStaticLegal('privacy', 'es', { base: '/', titleFont: '/assets/title.woff2' })
+    expect(html).toContain('src:url("/assets/title.woff2")')
+    expect(html).toMatch(/h1\{[^}]*"Literata Title"/)
+    expect(renderStaticLegal('privacy', 'es', options)).not.toContain('@font-face')
+  })
+
   it('escapes text and adds canonical and alternate links with a site URL', () => {
     const html = renderStaticLegal('terms', 'en', {
       ...options,
@@ -57,5 +65,14 @@ describe('static legal pages', () => {
     expect(html).toContain('<link rel="canonical" href="https://rytta.example/app/en/terms/" />')
     expect(html).toContain('hreflang="es" href="https://rytta.example/app/terms/"')
     expect(html).toContain('<a href="/app/">Go to Rytta</a>')
+  })
+
+  it('credits the authors of the silhouettes with the source and the licence', () => {
+    for (const lang of ['es', 'en'] as const) {
+      const html = renderStaticLegal('terms', lang, options)
+      expect(html).toContain('<a href="https://game-icons.net">game-icons.net</a>')
+      expect(html).toContain('<a href="https://creativecommons.org/licenses/by/3.0/">')
+      for (const { name } of Object.values(glyphAuthors)) expect(html).toContain(name)
+    }
   })
 })

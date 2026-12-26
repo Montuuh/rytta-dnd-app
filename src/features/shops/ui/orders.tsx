@@ -1,16 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import {
-  Alert,
-  Badge,
-  Button,
-  Group,
-  Paper,
-  Stack,
-  Text,
-  Textarea,
-  Title,
-  UnstyledButton,
-} from '@mantine/core'
+import { Alert, Button, Group, Stack, Text, Textarea, Title, UnstyledButton } from '@mantine/core'
 import {
   ArrowDownLeft,
   ArrowUpRight,
@@ -26,17 +15,22 @@ import {
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useCampaign } from '@/features/campaigns'
+import { PartyFace } from '@/features/characters'
 import {
-  CharacterPortrait,
   formatWhen,
   GpInput,
   HoldSeal,
+  ItemIcon,
+  ItemThing,
   useCampaignPortraits,
 } from '@/features/inventory'
 import { roundGp } from '@/shared/lib/money'
 import { localizedName } from '@/shared/lib/translations'
 import { useGp } from './use-gp'
-import { GoldAmount, ItemGlyph } from './visuals'
+import { GoldAmount } from './visuals'
+import '@/shared/ui/page-card.css'
+import '@/shared/ui/rows.css'
+import './orders.css'
 import {
   askedLinePrice,
   counterDeclined,
@@ -49,6 +43,7 @@ import {
   type OrderLine,
   type OrderStatus,
   type ShopAction,
+  type ShopItem,
 } from '../domain/shops'
 import { newRequestId } from '@/shared/lib/request-id'
 
@@ -62,6 +57,10 @@ const statusIcons: Record<OrderStatus, LucideIcon> = {
 }
 
 type Role = 'dm' | 'player' | 'viewer'
+/** What a line's thing looks like, where whoever shows the order knows it. */
+type ItemOf = (
+  definitionId: string,
+) => Pick<ShopItem, 'icon' | 'category' | 'basic_key' | 'image_path' | 'rarity'> | undefined
 
 /** Open statuses read from the viewer's side of the table: whose move it is. */
 const statusKey = (status: OrderStatus, role: Role) =>
@@ -73,7 +72,7 @@ const statusKey = (status: OrderStatus, role: Role) =>
         : 'order.status.counteredDm'
       : (`order.status.${status}` as const)
 
-export function OrderStatusBadge({
+function OrderStatusBadge({
   status,
   role,
   declined = false,
@@ -86,13 +85,13 @@ export function OrderStatusBadge({
   const { t } = useTranslation()
   const Icon = statusIcons[status]
   return (
-    <Badge
-      variant={isOpenOrder({ status }) ? 'filled' : 'light'}
+    <span
       className={`order-status status-${status}`}
-      leftSection={<Icon size={14} aria-hidden="true" />}
+      data-open={isOpenOrder({ status }) || undefined}
     >
+      <Icon size={16} aria-hidden="true" />
       {declined ? t('order.status.counterDeclined') : t(statusKey(status, role))}
-    </Badge>
+    </span>
   )
 }
 
@@ -109,10 +108,10 @@ const wasPrice = (line: OrderLine) => {
 const variantIcons = { purchase: ShoppingBag, sale: HandCoins, counter: Handshake } as const
 
 /**
- * Which way the gold goes, from the character's side: a purchase leaves their purse, a sale
- * fills it. Closed orders that never moved gold say so instead of showing a phantom charge.
+ * The foot of the receipt: which way the gold goes, from the character's side (a purchase leaves their
+ * purse, a sale fills it), and how much. A closed order that never moved gold says so. The price change
+ * of a counter-offer lives on its lines, shown once.
  */
-/** Where the gold goes. The price change of a counter-offer lives on its lines, shown once. */
 function GoldFlow({ order, role }: { order: Order; role: Role }) {
   const { t } = useTranslation()
   const moved = order.status !== 'rejected' && order.status !== 'cancelled'
@@ -120,17 +119,27 @@ function GoldFlow({ order, role }: { order: Order; role: Role }) {
   const voice = role === 'player' ? 'player' : 'dm'
   const Icon = order.kind === 'purchase' ? ArrowUpRight : ArrowDownLeft
   return (
-    <div className={`order-flow flow-${order.kind}${moved ? '' : ' is-void'}`}>
-      <span className="order-flow-icon" aria-hidden="true">
-        <Icon size={18} />
+    <p className={`order-flow${moved ? '' : ' is-void'}`}>
+      <Icon size={18} aria-hidden="true" />
+      <span className="user-copy">
+        {!moved
+          ? t('order.flow.none')
+          : order.pays_stash
+            ? t('order.flow.stash')
+            : t(`order.flow.${order.kind}.${tense}.${voice}`, { character: order.character.name })}
       </span>
-      <Text fw={600} className="order-flow-label user-copy">
-        {moved
-          ? t(`order.flow.${order.kind}.${tense}.${voice}`, { character: order.character.name })
-          : t('order.flow.none')}
-      </Text>
-      <GoldAmount value={order.total} />
-    </div>
+      <GoldAmount value={order.total} size="lg" />
+    </p>
+  )
+}
+
+/** The thing of a line; without anything known of it, the icon the order keeps. */
+function LineArt({ line, itemOf }: { line: OrderLine; itemOf?: ItemOf }) {
+  const item = itemOf?.(line.definition_id)
+  return (
+    <span className="order-line-art">
+      {item ? <ItemThing item={item} size={40} /> : <ItemIcon icon={line.icon} size={24} />}
+    </span>
   )
 }
 
@@ -139,10 +148,12 @@ type Panel = 'counter' | 'revert' | null
 /** Price chips for a counter-offer line: the Player's offer, the list price and the middle. */
 function CounterLine({
   line,
+  itemOf,
   value,
   onChange,
 }: {
   line: OrderLine
+  itemOf?: ItemOf
   value: number
   onChange: (value: number) => void
 }) {
@@ -163,16 +174,16 @@ function CounterLine({
   return (
     <div className="counter-line">
       <Group gap="sm" wrap="nowrap">
-        <ItemGlyph icon={line.icon} rarity="common" size={18} />
+        <LineArt line={line} itemOf={itemOf} />
         <Text fw={600} className="user-copy">
           {t('order.lineItem', { name, count: line.quantity })}
         </Text>
       </Group>
-      <Group gap={6} mt={6} role="group" aria-label={t('order.chip.group', { name })}>
+      <Group gap="xs" mt={6} role="group" aria-label={t('order.chip.group', { name })}>
         {options.map((o) => (
           <UnstyledButton
             key={o.key}
-            className="category-chip"
+            className="btn btn-leather"
             aria-pressed={value === o.price}
             onClick={() => onChange(o.price)}
           >
@@ -261,6 +272,7 @@ function OrderError({ message }: { message: string }) {
 
 export function OrderCard({
   order,
+  itemOf,
   role,
   busy,
   onAction,
@@ -268,6 +280,7 @@ export function OrderCard({
   error = null,
 }: {
   order: Order
+  itemOf?: ItemOf
   role: Role
   busy: boolean
   onAction: (action: ShopAction) => void
@@ -359,35 +372,34 @@ export function OrderCard({
       ? t(order.kind === 'purchase' ? 'order.kind.counterPurchase' : 'order.kind.counterSale')
       : t(`order.kind.${variant}`)
   return (
-    <Paper
-      p="md"
-      pl="calc(var(--mantine-spacing-md) + 6px)"
-      className={`order-card order-${variant} ${isOpenOrder(order) ? 'is-open' : 'is-closed'}${
-        order.status === 'rejected' || order.status === 'cancelled' ? ' status-void' : ''
-      }`}
-      component="article"
+    <article
+      className={`page-card order-card order-${variant}`}
       ref={card}
       tabIndex={-1}
       aria-labelledby={`order-kind-${order.id} order-${order.id}`}
     >
       <Stack gap="sm">
-        <Group justify="space-between" align="center" gap="xs">
+        <div className="order-head">
           <span className="order-kind" id={`order-kind-${order.id}`}>
             <VariantIcon size={16} aria-hidden="true" />
             {variantLabel}
           </span>
           <OrderStatusBadge status={order.status} role={role} declined={declined} />
-        </Group>
-        <div className="order-heading order-heading-with-face">
-          {/* RYT-074: who placed the order, at a glance. */}
-          <CharacterPortrait
-            campaignId={campaign.id}
-            characterId={order.character.id}
-            name={order.character.name}
-            path={portraits.get(order.character.id) ?? null}
-            size={40}
-            viewable
-          />
+        </div>
+        <div className="order-heading">
+          {/* RYT-074: who placed the order, at a glance. The Player's own are of one character and
+              named after the shop, whose picture a face there would seem. Somebody who has left the
+              party keeps the initial: their class is not read here. */}
+          {role !== 'player' && (
+            <PartyFace
+              campaignId={campaign.id}
+              characterId={order.character.id}
+              name={order.character.name}
+              path={portraits.get(order.character.id)}
+              size={40}
+              viewable
+            />
+          )}
           <div>
             <Title order={3} size="h4" className="user-copy" id={`order-${order.id}`}>
               {role === 'player'
@@ -399,10 +411,11 @@ export function OrderCard({
             </Text>
           </div>
         </div>
-        <ul className="order-lines">
+        <ul className="rows order-lines">
           {order.lines.map((line) => (
-            <li key={line.id}>
-              <span className="user-copy order-line-name">
+            <li key={line.id} className="rows-line">
+              <LineArt line={line} itemOf={itemOf} />
+              <span className="rows-words user-copy">
                 {t('order.lineItem', { name: lineName(line, i18n.language), count: line.quantity })}
               </span>
               <span className="order-line-price">
@@ -420,12 +433,12 @@ export function OrderCard({
                             value: gp(askedLinePrice(line)),
                           })}
                     </span>
-                    <del className="order-line-was" aria-hidden="true">
+                    <del aria-hidden="true">
                       {t('gold.amount', { value: gp(lineGp(wasPrice(line) ?? 0, line.quantity)) })}
                     </del>
                   </>
                 )}
-                <GoldAmount value={lineGp(effectiveLinePrice(line), line.quantity)} size="sm" />
+                <GoldAmount value={lineGp(effectiveLinePrice(line), line.quantity)} />
               </span>
               {line.reverted_quantity > 0 && (
                 <Text size="xs" c="dimmed" className="order-line-note">
@@ -438,9 +451,14 @@ export function OrderCard({
         <GoldFlow order={order} role={role} />
         {order.status === 'reverted' && (
           <Text size="sm">
-            {t(order.kind === 'purchase' ? 'order.refunded' : 'order.recovered', {
-              value: gp(order.refunded),
-            })}
+            {t(
+              order.kind === 'purchase'
+                ? 'order.refunded'
+                : order.pays_stash
+                  ? 'order.recoveredStash'
+                  : 'order.recovered',
+              { value: gp(order.refunded) },
+            )}
           </Text>
         )}
         {order.player_note && (
@@ -513,7 +531,7 @@ export function OrderCard({
         {panel === 'counter' && (
           <Stack
             gap="sm"
-            className="inline-panel"
+            className="page-card-part"
             ref={panelRef}
             tabIndex={-1}
             role="group"
@@ -527,6 +545,7 @@ export function OrderCard({
               <CounterLine
                 key={line.id}
                 line={line}
+                itemOf={itemOf}
                 value={counterPrice(line)}
                 onChange={(value) => setPrices((prior) => ({ ...prior, [line.id]: value }))}
               />
@@ -539,10 +558,10 @@ export function OrderCard({
               value={note}
               onChange={(e) => setNote(e.currentTarget.value)}
             />
-            <Group justify="space-between" aria-live="polite">
-              <Text fw={600}>{t('order.newTotal')}</Text>
-              <GoldAmount value={counterTotal} />
-            </Group>
+            <p className="order-flow" aria-live="polite">
+              <span>{t('order.newTotal')}</span>
+              <GoldAmount value={counterTotal} size="lg" />
+            </p>
             <Group justify="end" gap="xs">
               <Button variant="subtle" onClick={() => setPanel(null)}>
                 {t('common.cancel')}
@@ -594,7 +613,7 @@ export function OrderCard({
         {panel === 'revert' && (
           <Stack
             gap="sm"
-            className="inline-panel revert-panel"
+            className="page-card-part"
             ref={panelRef}
             tabIndex={-1}
             role="group"
@@ -602,10 +621,14 @@ export function OrderCard({
             onKeyDown={escape}
           >
             <Text size="sm">
-              {t(order.kind === 'purchase' ? 'order.revertPurchaseHelp' : 'order.revertSaleHelp', {
-                character: order.character.name,
-                value: gp(order.total),
-              })}
+              {t(
+                order.kind === 'purchase'
+                  ? 'order.revertPurchaseHelp'
+                  : order.pays_stash
+                    ? 'order.revertStashSaleHelp'
+                    : 'order.revertSaleHelp',
+                { character: order.character.name, value: gp(order.total) },
+              )}
             </Text>
             <Textarea
               label={t('order.noteToPlayer')}
@@ -678,13 +701,13 @@ export function OrderCard({
               />
             </Group>
             {short > 0 && (
-              <Text size="sm" className="load-over" id={`short-${order.id}`}>
+              <Text size="sm" className="order-short" id={`short-${order.id}`}>
                 {t('order.shortBy', { value: gp(short) })}
               </Text>
             )}
           </Stack>
         )}
       </Stack>
-    </Paper>
+    </article>
   )
 }

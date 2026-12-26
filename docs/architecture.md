@@ -55,8 +55,13 @@ the database verifies JWT identity and RLS.
 
 Auth subscribes to identity changes and clears/cancels private queries before showing a
 different identity. Keys include user and campaign IDs. Do not persist private query caches.
-Realtime later invalidates authorized keys; reconnect/foreground refetches authoritative
+Realtime invalidates authorized keys; reconnect/foreground refetches authoritative
 data. Stale, connecting and offline states must be visible. No offline mutation queue yet.
+
+The cache is a `LiveQueryClient` (`src/shared/lib/live-query-client.ts`, RYT-267), and there is no other. A
+signal or an operation says "read it again" with `invalidateQueries`. The library keeps the first reading of
+a screen when it is told so, although that reading may have left before the change; this client follows it
+with one more, however many signals there were, and with none when nothing had left yet.
 
 ## Routing and auth
 
@@ -117,6 +122,46 @@ RYT-008 adds the glossary: bundled SRD 5.2.1/5.1 content (English and Spanish, C
 lazy JSON chunks, a `GlossaryLayer` that makes rules terms clickable on every campaign page
 through a reference sheet, and `glossary_entries` for campaign homebrew written through
 revision-checked RPCs and readable under the DM module switch (ADR 025).
+
+RYT-245 adds table codes (ADR 069): private tables for the live code, the join requests and the code
+attempts, RPCs the DM and the joining account call, and one secret-free `join_request_signals` row per
+request in the realtime publication, with polling as the fallback. The `/unirse` and `/unirse/:code`
+routes carry the link and the QR; a join link survives sign-up. RYT-246 and RYT-247 (ADR 070 and 071)
+add `campaign_starts` and `starting_kits`, which the client reads through RPCs only.
+
+RYT-254 adds the `news` feature (ADR 072): what reached a Player, as a bell with a count in the header of
+every campaign screen, a tray (sheet on phones, side panel on tablets), a short notice that folds
+several arrivals, a one-time loot card, dots on the bar entries and a mark on the hub. Its domain
+(`src/features/news/domain`) holds the row schema, grouping, folding, routes, text and the card choice
+as pure code; the data layer reads `list_my_news` and `news_summary` (one call for every campaign of the
+hub) and marks through three RPCs. Rows are written only by observer triggers on the tables existing
+operations fill; the client never writes them. Signals: `news_signals` joins the secret-free signal tables of the
+realtime publication (such as `encounter_signals`, `quest_signals` and `join_request_signals`), with one
+append-only row per recipient and no kind or count, which makes the client fetch the counts again; a poll every 20 seconds covers a channel that is
+down.
+
+RYT-255 rebuilds the DM landing (ADR 073). `campaigns/domain/dm-now.ts` is the one pure function that
+decides the main card, its lines and the filled action; `dm-home.ts` parses `get_dm_home` and drives the
+held decisions of "Te esperan"; `table-prep.ts` works out the preparation list for every campaign. The
+landing makes one DM-only read, `get_dm_home`, for what has no cheaper source (pending orders, capped
+counts, preparation facts) and reuses the queries the panels already keep (encounters, live session,
+party, rest, join requests). Its cost was measured over 60 seconds: 26.3 requests per minute before,
+18.3 after. `open_chronicle_session` opens a session explicitly.
+
+RYT-257 adds the `search` feature (ADR 074): one search for Players and the DM in the header of every
+campaign screen, without a backend of its own. `search/data` has one hook per kind over the query that
+kind's page already uses, applies the module switch and projects the DM's caches in Player view;
+`search/domain` turns the answers into documents, ranks them (`rankSearch`, on
+`shared/lib/text-search.ts`, which the glossary page shares) and decides the best answer and what shows
+before typing, all pure. The header and the router load only the trigger, a small store and
+`SearchLayer`, a route layer inside the glossary's; the search itself is a chunk asked for on first
+touch, through `shared/lib/failed-parts.ts`. It replaces the DM's quick switcher.
+
+RYT-258 gives Crónicas a cover (ADR 075). `chronicles/domain/shelf.ts` decides which places, steps and
+selector show and `cover.ts` every state of the cover; the shelf travels in `get_chronicles`. The
+summary of a session lives in its episode's chapter: `write_chronicle_summary` writes it without the
+body, `close_chronicle_session` writes it at the close and `get_last_summary` is what Grupo and
+the Player's `/session` page read. Half-written summaries and closes stay on the device until saved.
 
 RYT-043 gives combatants tokens: `get_combat_state` carries each visible combatant's image path
 (the character portrait or the image of the bestiary template an NPC came from, linked by

@@ -6,7 +6,7 @@ export const marketEs = {
   'market.new': 'Nuevo suceso',
   'market.loading': 'Leyendo el mercado',
   'market.forbidden': 'Solo el DM de la campaña puede ver y cambiar el mercado.',
-  'market.error': 'No se pudo leer el mercado. Comprueba la conexión y vuelve a intentarlo.',
+  'market.error': 'No se pudo leer el mercado.',
   'market.empty.title': 'Los precios siguen como los dejaste',
 
   'market.cat.weapon': 'armas',

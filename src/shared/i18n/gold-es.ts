@@ -49,7 +49,7 @@ export const goldEs = {
     '{{names}} no pueden pagar tanto. Baja las cantidades o desmárcalos.',
 
   'gold.state.loading': 'Leyendo las bolsas…',
-  'gold.state.error': 'No se pudieron leer las bolsas. No se cambió nada.',
+  'gold.state.error': 'No se pudieron leer las bolsas.',
   'gold.state.forbidden': 'Solo el DM de la campaña mueve el oro.',
   'gold.state.noCharactersTitle': 'No hay personajes activos',
   'gold.state.noCharactersBody':
@@ -111,6 +111,8 @@ export const goldEs = {
   'gold.moves.rebuiltNote': 'Reconstruido del historial anterior; no se puede deshacer desde aquí.',
   'gold.moves.noReason': 'Sin motivo escrito',
   'gold.moves.undone': 'Deshecho',
+  // RYT-247: el oro de un equipo inicial, con su nombre.
+  'gold.moves.starting': 'Equipo inicial: {{reason}}',
   'gold.moves.undoOf': 'Deshecho: {{reason}}',
   'gold.moves.undoAria': 'Deshacer: {{reason}}',
   'gold.moves.after': 'bolsa {{amount}}',
@@ -136,18 +138,20 @@ export const goldEs = {
   'gold.kindPlural.charge': 'cobros',
   'gold.kindPlural.loot': 'botines',
   'gold.kind.unattributed': 'Otro',
+  'gold.kind.starting': 'Equipo inicial',
+  'gold.kind.stash': 'Alijo',
+  'gold.kindPlural.stash': 'movimientos del alijo',
 
   'gold.loot.add': 'Añadir oro',
   'gold.loot.title': 'Oro',
-  'gold.loot.each': 'Oro para cada receptor (po)',
+  'gold.loot.amount': 'Cuánto oro (po)',
   'gold.loot.who': 'Quién recibe el oro',
   'gold.loot.reason': 'Por qué (opcional)',
   'gold.loot.remove': 'Quitar el oro',
-  'gold.loot.needsRecipient': 'Elige quién recibe el oro, o quítalo.',
+  'gold.loot.reasonStash': 'Lo verá el grupo',
   'gold.loot.needsAmount': 'Escribe cuánto oro, o quítalo.',
   'gold.loot.deliverGold': 'Entregar {{amount}} a cada uno',
-  'gold.loot.summary_one': 'Oro: {{amount}} a {{names}}',
-  'gold.loot.summary_other': 'Oro: {{amount}} a cada uno de {{names}}',
+  'gold.loot.deliverOne': 'Entregar {{amount}}',
   'gold.reward.give': 'Dar {{value}}',
 
   'promises.title': 'Recompensas prometidas',

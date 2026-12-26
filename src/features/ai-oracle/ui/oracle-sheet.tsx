@@ -247,7 +247,7 @@ export function OracleSheet({
                             <Anchor
                               component={Link}
                               to={`/campaign/${campaignId}/glossary/${encodeURIComponent(cite.id)}`}
-                              className="aor-cite"
+                              className="quiet-word aor-cite"
                               onClick={onClose}
                             >
                               {cite.name}

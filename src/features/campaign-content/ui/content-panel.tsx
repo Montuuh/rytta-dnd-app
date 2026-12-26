@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Button, Collapse, Group, Stack, Text, VisuallyHidden } from '@mantine/core'
 import { useQuery } from '@tanstack/react-query'
 import { ChevronDown } from 'lucide-react'
@@ -25,17 +25,15 @@ export function CampaignContentPanel({
   title,
 }: {
   campaignId: string
-  /** The panel's name, the one the command centre's navigation shows. */
-  title: string
+  /** The panel's title, `id="campaign-content-title"`. */
+  title: ReactNode
 }) {
   const { t } = useTranslation()
   const { state } = useAuth()
   const content = useQuery(campaignContentQuery(state.user!.id, campaignId))
   return (
     <section aria-labelledby="campaign-content-title" className="content-panel">
-      <h2 id="campaign-content-title" className="dm-subheading dm-panel-title">
-        {title}
-      </h2>
+      {title}
       {content.isPending ? (
         <PanelSkeleton />
       ) : content.isError ? (
@@ -231,6 +229,7 @@ function Packs({ campaignId, packs }: { campaignId: string; packs: ContentPack[]
               minHeight: 44,
               marginInline: -10,
               width: 'calc(100% + 20px)',
+              maxWidth: 'none',
               paddingInlineStart: 10,
               paddingInlineEnd: 20,
             }}
@@ -293,7 +292,7 @@ function Packs({ campaignId, packs }: { campaignId: string; packs: ContentPack[]
               : t('campaignContent.offBody')}
           </Text>
           <Group justify="flex-end" gap="sm">
-            <Button variant="default" onClick={() => setTurningOff(null)} data-autofocus>
+            <Button variant="subtle" onClick={() => setTurningOff(null)} data-autofocus>
               {t('common.cancel')}
             </Button>
             <Button

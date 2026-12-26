@@ -1,31 +1,26 @@
 import { slotsLeft } from '../../domain/sorcery'
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
-  ActionIcon,
-  Alert,
-  Button,
-  Group,
-  Loader,
-  Paper,
-  Stack,
-  Text,
-  Title,
-  Tooltip,
-} from '@mantine/core'
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react'
+import { ActionIcon, Alert, Button, Group, Stack, Text, Title, Tooltip } from '@mantine/core'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   ArrowLeft,
-  Check,
   ChevronRight,
+  History as HistoryIcon,
   MessageCircleQuestion,
-  Moon,
   Pencil,
-  SlidersHorizontal,
-  Sunset,
-  X,
+  type LucideIcon,
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { Link, useNavigate, useParams } from 'react-router'
+import { Link, useLocation, useNavigate, useParams } from 'react-router'
+import { config } from '@/shared/lib/config'
 import { useAuth } from '@/features/auth'
 import { useAiTools } from '@/shared/ui/ai-tools-context'
 import {
@@ -47,7 +42,7 @@ import {
   RollResultSlot,
   attackSpecs,
 } from '@/features/dice'
-import { useSrdLibrary } from '@/features/glossary'
+import { useGlossary, useSrdLibrary } from '@/features/glossary'
 import {
   attacks,
   carriedTenths,
@@ -55,15 +50,17 @@ import {
   inventoryQuery,
   proficiencyBonus,
   SheetAttacks,
+  useCampaignPortraits,
 } from '@/features/inventory'
 import { RestRequestDialog, type RecoveryView } from '@/features/rest'
+import { NoteSlot } from '@/shared/ui/note-slot'
 import { RefreshControl } from '@/shared/ui/refresh-control'
 import { newRequestId } from '@/shared/lib/request-id'
 import { charactersQuery, playLockQuery, sheetQuery, useSheetAction } from '../../api'
 import { syncChanges, syncProgression } from '../../domain/progression'
 import { LeaveDialog } from '../leave-guard'
 import { useLeaveGuard } from '@/shared/ui/use-leave-guard'
-import { deathState } from './hp-tone'
+import { deathWords } from './hp-tone'
 import { useResourceNames, useTrackerLabel } from '../resource-names'
 import { useSubmitGuard } from '../use-submit-guard'
 import { tarotPackRef } from '../../domain/tarot'
@@ -83,23 +80,65 @@ import {
 import type { CastPlan } from '../../domain/casting'
 import type { Build, SheetBlock, SheetDraft, SheetRow, Spell, Vitals } from '../../domain/sheet'
 import { skillKeys } from '../../domain/srd'
+import { classDefFor } from '../../domain/class-catalog'
+import { missingItems } from '../../domain/missing'
+import { useClassCatalog } from '../class-catalog'
 import { CreationChooser } from '../creation/chooser'
+import type { CreatedState } from '../creation/use-create-sheet'
+import { KitClaimSheet, MissingCard, QuietLine, QuietSlot } from './missing-card'
+import { kitLineInput, useSheetKit } from './use-sheet-kit'
+import { kitLineState, type KitLine } from '../../domain/kit-line'
+import { useGold } from '../creation/use-kit-review'
 import { LevelUpPrompt } from '../level-up/level-up-prompt'
 import { LevelUpSheet, type LevelUpSnapshot } from '../level-up/level-up-sheet'
 import { useCharacterLabels } from '../labels'
 import { AbilityStrip } from './abilities'
 import { CastDialog, type CastHeld, type CastTarget } from './cast-dialog'
 import { ConditionsBlock, FeaturesBlock, NotesBlock, SkillsBlock, SpellsBlock } from './blocks'
+import { EditLine } from './edit-line'
 import { SheetHero } from './hero'
 import { HistoryBlock } from './history-block'
 import { LibraryPicker, type LibraryTab } from './library'
 import type { PanelNotice, PanelProps } from './panel-types'
 import { PersonaliseDrawer } from './personalise'
 import { ResourcesBlock } from './resources-block'
-import { BlockSheet } from './widgets'
+import { PartyFace } from '../party-face'
+import { SheetMenu } from './sheet-menu'
+import { EmptyPage } from '@/shared/ui/empty-page'
+import { BlockSheet, UseMeter } from './widgets'
+import { BookGlyph } from '@/shared/ui/glyphs/drawings/book'
+import { HalfHeartGlyph } from '@/shared/ui/glyphs/drawings/half-heart'
+import { HourglassGlyph } from '@/shared/ui/glyphs/drawings/hourglass'
+import { LaurelsGlyph } from '@/shared/ui/glyphs/drawings/laurels'
+import { QuillGlyph } from '@/shared/ui/glyphs/drawings/quill'
+import { SparklesGlyph } from '@/shared/ui/glyphs/drawings/sparkles'
+import { SwordGlyph } from '@/shared/ui/glyphs/drawings/sword'
+import { WandGlyph } from '@/shared/ui/glyphs/drawings/wand'
+import { CampfireGlyph } from '@/shared/ui/glyphs/drawings/campfire'
+import { BedGlyph } from '@/shared/ui/glyphs/drawings/bed'
+import '@/shared/ui/page-card.css'
+import '@/shared/ui/rows.css'
 import './panel.css'
+import './blocks.css'
 
 type TileKey = 'resources' | 'tarot' | SheetBlock | 'history'
+const tileGlyphs = {
+  resources: HourglassGlyph,
+  tarot: SparklesGlyph,
+  skills: LaurelsGlyph,
+  attacks: SwordGlyph,
+  features: BookGlyph,
+  conditions: HalfHeartGlyph,
+  spells: WandGlyph,
+  notes: QuillGlyph,
+  history: HistoryIcon,
+} satisfies Record<TileKey, LucideIcon>
+/** The speed parts that say the character is slowed by what it carries. */
+const burdenKeys = new Set([
+  'panel.mod.encumbered',
+  'panel.mod.heavyEncumbered',
+  'panel.mod.overCapacity',
+])
 
 export function CharacterSheetPage() {
   const { t } = useTranslation()
@@ -123,6 +162,7 @@ export function CharacterSheetPage() {
       campaign.role === 'dm' ? undefined : playerPreview ? (previewUserId ?? userId) : userId,
     ),
   )
+  const portraits = useCampaignPortraits(campaign.id)
   const [chooser, setChooser] = useState(false)
   const party = `/campaign/${campaign.id}/party`
   const back = (
@@ -162,9 +202,7 @@ export function CharacterSheetPage() {
       <Stack>
         {back}
         <Title order={1}>{t('sheet.title')}</Title>
-        <Paper p="xl">
-          <Text>{t('sheet.notFound')}</Text>
-        </Paper>
+        <EmptyPage painting="empty-pages/party" title={t('sheet.notFound')} />
       </Stack>
     )
   const { character, sheet, vitals } = query.data
@@ -177,11 +215,18 @@ export function CharacterSheetPage() {
     return (
       <Stack gap="lg">
         {back}
-        <Title order={1} className="user-copy">
-          {character.name}
-        </Title>
-        <Paper p="xl" className="sheet-draft">
-          <Stack align="flex-start">
+        <section className="page-card sheet-draft" aria-labelledby="sheet-name">
+          <PartyFace
+            campaignId={campaign.id}
+            characterId={character.id}
+            name={character.name}
+            path={portraits.get(character.id)}
+            size={112}
+          />
+          <div className="sheet-draft-words">
+            <Title order={1} id="sheet-name" className="user-copy">
+              {character.name}
+            </Title>
             <Text>
               {canEdit ? t('sheet.draftHint', { name: character.name }) : t('sheet.draftWaiting')}
             </Text>
@@ -193,8 +238,8 @@ export function CharacterSheetPage() {
               ) : (
                 <Button onClick={() => setChooser(true)}>{t('sheet.createForCharacter')}</Button>
               ))}
-          </Stack>
-        </Paper>
+          </div>
+        </section>
         <CreationChooser
           opened={chooser}
           onClose={() => setChooser(false)}
@@ -282,6 +327,7 @@ function SheetPanel({
   const realDm = useIsRealDm()
   // RYT-194 (P13 A): the Oracle reads only its member's own characters, so it is offered there.
   const openOracle = useAiTools()?.openOracle
+  const client = useQueryClient()
   const action = useSheetAction(campaign.id)
   // RYT-134: a cast keeps its own error and pending state, shown inside its dialog.
   const castAction = useSheetAction(campaign.id)
@@ -305,6 +351,14 @@ function SheetPanel({
   const equipped = useMemo(() => equippedBySlot(stacks ?? [], definitions), [stacks, definitions])
   const carried = useMemo(() => carriedTenths(stacks ?? [], definitions), [stacks, definitions])
   const [draft, setDraft] = useState<SheetDraft | null>(null)
+  // The saved sheet this draft started from. The page keeps reading the server while editing, so
+  // the revision alone would let a draft replace another device's changes without a word.
+  const [base, setBase] = useState<SheetDraft | null>(null)
+  const [conflict, setConflict] = useState(false)
+  const conflictAt = useRef(0)
+  const [nameAsked, setNameAsked] = useState(false)
+  const [menu, setMenu] = useState(false)
+  const menuButton = useRef<HTMLButtonElement>(null)
   const [notice, setNotice] = useState<PanelNotice | null>(null)
   const [open, setOpen] = useState<TileKey | null>(null)
   const [personalise, setPersonalise] = useState(false)
@@ -358,7 +412,6 @@ function SheetPanel({
   const shownVitals = optimistic ?? vitals
   const restOpener = useRef<HTMLElement | null>(null)
   const pencil = useRef<HTMLButtonElement>(null)
-  const editHeading = useRef<HTMLParagraphElement>(null)
   const editing = draft !== null
   // RYT-130: the DM raised the party level above this finished character; its Player levels up.
   const levelUpDue =
@@ -374,30 +427,175 @@ function SheetPanel({
         revision: sheet.revision,
       },
     }))
+  // RYT-247: what the creation left in the router state, kept for this visit only; the state is
+  // dropped at once so a reload or Back never shows the line again. It may arrive after the sheet
+  // opened (the creation page leaves as soon as the sheet is complete, before its kit is claimed).
+  const location = useLocation()
+  const from = location.state as Partial<CreatedState> | null
+  const [created, setCreated] = useState<{
+    key: string
+    gold: number | null
+    error: CreatedState['kitError']
+    at: number | null
+  } | null>(null)
+  if (from?.created && created?.key !== location.key)
+    setCreated({
+      key: location.key,
+      gold: from.kit?.gold ?? null,
+      error: from.kitError ?? null,
+      at: from.kit ? (from.at ?? null) : null,
+    })
+  useEffect(() => {
+    if (from?.created)
+      void navigate(`${location.pathname}${location.search}`, { replace: true, state: null })
+  }, [from?.created, location.pathname, location.search, navigate])
+  const classCatalog = useClassCatalog()
+  // The lines need the campaign's classes, the inventory and the kit's status. Until all three are
+  // read neither the card nor the level up prompt shows, so one never takes the other's place.
+  const glossary = useGlossary()
+  const kit = useSheetKit({
+    campaignId: campaign.id,
+    characterId: character.id,
+    build: savedBuild,
+    canEdit,
+    ownedHere: character.user_id === null || ownSheet,
+  })
+  // RYT-247: after a kit arrives the lines wait for reads newer than the claim (items, equipment,
+  // armour class and kit status), so they never speak from the sheet as it was before the kit.
+  const kitAt = kit.outcome && 'kit' in kit.outcome ? kit.outcome.at : (created?.at ?? null)
+  const freshAfterKit =
+    kitAt === null ||
+    (inventory.dataUpdatedAt >= kitAt && kit.readAt >= kitAt && refresh.updatedAt >= kitAt)
+  const kitFetching = inventory.isFetching || kit.fetching || refresh.fetching
+  // Read once more if they are still older (a read that fails is not retried in a loop: the
+  // stale line says so and the lines wait for the next refresh).
+  const askedAfterKit = useRef<number | null>(null)
+  useEffect(() => {
+    if (freshAfterKit || kitFetching || askedAfterKit.current === kitAt) return
+    askedAfterKit.current = kitAt
+    void inventory.refetch()
+    kit.refetch()
+    refresh.run()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [freshAfterKit, kitFetching, kitAt])
+  const settled =
+    (classCatalog !== null || !glossary || glossary.indexError || glossary.loadError !== null) &&
+    !inventory.isPending &&
+    kit.known &&
+    !kit.creationInFlight &&
+    freshAfterKit
+  const classDef = classDefFor(classCatalog, savedBuild.classKey) ?? null
+  const [kitOpen, setKitOpen] = useState(false)
+  const gold = useGold()
+  // A claim made from the sheet is said aloud.
+  const kitOutcome = kit.outcome
+  useEffect(() => {
+    if (!kitOutcome || !('kit' in kitOutcome)) return
+    say(t('sheet.kit.arrived', { amount: gold.amount(kitOutcome.kit.gold) }))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [kitOutcome])
+  // RYT-247: the line under the name, from `kitLineState` only. Whether it offers to ask again
+  // does not depend on what is missing, so the card can leave its own kit line out first.
+  const lineSheet = { ready: settled, encumbered: false, missingCount: 0 }
+  const troubleRetry = (() => {
+    const first = kitLineState(kitLineInput(kit, created, lineSheet))
+    return first.kind === 'trouble' && first.retry !== null
+  })()
+  // A Player without the inventory module has nowhere to equip: no weapon line for them.
+  const inventoryOpen =
+    campaign.role === 'dm' || (campaign.player_modules ?? []).includes('inventory')
+  const missing =
+    canEdit && settled
+      ? missingItems({
+          build: savedBuild,
+          level: sheet.level,
+          classDef,
+          inventory:
+            inventory.data && inventoryOpen
+              ? {
+                  hands: (['main_hand', 'off_hand'] as const).flatMap((slot) => {
+                    const held = equipped.get(slot)
+                    return held ? [{ category: held.definition.category }] : []
+                  }),
+                }
+              : null,
+          // While the line under the name offers the claim again the card does not offer it too.
+          kit: { claimable: kit.claimable && !troubleRetry },
+          levelUpDue:
+            levelUpDue && campaign.party_level !== null ? { level: sheet.level + 1 } : null,
+        })
+      : []
+  // Level up alone keeps its own prompt, as before; with anything else the card holds it.
+  const onlyLevelUp = missing.length === 1 && missing[0]!.kind === 'levelUp'
   const saved = fromSheet(sheet, savedBuild, character.name)
   const shown = draft ?? saved
   const build = shown.build
   const shownName = shown.name ?? character.name
-  const dirty = draft !== null && JSON.stringify(draft) !== JSON.stringify(saved)
-  useLeaveGuard(dirty, setLeaving)
+  const dirty = draft !== null && JSON.stringify(draft) !== JSON.stringify(base ?? saved)
+  const askLeave = useCallback((route: string) => {
+    // The guard stops the click before the menu hears it; the dialog then returns focus here.
+    if (document.activeElement?.closest('[role="menu"]')) menuButton.current?.focus()
+    setMenu(false)
+    setLeaving(route)
+  }, [])
+  useLeaveGuard(dirty, askLeave)
+  // RYT-247: a "Te falta" line that opened the library may leave while it is open. On closing,
+  // focus goes to the line in its place, else the card's heading, else the quiet line or the name.
+  const libraryFrom = useRef<{ kind: string; index: number } | null>(null)
+  /** Where focus goes once the library has left the page, for a line that opened it. Runs once,
+   * from the sheet's exit-transition callback or, when no transition plays (reduced motion), from
+   * the first frame in which the library is gone. */
+  const returnFromLibrary = () => {
+    const from = libraryFrom.current
+    if (!from || document.querySelector('.library-sheet [role="dialog"]')) return false
+    libraryFrom.current = null
+    const lines = [...document.querySelectorAll<HTMLElement>('.missing-card .missing-line')]
+    const target =
+      lines.find((line) => line.dataset.kind === from.kind) ??
+      lines[from.index] ??
+      document.querySelector<HTMLElement>('#missing-card-title') ??
+      document.querySelector<HTMLElement>('.quiet-now .quiet-line[tabindex]') ??
+      document.querySelector<HTMLElement>('.quiet-now .quiet-line button') ??
+      document.querySelector<HTMLElement>('#sheet-name')
+    target?.focus()
+    return true
+  }
+  const closeLibrary = () => {
+    setLibraryTab(null)
+    if (!libraryFrom.current) return
+    // Without a transition the exit callback may never come: watch for the library to be gone.
+    let frames = 0
+    const watch = () => {
+      if (returnFromLibrary() || !libraryFrom.current || ++frames > 240) return
+      requestAnimationFrame(watch)
+    }
+    requestAnimationFrame(watch)
+  }
   const openLibrary = (tab: LibraryTab) => {
     setLastLibraryTab(tab)
     setLibraryTab(tab)
   }
-  const focusAfter = useRef<'bar' | 'pencil' | null>(null)
+  const focusAfter = useRef<'sheet' | 'pencil' | null>(null)
   useEffect(() => {
-    if (focusAfter.current === 'bar' && editing) editHeading.current?.focus()
+    // Its name heads the fields that can now change; a field itself would raise the keyboard.
+    if (focusAfter.current === 'sheet' && editing) document.getElementById('sheet-name')?.focus()
     if (focusAfter.current === 'pencil' && !editing) pencil.current?.focus()
     focusAfter.current = null
   }, [editing])
   const startEditing = () => {
     setNotice(null)
-    focusAfter.current = 'bar'
+    action.reset()
+    setConflict(false)
+    setNameAsked(false)
+    focusAfter.current = 'sheet'
+    setBase(saved)
     setDraft(saved)
+    say(t('panel.editing'))
   }
   // The pencil comes back when editing ends; focus returns to it instead of the page.
   const stopEditing = () => {
     focusAfter.current = 'pencil'
+    setAnnounce('')
     setDraft(null)
   }
 
@@ -414,6 +612,32 @@ function SheetPanel({
     }
   }
   const validName = shownName.trim().length > 0
+  /** From here on the draft answers to the sheet as the server has it now. */
+  const rebase = () => {
+    const fresh = client.getQueryData(
+      sheetQuery(state.user!.id, campaign.id, character.id).queryKey,
+    )
+    if (fresh?.sheet.build) setBase(fromSheet(fresh.sheet, fresh.sheet.build, fresh.character.name))
+  }
+  const warnConflict = () => {
+    rebase()
+    conflictAt.current = Date.now()
+    setConflict(true)
+  }
+  const saveDraft = () => {
+    if (!draft || action.isPending || submit.busy) return
+    if (!validName) return setNameAsked(true)
+    // The second tap of a double tap is not the answer to a warning it could not have read.
+    if (conflict && Date.now() - conflictAt.current < 1000) return
+    const now = JSON.stringify(saved)
+    // Equal to the draft: this draft did arrive, only its answer was lost.
+    if (now !== JSON.stringify(base) && now !== JSON.stringify(progress(draft))) {
+      action.reset()
+      return warnConflict()
+    }
+    setConflict(false)
+    void save(draft, 'sheet.saved', stopEditing)
+  }
   const save = async (next: SheetDraft, done?: PanelNotice, then?: () => void) => {
     // One write at a time: controls stay focusable while saving and taps wait for the result.
     // The guard is a ref, so a double tap cannot slip a second request in before the next render.
@@ -455,6 +679,8 @@ function SheetPanel({
             requestId: submit.idFor(key),
           })
           submit.done(key)
+          // Should the name fail now, the sheet's own change is not another device's.
+          if (nameChanged) rebase()
         }
         if (nameChanged) {
           const key = `rename:${nextName}`
@@ -492,8 +718,9 @@ function SheetPanel({
       }
       setNotice(synced ? 'panel.synced' : (done ?? 'sheet.saved'))
       then?.()
-    } catch {
+    } catch (error) {
       // Mutation state exposes error feedback inside the panel alert.
+      if (draft && error instanceof Error && error.message === 'stale') warnConflict()
     }
   }
   // Said once the write has succeeded, and again even when the words repeat: the region is
@@ -681,6 +908,85 @@ function SheetPanel({
   }
   const ac = acBreakdown(build, equipped, shown.level)
   const speed = speedBreakdown(build, shown.level, { equipped, carriedTenths: carried })
+  const lineState = kitLineState(
+    kitLineInput(kit, created, {
+      ready: settled,
+      missingCount: missing.length,
+      encumbered: speed.parts.some((part) => !!part.labelKey && burdenKeys.has(part.labelKey)),
+    }),
+  )
+  // `unchanged` keeps whatever the line showed before the reader pressed.
+  const [lastLine, setLastLine] = useState<KitLine>({ kind: 'nothing' })
+  if (
+    lineState.kind !== 'unchanged' &&
+    !(kitOpen && lineState.kind === 'trouble' && kit.run?.origin === 'list') &&
+    JSON.stringify(lineState) !== JSON.stringify(lastLine)
+  )
+    setLastLine(lineState)
+  // While the claim sheet is open it says why its claim failed; the line behind waits until the
+  // sheet closes, so the failure is never said twice.
+  const sheetOwnsFailure = kitOpen && lineState.kind === 'trouble' && kit.run?.origin === 'list'
+  const shownLine = lineState.kind === 'unchanged' || sheetOwnsFailure ? lastLine : lineState
+  // The line's place, held at one height for the whole visit once a line can come, so nothing
+  // under it moves when it arrives, changes or waits.
+  const lineCanComeNow =
+    canEdit &&
+    !editing &&
+    config.VITE_DATA_MODE === 'supabase' &&
+    (kit.kept || kit.creationInFlight || !!created || kit.claimable || !!kit.run)
+  // Once held in this visit it stays held: the creation forgets its kept claim a moment before
+  // its router state reaches the sheet, and the place must not close in between.
+  const [lineHeld, setLineHeld] = useState(false)
+  if (lineCanComeNow && !lineHeld) setLineHeld(true)
+  const lineCanCome = lineCanComeNow || (lineHeld && canEdit && !editing)
+  // Focus follows the line when it asks to and the control the reader used is gone; a control
+  // the reader holds stays focused. Before paint, so focus never rests on the page in between;
+  // with a dialog open (the claim sheet closing) it waits for the dialog to leave.
+  const lineKey = JSON.stringify(shownLine)
+  const focusedLine = useRef<string | null>(null)
+  const dialogWatch = useRef<MutationObserver | null>(null)
+  useLayoutEffect(() => {
+    if (focusedLine.current === lineKey) return
+    focusedLine.current = lineKey
+    const wants =
+      shownLine.kind === 'ready' || shownLine.kind === 'missing'
+        ? shownLine.focus
+          ? ['.quiet-now .quiet-line[tabindex]', '.quiet-now .quiet-line button']
+          : null
+        : shownLine.kind === 'trouble' && shownLine.focus
+          ? shownLine.focus === 'button'
+            ? ['.quiet-now .quiet-line button', '.quiet-now .quiet-line[tabindex]']
+            : ['.quiet-now .quiet-line[tabindex]']
+          : null
+    if (!wants) return
+    const place = () => {
+      const active = document.activeElement
+      if (
+        active instanceof HTMLElement &&
+        active.isConnected &&
+        active !== document.body &&
+        active.id !== 'main-content' &&
+        active.matches('button, a[href], input, select, textarea, [role="button"]') &&
+        !active.closest('[role="dialog"]')
+      )
+        return
+      for (const selector of [...wants, '#missing-card-title', '#sheet-name']) {
+        const target = document.querySelector<HTMLElement>(selector)
+        if (target) return target.focus()
+      }
+    }
+    dialogWatch.current?.disconnect()
+    if (!document.querySelector('[role="dialog"]')) return place()
+    // The moment the dialog leaves the page, before the next frame is painted.
+    const watch = new MutationObserver(() => {
+      if (document.querySelector('[role="dialog"]')) return
+      watch.disconnect()
+      place()
+    })
+    dialogWatch.current = watch
+    watch.observe(document.body, { childList: true, subtree: true })
+  })
+  useEffect(() => () => dialogWatch.current?.disconnect(), [])
   const init = initiativeBreakdown(build, shown.level)
   const monkLevel = build.classKey === 'monk' ? shown.level : 0
   const attackList = attacks(finalAbilities(build), proficiencyBonus(shown.level), equipped, {
@@ -819,7 +1125,9 @@ function SheetPanel({
               ? 'cast.error.concentration'
               : action.error?.message === 'level-up'
                 ? 'levelUp.error.useLevelUp'
-                : 'sheet.unavailable'
+                : action.error?.message === 'kit-locked'
+                  ? 'sheet.kit.locked'
+                  : 'sheet.unavailable'
   // What a save changed on class resources is said in the open sheet too, where the player is
   // looking, and lists what moved.
   const syncedNote =
@@ -829,12 +1137,16 @@ function SheetPanel({
         {syncInfo ? ` ${syncInfo}.` : ''}
       </Alert>
     ) : null
+  const errorText =
+    editing && conflict ? t('panel.staleDraft') : action.isError ? t(errorKey) : null
+  // With a sheet open the error shows inside it instead (never behind, never twice).
+  const pageError = open === null && !personalise && libraryTab === null ? errorText : null
   const errorAlert =
     action.isError || syncedNote ? (
       <>
         {action.isError && (
           <Alert color="red" role="alert" mb="md">
-            {t(errorKey)}
+            {errorText}
           </Alert>
         )}
         {syncedNote}
@@ -871,7 +1183,7 @@ function SheetPanel({
   return (
     <DiceProvider campaignId={campaign.id} characterId={character.id} canRoll={canEdit && !editing}>
       <Stack gap="md" className="character-sheet panel-sheet" data-editing={editing || undefined}>
-        <Group justify="space-between" wrap="nowrap" gap="xs" className="sheet-header">
+        <Group gap="xs" className="sheet-header">
           {back}
           <Group gap="xs" wrap="nowrap" className="sheet-header-actions">
             <RefreshControl
@@ -879,12 +1191,13 @@ function SheetPanel({
               fetching={refresh.fetching}
               updatedAt={refresh.updatedAt}
             />
+            <NoteSlot place="head" />
             {canEdit && !editing && (
               <Tooltip label={t('panel.edit')} events={{ hover: true, focus: true, touch: true }}>
                 <ActionIcon
                   ref={pencil}
                   size={44}
-                  className="sheet-tool"
+                  variant="default"
                   aria-label={t('panel.edit')}
                   onClick={() => {
                     if (!action.isPending) startEditing()
@@ -894,36 +1207,23 @@ function SheetPanel({
                 </ActionIcon>
               </Tooltip>
             )}
+            {canEdit && (
+              <SheetMenu
+                name={character.name}
+                opened={menu}
+                onChange={setMenu}
+                trigger={menuButton}
+                wizardPath={`${characterPath}/create?mode=full`}
+                onPersonalise={editing ? undefined : () => setPersonalise(true)}
+              />
+            )}
           </Group>
         </Group>
-        {editing && (
-          <div className="panel-editbar" role="region" aria-label={t('panel.editing')}>
-            <Text fw={600} ref={editHeading} tabIndex={-1} className="panel-editbar-title">
-              {t('panel.editing')}
-            </Text>
-            <Text size="sm" c="dimmed" className="panel-editbar-hint">
-              {t('panel.editingHint')}{' '}
-              <Link to={`${characterPath}/create?mode=full`}>{t('panel.fullWizard')}</Link>
-            </Text>
-            <EditActions
-              pending={action.isPending}
-              disabled={!validName}
-              onCancel={() => {
-                // A dirty draft asks first, as leaving the page does.
-                if (dirty) return setCancelAsk(true)
-                action.reset()
-                stopEditing()
-              }}
-              onSave={() => void save(draft, 'sheet.saved', stopEditing)}
-            />
-          </div>
-        )}
         <StaleLine queries={[...loaded, inventory, partyList]} />
         <StaleLine queries={[inventory]} missing text={t('sheet.inventoryMissing')} />
-        {/* With a sheet open the error shows inside it instead (never behind, never twice). */}
-        {action.isError && open === null && !personalise && libraryTab === null && (
+        {pageError && !editing && (
           <Alert color="red" role="alert">
-            {t(errorKey)}
+            {pageError}
           </Alert>
         )}
         <div aria-live="polite" className="visually-hidden-live">
@@ -932,7 +1232,7 @@ function SheetPanel({
         <div aria-live="polite" className="visually-hidden-live">
           {announce}
         </div>
-        {levelUpDue && !editing && campaign.party_level !== null && (
+        {levelUpDue && !editing && campaign.party_level !== null && onlyLevelUp && (
           <LevelUpPrompt
             name={character.name}
             level={sheet.level}
@@ -949,101 +1249,129 @@ function SheetPanel({
               name={shownName}
               subtitle={subtitle}
               note={canEdit ? null : absentOwner ? t('sheet.absentReadOnly') : t('sheet.readOnly')}
+              ready={
+                canEdit && !editing ? (
+                  <QuietSlot
+                    reserve={lineCanCome}
+                    name={character.name}
+                    burdenHref={
+                      inventoryOpen
+                        ? `/campaign/${campaign.id}/inventory?character=${character.id}`
+                        : null
+                    }
+                  >
+                    <QuietLine
+                      name={character.name}
+                      line={shownLine}
+                      busy={kit.busy}
+                      burdenHref={
+                        inventoryOpen
+                          ? `/campaign/${campaign.id}/inventory?character=${character.id}`
+                          : null
+                      }
+                      onRetry={(reason) => void kit.retry(reason)}
+                      onMissing={() => {
+                        const target = document.querySelector<HTMLElement>(
+                          '#missing-card-title, [data-levelup-prompt-cta]',
+                        )
+                        target?.scrollIntoView({ block: 'start' })
+                        target?.focus({ preventScroll: true })
+                      }}
+                    />
+                  </QuietSlot>
+                ) : null
+              }
             />
+            {canEdit && !editing && (
+              <>
+                {/* Demo sheets are read-only: nothing there can be done. */}
+                {!onlyLevelUp && config.VITE_DATA_MODE === 'supabase' && (
+                  <MissingCard
+                    items={missing}
+                    actions={{
+                      inventoryHref: `/campaign/${campaign.id}/inventory?character=${character.id}&view=equipment`,
+                      onLibrary: (kind) => {
+                        libraryFrom.current = {
+                          kind,
+                          index: missing.findIndex((item) => item.kind === kind),
+                        }
+                        openLibrary('spells')
+                      },
+                      onOrigin: props.onStartEdit,
+                      onLevelUp: openLevelUp,
+                      levelUpLocked: locked,
+                      onKit: () => {
+                        kit.clearOutcome()
+                        setKitOpen(true)
+                      },
+                      kitBusy: kit.busy,
+                    }}
+                  />
+                )}
+              </>
+            )}
+          </div>
+          <div className="panel-side">
             {canEdit && !editing && <DiceModeChoice campaignId={campaign.id} />}
             <AbilityStrip {...props} />
             {open === null && <RollResultSlot where="page" />}
             <RecentRolls campaignId={campaign.id} names={rollerNames} />
+            <section className="panel-tiles-wrap page-card" aria-labelledby="panel-tiles-title">
+              <h2 id="panel-tiles-title" className="visually-hidden">
+                {t('panel.blocks')}
+              </h2>
+              <ul className="panel-tiles rows">
+                {tiles.map((key) => {
+                  const Icon = tileGlyphs[key]
+                  return (
+                    <li key={key} className="rows-line">
+                      <button
+                        type="button"
+                        className="rows-press panel-tile"
+                        aria-haspopup="dialog"
+                        onClick={() => setOpen(key)}
+                      >
+                        <Icon size={24} className="panel-tile-glyph" aria-hidden="true" />
+                        <span className="panel-tile-words">
+                          <span className="panel-tile-title">{tileTitle(key)}</span>
+                          <span className="panel-tile-glance">{glance[key]}</span>
+                        </span>
+                        <ChevronRight size={18} className="panel-tile-go" aria-hidden="true" />
+                      </button>
+                    </li>
+                  )
+                })}
+              </ul>
+            </section>
           </div>
-          <section className="panel-tiles-wrap" aria-labelledby="panel-tiles-title">
-            <h2 id="panel-tiles-title" className="visually-hidden">
-              {t('panel.blocks')}
-            </h2>
-            <ul className="panel-tiles">
-              {tiles.map((key, index) => (
-                <li
-                  key={key}
-                  className="panel-tile-item"
-                  // Resources span the row; so does a last tile left alone in its row.
-                  data-wide={
-                    key === 'resources' ||
-                    (index === tiles.length - 1 && (tiles.length - 1) % 2 === 1) ||
-                    undefined
-                  }
-                >
-                  <button
-                    type="button"
-                    className="panel-tile"
-                    aria-haspopup="dialog"
-                    onClick={() => setOpen(key)}
-                  >
-                    <span className="panel-tile-title">
-                      {tileTitle(key)}
-                      <ChevronRight size={18} aria-hidden="true" />
-                    </span>
-                    <span className="panel-tile-glance">{glance[key]}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </section>
         </div>
-        {editing && (
-          // Phones: the edit bar scrolls away with the page; the same actions wait at the end.
-          <div className="panel-editbar-end" role="group" aria-label={t('panel.editing')}>
-            <EditActions
-              pending={action.isPending}
-              disabled={!validName}
-              onCancel={() => {
-                // A dirty draft asks first, as leaving the page does.
-                if (dirty) return setCancelAsk(true)
-                action.reset()
-                stopEditing()
-              }}
-              onSave={() => void save(draft, 'sheet.saved', stopEditing)}
-            />
-          </div>
-        )}
         {canEdit && !editing && (
           <div className="panel-dock" role="group" aria-label={t('sheet.rest')}>
-            {(['short', 'long'] as const).map((kind) => (
-              <Button
-                key={kind}
-                variant="default"
-                className="panel-dock-rest"
-                leftSection={
-                  kind === 'short' ? (
-                    <Sunset size={18} aria-hidden="true" />
-                  ) : (
-                    <Moon size={18} aria-hidden="true" />
-                  )
-                }
-                aria-disabled={action.isPending || locked || editing || undefined}
-                aria-describedby={locked ? 'panel-rest-locked' : undefined}
-                onClick={(event) => {
-                  if (action.isPending || locked || editing) return
-                  restOpener.current = event.currentTarget
-                  setRest(kind)
-                }}
-              >
-                {t(kind === 'short' ? 'sheet.shortRest' : 'sheet.longRest')}
-              </Button>
-            ))}
-            <Tooltip
-              label={t('sheet.personaliseHint')}
-              events={{ hover: true, focus: true, touch: true }}
-            >
-              <ActionIcon
-                size={44}
-                variant="default"
-                className="panel-dock-personalise"
-                aria-label={t('panel.personalise')}
-                aria-haspopup="dialog"
-                onClick={() => setPersonalise(true)}
-              >
-                <SlidersHorizontal size={20} aria-hidden="true" />
-              </ActionIcon>
-            </Tooltip>
+            <div className="panel-dock-keys btn-split">
+              {(['short', 'long'] as const).map((kind) => (
+                <Button
+                  key={kind}
+                  variant="default"
+                  className="panel-dock-rest"
+                  leftSection={
+                    kind === 'short' ? (
+                      <CampfireGlyph size={20} aria-hidden="true" />
+                    ) : (
+                      <BedGlyph size={20} aria-hidden="true" />
+                    )
+                  }
+                  aria-disabled={action.isPending || locked || editing || undefined}
+                  aria-describedby={locked ? 'panel-rest-locked' : undefined}
+                  onClick={(event) => {
+                    if (action.isPending || locked || editing) return
+                    restOpener.current = event.currentTarget
+                    setRest(kind)
+                  }}
+                >
+                  {t(kind === 'short' ? 'sheet.shortRest' : 'sheet.longRest')}
+                </Button>
+              ))}
+            </div>
             {locked && (
               <Text size="sm" c="dimmed" id="panel-rest-locked" className="panel-dock-note">
                 {t('panel.restLocked')}
@@ -1072,12 +1400,28 @@ function SheetPanel({
         />
         <LibraryPicker
           opened={libraryTab !== null}
-          onClose={() => setLibraryTab(null)}
+          onClose={closeLibrary}
+          onExited={() => void returnFromLibrary()}
           tab={libraryTab ?? lastLibraryTab}
           onTab={openLibrary}
           props={props}
           alert={errorAlert}
         />
+        {/* Kept while open: the reads after the claim say the kit is no longer due before the claim
+            answers, and the sheet must not vanish under the reader's busy button. */}
+        {(kit.claimable || kitOpen) && (
+          <KitClaimSheet
+            opened={kitOpen}
+            onClose={() => setKitOpen(false)}
+            name={character.name}
+            classKey={savedBuild.classKey || null}
+            backgroundKey={savedBuild.backgroundKey || null}
+            classDef={classDef}
+            classLabel={labels.className(savedBuild)}
+            backgroundLabel={labels.backgroundName(savedBuild)}
+            kit={kit}
+          />
+        )}
         <LeaveDialog
           target={leaving}
           onKeep={() => setLeaving(null)}
@@ -1138,48 +1482,21 @@ function SheetPanel({
         <Text size="sm" c="dimmed" className="srd-license">
           {t('srd.license')}
         </Text>
+        {editing && (
+          <EditLine
+            pending={action.isPending}
+            error={nameAsked && !validName ? t('creation.nameRequired') : pageError}
+            onCancel={() => {
+              // A dirty draft asks first, as leaving the page does.
+              if (dirty) return setCancelAsk(true)
+              action.reset()
+              stopEditing()
+            }}
+            onSave={saveDraft}
+          />
+        )}
       </Stack>
     </DiceProvider>
-  )
-}
-
-/** Cancel and save for edit mode (the bar at the top and its copy at the end on phones). */
-function EditActions({
-  pending,
-  disabled,
-  onCancel,
-  onSave,
-}: {
-  pending: boolean
-  disabled?: boolean
-  onCancel: () => void
-  onSave: () => void
-}) {
-  const { t } = useTranslation()
-  const blocked = pending || Boolean(disabled)
-  return (
-    <Group gap="xs" className="panel-editbar-actions">
-      <Button
-        variant="default"
-        className="panel-wrap-button"
-        leftSection={<X size={16} aria-hidden="true" />}
-        aria-disabled={pending || undefined}
-        onClick={() => !pending && onCancel()}
-      >
-        {t('action.cancel')}
-      </Button>
-      <Button
-        className="panel-wrap-button"
-        leftSection={
-          pending ? <Loader size={16} aria-hidden="true" /> : <Check size={16} aria-hidden="true" />
-        }
-        aria-disabled={blocked || undefined}
-        aria-busy={pending || undefined}
-        onClick={() => !blocked && onSave()}
-      >
-        {t('panel.saveChanges')}
-      </Button>
-    </Group>
   )
 }
 
@@ -1192,9 +1509,7 @@ function useGlance(props: PanelProps, exhaustion: number | undefined): Record<Ti
   const meter = (key: string, label: string, left: number, max: number) => (
     <span key={key} className="glance-meter">
       <span className="glance-meter-label user-copy">{label}</span>
-      <span className="glance-meter-bar" aria-hidden="true">
-        <span style={{ width: `${(left / Math.max(1, max)) * 100}%` }} />
-      </span>
+      <UseMeter left={left} max={max} />
       <span className="glance-meter-value">
         {left}/{max}
       </span>
@@ -1250,10 +1565,7 @@ function useGlance(props: PanelProps, exhaustion: number | undefined): Record<Ti
         : exhaustion
           ? t('sheet.exhaustion', { value: exhaustion })
           : vitals.current_hp === 0
-            ? t(`sheet.deathState.${deathState(vitals)}`, {
-                successes: vitals.death_successes,
-                failures: vitals.death_failures,
-              })
+            ? deathWords(t, vitals)
             : t('sheet.noConditions'),
     spells: casting
       ? t('panel.glance.spells', {

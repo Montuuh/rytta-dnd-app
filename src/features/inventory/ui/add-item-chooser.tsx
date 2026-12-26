@@ -1,18 +1,23 @@
 import { useMemo, useRef, useState } from 'react'
-import { Alert, Button, Loader, Stack, Text, TextInput, UnstyledButton } from '@mantine/core'
+import { Alert, Button, Loader, Stack, Text, TextInput } from '@mantine/core'
 import { Drawer } from '@/shared/ui/overlays'
 import { usePhone } from '@/shared/ui/use-viewport'
 import { useQuery } from '@tanstack/react-query'
-import { ArrowLeft, Check, Hammer, PackageSearch, Search } from 'lucide-react'
+import { ArrowLeft, Search } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/features/auth'
 import { catalogueQuery, useInventoryAction } from '../api'
 import type { ItemDefinition } from '../domain/item'
 import { DefinitionEditor, type GiveOutcome } from './definition-editor'
-import { ItemIcon } from './item-icon'
+import { PickList } from './pick-list'
+import { WayRow, WayRows } from './way-rows'
 import { Stepper } from './stepper'
 import { newRequestId } from '@/shared/lib/request-id'
 import { localizedName } from '@/shared/lib/translations'
+import { AnvilGlyph } from '@/shared/ui/glyphs/drawings/anvil'
+import { ChestGlyph } from '@/shared/ui/glyphs/drawings/chest'
+import { LoadError } from '@/shared/ui/load-error'
+import '@/shared/ui/pick-dock.css'
 
 type Step = 'choose' | 'existing' | 'create'
 
@@ -119,36 +124,21 @@ export function AddItemChooser({
       className="add-item-drawer"
     >
       {step === 'choose' && (
-        <div
-          className="add-choice"
-          role="group"
-          aria-label={t('addItem.title', { name: character.name })}
-        >
-          <UnstyledButton
-            className="add-choice-card"
-            data-autofocus
+        <WayRows label={t('addItem.title', { name: character.name })}>
+          <WayRow
+            autoFocus
+            icon={<ChestGlyph size={26} aria-hidden="true" />}
+            title={t('addItem.existing')}
+            hint={t('addItem.existingHint')}
             onClick={() => setStep('existing')}
-          >
-            <span className="add-choice-icon" aria-hidden="true">
-              <PackageSearch size={26} />
-            </span>
-            <span className="add-choice-copy">
-              <span className="add-choice-title">{t('addItem.existing')}</span>
-              <span className="add-choice-hint">{t('addItem.existingHint')}</span>
-            </span>
-          </UnstyledButton>
-          <UnstyledButton className="add-choice-card" onClick={() => setStep('create')}>
-            <span className="add-choice-icon" aria-hidden="true">
-              <Hammer size={26} />
-            </span>
-            <span className="add-choice-copy">
-              <span className="add-choice-title">{t('addItem.create')}</span>
-              <span className="add-choice-hint">
-                {t('addItem.createHint', { name: character.name })}
-              </span>
-            </span>
-          </UnstyledButton>
-        </div>
+          />
+          <WayRow
+            icon={<AnvilGlyph size={26} aria-hidden="true" />}
+            title={t('addItem.create')}
+            hint={t('addItem.createHint', { name: character.name })}
+            onClick={() => setStep('create')}
+          />
+        </WayRows>
       )}
       {step === 'existing' && (
         <Stack gap="md">
@@ -170,19 +160,14 @@ export function AddItemChooser({
           />
           {catalogue.isPending && <Text role="status">{t('common.loading')}</Text>}
           {catalogue.isError && (
-            <Alert color="red" role="alert">
-              {t('query.error')}{' '}
-              <Button variant="subtle" onClick={() => void catalogue.refetch()}>
-                {t('common.retry')}
-              </Button>
-            </Alert>
+            <LoadError error={catalogue.error} onRetry={() => void catalogue.refetch()} />
           )}
           {catalogue.data && catalogue.data.every((d) => d.archived) && (
             <Stack gap="xs" align="flex-start">
               <Text>{t('addItem.empty')}</Text>
               <Button
                 variant="light"
-                leftSection={<Hammer size={16} aria-hidden="true" />}
+                leftSection={<AnvilGlyph size={18} aria-hidden="true" />}
                 onClick={() => setStep('create')}
               >
                 {t('addItem.create')}
@@ -193,39 +178,21 @@ export function AddItemChooser({
             <Text c="dimmed">{t('store.noMatch')}</Text>
           )}
           {items.length > 0 && (
-            <div className="add-pick-list" role="group" aria-label={t('addItem.pickGroup')}>
-              {items.map((entry) => {
-                const on = entry.id === picked
-                return (
-                  <UnstyledButton
-                    key={entry.id}
-                    aria-pressed={on}
-                    className="add-pick-row"
-                    disabled={action.isPending}
-                    onClick={() => {
-                      setPicked(entry.id)
-                      setFailed(false)
-                    }}
-                  >
-                    <span className={`store-glyph rarity-${entry.rarity}`} aria-hidden="true">
-                      <ItemIcon icon={entry.icon} imagePath={entry.image_path} size={22} />
-                    </span>
-                    <span className="store-row-body">
-                      <span className="store-row-name user-copy">
-                        {localizedName(entry, i18n.language)}
-                      </span>
-                      <span className="store-row-meta">
-                        {t(`inventory.category.${entry.category}`)} ·{' '}
-                        {t(`inventory.rarity.${entry.rarity}`)}
-                      </span>
-                    </span>
-                    <span className="add-pick-check" aria-hidden="true">
-                      {on && <Check size={18} />}
-                    </span>
-                  </UnstyledButton>
-                )
-              })}
-            </div>
+            <PickList
+              label={t('addItem.pickGroup')}
+              selected={picked}
+              disabled={action.isPending}
+              onPick={(id) => {
+                setPicked(id)
+                setFailed(false)
+              }}
+              entries={items.map((entry) => ({
+                id: entry.id,
+                name: localizedName(entry, i18n.language),
+                meta: [t(`inventory.category.${entry.category}`)],
+                item: entry,
+              }))}
+            />
           )}
           <div className="pick-dock">
             {item && (

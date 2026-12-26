@@ -113,6 +113,8 @@ describe.each(schemas)('%s encounter plans and continuity', (schema) => {
       pendingReward: '',
       sharedRecap: '',
       revision: 0,
+      // RYT-258: there is a last summary to read.
+      hasSummary: false,
       // RYT-211: the open reward promises of the campaign.
       promises: [],
     })

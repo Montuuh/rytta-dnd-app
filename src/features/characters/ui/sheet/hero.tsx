@@ -2,7 +2,6 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   Button,
   Popover,
-  RingProgress,
   Select,
   SimpleGrid,
   Switch,
@@ -12,10 +11,13 @@ import {
   Tooltip,
   UnstyledButton,
 } from '@mantine/core'
-import { Focus, Heart, Pencil, Shield, Sparkles, Swords, X } from 'lucide-react'
+import { Focus, Pencil, Sparkles, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { GlossaryTerm } from '@/features/glossary'
 import { PortraitPlate } from '@/features/inventory'
+import { FEET_PER_SQUARE } from '@/shared/lib/distance'
+import { signedWith, withMinus } from '@/shared/lib/signed'
+import { useDistanceFormat } from '@/shared/lib/use-distance'
 import {
   chooseBackground,
   chooseClass,
@@ -36,6 +38,7 @@ import {
   passivePerception,
   proficiencyBonus,
   signed,
+  speedFormula,
   type StatBreakdown,
 } from '../../domain/rules'
 import { classDefFor, offeredClasses, subclassesFor } from '../../domain/class-catalog'
@@ -46,17 +49,25 @@ import {
   useOriginNames,
 } from '../class-catalog'
 import { SubclassFields } from './subclass-fields'
-import { useClassEmblemOf } from '../class-emblem'
+import { useFaceEmblemOf } from '../class-emblem'
 import { HpField } from '../hp-field'
-import { deathState, toneOf } from './hp-tone'
+import { HealthTube } from '@/shared/ui/health-tube'
+import { deathState, deathWords, toneOf } from './hp-tone'
 import { Pips } from './pips'
 import { HpDialog, type HpMode } from './vitals-panel'
 import { Stepper } from './widgets'
 import { LockedLevel } from '../level-up/locked-level'
 import { ClassesState } from '../creation/classes-state'
 import type { PanelProps } from './panel-types'
+import '../figure-medal.css'
+import '../plate-ground.css'
 import type { Vitals } from '../../domain/sheet'
 import { packWhenShared, withPack } from '../../domain/pack-label'
+import { ArmorGlyph } from '@/shared/ui/glyphs/drawings/armor'
+import { CrossedSwordsGlyph } from '@/shared/ui/glyphs/drawings/crossed-swords'
+import { HeartGlyph } from '@/shared/ui/glyphs/drawings/heart'
+import { TiredEyeGlyph } from '@/shared/ui/glyphs/drawings/tired-eye'
+import { WordGlyph } from '@/shared/ui/glyphs/word-glyph'
 
 type HeroProps = PanelProps & {
   exhaustion: number | undefined
@@ -64,21 +75,28 @@ type HeroProps = PanelProps & {
   subtitle: string
   /** Why the sheet is read-only, when it is. */
   note: string | null
+  /** RYT-247: the line that says the new character is ready, under the name. */
+  ready?: ReactNode
 }
+
+/** What a stat shows, its number and the line under it, for the name of its button. */
+const shownStat = (value: string, note: string | false | undefined) =>
+  note ? `${value} ${note}` : value
 
 function StatPopover({
   label,
   title,
   breakdown,
   signedBase,
-  suffix = '',
+  write = String,
   children,
 }: {
   label: string
   title: string
   breakdown: StatBreakdown
   signedBase?: boolean
-  suffix?: string
+  /** Writes a size without its sign; the plain number by default. */
+  write?: (size: number) => string
   children: ReactNode
 }) {
   const { t } = useTranslation()
@@ -147,14 +165,18 @@ function StatPopover({
                 <dt className="user-copy">{part.label ?? t(part.labelKey as 'panel.mod.base')}</dt>
                 <dd>
                   {index === 0 && !signedBase
-                    ? `${part.value}${suffix}`
-                    : `${signed(part.value)}${suffix}`}
+                    ? withMinus(write(part.value))
+                    : signedWith(part.value, write)}
                 </dd>
               </div>
             ))}
             <div className="stat-breakdown-row stat-breakdown-total">
               <dt>{t('panel.mod.total')}</dt>
-              <dd>{`${signedBase ? signed(breakdown.total) : breakdown.total}${suffix}`}</dd>
+              <dd>
+                {signedBase
+                  ? signedWith(breakdown.total, write)
+                  : withMinus(write(breakdown.total))}
+              </dd>
             </div>
           </dl>
         </div>
@@ -163,12 +185,16 @@ function StatPopover({
   )
 }
 
-/** RYT-090 hero: the portrait plate leads, with the name on it and the HP ring on its lower
- * edge; AC and initiative are featured and the other stats sit on one quiet line. */
+/** RYT-090 hero: the portrait plate leads, with the name on it. Under it one ruled page: the hit
+ * points in their tube, armour class and initiative in their medals and the other figures (RYT-272). */
 export function SheetHero(props: HeroProps) {
-  const classEmblem = useClassEmblemOf()
+  const faceEmblem = useFaceEmblemOf()
   const { t } = useTranslation()
   const { build, vitals, maxHp, level, canEdit, editing, pending, locked, commit, speed } = props
+  const distance = useDistanceFormat()
+  // The unit is written smaller and may go under its figure: "casillas" is wider than the cell.
+  const [speedFigure, speedUnit] = distance.format(speed.total).split('\u00a0')
+  const speedNote = speed.modified && speedFormula(speed.parts, distance.value)
   const [mode, setMode] = useState<HpMode | null>(null)
   const [undo, setUndo] = useState<{ before: Vitals; text: string } | null>(null)
   // RYT-134: the marker just ended by hand, offered back for a few seconds.
@@ -179,15 +205,8 @@ export function SheetHero(props: HeroProps) {
   const focusEnd = useRef(false)
   const opener = useRef<HTMLElement | null>(null)
   const current = Math.min(vitals.current_hp, maxHp)
-  const ratio = Math.round((current / Math.max(1, maxHp)) * 100)
-  const tempRatio = Math.min(100 - ratio, Math.round((vitals.temp_hp / Math.max(1, maxHp)) * 100))
   const tone = toneOf(current, maxHp)
   const canChangeHp = canEdit && !editing && !locked
-  const unsetOrigin =
-    canEdit &&
-    !editing &&
-    ((!build.speciesKey && !build.speciesLabel.trim()) ||
-      (!build.backgroundKey && !build.backgroundLabel.trim()))
   const open = (next: HpMode, target: HTMLElement) => {
     opener.current = target
     setMode(next)
@@ -231,34 +250,18 @@ export function SheetHero(props: HeroProps) {
   const hpText = (values: Vitals) =>
     `${Math.min(values.current_hp, maxHp)}/${maxHp}${values.temp_hp > 0 ? ` +${values.temp_hp}` : ''}`
   const hpActions = [
-    { mode: 'damage' as const, label: t('sheet.damage'), icon: Swords },
-    { mode: 'heal' as const, label: t('sheet.heal'), icon: Heart },
-    { mode: 'temp' as const, label: t('sheet.setTemp'), icon: Shield },
+    { mode: 'damage' as const, label: t('sheet.damage'), icon: CrossedSwordsGlyph },
+    { mode: 'heal' as const, label: t('sheet.heal'), icon: HeartGlyph },
+    { mode: 'temp' as const, label: t('sheet.setTemp'), icon: ArmorGlyph },
   ]
-  const ring = (
-    <RingProgress
-      size={116}
-      thickness={10}
-      roundCaps
-      className="hp-ring"
-      role={canChangeHp ? undefined : 'img'}
-      aria-hidden={canChangeHp || undefined}
-      rootColor="var(--app-surface)"
-      sections={[
-        { value: ratio, color: 'var(--hp-tone)' },
-        ...(tempRatio > 0 ? [{ value: tempRatio, color: 'var(--info)' }] : []),
-      ]}
-      aria-label={canChangeHp ? undefined : t('sheet.hpRing', { current, max: maxHp })}
-      label={
-        <Text className="hp-value" ta="center" aria-hidden="true">
-          <span className="hp-current">{current}</span>
-          <span className="hp-max">/{maxHp}</span>
-        </Text>
-      }
-    />
+  const figure = (
+    <span className="sheet-health-figure" aria-hidden="true">
+      <span className="hp-current">{current}</span>
+      <span className="hp-max">/{maxHp}</span>
+    </span>
   )
   return (
-    <section className={`panel-hero hp-${tone}`} aria-labelledby="sheet-name">
+    <section className="panel-hero" aria-labelledby="sheet-name">
       <PortraitPlate
         className="sheet-plate"
         fit="whole"
@@ -267,7 +270,7 @@ export function SheetHero(props: HeroProps) {
         name={props.name}
         path={props.sheet.portrait_path ?? null}
         editable={canEdit}
-        emblem={classEmblem(build.classKey)}
+        emblem={faceEmblem(build.classKey)}
         artSubject={{
           kind: 'character',
           name: props.name,
@@ -280,11 +283,12 @@ export function SheetHero(props: HeroProps) {
           details: build.appearance,
         }}
       >
-        <div className="sheet-plate-identity">
+        <div className="sheet-plate-identity portrait-plate-words">
           <Title order={1} id="sheet-name" className="user-copy" tabIndex={-1}>
             {props.name}
           </Title>
           <Text className="sheet-plate-sub user-copy preserve-lines">{props.subtitle}</Text>
+          {props.ready}
         </div>
         {canEdit ? (
           <Tooltip
@@ -295,7 +299,7 @@ export function SheetHero(props: HeroProps) {
             events={{ hover: true, focus: true, touch: true }}
           >
             <UnstyledButton
-              className="sheet-inspiration"
+              className="sheet-inspiration btn btn-leather"
               aria-label={t('sheet.inspiration')}
               aria-pressed={inspired}
               onClick={() => commit({ ...vitals, heroic_inspiration: !inspired })}
@@ -314,40 +318,46 @@ export function SheetHero(props: HeroProps) {
         )}
       </PortraitPlate>
       <div className="sheet-vitals">
-        <div className="sheet-ring">
+        <div className="sheet-health">
+          <div className="sheet-health-words">
+            <span>
+              <GlossaryTerm id="rule.hit-points">{t('sheet.hp')}</GlossaryTerm>
+            </span>
+            {vitals.temp_hp > 0 && (
+              <span className="hp-temp">{t('sheet.tempValue', { value: vitals.temp_hp })}</span>
+            )}
+            {props.exhaustion !== undefined && props.exhaustion > 0 && (
+              <span className="sheet-exhaustion">
+                <GlossaryTerm id="condition.exhaustion">
+                  <WordGlyph icon={TiredEyeGlyph} />
+                  {t('sheet.exhaustion', { value: props.exhaustion })}
+                </GlossaryTerm>
+              </span>
+            )}
+          </div>
           {canChangeHp ? (
-            // The big number is the quickest way to the pad: tap it to take damage or heal.
+            // The figure and its tube are the quickest way to the pad: tap to take damage or heal.
             <UnstyledButton
-              className="sheet-ring-button"
+              className="sheet-health-open"
               aria-haspopup="dialog"
               aria-label={t('sheet.hpOpenPad', { current, max: maxHp })}
               onClick={(event) => open('damage', event.currentTarget)}
             >
-              {ring}
+              {figure}
             </UnstyledButton>
           ) : (
-            ring
+            <span
+              className="sheet-health-read"
+              role="img"
+              aria-label={t('sheet.hpRing', { current, max: maxHp })}
+            >
+              {figure}
+            </span>
           )}
-          <div className="sheet-ring-meta">
-            <Text size="sm">
-              <GlossaryTerm id="rule.hit-points">{t('sheet.hp')}</GlossaryTerm>
-            </Text>
-            {vitals.temp_hp > 0 && (
-              <Text size="sm" className="hp-temp">
-                {t('sheet.tempValue', { value: vitals.temp_hp })}
-              </Text>
-            )}
-            {props.exhaustion !== undefined && props.exhaustion > 0 && (
-              <Text size="sm" className="sheet-exhaustion">
-                <GlossaryTerm id="condition.exhaustion">
-                  {t('sheet.exhaustion', { value: props.exhaustion })}
-                </GlossaryTerm>
-              </Text>
-            )}
-          </div>
+          <HealthTube current={current} max={maxHp} temp={vitals.temp_hp} tone={tone} size="head" />
         </div>
-        {editing ? <EditStats {...props} /> : <FeaturedStats {...props} />}
       </div>
+      {editing && <EditStats {...props} />}
       {dying && !editing && (
         <section
           className="sheet-dying"
@@ -355,10 +365,7 @@ export function SheetHero(props: HeroProps) {
           aria-labelledby="sheet-dying"
         >
           <p id="sheet-dying" className="sheet-dying-state" role="status">
-            {t(`sheet.deathState.${deathState(vitals)}`, {
-              successes: vitals.death_successes,
-              failures: vitals.death_failures,
-            })}
+            {deathWords(t, vitals)}
           </p>
           {(['death_successes', 'death_failures'] as const).map((field) => {
             const label = t(field === 'death_successes' ? 'sheet.successes' : 'sheet.failures')
@@ -367,6 +374,7 @@ export function SheetHero(props: HeroProps) {
                 <span className="sheet-dying-label">{label}</span>
                 <Pips
                   max={3}
+                  saves={field === 'death_successes' ? 'success' : 'failure'}
                   used={3 - vitals[field]}
                   disabled={!canEdit}
                   spendLabel={`${label}: −1`}
@@ -428,60 +436,58 @@ export function SheetHero(props: HeroProps) {
         </div>
       )}
       {!editing && (
-        <dl className="sheet-statline">
-          <div className="sheet-statcell">
-            <dt>
-              <GlossaryTerm id="rule.speed">{t('sheet.speed')}</GlossaryTerm>
-            </dt>
-            <dd>
-              <StatPopover
-                label={t('panel.breakdownAria', {
-                  stat: t('sheet.speed'),
-                  value: t('sheet.speedValue', { value: speed.total }),
-                })}
-                title={t('sheet.speed')}
-                breakdown={speed}
-                suffix={` ${t('inventory.card.feet')}`}
-              >
-                <span className="sheet-stat-stack">
-                  <span>{t('sheet.speedValue', { value: speed.total })}</span>
-                  {speed.modified && speed.formula && (
-                    <span className="sheet-stat-formula">{speed.formula}</span>
-                  )}
-                </span>
-              </StatPopover>
-            </dd>
-          </div>
-          <div className="sheet-statcell">
-            <dt>
-              <GlossaryTerm id="rule.proficiency">{t('sheet.proficiency')}</GlossaryTerm>
-            </dt>
-            <dd>
-              <span className="sheet-stat-stack">{signed(proficiencyBonus(level))}</span>
-            </dd>
-          </div>
-          <div className="sheet-statcell">
-            <dt>
-              <GlossaryTerm id="rule.passive-perception">
-                {t('sheet.passivePerception')}
-              </GlossaryTerm>
-            </dt>
-            <dd>
-              <span className="sheet-stat-stack">{passivePerception(build, level)}</span>
-            </dd>
-          </div>
-          <div className="sheet-statcell">
-            <dt>{t('wizard.level')}</dt>
-            <dd>
-              <span className="sheet-stat-stack">{level}</span>
-            </dd>
-          </div>
-        </dl>
-      )}
-      {unsetOrigin && props.onStartEdit && (
-        <Button variant="light" size="sm" className="sheet-origin-cta" onClick={props.onStartEdit}>
-          {t('panel.completeOrigin')}
-        </Button>
+        <div className="sheet-figures">
+          <FeaturedStats {...props} />
+          <dl className="sheet-statline">
+            <div className="sheet-statcell">
+              <dt>
+                <GlossaryTerm id="rule.speed">{t('sheet.speed')}</GlossaryTerm>
+              </dt>
+              <dd>
+                <StatPopover
+                  label={t('panel.breakdownAria', {
+                    stat: t('sheet.speed'),
+                    value: shownStat(distance.format(speed.total), speedNote),
+                  })}
+                  title={t('sheet.speed')}
+                  breakdown={speed}
+                  write={distance.format}
+                >
+                  <span className="sheet-stat-stack">
+                    <span>
+                      {speedFigure} <span className="sheet-stat-unit">{speedUnit}</span>
+                    </span>
+                    {speedNote && <span className="sheet-stat-formula">{speedNote}</span>}
+                  </span>
+                </StatPopover>
+              </dd>
+            </div>
+            <div className="sheet-statcell">
+              <dt>
+                <GlossaryTerm id="rule.proficiency">{t('sheet.proficiency')}</GlossaryTerm>
+              </dt>
+              <dd>
+                <span className="sheet-stat-stack">{signed(proficiencyBonus(level))}</span>
+              </dd>
+            </div>
+            <div className="sheet-statcell">
+              <dt>
+                <GlossaryTerm id="rule.passive-perception">
+                  {t('sheet.passivePerception')}
+                </GlossaryTerm>
+              </dt>
+              <dd>
+                <span className="sheet-stat-stack">{passivePerception(build, level)}</span>
+              </dd>
+            </div>
+            <div className="sheet-statcell">
+              <dt>{t('wizard.level')}</dt>
+              <dd>
+                <span className="sheet-stat-stack">{level}</span>
+              </dd>
+            </div>
+          </dl>
+        </div>
       )}
       {editing && <EditIdentity {...props} />}
       {props.note && (
@@ -490,11 +496,11 @@ export function SheetHero(props: HeroProps) {
         </Text>
       )}
       {canChangeHp && (
-        <div className="sheet-hp-actions" role="group" aria-label={t('sheet.hpMode')}>
+        <div className="sheet-hp-actions btn-split" role="group" aria-label={t('sheet.hpMode')}>
           {hpActions.map(({ mode: kind, label, icon: Icon }) => (
             <UnstyledButton
               key={kind}
-              className="sheet-hp-action"
+              className="sheet-hp-action btn btn-leather"
               data-kind={kind}
               onClick={(event) => open(kind, event.currentTarget)}
             >
@@ -529,7 +535,7 @@ export function SheetHero(props: HeroProps) {
       )}
       {canEdit && locked && (
         <p className="panel-lock" role="note">
-          <Swords size={18} aria-hidden="true" />
+          <CrossedSwordsGlyph size={20} aria-hidden="true" />
           {t('panel.locked')}
         </p>
       )}
@@ -560,6 +566,7 @@ export function SheetHero(props: HeroProps) {
 
 function FeaturedStats({ armorClass, ac, init }: HeroProps) {
   const { t } = useTranslation()
+  const initNote = (init.modified && init.formula) || t('srd.abilityShort.dex')
   return (
     <dl className="sheet-featured">
       <div className="sheet-featured-cell" data-key="ac">
@@ -569,7 +576,13 @@ function FeaturedStats({ armorClass, ac, init }: HeroProps) {
         <dd>
           <StatPopover
             label={[
-              t('panel.breakdownAria', { stat: t('sheet.acLong'), value: String(armorClass) }),
+              t('panel.breakdownAria', {
+                stat: t('sheet.acLong'),
+                value: shownStat(
+                  String(armorClass),
+                  ac.overridden ? t('panel.mod.manualShort') : ac.modified && ac.formula,
+                ),
+              }),
               ac.overridden ? t('sheet.manualHint') : null,
             ]
               .filter(Boolean)
@@ -578,7 +591,9 @@ function FeaturedStats({ armorClass, ac, init }: HeroProps) {
             breakdown={ac}
           >
             <span className="sheet-stat-stack">
-              <span className="sheet-shield">{armorClass}</span>
+              <span className="figure-medal" data-shape="shield">
+                {armorClass}
+              </span>
               {ac.overridden ? (
                 <span className="sheet-stat-manual" title={t('sheet.manualHint')}>
                   <Pencil size={12} aria-hidden="true" />
@@ -600,19 +615,17 @@ function FeaturedStats({ armorClass, ac, init }: HeroProps) {
           <StatPopover
             label={t('panel.breakdownAria', {
               stat: t('sheet.initiative'),
-              value: signed(init.total),
+              value: shownStat(signed(init.total), initNote),
             })}
             title={t('sheet.initiative')}
             breakdown={init}
             signedBase
           >
             <span className="sheet-stat-stack">
-              <span className="sheet-bolt">{signed(init.total)}</span>
-              {init.modified && init.formula ? (
-                <span className="sheet-stat-formula">{init.formula}</span>
-              ) : (
-                <span className="sheet-stat-formula">{t('srd.abilityShort.dex')}</span>
-              )}
+              <span className="figure-medal" data-shape="hexagon">
+                {signed(init.total)}
+              </span>
+              <span className="sheet-stat-formula">{initNote}</span>
             </span>
           </StatPopover>
         </dd>
@@ -827,6 +840,7 @@ function EditIdentity({ build, name, change }: HeroProps) {
 /** Edit mode: AC bonus/override, speed and level steppers plus the maximum HP. */
 function EditStats(props: HeroProps) {
   const { t } = useTranslation()
+  const { format } = useDistanceFormat()
   const { build, level, maxHp, ac } = props
   const automaticAc = ac.autoTotal ?? defaultArmorClass(build, props.equipped, level)
   return (
@@ -902,12 +916,16 @@ function EditStats(props: HeroProps) {
             <Stepper
               label={t('sheet.speed')}
               name={t('panel.speedName')}
-              value={build.speed}
+              // One square a press; a speed between two squares goes to the next one.
+              value={build.speed / FEET_PER_SQUARE}
               min={0}
-              max={200}
-              onChange={(value) =>
-                props.change((draft) => ({ ...draft, build: { ...draft.build, speed: value } }))
-              }
+              max={200 / FEET_PER_SQUARE}
+              format={(squares) => format(Math.round(squares * FEET_PER_SQUARE))}
+              onChange={(squares) => {
+                const up = squares > build.speed / FEET_PER_SQUARE
+                const speed = FEET_PER_SQUARE * (up ? Math.floor(squares) : Math.ceil(squares))
+                props.change((draft) => ({ ...draft, build: { ...draft.build, speed } }))
+              }}
             />
           </dd>
         </div>

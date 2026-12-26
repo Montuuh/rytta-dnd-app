@@ -8,12 +8,12 @@
 .art-prompt-button {
   min-height: 44px;
   padding-inline: 0;
-  color: var(--app-accent);
+  color: var(--app-text);
 }
 /* Empty, the polite region takes no room but stays in the accessibility tree, so the first
    confirmation is announced. */
 .art-prompt-status {
-  font-size: 0.875rem;
+  font-size: var(--fs-meta);
   color: var(--app-muted);
 }
 .art-prompt-manual {

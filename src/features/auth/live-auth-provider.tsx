@@ -3,8 +3,10 @@ import { useQueryClient } from '@tanstack/react-query'
 import { config } from '@/shared/lib/config'
 import { forgetDeviceData } from '@/shared/lib/device-data'
 import { identityChanged } from '@/shared/lib/identity-scope'
+import { setDistanceUnitOwner } from '@/shared/lib/distance'
 import { setWeightUnitOwner } from '@/shared/lib/weight'
 import { getSupabase } from '@/shared/api/supabase'
+import { followPushDevice, forgetPushDevice } from '@/features/push'
 import { createAuthAdapter } from './data/supabase-auth'
 import { AuthController } from './domain/auth'
 import { AuthContext } from './auth-context'
@@ -24,6 +26,7 @@ export function LiveAuthProvider({ children }: PropsWithChildren) {
         void client.removeAllChannels()
       },
       forgetDeviceData,
+      forgetPushDevice,
     )
   }, [queryClient])
   const state = useSyncExternalStore(controller.subscribe, controller.getSnapshot)
@@ -38,7 +41,9 @@ export function LiveAuthProvider({ children }: PropsWithChildren) {
   const userId = state.user?.id ?? null
   useEffect(() => {
     setWeightUnitOwner(userId)
+    setDistanceUnitOwner(userId)
     identityChanged(userId)
+    followPushDevice(userId)
   }, [userId])
   return <AuthContext.Provider value={{ state, controller }}>{children}</AuthContext.Provider>
 }

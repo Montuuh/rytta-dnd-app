@@ -32,5 +32,6 @@ export type TabletopFunctions = {
     size_bytes: number
   }>
   delete_tabletop_track: Mutation<{ target_track: string }>
-  fire_tabletop_event: Mutation<{ target_item: string; reset: boolean }>
+  // RYT-266 (20270303120000_table_shows): with_card false leaves its card to `show_to_table`; true by default.
+  fire_tabletop_event: Mutation<{ target_item: string; reset: boolean; with_card?: boolean }>
 }

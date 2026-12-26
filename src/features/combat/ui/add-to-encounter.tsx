@@ -13,7 +13,7 @@ import {
 } from '@mantine/core'
 import { Modal } from '@/shared/ui/overlays'
 import { useQuery } from '@tanstack/react-query'
-import { ChevronDown, Dices, Sigma, SlidersHorizontal, Users } from 'lucide-react'
+import { ChevronDown, Sigma, SlidersHorizontal, Users } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/features/auth'
 import {
@@ -35,6 +35,7 @@ import { NumberDial, SideToggle, TileGroup } from './bestiary-widgets'
 import { typeGlyphs } from './bestiary-glyphs'
 import { useTracedAdd } from './encounter-add'
 import { Token } from './token'
+import { DiceGlyph } from '@/shared/ui/glyphs/drawings/dice'
 
 /**
  * Adds a bestiary creature to an encounter (ADR 028): which fight, how many, average or rolled
@@ -258,7 +259,7 @@ export function AddToEncounterDialog({
                 disabled: !dice,
                 content: (
                   <span className="bst-choice">
-                    <Dices size={18} aria-hidden="true" />
+                    <DiceGlyph size={20} aria-hidden="true" />
                     <span>
                       <span className="bst-choice-title">
                         {dice

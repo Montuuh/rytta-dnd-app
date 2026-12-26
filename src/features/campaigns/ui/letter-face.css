@@ -1,0 +1,20 @@
+.letter-face {
+  display: grid;
+  flex: none;
+  place-items: center;
+  box-sizing: border-box;
+  width: var(--face-size);
+  height: var(--face-size);
+  border: 2px solid var(--leather-edge);
+  border-radius: 50%;
+  background: var(--hollow);
+  box-shadow: var(--hollow-shadow);
+  color: var(--app-text);
+  font-family: var(--font-title);
+  font-size: calc(var(--face-size) * 0.42); /* style-ok: it grows with the face */
+  font-weight: 600;
+  line-height: 1;
+}
+.letter-face::before {
+  content: attr(data-letter);
+}

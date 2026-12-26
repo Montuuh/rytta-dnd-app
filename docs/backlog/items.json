@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-17",
+  "updatedAt": "2026-12-25",
   "items": [
     {
       "id": "RYT-000",
@@ -5623,7 +5623,7 @@
       "title": "DM command centre: the small findings left open by the bestiary and storeroom delivery",
       "priority": "P3",
       "owner": "frontend",
-      "status": "planned",
+      "status": "review",
       "dependsOn": ["RYT-181"],
       "sources": [
         "Owner request, 25 November 2026: open a ticket with the minor points left open by RYT-181.",
@@ -5646,7 +5646,7 @@
         "npm run test:e2e",
         "Captures of each fixed state; independent UI review"
       ],
-      "evidence": ["docs/evidence/RYT-182/validation.md"]
+      "evidence": ["docs/evidence/RYT-182/validation.md", "docs/evidence/RYT-260/validation.md"]
     },
     {
       "id": "RYT-183",
@@ -6879,11 +6879,12 @@
       "status": "review",
       "dependsOn": [],
       "sources": [
+        "Owner, 17 December 2026, after a Player's AI app read a teammate's inventory through the MCP server: \"claro, el oraculo tiene que tener el inventario del jugador que lo llama, pero no el del resto. Igual que la información de la ficha, toda la info de la ficha la tiene el jugador que lo llama, pero tiene info basica del resto de fichas de la campaña, las stats, el nivel, la vida, la AC y poco mas, lo que ves necesario que sea basico\"",
         "Owner, 3 December 2026: \"Los players deberían poder (y deberían) ponerle imagenes a las propuestas de items que le va a enviar al DM… igual que el prompt de arte debería salirles. Debería haber IA para hacer las propuestas de creacion de items tambien… Veo que el almacen de objetos, su buscador ya busca en items de los paquetes importados de la campaña, pero me gustaría que se descargara la imagen de esos items tambien (si tienen). Inventar sistema de propuesta de edición de items también… Los players deberian poder editar items tambien. El oraculo debería tener conocimiento de las fichas de todos los personajes activos de los players, creo que no pasa nada si se comparten datos.\"",
         "Options page answered 3 December 2026: P1 A (picture section and art prompt in the proposal form), P2 A (picture optional), P3 B (the Forge fills the draft and adds a balance note for the DM), P4 B (always on when the campaign has AI access, campaign budget only), P5 C (Players take only what the storeroom holds, better explained, with a one-tap basic set for the DM), P6 A with the comment \"el default es off\" (a campaign switch, off by default, letting Players take common pack items), P7 A (pack pictures copied to the storeroom item), P8 A (edit proposals on the items a character carries), P9 A (the DM chooses this copy or the whole campaign), P10 A (Players edit the name, picture and notes of their own copy directly), P11 A (the Oracle reads the full sheets of the active party, never private notes or DM-only fields).",
         "Owner, 15 December 2026: \"quiero que el oráculo también recoja la data de las herramientas y el equipo de los personajes activos... Los mismos personajes que se envían a la data al oráculo, pues también tiene que enviarse su equipo.\""
       ],
-      "scope": "A new Oracle tool (party_sheets) returns, for each active assigned character of the campaign, its sheet: class, level, abilities, proficiencies, spells, features, hit points, armour class, conditions and inventory. It never returns private notes or DM-only fields. It reads through an RPC that any active member may call and that builds the payload server-side; my_character stays for the asker's own characters. Since 15 December 2026 every carried item also says what it is: category (weapon, armor, tool...), rarity, game properties (damage, armor class, range, bonuses), weight and description, in the asker's language; the stack's own notes and the item's price stay out.",
+      "scope": "A new Oracle tool (party_sheets) returns, for each active assigned character of the campaign, its sheet: class, level, abilities, proficiencies, spells, features, hit points, armour class, conditions and inventory. It never returns private notes or DM-only fields. It reads through an RPC that any active member may call and that builds the payload server-side; my_character stays for the asker's own characters. Since 15 December 2026 every carried item also says what it is: category (weapon, armor, tool...), rarity, game properties (damage, armor class, range, bonuses), weight and description, in the asker's language; the stack's own notes and the item's price stay out. Since 17 December 2026 (owner, after a Player's AI app read a teammate's inventory through the MCP server) a Player reads their own characters in full and only a basic sheet of each teammate: class, subclass, species, level, ability scores, maximum hit points and armor class, with current hit points and conditions only when that player shares them live; the DM reads every sheet in full (migration 20270206120000).",
       "acceptance": [
         "A Player asks about another party member's spells or gear and the Oracle answers from that sheet.",
         "No private notes or DM-only fields reach the tool payload (tested).",
@@ -7209,7 +7210,8 @@
       "sources": [
         "Owner, 17 December 2026: \"¿Qué nivel de viabilidad tiene que puedas hacer que esta web sea accesible para otras inteligencias artificiales? Es decir, hacer alguna especie de MCP o hacer una conexión rápida para que una IA pueda conectarse a la cuenta de una persona, pueda leer la campaña y pueda trabajar en esa campaña, tanto a la creación de ítems como para consultas.\"",
         "Owner, 17 December 2026: \"Me gustaría que los DMs puedan crear de todo, es decir, puedan crear bestias, puedan crear encuentros, puedan crear personajes, puedan crear historia, puedan crear economía, ítems, puedan dar dinero, puedan bajar vida [...] Igual que los jugadores [...] para consultas, para dudas, para crear propuestas de ítems, para mejorar la ficha del personaje [...] Hay que darle mucho énfasis a la seguridad y que desde el MCP no se pueda conseguir información exclusiva e información no deseada.\"",
-        "Options page answers, 17 December 2026: D1 A (writes as the member, confirmation for sensitive writes, ADR 062 amended), D2 A (core and toolsets by role), D3 A, D4 A (DM switches, off by default), D5 gold/trade, vitals/level/resources, visible to Players, archive/remove, batches over 10; D6 A (campaigns chosen at consent), D7 A (mcp.rytta.app), D8 B (DM may delete with confirmation). ADR 067."
+        "Options page answers, 17 December 2026: D1 A (writes as the member, confirmation for sensitive writes, ADR 062 amended), D2 A (core and toolsets by role), D3 A, D4 A (DM switches, off by default), D5 gold/trade, vitals/level/resources, visible to Players, archive/remove, batches over 10; D6 A (campaigns chosen at consent), D7 A (mcp.rytta.app), D8 B (DM may delete with confirmation). ADR 067.",
+        "Owner, 17 December 2026 (evening): \"Rework guías de mcp, revisar hoy en día como crear y vincular un custom mcp. [...] crea pestañas para ver en claude, chatgpt y gemini como crear custom mcps, añadiendo capturas de pantalla tambien.\" Answer: tabs Claude, ChatGPT, Gemini and Others."
       ],
       "scope": "ADR 067 decision 8 and the Cost section. A \"Connect your AI\" page in the account with the mcp.rytta.app URL, a copy button and steps per common AI app (checked app by app, including which plans allow custom connectors), linked from the connections page. Super-admin usage numbers per tool and campaign from the action log. Listing material for the AI apps' connector directories prepared for the owner, who submits it; nothing is sent to an external service without the owner.",
       "acceptance": [
@@ -7229,6 +7231,957 @@
         "docs/evidence/RYT-237/research.md",
         "docs/evidence/RYT-237/directory-listing.md"
       ]
+    },
+    {
+      "id": "RYT-238",
+      "title": "Factions in the cast: faction entries, memberships with episodes and threads that reach a whole faction",
+      "priority": "P2",
+      "owner": "fullstack",
+      "status": "review",
+      "dependsOn": ["RYT-213", "RYT-214"],
+      "sources": [
+        "Owner, 17 December 2026: \"Veo muchos personajes, muchos nodos que se unen de una misma manera con otros personajes. Por ejemplo, suele pasar con los personajes del grupo, que si están aliados con uno personaje externo, pues ese personaje externo tiene 7 hilos iguales. Lo que me gustaría hacer es que haya alguna especie de nodos por facción, o que haya agrupaciones por facción, o que haya hilos que vayan desde una facción [...] que no haya 2 hilos para iguales.\"",
+        "Options page \"Hilos por facción\" answered 17 December 2026 with production Astyr data (24 of 78 threads are three bundles of eight): P1 B, P2 A, P3 A, P4 A, P5 A, P6 A, P7 A, P8 A, P9 A, P10 A, P11 A. ADR 068 (docs/decisions/068-chronicle-factions.md)."
+      ],
+      "scope": "ADR 068 decisions 1, 2, 3, 4, 7 (migration half) and 8. chronicle_people.kind (person or faction); public.chronicle_memberships (person, faction, join episode, leave episode, main, DM only, revision, authors) with save, delete and restore RPCs, history in private.chronicle_revisions and limits per campaign; threads, notes and plot threads accept a faction at either end; get_chronicles and get_chronicle_map return factions and the memberships the caller may see. A maintenance function turns every non-empty faction text into a faction entry per campaign and a main membership from the person's first episode (or 1), keeping the text column. A pure domain function computes inherited threads per episode with the own-thread exception. The migration that runs the conversion for every campaign ships with RYT-239, so the web in production never shows faction entries as people before it can draw them. MCP chronicle tools read kinds and memberships and create faction entries; writing memberships from an AI app is a later ticket. Applied in PRE, then production.",
+      "acceptance": [
+        "A DM and a Player create a faction, add members with join and leave episodes, and draw a thread from a person to the faction; reloading shows the same data.",
+        "The inherited-thread function gives, for the Astyr bundles, exactly the 24 threads stored today (episodes included) and keeps Serrano's own thread with Conga instead of the inherited one.",
+        "A Player never receives a DM-only faction, membership or faction thread, nor an inherited thread that reveals one.",
+        "The conversion function makes every person with a faction text a member of a faction of that name in their campaign, turns an entry named like its own faction text into that faction, changes nothing else and changes nothing when run again."
+      ],
+      "validation": [
+        "npm run check",
+        "PGlite denial tests for anon, outsider, Player and cross-campaign DM on every new RPC and on get_chronicle_map visibility",
+        "Unit tests of the inherited-thread function against the Astyr fixture",
+        "PRE apply and production migration with before and after counts"
+      ],
+      "evidence": ["docs/evidence/RYT-238/validation.md"]
+    },
+    {
+      "id": "RYT-239",
+      "title": "Hilos with factions: a frame with a banner, faction threads, membership over episodes and folding",
+      "priority": "P2",
+      "owner": "fullstack",
+      "status": "review",
+      "dependsOn": ["RYT-238"],
+      "sources": [
+        "Owner, 17 December 2026: \"Veo muchos personajes, muchos nodos que se unen de una misma manera con otros personajes. Por ejemplo, suele pasar con los personajes del grupo, que si están aliados con uno personaje externo, pues ese personaje externo tiene 7 hilos iguales. Lo que me gustaría hacer es que haya alguna especie de nodos por facción, o que haya agrupaciones por facción, o que haya hilos que vayan desde una facción [...] que no haya 2 hilos para iguales.\"",
+        "Options page \"Hilos por facción\" answered 17 December 2026 with production Astyr data (24 of 78 threads are three bundles of eight): P1 B, P2 A, P3 A, P4 A, P5 A, P6 A, P7 A, P8 A, P9 A, P10 A, P11 A. ADR 068 (docs/decisions/068-chronicle-factions.md)."
+      ],
+      "scope": "ADR 068 decision 5. On the map a faction is a frame around its members active in the selected episode with a banner where faction threads end; a zone with the faction's name that holds its members is the frame. Former and future members are dimmed with \"left in N\" or \"joins in N\". Connect with…, the + handle and long press reach factions. A banner menu folds the faction into one node with stacked faces; threads between its members and the outside merge per other end and kind with a count; folding is remembered per reader. Rearrange places factions like zones and Fit includes banners. The episode slider and the list view follow memberships. Tablet, desktop and phone. Ships the migration that runs private.chronicle_convert_faction_texts for every campaign, applied to production with the release.",
+      "acceptance": [
+        "In Astyr after conversion, El grupo shows one banner with three faction threads (Evran, Conga, Gobta) instead of 24 lines, and stepping episodes 3, 5, 6 and 9 shows exactly who each thread reaches.",
+        "Folding El grupo leaves one node with merged threads and counts; unfolding restores the map; nothing is written.",
+        "A thread from a person to a faction is created with the + handle, Connect with… and a long press on the phone.",
+        "Keyboard and screen reader reach the banner, its menu and the faction threads."
+      ],
+      "validation": [
+        "npm run check",
+        "npm run test:e2e with a faction fixture",
+        "Captures at 390 px and tablet in both themes",
+        "UI review PASS"
+      ],
+      "evidence": ["docs/evidence/RYT-239/validation.md"]
+    },
+    {
+      "id": "RYT-240",
+      "title": "Factions in the cards, the phone and Reparto, and converting repeated threads into faction threads",
+      "priority": "P2",
+      "owner": "fullstack",
+      "status": "review",
+      "dependsOn": ["RYT-238", "RYT-239"],
+      "sources": [
+        "Owner, 17 December 2026: \"Veo muchos personajes, muchos nodos que se unen de una misma manera con otros personajes. Por ejemplo, suele pasar con los personajes del grupo, que si están aliados con uno personaje externo, pues ese personaje externo tiene 7 hilos iguales. Lo que me gustaría hacer es que haya alguna especie de nodos por facción, o que haya agrupaciones por facción, o que haya hilos que vayan desde una facción [...] que no haya 2 hilos para iguales.\"",
+        "Options page \"Hilos por facción\" answered 17 December 2026 with production Astyr data (24 of 78 threads are three bundles of eight): P1 B, P2 A, P3 A, P4 A, P5 A, P6 A, P7 A, P8 A, P9 A, P10 A, P11 A. ADR 068 (docs/decisions/068-chronicle-factions.md)."
+      ],
+      "scope": "ADR 068 decisions 6 and 7. The person card and the phone list own and inherited threads, the inherited ones marked \"by <faction>\" which opens the faction. A faction card with its members on an episode timeline and its threads, edited in place. Reparto groups factions on their own. A conversion assistant finds bundles (same other end, kind, motive, certainty and DM-only flag to every member, episodes matching the memberships), proposes one faction thread per bundle with the deduced memberships and the exceptions kept, shows before and after counts, and applies it as one undoable step through a transactional RPC. Cast entries that already are groups (El consejo de nobles, Mercenarios del círculo y la estrella) are offered as factions one by one. Run on Astyr in production by the owner.",
+      "acceptance": [
+        "Vakkrak's card shows Evran, Gobta and Conga by El grupo alongside his own threads, in the episode selected.",
+        "The assistant on Astyr proposes the three bundles, 78 to 57 threads, Leovigildo and R0B3RT until 9, Bío from 6, Lilia and Vera from 9, and keeps Serrano's thread with Conga; undo restores the 24 threads.",
+        "Converting an entry that is a group keeps its threads and turns it into a faction without losing history.",
+        "A Player sees the assistant only for what they can see, and the conversion refuses hidden elements."
+      ],
+      "validation": [
+        "npm run check",
+        "PGlite denial tests on the conversion RPC",
+        "npm run test:e2e",
+        "Captures at 390 px and tablet in both themes",
+        "UI review PASS",
+        "Conversion checked in PRE on a copy of the Astyr data before the owner runs it in production"
+      ],
+      "evidence": ["docs/evidence/RYT-240/validation.md"]
+    },
+    {
+      "id": "RYT-241",
+      "title": "Pack for Strixhaven: A Curriculum of Chaos",
+      "priority": "P2",
+      "owner": "fullstack",
+      "status": "review",
+      "dependsOn": ["RYT-207"],
+      "sources": [
+        "Owner, 17 December 2026: \"Revisa la importación de los libros anteriores, quiero que hagas lo mismo con strixhaven. [...] importa todo lo que veas necesario o que se pueda importar a Rytta, en un paquete de datos. De momento privado. La imagen, accede tu mismo a chatgpt en mi navegador y genérala.\"",
+        "Owner, 17 December 2026: \"He movido el libro de PDF a la carpeta de libros, lo único que esta en castellano este. Tendras que traducirlo a los dos idiomas\". Source: the owner's Spanish copy in docs/dnd_books (232 pages, text layer). Same method as RYT-187 and RYT-207: line files, text modules and import files under the ignored content-private/ folder.",
+        "Owner, 17 December 2026: \"publica el paquete de strixhaven en producción, y dejalo publico tambien\". Published at version 1 in production and made public in PRE and production, like The Book of Many Things (ADR 051 addendum)."
+      ],
+      "scope": "One pack owned by the super admin, strixhaven-a-curriculum-of-chaos (edition 2014), in PRE and production, in English and Spanish: the Owlin species and its traits, the five college student backgrounds, the Strixhaven Initiate and Strixhaven Mascot feats, the five chapter 2 spells, the eight chapter 2 magic items, every chapter 7 stat block (44 creatures), the student life rules (extracurriculars, jobs, exams, relationships, fellow students with their bonds) and the daemogoth titan's thorny blessings, plus a pack cover. Non-goals: the four adventures, campus and college lore, NPC biographies, random encounter tables, automating relationships or student dice.",
+      "acceptance": [
+        "The pack exists in PRE and production, owned by the super admin; private and unpublished until the owner asked, then published and public in both.",
+        "Every text module passes the app readers and the text lint; the stored entries of each kind have the MD5 of the local build in both environments.",
+        "Every entry that carries text has data.en and data.es; the species, backgrounds and feats carry index data and their texts are feature entries.",
+        "No import file, line file or text is tracked: they stay under content-private/.",
+        "The pack has an original cover painted in ChatGPT (no book art, text or logos)."
+      ],
+      "validation": [
+        "node content-private/strixhaven/check-module.mjs on every module and node content-private/_lib/check-app.mjs on the pack",
+        "per-kind MD5 of stored entries in PRE and production",
+        "npm run check:fast"
+      ],
+      "evidence": ["docs/evidence/RYT-241/validation.md"]
+    },
+    {
+      "id": "RYT-242",
+      "title": "Pictures through the MCP server: every member reads the pictures they may see, Players set their portrait from ChatGPT, DMs set creature and item pictures",
+      "priority": "P2",
+      "owner": "fullstack",
+      "status": "in_progress",
+      "dependsOn": ["RYT-234", "RYT-235", "RYT-236"],
+      "sources": [
+        "Owner, 17 December 2026: \"añade al mcp gestor de imagenes tambien, tanto para el DM consultar y añadir imagenes a bestias y objetos, y para los Players, consultar las imagenes de todos los characters, y modificar la de sus personajes\"",
+        "Owner's answers, 17 December 2026: pictures come only from ChatGPT (its file parameters; Rytta downloads only from OpenAI's file hosts); a Player's AI changes their own portrait at once, as in the app; a DM's AI sets creature and item pictures at once unless Players already see them, which then wait for the DM's approval."
+      ],
+      "scope": "MCP tools for pictures. Read (core and DM toolsets): a character's portrait (any member, as can_view_portrait allows: the DM every character, a Player the current portrait of assigned characters), a creature's picture (DM: homebrew template, the campaign's own picture of a pack creature, or the pack's picture) and an item's picture (DM), returned as an image the AI app can see (JPEG at most 512 px) plus a signed link valid for an hour. Write: set_my_portrait (Player toolset) uploads a ChatGPT image as the member's own character portrait at once; set_creature_picture (bestiary) and set_item_picture (items) upload a ChatGPT image as the picture of a homebrew creature, of a pack creature in the campaign, or of a campaign item, at once when only the DM sees it and as a pending change with the picture in Rytta's preview when Players see it (an item carried, in the basic catalogue or listed in a visible shop; a creature fighting visibly in a started encounter). The server downloads the image only from allowed OpenAI file hosts over https, at most 20 MB, checks the bytes are PNG, JPEG or WebP, crops square for portraits and creatures, scales to at most 1024 px and encodes WebP under 1 MB, then uploads through the files.rytta.app Worker with the member's own session, so media.allowed, the quotas and the attach RPCs apply as in the app. Rejected or expired picture changes leave their file to the hourly purge. Non-goals: images from other hosts or from Claude, shop or chronicle pictures, pack pictures, deleting pictures.",
+      "acceptance": [
+        "A Player's AI reads the portrait of a teammate's assigned character and never an old portrait, a free character a DM keeps, or a DM-only creature or item picture.",
+        "A Player's AI sets their own character's portrait from a ChatGPT image and Rytta shows it; it cannot set a teammate's portrait.",
+        "A DM's AI sets a homebrew creature's and a storeroom item's picture at once; for an item a Player carries the change waits for approval and Rytta's preview shows the new picture.",
+        "Links from other hosts, http, IP addresses, files over 20 MB and bytes that are not PNG, JPEG or WebP are refused without a download or a stored file.",
+        "Denial tests for anon, outsider, Player and cross-campaign DM on the new RPCs; the Worker refuses an AI app token outside an open MCP call."
+      ],
+      "validation": [
+        "npm run check",
+        "PGlite denial tests",
+        "function tests for the image path and the host allow-list",
+        "a ChatGPT walkthrough in production",
+        "UI review of the picture in the approval preview"
+      ],
+      "evidence": ["docs/evidence/RYT-242/validation.md"]
+    },
+    {
+      "id": "RYT-243",
+      "title": "Reorder quests and their objectives: the DM's order, which Players see too",
+      "priority": "P2",
+      "owner": "fullstack",
+      "status": "review",
+      "dependsOn": ["RYT-006"],
+      "sources": [
+        "Owner, 17 December 2026: \"Mejora lo siguiente en el modulo de misiones: Poder reordenar subtareas de las misiones. Poder reordenar las misiones.\"",
+        "Owner's answers, 17 December 2026: Players see the DM's order; a grip as in the Libro index (drag it, or press it for the moves); reordering visible objectives does not mark the quest as changed for Players."
+      ],
+      "scope": "A position per quest (the DM's order, a new or newly published quest on top) read by the DM and Players, a DM-only reorder RPC that permutes the places of one group, and a grip on each quest of the journal (Active, Rumours, closed) and on each objective in the editor, with the Libro index's drag and menu. Objective order is part of the quest draft and saved with it. Non-goals: ordering by Players, ordering across status groups, MCP tools for ordering.",
+      "acceptance": [
+        "The DM drags a quest's grip, or uses its menu (Move up, Move down, To the top, To the bottom), and the order holds after a reload and for Players.",
+        "The DM reorders objectives in the editor and Save keeps that order; Players see it without the quest being marked as changed.",
+        "Moving drafts or hidden objectives tells Players nothing: no signal, no change mark.",
+        "Denial tests for anon, outsider, Player and cross-campaign DM on reorder_quests.",
+        "390/820 captures, keyboard through the grip's menu, 44px targets and a UI review."
+      ],
+      "validation": [
+        "npm run check",
+        "PGlite denial tests",
+        "e2e at 820 and 390",
+        "UI review",
+        "production migration with md5 check"
+      ],
+      "evidence": ["docs/evidence/RYT-243/validation.md"]
+    },
+    {
+      "id": "RYT-244",
+      "title": "UX audit of every flow for DM and Players: findings recorded, and the defects that need no design decision fixed",
+      "priority": "P1",
+      "owner": "fullstack",
+      "status": "review",
+      "dependsOn": [],
+      "sources": [
+        "Owner, 18 December 2026: \"quiero que hagas un análisis y una auditoría de todo el flow y de toda la aplicación [...] lo que sea difícil pues habrá que anotarlo y habrá que rehacerlo\"."
+      ],
+      "scope": "Walk the real flow in PRE as DM and Player (campaign, invitation, character, modules, creature, encounter, items, loot), capture every screen at 390, 820 and 1440 with accessibility analysis, compare with reference tools and record findings by severity with proposals for reworks and new modules. Fix what needs no design decision: accessible names that lack the visible words, the unnamed phone sheet of Hilos, and three wrong texts. Non-goals: the reworks themselves (invitation by link, module presets, starting kit, storeroom at creation, notices to Players), which wait for the owner's answers and their own tickets.",
+      "acceptance": [
+        "Findings are recorded with severity, place and proposal, and the owner has the decisions to take.",
+        "The new-character slot and an undated chapter carry their visible words in the accessible name.",
+        "The phone sheet of Hilos is a named dialog.",
+        "An empty quest journal shows one message; a satchel whose items are all equipped says so; the loot button names the gold it delivers with the items.",
+        "npm run check, the affected e2e specs and a UI review."
+      ],
+      "validation": ["npm run check", "e2e at 820 and 390", "UI review"],
+      "evidence": ["docs/evidence/RYT-244/validation.md"]
+    },
+    {
+      "id": "RYT-245",
+      "title": "Join a table by link, QR or table code; email stays as an alternative",
+      "priority": "P1",
+      "owner": "fullstack",
+      "status": "review",
+      "dependsOn": ["RYT-244"],
+      "sources": [
+        "Owner's answers on the audit, 20 December 2026 (docs/evidence/RYT-244/validation.md, section \"Owner's answers\"): P1, a link, a QR and a table code; email stays as an alternative. P11, \"from zero to playing\" first, P1 to P4 in one delivery. Each design is discussed with him in detail before it is built.",
+        "Options page of 20 December 2026, questions I1 to I8 (invitation).",
+        "Owner's answers, 20 December 2026: one invite screen with QR, code and share link; a table display view; a confirmation screen on arrival; a code row in My campaigns; a 7-day code; the DM approves each entry (not the recommended option); a six-character code in two groups; email stays and improves."
+      ],
+      "scope": "Let the DM bring people to the table with a join link, a QR and a short table code, keeping email invitations as an alternative; the member lands inside the campaign on the next pending step. Today campaign_invitations are email-bound (ADR 003: no automatic email, 7 days, matched against the verified email), accepted through respond_campaign_invitation, with quotas in private.quota_invitations (30 seats per campaign, 20 invitations per inviter per hour), no realtime (60 s poll), no /join route and no QR drawing; the return-to after sign-in works only with Google sign-in, so email sign-up loses the deep link, and after accepting the member stays on the hub. Needs: a table and security-definer RPCs for the join code (own expiry, revocation, attempt limit, seat cap; new members are always Players and a DM is never demoted; account deletion and export cover the new rows), a new ADR amending ADR 003, the deep link surviving email sign-up, a /join route and a QR. Decided (docs/evidence/RYT-245/design.md): the DM's \"Invitar a la mesa\" is one screen with the QR, the code, a share-link button, a copy-code button, a row to show the table view and a row to invite by email; a full-screen table view for a tablet or TV with a very large QR, the address, the code and a live list of who is in; the Player who opens the link sees a confirmation screen and, after joining, lands at \"Crea tu personaje\"; a typed code goes through a \"Unirse con un código\" row in \"Mis campañas\" with six boxes; the code lives 7 days and renewing it invalidates the previous one; the DM approves each entry (the Player waits, the DM accepts or rejects, nobody enters before); the code has six characters in two groups from an alphabet without look-alikes; email invitations stay, with several addresses at once, errors inside the app and the table link in the copied text. The technical plan is not agreed yet. Non-goals: automatic email sending, changes to roles beyond Player entry.",
+      "acceptance": [
+        "The owner's answers I1 to I8 are recorded in docs/evidence/RYT-245/design.md before the design is built.",
+        "A DM shows a join link, a QR and a table code; a signed-in person who opens or enters any of them joins as a Player and lands inside the campaign on the next pending step.",
+        "\"Invitar a la mesa\" is one screen: QR, large code, \"Compartir enlace\", \"Copiar código\", a row for the table view, a row for email and \"Caduca el <date> · Renovar\".",
+        "The table view fills the screen with \"Únete a <campaign>\", a very large QR, rytta.app/unirse and the code, lists who has joined and who is entering live, and closes with one tap.",
+        "Opening the link shows the campaign cover and name, \"Te invita <DM>\", who is in, \"Unirme a la mesa\" and \"Ahora no\"; after joining the Player is at \"Crea tu personaje\".",
+        "\"Unirse con un código\" in \"Mis campañas\" opens a sheet with six boxes and \"Unirme\".",
+        "The code lasts 7 days; renewing or changing it stops the previous one.",
+        "A joining Player sees \"Esperando a que <DM> te deje pasar\"; the DM sees \"<name> quiere unirse\" with Aceptar and Rechazar; nobody is a member before acceptance.",
+        "The code has six characters shown in two groups (e.g. K7M 2QX) from an alphabet without look-alike characters.",
+        "Email invitations still work as an alternative: several addresses at once, errors shown inside the app, and the copied text carries the table link.",
+        "The deep link survives email sign-up as well as Google sign-in.",
+        "Codes expire, can be revoked and limit attempts; the seat cap holds; a DM is never demoted by joining.",
+        "Account deletion and export cover the new rows; an ADR amends ADR 003.",
+        "Denial tests for anon, outsider, Player and cross-campaign DM on the new RPCs.",
+        "390/820 captures, keyboard flow, 44px targets, a design critique and a UI review."
+      ],
+      "validation": [
+        "npm run check",
+        "PGlite denial tests",
+        "e2e at 820 and 390",
+        "Design critique and UI review",
+        "production migration with md5 check"
+      ],
+      "evidence": ["docs/evidence/RYT-245/design.md", "docs/evidence/RYT-245/validation.md"]
+    },
+    {
+      "id": "RYT-246",
+      "title": "A new campaign is ready to play: Player modules on with presets at creation, the basic item set in the storeroom, and the DM lands on a list to prepare the table",
+      "priority": "P1",
+      "owner": "fullstack",
+      "status": "review",
+      "dependsOn": ["RYT-244"],
+      "sources": [
+        "Owner's answers on the audit, 20 December 2026 (docs/evidence/RYT-244/validation.md, section \"Owner's answers\"): P2, all Player modules on with three presets at creation. P4, the basic set enters the storeroom by itself, with Undo. P11, \"from zero to playing\" first.",
+        "RYT-244 finding F-005 (a new campaign is not ready to play).",
+        "Options page of 20 December 2026, questions C1 to C8 (campaign creation).",
+        "Owner's answers, 20 December 2026: a two-step full-screen creation on a phone; three preset cards; Essential is Party, Inventory and Combat; presets plus switches grouped by moment in settings; the basic set enters with both a create-screen switch and a first-visit line with Undo (not the recommended option); the DM lands on the command centre with a \"Prepara tu mesa\" list card."
+      ],
+      "scope": "Make a new campaign playable at once. Today campaigns.player_modules defaults to ['party'] (ADR 012: Players see only what the DM activated) and set_campaign_modules writes the whole array; the modules row of the DM's Pending block never shows on a new campaign because one implemented module already counts as chosen; create_campaign_with_content creates no item definitions; the Equipo basico preset (common items of the enabled packs without treasure or quest items, 200 with the default packs) is brought by the client through import_basic_items (DM only, 1 to 500 items, idempotent by request id, Undo archives); ADR 060 says nothing reaches the storeroom in bulk by default; e2e pins 1 of 8 modules and the empty storeroom; after creating, the DM stays on the hub. Decided: all Player modules on by default with three presets at creation (full table, essential, custom); the basic set enters by itself at creation with Undo; after creating, the DM is inside the campaign. Needs: a migration for the module default in both create paths, client defaults, ADRs amending 012 and 060, the bring-in at creation (server side or a second idempotent client call, to decide), e2e updates and denial tests where SQL changes. Decided in detail (docs/evidence/RYT-246/design.md): creation on a phone is full screen in two steps with a fixed footer (\"Nombre\": name, optional description, one of the eight painted covers; \"Tu mesa\": presets, a quiet \"Contenido\" row, the storeroom line); the presets are three radio cards, \"Mesa completa\", \"Esencial\" (Grupo, Inventario, Combate) and \"A medida\"; Settings › Módulos activos repeats the presets as a segmented control above eight switches grouped as \"En la mesa\", \"Entre sesiones\" and \"Consulta\", with a \"Ver como jugador\" row; a create-screen switch \"Empezar con el equipo básico · 200 objetos\" is on by default and the first time the DM opens the storeroom a line says what entered, with \"Deshacer\"; what enters is today's \"Equipo básico\" preset; the DM lands on the command centre with a \"Prepara tu mesa\" list card that replaces \"Pendiente\" while the campaign is new. The technical plan is not agreed yet. Non-goals: notices to Players, the command centre strip.",
+      "acceptance": [
+        "The owner's answers C1 to C8 are recorded in docs/evidence/RYT-246/design.md before the design is built.",
+        "Creating a campaign on a phone is full screen in two steps with a fixed footer (\"Atrás\", filled \"Crear campaña\"): \"Nombre\" with name, optional description and one of eight covers, then \"Tu mesa\".",
+        "Creating a campaign offers three radio cards, \"Mesa completa\" (eight modules), \"Esencial\" (Grupo, Inventario, Combate) and \"A medida\" (opens the eight switches in place); the default is the full table.",
+        "Settings › Módulos activos shows the same presets as a segmented control and the eight switches grouped \"En la mesa\", \"Entre sesiones\" and \"Consulta\", plus a quiet \"Ver como jugador\" row.",
+        "\"Empezar con el equipo básico · 200 objetos\" is a switch on by default in the create screen; with it on, the basic item set is in the storeroom right after creation; repeating the request adds nothing.",
+        "The first time the DM opens the storeroom a line says \"Han entrado 200 objetos básicos de tus paquetes\" with \"Deshacer\", stays until closed, and Undo archives the set.",
+        "What enters is the \"Equipo básico\" preset: common items of the chosen packs, no treasure or quest items.",
+        "After creating, the DM lands inside the campaign on the command centre with \"Prepara tu mesa\" on top.",
+        "\"Prepara tu mesa\" is a list card (\"2 de 5\") that replaces \"Pendiente\" while the campaign is new; lines tick themselves and link to where each is done; the next one is the only filled action; done lines stay struck quietly; \"Ocultar\" hides it for good.",
+        "Existing campaigns keep their modules and storeroom untouched.",
+        "ADRs amend 012 and 060; e2e no longer pins 1 of 8 modules or the empty storeroom.",
+        "Denial tests for anon, outsider, Player and cross-campaign DM on changed RPCs.",
+        "390/820 captures, keyboard flow, 44px targets, a design critique and a UI review."
+      ],
+      "validation": [
+        "npm run check",
+        "PGlite denial tests",
+        "e2e at 820 and 390",
+        "Design critique and UI review",
+        "production migration with md5 check"
+      ],
+      "evidence": ["docs/evidence/RYT-246/design.md", "docs/evidence/RYT-246/validation.md"]
+    },
+    {
+      "id": "RYT-247",
+      "title": "A quick character is ready to play: starting equipment, gold and suggested spells, and a list of what is left on the sheet",
+      "priority": "P1",
+      "owner": "fullstack",
+      "status": "review",
+      "dependsOn": ["RYT-244", "RYT-246"],
+      "sources": [
+        "Owner's answers on the audit, 20 December 2026 (docs/evidence/RYT-244/validation.md, section \"Owner's answers\"): P3, starting equipment, gold and spells set automatically, plus a list of what is left on the sheet. P11, \"from zero to playing\" first.",
+        "RYT-244 findings F-013 and F-014 (a quick character is not ready to play).",
+        "Options page of 20 December 2026, questions S1 to S9 (quick sheet). Depends on RYT-246 because a Player can only take items that exist in the storeroom.",
+        "Owner's answers, 20 December 2026: a fourth step \"Equipo y conjuros\" with three editable rows; Rytta sets the equipment, swappable for gold; granted automatically once per character with a journal entry the DM can undo; suggested spells marked by class; a \"Te falta\" list card under the name and hit points counting only what blocks play; the sheet ready at the end; main weapon and armour equipped; the same step in the full wizard. All as recommended."
+      ],
+      "scope": "Make a quick character ready to play. Today quick mode asks class, species and name and writes build, level 1, hit points and Armour Class through save_character_sheet as complete; it makes no inventory, gold or spell call; no starting equipment or starting gold data exists for classes or backgrounds; there are no suggested spell lists and level 1 cantrip counts are not computed; gold writes are DM only (ADR 013); grant_item and take_pack_item need the item in the storeroom; the name is asked twice. Decided: starting equipment, gold and suggested spells are set automatically and stay editable; a list shows what is left on the sheet until it is complete. Needs: starting equipment and gold from the SRD 5.2 for the twelve classes and their backgrounds, suggested spells per class, a transactional once-per-character RPC that grants the kit and gold with a journal entry and Undo for the DM, an ADR amending ADR 013, denial tests, the what is left list computed from the sheet, and the name asked once. Decided in detail (docs/evidence/RYT-247/design.md): quick creation gets a fourth and last step \"Equipo y conjuros\", a review with three editable rows (\"Equipo\", \"Oro\", \"Conjuros\"); Rytta sets the equipment and the Player may swap it for the equivalent gold; kit and gold are granted automatically once per character, written as \"Equipo inicial\" in the Bitácora and the gold journal, and the DM can undo it; Rytta marks the suggested cantrips and spells of the class and the Player may swap them; a \"Te falta\" list card sits under the name and hit points and counts only what blocks play; at the end the Player sees the ready sheet; the main weapon and armour arrive equipped and the rest goes to the satchel; the full wizard gets the same step. The technical plan is not agreed yet. Non-goals: levelling beyond 1, non-SRD class kits.",
+      "acceptance": [
+        "The owner's answers S1 to S9 are recorded in docs/evidence/RYT-247/design.md before the design is built.",
+        "Quick creation has a fourth and last step \"Equipo y conjuros\" with rows \"Equipo\", \"Oro\" and \"Conjuros\", each with \"Cambiar\", a footer \"Atrás\" and filled \"Crear ficha\"; the full wizard has the same step.",
+        "A quick character of any of the twelve classes ends with its starting equipment, gold and suggested spells, all editable.",
+        "The Player may swap the equipment for the equivalent gold before creating; the class's suggested cantrips and spells come marked, with counters, and \"Cambiar\" opens the class list.",
+        "The kit and gold are granted once per character by one transactional, idempotent RPC, automatically at creation, with an \"Equipo inicial\" entry in the Bitácora and the gold journal that the DM can undo; Players cannot grant gold outside it.",
+        "The main weapon and the armour arrive equipped; the rest goes to the satchel.",
+        "A \"Te falta\" list card sits right under the name and hit points; each line links to its fix and leaves when done; the card leaves when empty.",
+        "\"Te falta\" counts only what blocks play: spells to choose, no weapon equipped, origin not completed, level up pending.",
+        "At the end of creation the Player sees the sheet with one quiet line on top (\"<name> está listo\" or \"Te falta 1 cosa\"); the name is asked once.",
+        "An ADR amends ADR 013.",
+        "Denial tests for anon, outsider, Player and cross-campaign DM on the new RPC.",
+        "390/820 captures, keyboard flow, 44px targets, a design critique and a UI review."
+      ],
+      "validation": [
+        "npm run check",
+        "PGlite denial tests",
+        "e2e at 820 and 390",
+        "Design critique and UI review",
+        "production migration with md5 check"
+      ],
+      "evidence": ["docs/evidence/RYT-247/design.md", "docs/evidence/RYT-247/validation.md"]
+    },
+    {
+      "id": "RYT-248",
+      "title": "Pack items whose reference starts with a digit can enter the storeroom",
+      "priority": "P2",
+      "owner": "backend",
+      "status": "review",
+      "dependsOn": ["RYT-246"],
+      "sources": [
+        "RYT-246 validation record (docs/evidence/RYT-246/validation.md, Found on the way)."
+      ],
+      "scope": "item_definitions_basic_key_check requires a key that starts with a letter, so take_pack_item, the storeroom's pack list and the basic set at creation skip or refuse a pack item whose reference starts with a digit. Decide the key rule (prefix the key, or relax the check), write the migration, and cover the denial and regression cases. Non-goals: changing item content or the basic set's contents.",
+      "acceptance": [
+        "The key rule is decided and recorded (ADR or migration comment) before the migration is written.",
+        "Every pack item, including those whose reference starts with a digit, can be taken into the storeroom with take_pack_item, appears in the storeroom's pack list and enters with the basic set at creation.",
+        "Existing item definitions keep their keys or are migrated without losing references; the migration is applied to PRE first and then reviewed for production.",
+        "Denial tests for anon, outsider, player and cross-campaign DM still pass; a regression test covers a digit-first reference."
+      ],
+      "validation": [
+        "SQL tests including denial and regression cases",
+        "npm run check",
+        "hosted migration history compared before applying"
+      ],
+      "evidence": ["docs/evidence/RYT-260/validation.md"]
+    },
+    {
+      "id": "RYT-249",
+      "title": "Switch and input contrast across the application: one switch style and an input border that meets 3:1",
+      "priority": "P2",
+      "owner": "frontend",
+      "status": "review",
+      "dependsOn": ["RYT-246"],
+      "sources": [
+        "RYT-246 gave the module switches a shared style with the thumb at 6:1 or more against its track in both themes.",
+        "UI reviews of RYT-245 and RYT-246: the other switches keep a white thumb on the accent at about 2:1, and on Parchment the border of empty inputs has low contrast."
+      ],
+      "scope": "The application's other switches (the header's Player view, the content switches, \"En vivo\" on the party plates) keep a white thumb on the accent at about 2:1, and on Parchment the border of empty inputs has low contrast. Apply one switch style across the application and an input border that meets 3:1 everywhere, checked in both themes. Non-goals: redesigning the controls' layout.",
+      "acceptance": [
+        "Every switch uses the one shared style, with the thumb at 6:1 or more against its track in both themes.",
+        "The border of an empty input meets 3:1 against its surface in Parchment and in the dark theme, on every screen with inputs.",
+        "390px and tablet, both themes, keyboard, axe clean; independent UI review PASS on the current source."
+      ],
+      "validation": [
+        "contrast measurements in both themes",
+        "npm run check",
+        "npm run test:e2e",
+        "independent UI review PASS"
+      ],
+      "evidence": ["docs/evidence/RYT-260/validation.md"]
+    },
+    {
+      "id": "RYT-250",
+      "title": "The loot drawer's gold title stays readable at large text",
+      "priority": "P3",
+      "owner": "frontend",
+      "status": "review",
+      "dependsOn": ["RYT-244"],
+      "sources": [
+        "RYT-244 UI review, finding F-042 (docs/evidence/RYT-244/validation.md): at 390 px with 150% text the \"Oro\" title of the gold line in the loot drawer is squeezed to one letter per line."
+      ],
+      "scope": "Fix the layout of the gold line in the loot drawer so its title keeps a readable width at 390 px with 150% text. Non-goals: other drawer content.",
+      "acceptance": [
+        "At 390 px with 150% text the \"Oro\" title of the gold line reads on one line, in both languages and themes.",
+        "Nothing overflows sideways; keyboard flow is unchanged; axe clean; independent UI review PASS on the current source."
+      ],
+      "validation": [
+        "browser capture at 390 px and 150% text",
+        "npm run check",
+        "npm run test:e2e",
+        "independent UI review PASS"
+      ],
+      "evidence": ["docs/evidence/RYT-260/validation.md"]
+    },
+    {
+      "id": "RYT-251",
+      "title": "Change a campaign's cover after creation",
+      "priority": "P3",
+      "owner": "fullstack",
+      "status": "review",
+      "dependsOn": ["RYT-246"],
+      "sources": [
+        "RYT-246 stores a cover chosen at creation; Settings has no way to change it (owner's decision K7: a separate ticket)."
+      ],
+      "scope": "Let the DM change the campaign's cover from Settings, choosing among the painted covers, with the authorization enforced in the database. New UI: options page and the design flow first. Non-goals: uploading custom pictures.",
+      "acceptance": [
+        "The DM can change the cover in Settings and the new cover shows wherever the campaign is listed.",
+        "Only the campaign's DM can change it; denial tests for anon, outsider, player and cross-campaign DM.",
+        "390px and tablet, both themes, keyboard, axe clean; independent UI review PASS on the current source."
+      ],
+      "validation": [
+        "SQL tests including denial cases",
+        "npm run check",
+        "npm run test:e2e",
+        "independent UI review PASS"
+      ],
+      "evidence": ["docs/evidence/RYT-262/validation.md"]
+    },
+    {
+      "id": "RYT-252",
+      "title": "Starting equipment and carried weight: a character with the starting kit is not encumbered from the first minute",
+      "priority": "P2",
+      "owner": "fullstack",
+      "status": "review",
+      "dependsOn": ["RYT-247"],
+      "sources": [
+        "RYT-247 validation record: with the starting kit a low-Strength character is encumbered from the first minute (a quick Ranger drops from 30 to 20 feet)."
+      ],
+      "scope": "Carried weight always applies and adventuring packs enter with their full weight, so a low-Strength character with the RYT-247 starting kit is encumbered at once, while the sheet says \"está listo · va cargado\". The options were: leave it with the notice, make packs weigh nothing until opened, or warn before creating. Scope: the decision and its implementation. Non-goals: changing the encumbrance rules for later play.",
+      "acceptance": [
+        "The owner chose one of: leave it with the notice, packs weigh nothing until opened, or warn before creating; the choice is recorded before implementation.",
+        "The owner chose on 22 December 2026 to leave the weight as the rule says, with a notice: the inventory of a character over a threshold says why, naming the item to blame when one weighs more than everything else together.",
+        "Sheet wording matches the chosen behaviour in both languages.",
+        "390px and tablet, both themes, keyboard, axe clean; independent UI review PASS on the current source."
+      ],
+      "validation": [
+        "unit and SQL tests for the chosen rule",
+        "npm run check",
+        "npm run test:e2e",
+        "independent UI review PASS"
+      ],
+      "evidence": ["docs/evidence/RYT-262/validation.md"]
+    },
+    {
+      "id": "RYT-253",
+      "title": "Small leftovers of joining a table: the DM's name, wider code boxes and the campaign on the sign-in page",
+      "priority": "P3",
+      "owner": "fullstack",
+      "status": "review",
+      "dependsOn": ["RYT-245"],
+      "sources": [
+        "RYT-245 validation record (docs/evidence/RYT-245/validation.md, left open and Not verified)."
+      ],
+      "scope": "Three small points: the waiting card on \"Mis campañas\" does not name the DM because my_join_requests does not return it; the code boxes are 43 px wide on /unirse at 390 px with 150% text; arriving from a join link while signed out, the sign-in page does not name the campaign. Non-goals: changing the join flow.",
+      "acceptance": [
+        "The waiting card names the DM; my_join_requests returns it without exposing private fields; denial tests still pass.",
+        "The code boxes on /unirse are at least 44 px wide at 390 px with 150% text.",
+        "Dropped on 22 December 2026: the sign-in page does not name the campaign to someone who arrives signed out. ADR 069 shows the campaign after signing in, on the confirmation screen.",
+        "390px and tablet, both themes, keyboard, axe clean; independent UI review PASS on the current source."
+      ],
+      "validation": [
+        "SQL tests including denial cases",
+        "npm run check",
+        "npm run test:e2e",
+        "independent UI review PASS"
+      ],
+      "evidence": ["docs/evidence/RYT-260/validation.md"]
+    },
+    {
+      "id": "RYT-254",
+      "title": "Novedades: a Player sees what arrived, with a tray behind a bell, a brief notice and a mark on the bar",
+      "priority": "P1",
+      "owner": "fullstack",
+      "status": "review",
+      "dependsOn": ["RYT-244"],
+      "sources": [
+        "Owner's answers on the audit, 20 December 2026 (docs/evidence/RYT-244/validation.md): P5 for notices to Players, P6 for the command centre.",
+        "Options page answered on 21 December 2026 with every recommended option; decisions in the ticket's design.md."
+      ],
+      "scope": "Audit finding F-031: a Player gets no notice or mark when loot or gold arrives. Today no record exists of quests revealed, shops opened, chronicles revealed, party level or past rests, the gold journal is DM-only so gold reaches a Player without its reason, the navigation dot exists only for quests, and a Player lands on Grupo with no place for a tray. Build a per-Player record of what others did for or to them outside combat, written by the server with each event; a bell with a count in the header of every campaign screen that opens the tray (sheet on phones, side panel on tablets); a brief notice while the app is open that folds several arrivals into one; a one-time card with the item's picture when loot arrives; dots on the bar entries where something happened; and a mark on the campaign in the hub. Notices with the app closed belong to a later module and are out of scope.",
+      "acceptance": [
+        "The owner's answers N1 to N12 are recorded in docs/evidence/RYT-254/design.md before the design is built, and the technical plan's decisions before the build starts.",
+        "A Player's tray lists, newest first and grouped by day, for the last 30 days: items and loot received, gold given or taken with the amount, who and the DM's reason, trades ended, decisions on their item and edit proposals and shop orders, quests revealed or changed, shops opened, chronicle entries revealed, a level up available, rests granted or refused, and a starting kit undone. Hit points and conditions changed in combat do not enter.",
+        "Rows are written only by the server in the transaction of the event; the browser cannot write or alter them. A row never carries DM-only fields. Anon, an outsider, another Player of the campaign, a DM of another campaign and the campaign's own DM cannot read a Player's tray or its seen state; database tests prove each refusal.",
+        "An idempotent replay of a grant, a gold movement or a trade writes no second row, and undoing one leaves the tray truthful.",
+        "The bell shows the count of unseen rows on every campaign screen; opening the tray marks what it shows as seen; a bar entry's dot clears when its module is visited; touching a row goes to the thing and closes the tray.",
+        "While the app is open a new arrival shows a brief notice with \"Ver\" within seconds, several at once fold into one, and it is announced politely to assistive technology.",
+        "The first time the app is opened after loot arrives a card shows the item with its picture once, with \"Ver\" and one filled action; afterwards it is a row.",
+        "The hub marks a campaign that has unseen novedades.",
+        "Works at 390 and 820 in both themes and both languages, at 150% text, with keyboard, Escape and focus returned to the bell; 44 px targets.",
+        "Checked with slow answers and warm caches in e2e and once with real sessions on the test schema."
+      ],
+      "validation": [
+        "npm run check",
+        "PGlite denial tests",
+        "e2e at 820 and 390",
+        "Design critique and UI review",
+        "production migration with md5 check"
+      ],
+      "evidence": ["docs/evidence/RYT-254/design.md", "docs/evidence/RYT-254/validation.md"]
+    },
+    {
+      "id": "RYT-255",
+      "title": "The DM command centre shows what is going on now: the encounter or the session, the party at a glance, what waits settled in place, and shortcuts by moment",
+      "priority": "P1",
+      "owner": "fullstack",
+      "status": "review",
+      "dependsOn": ["RYT-244"],
+      "sources": [
+        "Owner's answers on the audit, 20 December 2026 (docs/evidence/RYT-244/validation.md): P5 for notices to Players, P6 for the command centre.",
+        "Options page answered on 21 December 2026 with every recommended option; decisions in the ticket's design.md."
+      ],
+      "scope": "Audit finding F-038: the DM command centre is a menu of equal tiles and does not show what is going on now. Today \"Ahora\" appears only during an encounter with its name, round and a button; \"Pendiente\" is rows that lead elsewhere; six equal tiles and seven campaign rows follow; \"Prepara tu mesa\" never shows for campaigns older than it; and the phone landing has no bottom bar. Rebuild the landing: \"Ahora\" as the one strong object (a live encounter with round, whose turn and the party's life; an open session with its time and last note; or the thread of the last session with \"Empezar sesión\"), the party at a glance under it, \"Te esperan\" where what can be settled in place is settled in place, three large table shortcuts with the rest as a list, campaign settings folded into one row, two columns on tablets and desktop with a place kept for the next-session module, and the bottom bar on the phone. A session date and attendance are a later module.",
+      "acceptance": [
+        "The owner's answers M1 to M11 are recorded in docs/evidence/RYT-255/design.md before the design is built, and the technical plan's decisions before the build starts.",
+        "With a live encounter \"Ahora\" shows its name, the round, whose turn it is and each party member with a life line and conditions, with the only filled action \"Continuar\".",
+        "With nothing live \"Ahora\" shows the next scene and pending reward of the last session record with filled \"Empezar sesión\"; with a session open it shows \"Sesión abierta\" with the elapsed time, the last note, \"Añadir nota\" and \"Cerrar sesión\".",
+        "What \"Ahora\" shows and the order of the lines under it come from one pure function with a unit test per state; several live things show as one main card and thin lines, each with its action.",
+        "The party row shows under \"Ahora\" at all times; touching a member opens the sheet.",
+        "\"Te esperan\" settles a join request, a shop order and a rest request in place with the existing server operations, offers undo where the operation allows it, links for the rest, and is not drawn when empty. Arrivals are announced politely and focus stays sensible after a row is settled.",
+        "Three large shortcuts (Abrir la mesa, Repartir botín, Diario de sesión) and a compact list (Bestiario, Almacén, Ensayar en solitario); the seven campaign settings open from one row.",
+        "\"Prepara tu mesa\" also shows for campaigns created before it existed, worked out from what the campaign has, and can be hidden.",
+        "Two columns from 820 with a place kept for the next-session module; on a phone the bottom bar shows on the landing with \"Inicio\" first.",
+        "The landing does not multiply server requests: its cost per minute is measured and recorded against today's.",
+        "Works at 390, 820 and 1280 in both themes and both languages, at 150% text, with keyboard; one filled action per view; 44 px targets. Checked with slow answers in e2e and once with real sessions on the test schema."
+      ],
+      "validation": [
+        "npm run check",
+        "PGlite denial tests",
+        "e2e at 820 and 390",
+        "Design critique and UI review",
+        "production migration with md5 check"
+      ],
+      "evidence": ["docs/evidence/RYT-255/design.md", "docs/evidence/RYT-255/validation.md"]
+    },
+    {
+      "id": "RYT-256",
+      "title": "Leftovers of the notices tray and the DM landing: a long scene moves the party row, the notice over the tab bar on tablets",
+      "priority": "P3",
+      "owner": "fullstack",
+      "status": "review",
+      "dependsOn": ["RYT-254", "RYT-255"],
+      "sources": ["UI review reports of RYT-254 and RYT-255, 21 December 2026."],
+      "scope": "Two points the UI reviews of RYT-254 and RYT-255 left open without blocking. On the DM landing, with a very long next scene and last note the main card grows and the party row moves down 46 to 67 px when a session opens. At 820 px the notice of an arrival covers half of the tab bar for eight seconds. The news part of the application is loaded lazily in the router although the header already brings it in: when that request fails the bell stays away and the bar dots stay lit until a reload. In Crónicas, the Álbum overflows sideways on a phone at 150% text (earlier than these tickets, found by the UI review of RYT-258).",
+      "acceptance": [
+        "Scene and last note are limited to two lines on the main card, with the full text reachable; the party row moves at most 2 px when a session opens at 390 and 820 with long texts.",
+        "At 820 px a notice does not cover the tab bar, or the bar stays usable under it.",
+        "News loads with the application, so a lost connection after opening it cannot leave the bell out or the dots lit.",
+        "The Álbum does not overflow at 390 px with 150% text.",
+        "UI review passes."
+      ],
+      "validation": ["npm run check", "e2e at 820 and 390", "UI review"],
+      "evidence": ["docs/evidence/RYT-260/validation.md"]
+    },
+    {
+      "id": "RYT-257",
+      "title": "One search for the whole table: rules and everything you can already see in the campaign, with the glossary opening on its categories",
+      "priority": "P1",
+      "owner": "fullstack",
+      "status": "review",
+      "dependsOn": ["RYT-244"],
+      "sources": [
+        "Owner's answers on the audit, 20 December 2026 (docs/evidence/RYT-244/validation.md): P7 for the glossary, P8 for Crónicas.",
+        "Options page answered on 21 December 2026; decisions in the ticket's design.md."
+      ],
+      "scope": "Audit finding F-026 and decision P7. Players have no search at all: the quick switcher is the DM's and finds panels and actions only, so reading a rule in the middle of a fight means leaving it. The glossary page opens empty and the SRD licence fills a phone's first screen. Build one search for Players and the DM in the header of every campaign screen, over what each may already see, that opens a rule in the sheet the underlined terms already use. The glossary stays a module and a page: it opens on its categories and folds its licence to one line at the foot.",
+      "acceptance": [
+        "The owner's answers G1 to G8 are recorded in docs/evidence/RYT-257/design.md before the design is built, and the technical plan's decisions before the build starts.",
+        "A magnifier in the header of every campaign screen opens the search for Players and the DM; the DM keeps the panels, actions and shortcuts of today's quick switcher in it.",
+        "It finds rules in Spanish and English with accents and small mistakes forgiven, and what the reader may already see in the campaign. For every kind a test proves that something hidden from a Player gives no result, no count and no notice.",
+        "The best match reads without a further touch; the rest comes in groups by kind of three, each with a way to see all.",
+        "A rule opens in the reference sheet over the current screen and the way back leads to the results; closing returns to the screen and the control it was opened from.",
+        "Before typing it offers the reader's active conditions, the actions on their turn and their last searches.",
+        "The glossary stays in the navigation and in the module switches with today's meaning; with it off a Player still finds the official rules and never a house rule.",
+        "The glossary page opens on its categories with their counts; the full attribution is on that page, folded to one line at the foot.",
+        "Works at 390, 820 and 1280 in both themes and both languages, at 150% text, with keyboard only; 44 px targets."
+      ],
+      "validation": [
+        "npm run check",
+        "PGlite denial tests where the database changes",
+        "e2e at 820 and 390",
+        "Design critique and UI review"
+      ],
+      "evidence": ["docs/evidence/RYT-257/design.md", "docs/evidence/RYT-257/validation.md"]
+    },
+    {
+      "id": "RYT-258",
+      "title": "Crónicas opens on a cover with the last summary and grows with the table: one summary per episode is enough",
+      "priority": "P1",
+      "owner": "fullstack",
+      "status": "review",
+      "dependsOn": ["RYT-244"],
+      "sources": [
+        "Owner's answers on the audit, 20 December 2026 (docs/evidence/RYT-244/validation.md): P7 for the glossary, P8 for Crónicas.",
+        "Options page answered on 21 December 2026; decisions in the ticket's design.md."
+      ],
+      "scope": "Audit finding F-030 and decision P8. Crónicas opens on an empty cast with \"Tras el ep. 1\" and two buttons that do not say where to start, and shows its four places from the first day. The story of a session is kept in two places: the session journal keeps one recap per campaign, overwritten at each close, and the Libro keeps chapters. Build a cover with the last summary and the earlier episodes, three first steps on an empty one, places that appear as they are used, and one home for each session's summary. A campaign that already has a chronicle keeps everything in sight.",
+      "acceptance": [
+        "The owner's answers H1 to H9 are recorded in docs/evidence/RYT-258/design.md before the design is built, and the technical plan's decisions before the build starts.",
+        "Crónicas opens on the cover for the DM and Players; existing links to the cast, threads, album and book keep working.",
+        "An empty cover shows the three first steps to the whole table; each ticks itself when anyone does it, and they leave when done.",
+        "In a new campaign only the cover shows; a place appears when it has something or when someone opens it, and stays.",
+        "A campaign with an existing chronicle shows every place as before; a test with nine episodes proves nothing is hidden, moved or rewritten.",
+        "Closing a session writes the summary to that episode; a later close does not overwrite it; existing recaps are kept. DM-only notes, the next scene and the pending reward never reach a Player.",
+        "Anyone who may write in Crónicas can write or correct a summary from a phone in one box with three optional prompts, a title and a picture; two people writing at once never lose text silently.",
+        "Episodes are written out as \"Episodio 3\"; the selector shows from the second episode on.",
+        "Grupo shows \"La última vez\" at the top only when there is a summary, and it opens the cover.",
+        "Works at 390, 820 and 1280 in both themes and both languages, at 150% text, with keyboard only; 44 px targets."
+      ],
+      "validation": [
+        "npm run check",
+        "PGlite denial tests where the database changes",
+        "e2e at 820 and 390",
+        "Design critique and UI review"
+      ],
+      "evidence": ["docs/evidence/RYT-258/design.md", "docs/evidence/RYT-258/validation.md"]
+    },
+    {
+      "id": "RYT-259",
+      "title": "On iPhone and Safari a part of the application that failed to load can be retried",
+      "priority": "P2",
+      "owner": "fullstack",
+      "status": "review",
+      "dependsOn": ["RYT-257"],
+      "sources": ["Build and design critique of RYT-257 and RYT-258, 22 December 2026."],
+      "scope": "Safari remembers a failed module preload even after a reload, so when a lazily loaded part of the application does not arrive (a weak signal at the table) that part stays unavailable until the browser forgets it. RYT-257 found it and handles it for the search with src/shared/lib/failed-parts.ts; the application's other lazy parts still have it. Also in reach: link buttons across the application draw their text slightly high, which belongs in the shared styles.",
+      "acceptance": [
+        "Every lazily loaded page and layer that failed once loads on a retry or a reload in WebKit, proven by a test that fails the first request.",
+        "The failure state says what failed and offers one retry, and never takes the whole application to its error page.",
+        "The text of link buttons is centred in its height everywhere, checked at 390 and 820 at normal and 150% text."
+      ],
+      "validation": ["npm run check", "e2e at 820 and 390", "UI review"],
+      "evidence": ["docs/evidence/RYT-260/validation.md"]
+    },
+    {
+      "id": "RYT-260",
+      "title": "Clear defects of the audit, fixed across the application without changing any design",
+      "priority": "P1",
+      "owner": "fullstack",
+      "status": "review",
+      "dependsOn": ["RYT-244"],
+      "sources": [
+        "UX audit of December 2026 (docs/evidence/RYT-244/validation.md): the findings left open after the first three blocks."
+      ],
+      "scope": "The findings of the audit whose fix needs no design decision. The campaign list: covers load over a skeleton with a themed fallback, the whole card opens the campaign, an invitation says who invites, the instructions can be shared from the phone. Characters: the full wizard no longer asks for the name twice; one minus sign everywhere. Bestiary rows on phones take two lines without dangling dots. The profile menu keeps leaving a campaign apart. Accessible names contain the words on screen, and a drawer's header is not a second banner. Together with the follow-ups RYT-182, RYT-248, RYT-249, RYT-250, RYT-253, RYT-256 and RYT-259, each closed by its own acceptance criteria.",
+      "acceptance": [
+        "F-002, F-003, F-010, F-011, F-013, F-015, F-022 and F-041 no longer happen, each with a test that fails before its fix.",
+        "The name of the DM who invites is their Rytta username only, never an email or a sign-in name; database tests prove who can read it.",
+        "A-1 and A-3: every control's accessible name contains its visible words, and one banner remains while a drawer is open, checked by a sweep over the main screens.",
+        "F-032 and F-039 are checked in a browser and closed or fixed.",
+        "The acceptance criteria of RYT-182, RYT-248, RYT-249, RYT-250, RYT-253, RYT-256 and RYT-259 are met, or the record says which point was dropped or accepted and why, and those tickets are closed with this evidence.",
+        "No screen changes its design beyond these points."
+      ],
+      "validation": [
+        "npm run check",
+        "PGlite denial tests where the database changes",
+        "e2e at 820 and 390",
+        "UI review"
+      ],
+      "evidence": ["docs/evidence/RYT-260/validation.md"]
+    },
+    {
+      "id": "RYT-261",
+      "title": "Album viewer: Back closes one thing at a time and the focus stays inside",
+      "priority": "P3",
+      "owner": "frontend",
+      "status": "planned",
+      "dependsOn": ["RYT-260"],
+      "sources": [
+        "UI review of RYT-260, 22 December 2026: three points seen in the album viewer, older than that ticket."
+      ],
+      "scope": "After removing a picture on the phone, the first Back closes the details and the viewer together and the second leaves Crónicas. In Chromium the focus falls on the page's body after a removal, with the viewer still open. Closing the viewer with its button and then pressing Back opens the picture again, and Undo after a removal and Back opens it too. Within a moment of a removal, two quick presses (Back twice, Back and close, Back and an arrow) can open the viewer again or undo the step, because the viewer asks again for the next picture; seen on a phone size, more often on a slow one. Non-goals: the look of the viewer.",
+      "acceptance": [
+        "On a phone each Back closes one layer: the details, then the viewer, then the page, also after a removal.",
+        "After a removal the focus is on a control of the viewer or its details.",
+        "A viewer closed by its button does not open again with Back, nor with Undo.",
+        "Two quick presses right after a removal are both respected, and the removal is still sent.",
+        "Each point has a test that fails before its fix, in Chromium and WebKit; UI review passes."
+      ],
+      "validation": ["npm run check", "e2e at 820 and 390", "UI review"],
+      "evidence": []
+    },
+    {
+      "id": "RYT-262",
+      "title": "Screen-by-screen polish: the compact party, Nota in the bar, distances in metres, the edit line, loading with shape, the entry, the Player view and the words for ending a session",
+      "priority": "P1",
+      "owner": "fullstack",
+      "status": "review",
+      "dependsOn": ["RYT-260"],
+      "sources": [
+        "UX audit of December 2026 (docs/evidence/RYT-244/validation.md): the findings that needed a design decision.",
+        "docs/evidence/RYT-262/design.md: the owner's answers of 22 December 2026."
+      ],
+      "scope": "The eleven decisions of the design record: compact party lines (F-036, F-025), Nota in the bar (F-028), distance units (F-016), the edit line of the sheet (F-040), the reason of the load (RYT-252), loading with the page's shape (F-001), the sign-in page on phones (F-021), \"+\" in the bestiary (F-019), Ver como jugador (F-017), the words for ending a session (F-024) and changing the cover (RYT-251). Non-goals: other findings of the audit, new pictures, converting the long texts of rules and creatures.",
+      "acceptance": [
+        "Each decision of the design record is built as written, on phone and tablet, in both themes and languages; any difference is written in the validation record.",
+        "Nothing the party plates show or do today is lost: it is in the line or one touch away.",
+        "A distance is converted only when its source is structured or its reading is certain; otherwise it stays as written.",
+        "Only the campaign's DM can change its cover, with denial tests for anon, outsider, player and cross-campaign DM; undo restores the previous one.",
+        "No signed-out visitor sees the shape of the campaign list, and nothing private is kept on the device for the loading screen.",
+        "Keyboard, focus, 150% text and axe clean on every changed screen; UI review passes."
+      ],
+      "validation": [
+        "npm run check",
+        "PGlite denial tests for the cover",
+        "e2e at 820 and 390",
+        "UI review"
+      ],
+      "evidence": ["docs/evidence/RYT-262/validation.md"]
+    },
+    {
+      "id": "RYT-263",
+      "title": "The next session: the DM sets the date, the table says who comes, and the night starts and ends with it",
+      "priority": "P1",
+      "owner": "fullstack",
+      "status": "review",
+      "dependsOn": ["RYT-255", "RYT-258"],
+      "sources": [
+        "UX audit of December 2026 (docs/evidence/RYT-244/validation.md), decision P9: the module \"Próxima sesión\".",
+        "docs/evidence/RYT-263/design.md: the owner's answers of 22 December 2026."
+      ],
+      "scope": "The ten decisions of the design record: a date with hour, place and note set by the DM, moving it to another day, the answers of the table, the card in Grupo, \"Ahora\" in the command centre, the last step of closing a session, leaving absent who said no, and adding it to a calendar. Non-goals: a usual day or recurrence, voting on dates, a minimum to play, a calendar subscription, notices on the phone (RYT-264).",
+      "acceptance": [
+        "Each decision of the design record is built as written, on phone and tablet, in both themes and languages; any difference is written in the validation record.",
+        "Only the campaign's DM sets, moves or removes the date; each member answers only for themselves; denial tests for anon, outsider, player and cross-campaign DM.",
+        "Moving it to another day erases the answers in the same operation, and an answer given to the former day is never counted for the new one.",
+        "The date reads the same day and hour for the whole table, with the time zone stored with it.",
+        "A character is left absent only when the DM touches it, and Deshacer brings it back.",
+        "Keyboard, focus, 150% text and axe clean on every changed screen; UI review passes."
+      ],
+      "validation": [
+        "npm run check",
+        "PGlite denial tests",
+        "e2e at 820 and 390",
+        "security review",
+        "UI review"
+      ],
+      "evidence": ["docs/evidence/RYT-263/validation.md"]
+    },
+    {
+      "id": "RYT-264",
+      "title": "Notices on the phone: your turn, what you were given, the next session and who asks to join",
+      "priority": "P1",
+      "owner": "fullstack",
+      "status": "review",
+      "dependsOn": ["RYT-254", "RYT-263"],
+      "sources": [
+        "UX audit of December 2026 (docs/evidence/RYT-244/validation.md), decision P9: the module \"Avisos en el móvil\".",
+        "docs/evidence/RYT-264/design.md: the owner's answers of 22 December 2026."
+      ],
+      "scope": "The eight decisions of the design record: sending the four kinds of notice, what the lock screen says, where it is offered, the steps on iPhone and iPad, one notice per turn, the switches of the device, the reminders and what reaches the DM. Non-goals: emails, notices for every kind of news, switches per campaign, a tray for the DM.",
+      "acceptance": [
+        "Each decision of the design record is built as written; any difference is written in the validation record.",
+        "Nobody receives a notice without having asked for it on that device, and signing out, leaving the campaign or being removed stops them.",
+        "A notice never says what was given, how much, or that a hidden creature acts.",
+        "A notice goes only to who may know what it says, checked in the database when it is written; denial tests for anon, outsider, player and cross-campaign DM.",
+        "The keys that sign the notices never reach the browser, the repository or a log.",
+        "Whether a notice was sent never delays or breaks the operation that caused it.",
+        "Keyboard, focus, 150% text and axe clean on every changed screen; UI review passes.",
+        "What needs a real phone is tried on a real phone or written as not verified."
+      ],
+      "validation": [
+        "npm run check",
+        "PGlite denial tests",
+        "tests of the sender",
+        "e2e at 820 and 390",
+        "security review",
+        "UI review"
+      ],
+      "evidence": ["docs/evidence/RYT-264/validation.md"]
+    },
+    {
+      "id": "RYT-265",
+      "title": "The stash: what belongs to the whole group, from which anybody takes, with a common purse",
+      "priority": "P1",
+      "owner": "fullstack",
+      "status": "review",
+      "dependsOn": ["RYT-211", "RYT-254"],
+      "sources": [
+        "UX audit of December 2026 (docs/evidence/RYT-244/validation.md), decision P9: the module \"Botín del grupo\".",
+        "docs/evidence/RYT-265/design.md: the owner's answers of 23 December 2026."
+      ],
+      "scope": "The ten decisions of the design record: the view in Inventario, leaving and taking things, the common purse and sharing it out, the stash as first destination when the DM hands out loot, giving to a character who has not come, selling for the stash and the list of movements. Non-goals: asking for or approving what is taken, marks or dice for who wants something, selling from the stash itself, weight for the stash, the treasury of a stronghold (RYT-011).",
+      "acceptance": [
+        "Each decision of the design record is built as written, on phone and tablet, in both themes and languages; any difference is written in the validation record.",
+        "Nothing is created or lost: every movement of things and gold is one transaction, repeated without effect, and two people taking the last one at once leave one of them with it.",
+        "Only members of the campaign read or move the stash; a Player moves only to and from their own active character; denial tests for anon, outsider, player and cross-campaign DM.",
+        "What goes in and comes out keeps its own name, picture, notes and origin.",
+        "Sharing out gives equal parts and leaves the remainder in the purse, and the gold journal explains every change.",
+        "Keyboard, focus, 150% text and axe clean on every changed screen; UI review passes."
+      ],
+      "validation": [
+        "npm run check",
+        "PGlite denial tests",
+        "e2e at 820 and 390",
+        "security review",
+        "UI review"
+      ],
+      "evidence": ["docs/evidence/RYT-265/validation.md"]
+    },
+    {
+      "id": "RYT-266",
+      "title": "Show to the table: the DM puts a picture or a letter on the Players' phones",
+      "priority": "P1",
+      "owner": "fullstack",
+      "status": "review",
+      "dependsOn": ["RYT-009", "RYT-264"],
+      "sources": [
+        "UX audit of December 2026 (docs/evidence/RYT-244/validation.md), decision P9: the module \"Mostrar a la mesa\".",
+        "docs/evidence/RYT-266/design.md: the owner's answers of 23 December 2026."
+      ],
+      "scope": "The ten decisions of the design record: showing a picture of the Album, an item, a creature or a person, writing a letter, a note or a poster, taking a photo, choosing who sees it, opening on their phones, what they keep, the DM's strip, the notice with the phone locked, the table screen, the story cards of Mesa and the new name \"Revelar\" in Crónicas. Non-goals: sound, Players showing things, casting to a television, showing to an absent character.",
+      "acceptance": [
+        "Each decision of the design record is built as written, on phone and tablet, in both themes and languages; any difference is written in the validation record.",
+        "Only the campaign's DM shows; only the people chosen can read what was shown, its file included; denial tests for anon, outsider, player not chosen and cross-campaign DM.",
+        "Nobody who was not chosen can tell that something was shown, and the notice says nothing of it.",
+        "The name of a file, of a creature or of a hidden item never reaches a Player with what is shown.",
+        "\"Dejar de mostrar\" closes it on every open phone and on the table screen.",
+        "It never takes the words of somebody who is writing nor covers something being confirmed.",
+        "The story cards already written are kept and shown this way.",
+        "Keyboard, focus, 150% text and axe clean on every changed screen; UI review passes."
+      ],
+      "validation": [
+        "npm run check",
+        "PGlite denial tests",
+        "e2e at 820 and 390",
+        "security review",
+        "UI review"
+      ],
+      "evidence": ["docs/evidence/RYT-266/validation.md"]
+    },
+    {
+      "id": "RYT-267",
+      "title": "A live change that arrives during the first reading of a screen is not lost",
+      "priority": "P2",
+      "owner": "frontend",
+      "status": "review",
+      "dependsOn": ["RYT-245", "RYT-254", "RYT-266"],
+      "sources": [
+        "Full browser run of RYT-266 on 24 December 2026 (docs/evidence/RYT-266/validation.md): reproduced in joining a table on a slowed processor."
+      ],
+      "scope": "While a query has no data yet, invalidating it reuses the reading in flight, which may have left before the change: the screen learns of it at its next reading, up to a minute later. One shared way of answering a live signal, used by every module that listens to one (joining a table, Novedades, Mostrar, and the ones that listen from their own hooks): a signal that finds a first reading in flight asks for another when it ends. Non-goals: other polling intervals, or what a signal carries.",
+      "acceptance": [
+        "A signal that lands during the first reading ends in the new state without waiting for the next poll, in every module that listens to one.",
+        "One signal never causes more than one extra reading, and none when the reading left after it.",
+        "The test of a request that lapses passes forty times in a row on a loaded machine."
+      ],
+      "validation": ["npm run check", "e2e on a slowed processor"],
+      "evidence": ["docs/evidence/RYT-267/validation.md"]
+    },
+    {
+      "id": "RYT-268",
+      "title": "Cheat sheet: the DM's screen, with the rules looked up most always in sight",
+      "priority": "P1",
+      "owner": "fullstack",
+      "status": "review",
+      "dependsOn": ["RYT-257", "RYT-255"],
+      "sources": [
+        "UX audit of December 2026 (docs/evidence/RYT-244/validation.md), decision P9: the module \"Pantalla del DM\".",
+        "docs/evidence/RYT-268/design.md: the owner's answers of 24 December 2026."
+      ],
+      "scope": "The ten decisions of the design record: the button in the DM's header, the four leaves of rules, the DM's own leaf with pins, a paper and names, the ruler of difficulties with the party, what is going on in the fight, staying at the side and opening whole on a tablet, and the texts the Glossary lacks. Non-goals: dice, weather, treasure, random encounters, a timer, a cheat sheet for Players, showing a rule on their phones.",
+      "acceptance": [
+        "Each decision of the design record is built as written, on phone and tablet, in both themes and languages; any difference is written in the validation record.",
+        "Every rule and number matches the free rules it comes from, in both languages, and a test compares them with the Glossary where the entry exists.",
+        "Only the DM has it: no Player, no table screen and no Player view shows it, and only that DM reads their pins and their paper; denial tests for anon, outsider, player and cross-campaign DM.",
+        "The four leaves of rules open without connection on a device where the cheat sheet was opened before, also after reloading.",
+        "Kept at the side, the fight and the map stay usable, and no page is broken by the narrower space.",
+        "The ruler works by touch, mouse and keyboard, says who reaches the difficulty in words, and holds a party of seven.",
+        "Keyboard, focus, 150% text and axe clean on every changed screen; UI review passes."
+      ],
+      "validation": [
+        "npm run check",
+        "PGlite denial tests",
+        "e2e at 1180, 820 and 390",
+        "security review",
+        "UI review"
+      ],
+      "evidence": ["docs/evidence/RYT-268/validation.md"]
+    },
+    {
+      "id": "RYT-269",
+      "title": "The art of the empty pages: a painting where a new table finds only a sentence, and the class emblem in full",
+      "priority": "P2",
+      "owner": "frontend",
+      "status": "review",
+      "dependsOn": ["RYT-244", "RYT-265"],
+      "sources": [
+        "UX audit of December 2026 (docs/evidence/RYT-244/validation.md), decision P10.",
+        "docs/evidence/RYT-269/design.md: the owner's answers of 25 December 2026."
+      ],
+      "scope": "The decisions of the design record: one component for an empty page with a painting across it, eight new paintings and the ones that already exist where they fit, the class emblem filling the plate of a character without a portrait and shown wherever an initial was drawn although the emblem exists, two new emblems, and the emblem at the end of a level up. Non-goals: the table screen, Mesa on a Player's phone, faces for Reparto, the summary of a fight, the landing page.",
+      "acceptance": [
+        "A new campaign shows a painting in Misiones, Tiendas, Combate, the DM's empty party, Mapas, Libro, Reparto, Álbum, La última vez and, while the stash is empty too, Inventario without a character, each with the action that page already had.",
+        "Every empty page uses the same component; it reads the same without the picture, and a late or lost picture moves nothing.",
+        "A character without a portrait shows the emblem of their class filling the plate, and the adventurer when the class has none; an uploaded portrait wins.",
+        "No character is drawn as an initial of 36px or more where their class emblem exists, except the tokens of a fight and of the campfire, which keep the initial with the emblem as a badge on purpose, and orders of a character who is no longer active, whose class the page does not read.",
+        "The paintings follow docs/interface-art.md, are approved by the owner in the image queue, and are downloaded only by the page that shows them.",
+        "390px and 820px, both themes and languages, 150% text, keyboard and axe clean; UI review passes."
+      ],
+      "validation": ["npm run check", "e2e of the empty pages at 390 and 820", "UI review"],
+      "evidence": ["docs/evidence/RYT-269/validation.md"]
+    },
+    {
+      "id": "RYT-270",
+      "title": "Materials of the interface: one family of buttons, fields, tabs, icons, titles and measures",
+      "priority": "P2",
+      "owner": "frontend",
+      "status": "review",
+      "dependsOn": ["RYT-244", "RYT-249"],
+      "sources": [
+        "UX audit of December 2026 (docs/evidence/RYT-244/validation.md), decision P10, and the owner's widening of it to the interface itself on 25 December 2026.",
+        "docs/evidence/RYT-270/design.md: the owner's answers of 25 December 2026."
+      ],
+      "scope": "What is pressed has a body, where one writes is a hollow and what is read is a page. Tokens for metal, leather, wax, hollow and page in the fourteen themes; four roles of button; one look for tabs and one for filters; quieter switches; the accent kept for the main action and for where one is; silhouettes for the things of the game with their credits; a title face served by the application; common radii, shadows and sizes with a check. Non-goals: the phone's bottom bar, which stays as it is; vibration; behaviour, copy and data.",
+      "acceptance": [
+        "Every button of the application belongs to one of four roles (main, secondary, quiet, dangerous), sinks when pressed and does not move with reduced motion; busy and disabled can be told apart without reading.",
+        "Fields, buttons and pages cannot be mistaken for each other in any of the fourteen themes; the contrast of ink, edges and focus is covered by tests in all of them.",
+        "The accent colour marks only the main action, where one is and whose turn it is; a check refuses it elsewhere.",
+        "There is one look for tabs and one for filters and view toggles in the whole application.",
+        "Each condition, damage type, school of magic, ability, item category and creature type has its own silhouette, the same in every screen, always with its name at hand; the authors are credited in the application under CC BY 3.0.",
+        "Titles use the same face on every device, served by the application, and nothing moves when it arrives.",
+        "Radii, shadows, sizes of text and colours come from tokens; a check refuses literals.",
+        "The phone's bottom bar looks as before.",
+        "390px and 820px, both schemes and languages, 150% text, keyboard, reduced motion and axe clean; UI review passes."
+      ],
+      "validation": ["npm run check", "whole browser suite", "UI review"],
+      "evidence": ["docs/evidence/RYT-270/validation.md"]
+    },
+    {
+      "id": "RYT-271",
+      "title": "Things, tables and the shop: paintings everywhere, tables like a ledger, products in a compact row",
+      "priority": "P2",
+      "owner": "frontend",
+      "status": "review",
+      "dependsOn": ["RYT-270", "RYT-265"],
+      "sources": [
+        "UX audit of December 2026 (docs/evidence/RYT-244/validation.md), decision P10, and the owner's widening of it to the interface itself on 25 December 2026.",
+        "docs/evidence/RYT-270/design.md: the owner's answers of 25 December 2026."
+      ],
+      "scope": "The satchel, the worn equipment, the item sheet, the storeroom in its three views, loot, the shop on both sides, trades and the treasury with the materials of RYT-270. Non-goals: new paintings, new data, how things are bought or given.",
+      "acceptance": [
+        "Things lie large and without frames; the quantity is one tag and the rarity one mark with its word where there is room.",
+        "An item with a painting shows it from 32px up in the storeroom's table, the worn equipment, the loot picker, the logs and the DM's stock.",
+        "Tables have a head that stays in sight, aligned figures and soft bands; the storeroom's table also exists on a phone, with the name always in sight.",
+        "A product of the shop takes about 90px on a phone and keeps its price, what the character owns, how many are left and its button.",
+        "An item's sheet has one level of box at most.",
+        "390px and 820px, both schemes and languages, 150% text, keyboard, reduced motion and axe clean; UI review passes."
+      ],
+      "validation": ["npm run check", "whole browser suite", "UI review"],
+      "evidence": ["docs/evidence/RYT-271/validation.md"]
+    },
+    {
+      "id": "RYT-272",
+      "title": "The fight, the sheet and the DM's pages with the new materials",
+      "priority": "P2",
+      "owner": "frontend",
+      "status": "review",
+      "dependsOn": ["RYT-270"],
+      "sources": [
+        "UX audit of December 2026 (docs/evidence/RYT-244/validation.md), decision P10, and the owner's widening of it to the interface itself on 25 December 2026.",
+        "docs/evidence/RYT-270/design.md: the owner's answers of 25 December 2026."
+      ],
+      "scope": "Combat for the DM and Players, the bestiary, the character sheet, the party, the command centre and its panels, quests, Crónicas, the Glossary, the cheat sheet and the rest of the screens. Non-goals: what each screen does, the painted maps, the papers shown to the table.",
+      "acceptance": [
+        "A row of the fight is a ruled line with the initiative as a stamped number; the health bar draws attention only when health is low, never by colour alone.",
+        "The sheet reads its figures as one piece, and in each ability the modifier comes first.",
+        "No card holds another card inside it.",
+        "Lists of people show the character's face.",
+        "The conditions of the Glossary show one silhouette each, the same as in the sheet, the fight and the cheat sheet.",
+        "390px and 820px, both schemes and languages, 150% text, keyboard, reduced motion and axe clean; UI review passes."
+      ],
+      "validation": ["npm run check", "whole browser suite", "UI review"],
+      "evidence": ["docs/evidence/RYT-272/validation.md"]
     }
   ]
 }

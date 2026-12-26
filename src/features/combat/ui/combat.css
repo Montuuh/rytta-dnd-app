@@ -1,5 +1,4 @@
-/* RYT-007 combat screens. Semantic tokens only (both themes, all class themes). Status is always
-   paired with text and an icon; color is a second channel, never the only one. */
+/* The fight. What a colour says is also a word, a glyph or a shape. */
 
 .combat-page,
 .combat-console,
@@ -7,33 +6,44 @@
   min-width: 0;
 }
 .combat-section-title {
-  font-size: var(--fs-h3);
   margin-bottom: 8px;
+  font-size: var(--fs-h3);
 }
 .combat-title {
   font-size: var(--fs-h1);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+}
+/* With large text the buttons go under the name, which keeps its words whole. */
+.combat-header-words {
+  flex: 1 1 12rem;
+  min-width: 0;
 }
 .combat-back {
+  width: fit-content;
   margin-left: -10px;
-  margin-bottom: 4px;
 }
-.combat-round {
-  font-variant-numeric: tabular-nums;
+.combat-status {
+  row-gap: 2px;
+  margin-top: 4px;
 }
 .combat-live {
   display: inline-flex;
   align-items: center;
   gap: 6px;
 }
-.combat-flow {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 14px;
-  border: 1px solid var(--app-border);
-  border-radius: 14px;
-  background: var(--app-surface);
+/* A word that marks one thing among others: its state, "you", a tie. */
+.combat-mark-word {
+  flex: none;
+  padding: 0 8px;
+  border: 1px solid var(--leather-edge);
+  border-radius: var(--r-1);
+  color: var(--app-text);
+  font-size: var(--fs-13);
+  font-weight: 600;
+  line-height: 1.5;
+}
+.combat-mark-word.is-you {
+  border-color: var(--mark);
 }
 .combat-create {
   display: flex;
@@ -41,311 +51,299 @@
   align-items: flex-end;
   gap: 10px;
 }
+.empty-page-actions > .combat-create {
+  flex: 0 1 34rem;
+}
 .combat-create > :first-child {
   flex: 1 1 220px;
 }
-
-/* Encounter and bestiary cards */
-.combat-cards {
-  list-style: none;
-  margin: 0;
-  padding: 0;
+.combat-bestiary-link {
   display: grid;
-  gap: 8px;
-}
-.combat-card {
-  display: flex;
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  border: 1px solid var(--app-border);
-  border-radius: 14px;
-  background: var(--app-surface);
-  padding: 10px 12px;
+  gap: 10px 14px;
+  padding: 0 4px 14px;
+  border-bottom: 1px solid var(--hairline);
 }
-.combat-card:has(.combat-card-link) {
-  padding: 0;
+.combat-bestiary-link > .mantine-Button-root {
+  grid-column: 2;
+  justify-self: start;
 }
-.combat-card.is-live {
-  border-color: var(--app-accent);
-  box-shadow: inset 4px 0 0 var(--app-accent);
-}
-.combat-card-link {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  min-height: 64px;
-  padding: 10px 12px;
-  color: inherit;
-  text-decoration: none;
-  border-radius: 14px;
-}
-.combat-card-link:hover {
-  background: var(--app-hover);
-}
-.combat-card-link:focus-visible {
-  outline: 3px solid var(--app-focus);
-  outline-offset: 2px;
-}
-.combat-card-icon {
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 12px;
-  background: var(--app-raised);
-  color: var(--app-accent);
-  flex: none;
-}
-.combat-card-text {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  flex: 1;
-  min-width: 0;
-}
-.combat-card-name {
-  overflow-wrap: anywhere;
+@media (min-width: 40em) {
+  .combat-bestiary-link {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+  .combat-bestiary-link > .mantine-Button-root {
+    grid-column: 3;
+  }
 }
 .combat-notes {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
-.combat-empty-state {
-  display: grid;
-  justify-items: start;
+
+/* The head of the DM's fight. The way back and the screen for the table share a line, so that the
+   order starts high on a phone. */
+.combat-viewbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+}
+.combat-view-option {
+  display: inline-flex;
+  align-items: center;
   gap: 8px;
-  color: var(--app-muted);
+  white-space: nowrap;
+}
+.tt-projection-short {
+  display: none;
+}
+/* Its two names are as wide as they are, never cut. */
+.combat-view-switch {
+  flex: none;
+}
+.combat-view-switch .mantine-SegmentedControl-control {
+  flex: 1 0 auto;
+}
+.combat-view-switch .mantine-SegmentedControl-label {
+  padding-inline: 14px;
+}
+@media (max-width: 61.99em) {
+  .combat-viewbar .tt-projection-whole {
+    display: none;
+  }
+  .combat-viewbar .tt-projection-short {
+    display: inline;
+  }
+}
+@media (max-width: 40em) {
+  .combat-view-switch {
+    flex: 1 1 100%;
+  }
+  .combat-viewbar .mantine-Button-root {
+    padding-inline: 12px;
+  }
+  .combat-viewbar > .combat-back {
+    margin-left: -12px;
+  }
+  .combat-title {
+    font-size: var(--fs-h2);
+  }
+}
+/* What to do before the fight starts. */
+.combat-flow {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-block: 12px 14px;
+  border-block: 1px solid var(--hairline);
+}
+.combat-order-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin-bottom: 10px;
+}
+.combat-order-head > .combat-section-title {
+  margin: 0;
 }
 
-/* Layout */
 .combat-columns {
   display: grid;
   grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
-  gap: 20px;
+  gap: 24px;
   align-items: start;
 }
 .combat-side {
   position: sticky;
-  top: 12px;
+  top: calc(var(--head-h) + var(--notices-h) + 12px);
   display: flex;
   flex-direction: column;
   gap: 16px;
   min-width: 0;
 }
+.combat-side .mantine-Tabs-panel.page-card {
+  margin-top: 1rem;
+}
 .combat-console.has-turn-bar {
   padding-bottom: 8rem;
 }
+/* Brought into sight by its turn, whoever acts stays clear of the header. */
+.combat-console .combat-row {
+  scroll-margin-top: 8px;
+}
 
-/* Initiative rail */
+/* The order of initiative: ruled lines, with the acting one lit. */
 .combat-rail {
   list-style: none;
   margin: 0;
   padding: 0;
-  display: grid;
-  gap: 6px;
+  border-block: 3px double var(--rule);
 }
 .combat-row {
+  position: relative;
   display: flex;
   align-items: stretch;
-  border: 1px solid var(--app-border);
-  border-radius: 14px;
-  background: var(--app-surface);
-  position: relative;
   min-width: 0;
 }
-.combat-row.side-enemy {
-  --side: var(--danger);
-}
-.combat-row.side-party {
-  --side: var(--info);
-}
-.combat-row.side-ally {
-  --side: var(--success);
-}
-.combat-row.side-lair {
-  --side: var(--app-muted);
-}
-.combat-row.is-active {
-  border-color: var(--app-accent);
-  background: var(--app-raised);
-  box-shadow:
-    inset 5px 0 0 var(--app-accent),
-    0 0 0 1px var(--app-accent);
+.combat-row + .combat-row {
+  border-top: 1px solid var(--hairline);
 }
 .combat-row.is-selected {
-  outline: 2px solid var(--app-accent-secondary);
-  outline-offset: 1px;
+  background: var(--app-select-tint);
+  box-shadow: var(--select-rail);
 }
-/* Out of the fight (RYT-042 F2): a dashed, transparent card, the name struck through in the muted
-   token and an empty initiative well. No opacity: every word keeps its full contrast. */
-.combat-row.is-defeated {
-  background: transparent;
-  border-style: dashed;
+.combat-row.is-active {
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--metal-2) 28%, transparent),
+    color-mix(in srgb, var(--metal-2) 9%, transparent) 70%
+  );
+  box-shadow: inset 4px 0 0 var(--mark);
 }
-.combat-row.is-defeated .combat-row-name {
-  text-decoration: line-through;
-  color: var(--app-muted);
-}
-.combat-row.is-defeated .combat-init {
-  background: transparent;
-  color: var(--app-muted);
-  border-style: dashed;
+.combat-row.has-extra {
+  flex-wrap: wrap;
 }
 .combat-row-main {
   display: flex;
+  flex: 1;
   align-items: center;
   gap: 12px;
-  flex: 1;
   min-width: 0;
   min-height: 64px;
-  padding: 10px 12px;
+  padding: 10px 6px 10px 14px;
   color: inherit;
-  border-radius: 14px;
   text-align: left;
 }
 .combat-row-main.is-check {
   cursor: pointer;
 }
-button.combat-row-main:hover {
-  background: var(--app-hover);
-}
 button.combat-row-main:focus-visible {
+  border-radius: var(--r-1);
   outline: 3px solid var(--app-focus);
-  outline-offset: 2px;
+  outline-offset: -3px;
 }
-.combat-init {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 44px;
-  height: 44px;
-  border-radius: 12px;
-  background: var(--app-bg);
-  border: 1px solid var(--app-border);
-  font-weight: 800;
-  font-size: 1.1rem;
-  font-variant-numeric: tabular-nums;
+@media (hover: hover) {
+  button.combat-row-main:hover {
+    background: color-mix(in srgb, var(--rule) 12%, transparent);
+  }
 }
-/* The acting combatant is a state, not an action: accent ink and outline on a light tint (RYT-151). */
-.combat-row.is-active .combat-init {
-  background: var(--app-select-tint);
-  color: var(--app-accent);
-  border-color: var(--app-accent);
-  box-shadow: inset 0 0 0 1px var(--app-accent);
+/* Out of the fight (RYT-042 F2): the name struck through and a plate without its body. No opacity:
+   every word keeps its full contrast. */
+.combat-row.is-defeated .combat-row-name {
+  color: var(--app-muted);
+  text-decoration: line-through;
+}
+.combat-row.is-defeated .combat-init {
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--hairline);
+  color: var(--app-muted);
+}
+/* Whoever is out does not call: its empty tube is grey. */
+.combat-row.is-defeated .combat-hp-bar {
+  --danger: var(--app-muted);
 }
 .combat-row-text {
   display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
   flex: 1;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
 }
 .combat-row-title {
   min-width: 0;
   row-gap: 0;
 }
 .combat-row-name {
+  min-width: 0;
   overflow: hidden;
+  font-size: var(--fs-17);
   text-overflow: ellipsis;
   white-space: nowrap;
-  min-width: 0;
-}
-.combat-you {
-  border: 1px solid var(--app-accent);
-  color: var(--app-accent);
-  border-radius: 999px;
-  padding: 0 8px;
-  font-weight: 700;
-  font-size: var(--fs-tag);
 }
 .combat-now {
-  color: var(--app-accent);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  font-size: var(--fs-tag);
+  font-size: var(--fs-meta);
+  font-weight: 700;
+  line-height: 1.2;
 }
 /* AC closes the name line (RYT-043 F1), right-aligned, never split from its value. */
 .combat-ac {
   flex: none;
   margin-left: auto;
   padding-left: 8px;
-  font-size: var(--fs-meta);
   color: var(--app-muted);
-  font-variant-numeric: tabular-nums;
+  font-family: var(--font-title);
+  font-size: var(--fs-body);
+  font-variant-numeric: lining-nums tabular-nums;
   white-space: nowrap;
 }
 .combat-row-tie {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  border-left: 1px solid var(--app-border);
 }
-/* RYT-041 row menu: same quiet column as the tie arrows; long press and right click open it too. */
 .combat-row-actions {
   display: flex;
   align-items: center;
-  padding: 0 2px;
-  border-left: 1px solid var(--app-border);
 }
 .combat-row:has(.combat-row-actions) button.combat-row-main {
   -webkit-touch-callout: none;
   user-select: none;
 }
-
 .combat-legendary-mini {
   display: inline-flex;
   align-items: center;
-  gap: 2px;
-  font-size: var(--fs-tag);
-  color: var(--gold-accent);
+  gap: 3px;
+  font-size: var(--fs-13);
   font-weight: 700;
 }
-.combat-badges .combat-badge {
-  text-transform: none;
+.combat-alias-tag {
+  color: var(--app-muted);
+  font-size: var(--fs-13);
+  font-style: italic;
+}
+.combat-row-extra {
+  flex: 1 1 100%;
+  min-width: 0;
+  padding: 2px 12px 14px 14px;
+}
+
+/* What is done to one combatant: one plate with cuts. With large text the keys take a second line. */
+.combat-keys.combat-keys {
+  flex-wrap: wrap;
+}
+.combat-keys.combat-keys > .mantine-Button-root {
+  margin-top: -1px;
+  padding-inline: 10px;
+  border-top: 1px solid var(--leather-cut);
+}
+.combat-keys.combat-keys > .mantine-Button-root[data-disabled] {
+  color: color-mix(in srgb, var(--leather-ink) 55%, var(--leather-2));
+}
+.combat-keys .mantine-Button-section {
+  margin-inline-end: 6px;
+}
+.combat-glyph-damage {
+  color: var(--danger);
+}
+.combat-glyph-heal {
+  color: var(--success);
 }
 
 /* Hit points */
 .combat-hp {
-  --tone: var(--app-muted);
   display: flex;
   flex-direction: column;
-  gap: 4px;
-}
-.combat-hp.tone-unhurt {
-  --tone: var(--success);
-}
-.combat-hp.tone-wounded {
-  --tone: var(--warn);
-}
-.combat-hp.tone-bloodied,
-.combat-hp.tone-critical {
-  --tone: var(--danger);
-}
-.combat-hp.tone-down {
-  --tone: var(--danger);
-}
-.combat-hp-bar {
-  height: 10px;
-  border-radius: 999px;
-  background: var(--app-bg);
-  border: 1px solid var(--app-border);
-  overflow: hidden;
-}
-.combat-hp.is-compact .combat-hp-bar {
-  height: 6px;
-}
-.combat-hp-bar span {
-  display: block;
-  height: 100%;
-  background: var(--tone);
-  transition: width 200ms ease;
+  gap: 5px;
 }
 .combat-hp-text {
   font-size: var(--fs-meta);
+  font-variant-numeric: lining-nums tabular-nums;
   font-weight: 600;
-  font-variant-numeric: tabular-nums;
 }
 .combat-hp-status,
 .combat-hp-value {
@@ -355,84 +353,121 @@ button.combat-row-main:focus-visible {
   color: var(--app-muted);
   font-weight: 500;
 }
-/* RYT-150: the last confirmed change, signed, beside the figure; colour plus sign, never colour
-   alone. No transition, so reduced motion needs nothing more. */
+/* RYT-150: the last confirmed change, signed, beside the figure. No transition, so reduced motion
+   needs nothing more. */
 .combat-hp-delta {
   display: inline-block;
   margin-right: 6px;
   padding: 0 6px;
-  border-radius: 6px;
+  border-radius: var(--r-1);
   font-weight: 700;
   white-space: nowrap;
 }
 .combat-hp-delta.is-damage {
-  color: var(--danger);
   background: var(--danger-soft);
+  color: var(--danger);
 }
 .combat-hp-delta.is-heal {
-  color: var(--success);
   background: var(--success-soft);
+  color: var(--success);
 }
 .combat-hp-icon {
-  vertical-align: -2px;
   margin-right: 4px;
+  vertical-align: -2px;
 }
 .combat-detail .combat-hp-text {
   font-size: var(--fs-stat);
-  font-weight: 800;
+  font-weight: 700;
 }
 .combat-detail .combat-hp-status {
   font-size: var(--fs-body);
 }
 
-/* Multi-target and turn bars */
+/* Conditions, concentration and what the table does not see: a drawing and its word, no box. */
+.combat-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+}
+.combat-badges .combat-badges {
+  display: contents;
+}
+.combat-badges:empty {
+  display: none;
+}
+.combat-badge {
+  font-size: var(--fs-meta);
+  font-weight: 600;
+  line-height: 1.5;
+}
+.combat-badges.is-large {
+  gap: 6px 18px;
+  margin-top: 8px;
+}
+.combat-badges.is-large .combat-badge {
+  font-size: var(--fs-body);
+}
+
+/* Several targets at once, and the turn. */
+.combat-multi-bar,
+.combat-turn-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  border: 1px solid var(--leather-edge);
+  border-radius: var(--r-3);
+  background: var(--page-body);
+  box-shadow:
+    inset 0 1px 0 var(--leather-hi),
+    var(--lift-3);
+}
 .combat-multi-bar {
   position: sticky;
   bottom: calc(var(--bottom-nav-h) + 12px + env(safe-area-inset-bottom));
-  margin-top: 10px;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 10px 12px;
-  border-radius: 14px;
-  background: var(--app-raised);
-  border: 1px solid var(--app-accent);
   z-index: 5;
+  justify-content: space-between;
+  gap: 8px 12px;
+  margin-top: 10px;
+  padding: 10px 12px 12px;
+}
+.combat-multi-bar > :first-child {
+  flex: 1;
+}
+@media (max-width: 40em) {
+  .combat-multi-bar > .combat-keys {
+    width: 100%;
+  }
+}
+.combat-console.has-turn-bar .combat-multi-bar {
+  bottom: calc(
+    var(--bottom-nav-h) + 20px + var(--combat-turn-bar-h, 5rem) + env(safe-area-inset-bottom)
+  );
 }
 .combat-turn-bar {
   position: fixed;
-  left: 50%;
-  transform: translateX(-50%);
   bottom: calc(var(--bottom-nav-h) + 10px + env(safe-area-inset-bottom));
-  width: min(720px, calc(100vw - 24px));
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 10px;
-  padding: 8px 10px;
-  border-radius: 18px;
-  background: var(--app-raised);
-  border: 1px solid var(--app-accent);
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+  left: calc(50% - var(--aside-w) / 2);
   z-index: 50;
+  gap: 8px 10px;
+  width: min(720px, calc(100vw - var(--aside-w) - 24px));
+  padding: 9px 10px 11px;
+  transform: translateX(-50%);
+  container-type: inline-size;
 }
 /* rem-based minimums: with large text the next button wraps under the name instead of
    covering it. */
 .combat-turn-now {
-  flex: 1 1 6rem;
-  min-width: 0;
-  min-height: 44px;
-  padding: 2px 6px;
-  border-radius: 12px;
-  text-align: center;
-  color: inherit;
-  /* RYT-043: the acting combatant's token beside the lines. */
   display: flex;
+  flex: 1 1 6rem;
   align-items: center;
   justify-content: center;
   gap: 10px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 2px 6px;
+  border-radius: var(--r-2);
+  color: inherit;
+  text-align: center;
 }
 .combat-turn-lines {
   min-width: 0;
@@ -445,12 +480,58 @@ button.combat-row-main:focus-visible {
 .combat-turn-now:not(:disabled):hover {
   background: var(--app-hover);
 }
-.combat-turn-now:focus-visible {
+.combat-turn-now:focus-visible,
+.combat-log-scroll:focus-visible,
+.combat-entry-title:focus-visible,
+.combat-recent summary:focus-visible {
   outline: 3px solid var(--app-focus);
   outline-offset: 2px;
 }
 .combat-turn-next {
   flex: 1 1 9.5rem;
+}
+.combat-turn-next-short {
+  display: none;
+}
+/* RYT-262: with "Nota" in a narrow bar the turn's button gives up its second word, never its name. */
+@container (max-width: 32rem) {
+  .combat-turn-bar:has(.live-quill) .combat-turn-next-long {
+    display: none;
+  }
+  .combat-turn-bar:has(.live-quill) .combat-turn-next-short {
+    display: inline;
+  }
+  .combat-turn-bar:has(.live-quill) .combat-turn-next {
+    flex: 1 0 auto;
+    padding-inline: 10px 6px;
+    font-size: var(--fs-body);
+  }
+  .combat-turn-bar:has(.live-quill) .combat-turn-next .mantine-Button-section {
+    margin-inline-start: 4px;
+  }
+  .combat-turn-bar:has(.live-quill) .combat-turn-prev {
+    width: 44px;
+    min-width: 44px;
+  }
+  .combat-turn-bar:has(.live-quill) .combat-turn-now {
+    flex-basis: 5.25rem;
+    padding-inline: 2px;
+  }
+  /* The button's name says these lines whole. */
+  .combat-turn-bar:has(.live-quill) .combat-turn-now-word {
+    display: none;
+  }
+  .combat-turn-bar:has(.live-quill) .combat-turn-after {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+@media (max-width: 30em) {
+  .combat-turn-bar:has(.live-quill) {
+    column-gap: 6px;
+    padding-inline: 8px;
+  }
 }
 @media (min-width: 48em) {
   .combat-turn-bar {
@@ -458,33 +539,33 @@ button.combat-row-main:focus-visible {
   }
 }
 .combat-turn-name {
-  font-size: var(--fs-h3);
-  overflow-wrap: anywhere;
+  /* Of the interface and not of the titles, which is wider: a name of ten letters stays whole. */
+  font-size: var(--fs-body);
+  font-weight: 700;
+  line-height: 1.25;
+  overflow-wrap: break-word;
+}
+@media (max-width: 30em) {
+  .combat-turn-name {
+    /* Eleven letters between its keys at 390. */
+    font-size: clamp(var(--fs-13), 4.1cqi, var(--fs-15));
+  }
+  .combat-turn-bar:has(.live-quill) .combat-turn-now {
+    padding-inline: 0;
+  }
 }
 /* Keyboard focus never hides under the floating turn bar. */
 :root:has(.combat-turn-bar) {
   scroll-padding-bottom: calc(var(--bottom-nav-h) + 9rem);
 }
+/* With several chosen their bar stands over the turn's. */
+:root:has(.combat-multi-bar) {
+  scroll-padding-bottom: calc(
+    var(--bottom-nav-h) + 28px + var(--combat-turn-bar-h, 0px) + var(--foot-room, 7rem) +
+      env(safe-area-inset-bottom)
+  );
+}
 
-/* Theme-tested action tones: text keeps the app contrast, the border and icon carry tone. */
-.combat-btn-damage,
-.combat-btn-heal {
-  color: var(--app-text);
-}
-.combat-btn-damage {
-  border-color: var(--danger);
-  background: var(--danger-soft);
-}
-.combat-btn-damage svg {
-  color: var(--danger);
-}
-.combat-btn-heal {
-  border-color: var(--success);
-  background: var(--success-soft);
-}
-.combat-btn-heal svg {
-  color: var(--success);
-}
 .combat-switch .mantine-Switch-body {
   align-items: center;
   min-height: 44px;
@@ -494,8 +575,8 @@ button.combat-row-main:focus-visible {
 }
 .combat-alert .mantine-Alert-closeButton {
   width: 44px;
-  height: 44px;
   min-width: 44px;
+  height: 44px;
 }
 .combat-segmented-wrap .mantine-SegmentedControl-label {
   white-space: normal;
@@ -503,29 +584,35 @@ button.combat-row-main:focus-visible {
 .combat-toast {
   position: fixed;
   top: calc(12px + env(safe-area-inset-top));
-  left: 50%;
-  transform: translateX(-50%);
-  width: min(560px, calc(100vw - 24px));
+  left: calc(50% - var(--aside-w) / 2);
   z-index: 1000;
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
-  border-radius: 12px;
+  width: min(560px, calc(100vw - var(--aside-w) - 24px));
+  overflow: hidden;
+  border-radius: var(--r-3);
   /* The alert's tint is translucent; an opaque body-colour base keeps the list from showing
      through its text in every theme (RYT-140). */
   background: var(--mantine-color-body);
-  overflow: hidden;
+  box-shadow: var(--lift-3);
+  transform: translateX(-50%);
 }
 
-/* Detail panels */
+/* One combatant: a page whose parts are ruled. */
+.combat-detail-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
 .combat-detail-name {
   font-size: var(--fs-h2);
   overflow-wrap: anywhere;
 }
 /* Meta pairs ("Iniciativa 16", "CA 10") wrap as whole pairs, never label from value (RYT-043 F4). */
 .combat-meta {
-  font-variant-numeric: tabular-nums;
   display: flex;
   flex-wrap: wrap;
   column-gap: 0.4em;
+  font-variant-numeric: lining-nums tabular-nums;
 }
 .combat-meta > span {
   white-space: nowrap;
@@ -534,32 +621,36 @@ button.combat-row-main:focus-visible {
   content: '·';
   margin-right: 0.4em;
 }
-.combat-panel {
-  border-radius: 14px;
+.combat-detail .combat-keys {
+  margin-top: 14px;
 }
-.combat-panel-title {
-  font-size: var(--fs-body);
+.combat-part {
+  min-width: 0;
+  padding-top: 14px;
+  border-top: 1px solid var(--hairline);
+}
+/* After a list, whose last rule is already there. */
+.combat-part:has(> .mantine-Stack-root > .rows:last-child) + .combat-part {
+  padding-top: 0;
+  border-top: 0;
+}
+/* The word at the end of a part's head ends where the part does. */
+.combat-part > .mantine-Group-root > .btn-quiet:last-child {
+  margin-inline-end: -12px;
+  padding-inline: 12px;
+}
+.combat-part-title {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-}
-.combat-dm {
-  border-style: dashed;
+  gap: 8px;
+  font-size: var(--fs-17);
 }
 .combat-chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 6px;
-}
-.combat-chips .mantine-Chip-label {
-  min-height: 44px;
-}
-.combat-tag {
-  border: 1px solid var(--app-border);
-  border-radius: 999px;
-  padding: 2px 10px;
-  font-size: var(--fs-meta);
+  gap: 11px 8px;
+  margin-top: 8px;
+  padding-bottom: 4px;
 }
 .combat-inline-form {
   display: flex;
@@ -572,26 +663,25 @@ button.combat-row-main:focus-visible {
   flex: 1 1 180px;
 }
 .combat-effects {
-  list-style: none;
-  padding: 0;
   margin: 6px 0 0;
-  display: grid;
-  gap: 6px;
+  padding: 0;
+  list-style: none;
 }
 .combat-effects li {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 6px 4px 6px 10px;
-  border-radius: 10px;
-  background: var(--app-bg);
-  border: 1px solid var(--app-border);
+  min-height: 52px;
+  padding-block: 4px;
+}
+.combat-effects li + li {
+  border-top: 1px solid var(--hairline);
 }
 .combat-grid-2 {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
+  gap: 11px 8px;
 }
 .combat-grid-3 {
   display: grid;
@@ -600,13 +690,14 @@ button.combat-row-main:focus-visible {
 }
 .combat-pips {
   display: inline-flex;
+  flex-wrap: wrap;
   gap: 6px;
 }
 .combat-pips span {
   width: 18px;
   height: 18px;
-  border-radius: 50%;
   border: 2px solid var(--success);
+  border-radius: 50%;
 }
 .combat-pips span.is-filled {
   background: var(--success);
@@ -622,13 +713,13 @@ button.combat-row-main:focus-visible {
   font-weight: 600;
 }
 .combat-targets {
-  border: 1px solid var(--app-border);
-  border-radius: 12px;
-  padding: 8px 12px 12px;
   margin: 0;
+  padding: 8px 0 0;
+  border: 0;
+  border-top: 1px solid var(--hairline);
 }
 .combat-targets legend {
-  padding: 0 4px;
+  padding: 0 8px 0 0;
   font-size: var(--fs-meta);
   font-weight: 600;
 }
@@ -636,55 +727,88 @@ button.combat-row-main:focus-visible {
   overflow-wrap: anywhere;
 }
 
-/* The Player's own turn: the banner pulses twice when it arrives (never with reduced motion). */
-@media (prefers-reduced-motion: no-preference) {
-  .combat-table-view.is-your-turn .combat-table-now.is-yours {
-    animation: combat-pulse 1.6s ease-out 2;
-  }
+/* Its stat block, folded: the part's own rule is the only one. */
+.combat-part .mantine-Accordion-item {
+  border: 0;
 }
-@keyframes combat-pulse {
-  0% {
-    box-shadow: 0 0 0 0 var(--app-accent);
-  }
-  100% {
-    box-shadow: 0 0 0 14px transparent;
-  }
+.combat-part .mantine-Accordion-control {
+  padding-inline: 0;
+  font-family: var(--font-title);
+}
+.combat-part .mantine-Accordion-content {
+  padding-inline: 0;
 }
 
-/* Log and summary */
+/* A creature's recharges and daily uses. */
+.combat-trackers {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.combat-tracker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 14px;
+  padding-block: 9px 11px;
+}
+.combat-tracker + .combat-tracker {
+  border-top: 1px solid var(--hairline);
+}
+.combat-tracker-label {
+  flex: 1 1 9rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.combat-tracker[data-spent] .combat-tracker-label {
+  color: var(--app-muted);
+}
+.combat-uses {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 11px 8px;
+}
+.combat-use.btn {
+  padding: 0;
+  font-family: var(--font-title);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.combat-use[aria-disabled='true'] {
+  cursor: progress;
+}
+
+/* Log */
 .combat-log-scroll {
   max-height: 480px;
   overflow-y: auto;
-  border-radius: 10px;
-}
-.combat-log-scroll:focus-visible {
-  outline: 3px solid var(--app-focus);
-  outline-offset: 2px;
 }
 .combat-log-list {
-  list-style: none;
   margin: 0;
   padding: 0;
-  display: grid;
-  gap: 2px;
+  list-style: none;
 }
 .combat-log-list li {
   display: flex;
   align-items: center;
   gap: 10px;
+  min-height: 48px;
   padding: 6px 4px;
-  border-bottom: 1px solid var(--app-border);
+}
+.combat-log-list li + li {
+  border-top: 1px solid var(--hairline);
 }
 .combat-log-list li.is-undone {
   color: var(--app-muted);
 }
 .combat-log-round {
   flex: none;
-  min-width: 34px;
-  font-size: var(--fs-tag);
-  font-weight: 700;
+  min-width: 2.75rem;
   color: var(--app-muted);
-  font-variant-numeric: tabular-nums;
+  font-family: var(--font-title);
+  font-size: var(--fs-meta);
+  font-variant-numeric: lining-nums tabular-nums;
+  font-weight: 700;
 }
 .combat-log-text {
   flex: 1;
@@ -692,59 +816,267 @@ button.combat-row-main:focus-visible {
   overflow-wrap: anywhere;
 }
 .combat-undo {
-  min-height: 44px;
   flex: none;
+  min-height: 44px;
 }
 
-/* Table projection (RYT-038): large, high contrast, readable across the room. */
-.combat-table-view .combat-table-title {
+/* The fight as the table sees it (RYT-038): large, high contrast, readable across the room. Its
+   banner is one lit page. */
+.combat-table-title {
   font-size: var(--fs-display);
 }
 .combat-table-round {
   font-size: var(--fs-h2);
+}
+.combat-table-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+}
+.combat-table-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.625rem 0.5rem;
+}
+.combat-table-tools:empty {
+  display: none;
+}
+.combat-table-screen {
+  min-height: 44px;
 }
 .combat-table-now {
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
   gap: 16px;
   padding: 16px 20px;
-  border-radius: 18px;
-  border: 2px solid var(--app-accent);
-  background: var(--app-raised);
+  border: 1px solid var(--mark);
+  border-radius: var(--r-3);
+  background:
+    radial-gradient(
+      130% 150% at 0% 30%,
+      color-mix(in srgb, var(--metal-2) 24%, transparent),
+      transparent 60%
+    ),
+    var(--page-body);
+  box-shadow: var(--page-lift);
+}
+/* The Player's own turn: a heavier frame that pulses twice when it arrives. */
+.combat-table-now.is-yours {
+  border-width: 3px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .combat-table-view.is-your-turn .combat-table-now.is-yours {
+    animation: combat-pulse 1.6s ease-out 2;
+  }
+}
+@keyframes combat-pulse {
+  0% {
+    box-shadow: 0 0 0 0 var(--mark);
+  }
+  100% {
+    box-shadow: 0 0 0 14px transparent;
+  }
 }
 .combat-table-label {
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  font-weight: 700;
   color: var(--app-muted);
+  font-weight: 600;
+}
+/* Long names and aliases: two lines at most, broken at word edges, never mid-word (J4-12). */
+.combat-table-active,
+.combat-table-next {
+  display: -webkit-box;
+  overflow: hidden;
+  font-weight: 700;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow-wrap: break-word;
+  word-break: normal;
+  hyphens: manual;
 }
 .combat-table-active {
-  font-family: var(--mantine-font-family-headings);
+  font-family: var(--font-title);
   font-size: var(--fs-display);
-  font-weight: 800;
-  color: var(--app-accent);
-  overflow-wrap: anywhere;
 }
 .combat-table-next {
   font-size: var(--fs-h2);
-  font-weight: 700;
-  overflow-wrap: anywhere;
 }
-.combat-rail.is-large .combat-row-main {
-  min-height: 84px;
+.combat-table-active[data-long] {
+  font-size: calc(var(--fs-display) * 0.72);
+  line-height: 1.12;
 }
-.combat-rail.is-large .combat-row-name {
-  font-size: var(--fs-h3);
-}
-.combat-rail.is-large .combat-init {
-  width: 56px;
-  height: 56px;
-  font-size: 1.5rem;
+.combat-table-next[data-long] {
+  font-size: calc(var(--fs-h2) * 0.85);
 }
 @media (max-width: 40em) {
   .combat-table-now {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+/* While initiative is collected: how many are ready. */
+.combat-table-now.is-rolling {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+}
+.combat-table-now.is-rolling .combat-pips span {
+  width: 20px;
+  height: 20px;
+  border: 1px solid var(--hollow-edge);
+  background: var(--hollow);
+  box-shadow: var(--hollow-shadow);
+}
+.combat-table-now.is-rolling .combat-pips span.is-filled {
+  border-color: var(--metal-edge);
+  background: var(--metal-body);
+  box-shadow: inset 0 1px 0 var(--metal-hi);
+}
+@media (max-width: 40em) {
+  .combat-table-now.is-rolling {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .combat-table-now.is-rolling .combat-table-active {
+    font-size: var(--fs-h1);
+  }
+}
+/* A hidden creature's turn: a deliberate state, not an empty "now" (J4-06). */
+.combat-table-now.is-hidden-turn {
+  grid-template-columns: minmax(0, 1fr);
+}
+.combat-table-now:is(.is-hidden-turn, .is-updating) {
+  border-color: var(--leather-edge);
+  border-style: dashed;
+  background: var(--page-body);
+}
+.combat-hidden-icon {
+  flex: none;
+  color: var(--app-muted);
+}
+.combat-table-help {
+  margin: 0;
+  color: var(--app-muted);
+}
+/* After a wake-up the banner says it is refreshing rather than showing a stale turn (J4-27). */
+.combat-table-now.is-updating {
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  color: var(--app-muted);
+}
+/* The Player's own countdown: its own band across the banner, at heading size. */
+.combat-table-countdown {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  padding-top: 14px;
+  border-top: 1px solid var(--hairline);
+  font-family: var(--font-title);
+  font-size: var(--fs-h2);
+  font-weight: 700;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+.combat-table-countdown svg {
+  flex: none;
+  color: var(--app-muted);
+}
+/* Token, label and name share one grid. The token stands beside both lines; when the banner is too
+   narrow for the name at the current text size (container query in em, so 150% text counts), the
+   name takes the full width below and the token stays beside the label (RYT-043 F7). */
+.combat-table-actor {
+  container: actor-now / inline-size;
+  min-width: 0;
+}
+.combat-table-actor.is-next {
+  container-name: actor-next;
+}
+.combat-table-actor-grid {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas:
+    'token label'
+    'token name';
+  align-items: center;
+  column-gap: 18px;
+}
+.combat-table-actor.is-next .combat-table-actor-grid {
+  column-gap: 12px;
+}
+.combat-table-actor-grid > .combat-token {
+  grid-area: token;
+}
+.combat-table-actor-grid > .combat-table-label {
+  grid-area: label;
+  align-self: end;
+}
+.combat-table-actor-grid > :last-child {
+  grid-area: name;
+  align-self: start;
+  min-width: 0;
+}
+.combat-table-actor .combat-token {
+  --token-size: clamp(56px, 14vw, 104px);
+}
+.combat-table-actor.is-next .combat-token {
+  --token-size: clamp(40px, 7vw, 56px);
+}
+.combat-table-actor-grid.is-text {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    'label'
+    'name';
+}
+.combat-table-actor-grid.is-text > .combat-table-active {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+@container actor-now (max-width: 17em) {
+  .combat-table-actor-grid {
+    grid-template-areas:
+      'token label'
+      'name name';
+    column-gap: 12px;
+    row-gap: 6px;
+  }
+  .combat-table-actor-grid > .combat-table-label {
+    align-self: center;
+  }
+  .combat-table-actor .combat-token {
+    --token-size: 44px;
+  }
+}
+@container actor-next (max-width: 10em) {
+  .combat-table-actor-grid {
+    grid-template-areas:
+      'token label'
+      'name name';
+    row-gap: 4px;
+  }
+  .combat-table-actor-grid > .combat-table-label {
+    align-self: center;
+  }
+}
+
+/* The order as the table sees it. */
+.combat-rail.is-large .combat-row-main {
+  min-height: 84px;
+}
+.combat-rail.is-large .combat-row-name {
+  display: -webkit-box;
+  font-size: var(--fs-h3);
+  white-space: normal;
+  overflow-wrap: break-word;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+.combat-rail.is-large .combat-token {
+  --token-size: 60px;
 }
 
 /* Phones: floating errors sit above the bottom navigation, and above the turn bar when one is
@@ -775,107 +1107,17 @@ button.combat-row-main:focus-visible {
   position: sticky;
   bottom: calc(8px + env(safe-area-inset-bottom));
   z-index: 3;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
-  border-radius: 12px;
+  border-radius: var(--r-3);
+  box-shadow: var(--lift-2);
 }
 
-/* RYT-041 adding characters: a bench of party members not yet in the fight. */
-.combat-bench {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 6px;
-}
-.combat-bench-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  width: 100%;
-  min-height: 52px;
-  padding: 6px 8px 6px 14px;
-  border: 1px solid var(--app-border);
-  border-radius: 12px;
-  background: var(--app-bg);
-  color: inherit;
-}
-.combat-bench-row:not(:disabled):hover {
-  background: var(--app-hover);
-}
-.combat-bench-row:focus-visible {
-  outline: 3px solid var(--app-focus);
-  outline-offset: 2px;
-}
-.combat-bench-row:disabled {
-  opacity: 0.6;
-}
-.combat-bench-name {
-  font-weight: 700;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-/* The verb is visible beside the glyph: adding a character changes the fight (RYT-151). */
-.combat-bench-add {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  flex: none;
-  min-height: 38px;
-  padding: 0 12px;
-  border-radius: 10px;
-  border: 1px solid var(--app-accent);
-  color: var(--app-accent);
-  font-weight: 600;
-}
-
-/* Where a joining character lands: its neighbours in the order, the new slot marked like the
-   active row (accent bar + text), and when it acts. */
+/* Where a joining character lands: its neighbours in the order, the new line marked, and when it acts. */
 .combat-join {
   display: grid;
   gap: 8px;
 }
-.combat-join-order {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 4px;
-}
-.combat-join-order li {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 40px;
-  padding: 4px 10px 4px 6px;
-  border: 1px solid var(--app-border);
-  border-radius: 10px;
-  color: var(--app-muted);
-}
-.combat-join-order li.is-new {
-  color: var(--app-text);
-  font-weight: 800;
-  border-color: var(--app-accent);
-  background: var(--app-raised);
-  box-shadow: inset 4px 0 0 var(--app-accent);
-}
-.combat-join-init {
-  display: grid;
-  place-items: center;
-  flex: none;
-  /* em-based: totals of two characters keep their padding at 150% text. */
-  min-width: 2.2em;
-  min-height: 2.2em;
-  padding: 0 0.35em;
-  border-radius: 8px;
-  border: 1px solid var(--app-border);
-  font-weight: 800;
-  font-variant-numeric: tabular-nums;
-}
-.combat-join-order li.is-new .combat-join-init {
-  background: var(--app-accent);
-  border-color: var(--app-accent);
-  color: var(--app-on-accent);
+.combat-join .rows-line {
+  min-height: 2.75rem;
 }
 .combat-join-name {
   display: inline-flex;
@@ -884,155 +1126,29 @@ button.combat-row-main:focus-visible {
   min-width: 0;
   overflow-wrap: anywhere;
 }
+.combat-join [data-current] .combat-join-name {
+  font-weight: 700;
+}
 
 /* Dialog actions: one row when both fit (cancel left, action right); otherwise each takes the
    full width and the action sits on top (wrap-reverse), never a lone right-aligned button. */
-.combat-dialog-actions {
+.combat-dialog-actions,
+.combat-entry-actions {
   display: flex;
   flex-wrap: wrap-reverse;
-  gap: 8px;
+  gap: 10px 8px;
+}
+.combat-dialog-actions {
   margin-top: var(--mantine-spacing-md);
 }
-.combat-dialog-actions > * {
+.combat-dialog-actions > *,
+.combat-entry-actions > * {
   flex: 1 1 auto;
-}
-
-/* RYT-042: the DM's view switch. A deliberate two-way control, not a link: both views stay
-   mounted, so switching keeps the console's selection and tabs. */
-.combat-viewbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 16px;
-}
-.combat-viewbar .combat-back {
-  margin: 0 0 0 -10px;
-}
-.combat-view-switch {
-  padding: 4px;
-  border: 1px solid var(--app-border);
-  background: var(--app-bg);
-}
-.combat-view-switch .mantine-SegmentedControl-label {
-  min-height: 44px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding-inline: 16px;
-  font-weight: 700;
-  font-size: var(--fs-body);
-}
-/* The console's panels sit in one row: the open one is underlined, not railed (RYT-151). */
-.combat-tabs .mantine-Tabs-tab[data-active],
-.combat-tabs .mantine-Tabs-tab[data-active]:hover {
-  box-shadow: var(--select-underline);
-}
-/* The current view is marked like every selection (RYT-151): accent ink, a light tint and an
-   underline; the filled accent stays for the screen's primary action. */
-.combat-view-switch .mantine-SegmentedControl-indicator {
-  background: var(--app-select-tint);
-  box-shadow: var(--select-underline);
-}
-.combat-view-switch .mantine-SegmentedControl-label[data-active],
-.combat-view-switch .mantine-SegmentedControl-label[data-active]:hover {
-  color: var(--app-accent);
-}
-.combat-view-switch
-  .mantine-SegmentedControl-input:focus-visible
-  + .mantine-SegmentedControl-label {
-  outline: 3px solid var(--app-focus);
-  outline-offset: 2px;
-}
-.combat-view-option {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  white-space: nowrap;
-}
-@media (max-width: 30em) {
-  .combat-view-switch {
-    flex: 1 1 100%;
-  }
-}
-
-/* Table banners: initiative being collected, and the Player's own turn. */
-.combat-table-now.is-rolling {
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  border-style: dashed;
-}
-.combat-table-now.is-rolling .combat-pips {
-  flex-wrap: wrap;
-}
-.combat-table-now.is-rolling .combat-pips span {
-  width: 20px;
-  height: 20px;
-  border-color: var(--app-accent);
-}
-.combat-table-now.is-rolling .combat-pips span.is-filled {
-  background: var(--app-accent);
-}
-/* Phones: the ready count drops to heading size and the pips sit under it (RYT-042 F8). */
-@media (max-width: 40em) {
-  .combat-table-now.is-rolling {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 10px;
-  }
-  .combat-table-now.is-rolling .combat-table-active {
-    font-size: var(--fs-h1);
-  }
-}
-/* The Player's own turn: a heavier frame and "Your turn!" as the display line. */
-.combat-table-now.is-yours {
-  border-width: 3px;
-}
-/* The Player's own countdown: its own band across the banner, at heading size. */
-.combat-table-countdown {
-  grid-column: 1 / -1;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin: 0;
-  padding-top: 14px;
-  border-top: 1px dashed var(--app-border);
-  font-family: var(--mantine-font-family-headings);
-  font-size: var(--fs-h2);
-  font-weight: 800;
-  line-height: 1.15;
-  color: var(--app-text);
-  overflow-wrap: anywhere;
-}
-.combat-table-countdown svg {
-  flex: none;
-  color: var(--app-muted);
 }
 
 /* The Player's own row opens into the initiative entry: a d20 face holding the total, the
    keypad beside it (stacked on phones) and one primary action. */
-.combat-row.has-extra {
-  flex-wrap: wrap;
-  border-color: var(--app-accent);
-  box-shadow: 0 0 0 1px var(--app-accent);
-}
-.combat-row-extra {
-  flex: 1 1 100%;
-  min-width: 0;
-  border-top: 1px dashed var(--app-border);
-}
-.combat-target-actions {
-  padding-inline: 0.25rem;
-}
-.combat-target-actions .mantine-Button-root {
-  min-height: 44px;
-  padding-inline: 0.5rem;
-}
 .combat-entry {
-  /* A disabled "Save" stays in the palette (Mantine's default is a cool grey; RYT-042 F7). */
-  --mantine-color-disabled: color-mix(in srgb, var(--app-accent) 14%, var(--app-surface));
-  --mantine-color-disabled-color: var(--app-muted);
-  --mantine-color-disabled-border: color-mix(in srgb, var(--app-accent) 40%, transparent);
-  padding: 12px 16px 16px;
   /* Scrolled into view above the phone's bottom bar. */
   scroll-margin-top: 16px;
   scroll-margin-bottom: calc(var(--bottom-nav-h, 0px) + 16px + env(safe-area-inset-bottom));
@@ -1056,36 +1172,39 @@ button.combat-row-main:focus-visible {
   text-align: center;
 }
 .combat-entry-title {
-  font-family: var(--mantine-font-family-headings);
-  font-size: var(--fs-h3);
-  font-weight: 800;
   margin: 0;
+  font-family: var(--font-title);
+  font-size: var(--fs-h3);
+  font-weight: 700;
 }
-.combat-entry-title:focus {
+.combat-entry-title:focus:not(:focus-visible) {
   outline: none;
 }
-.combat-entry-title:focus-visible {
-  outline: 3px solid var(--app-focus);
-  outline-offset: 2px;
-}
-.combat-entry-formula {
-  color: var(--app-muted);
-  font-size: var(--fs-meta);
-  font-variant-numeric: tabular-nums;
-}
 /* RYT-133: once Rytta has rolled the initiative it is final for the Player. */
+.combat-entry-formula,
 .combat-entry-note {
   margin: 0;
-  text-align: center;
   color: var(--app-muted);
   font-size: var(--fs-meta);
+  font-variant-numeric: lining-nums tabular-nums;
+  text-align: center;
+}
+.combat-entry-formula:is(.is-invalid, .is-unusual) {
+  color: var(--danger);
+  font-weight: 700;
+}
+.combat-entry-formula.is-unusual {
+  color: var(--warn);
+}
+.combat-entry-roll {
+  min-height: 48px;
 }
 .combat-d20 {
   position: relative;
-  width: 10.5rem;
-  aspect-ratio: 1;
   display: grid;
   place-items: center;
+  width: 10.5rem;
+  aspect-ratio: 1;
 }
 .combat-d20-shape {
   position: absolute;
@@ -1093,54 +1212,46 @@ button.combat-row-main:focus-visible {
   width: 100%;
   height: 100%;
 }
-.combat-d20-outline {
-  fill: var(--app-raised);
-  stroke: var(--app-accent);
-  stroke-width: 2.5;
-  stroke-linejoin: round;
-}
-.combat-d20-face {
-  fill: var(--app-surface);
-  stroke: var(--app-accent);
-  stroke-width: 1.5;
-  stroke-linejoin: round;
-}
+.combat-d20-outline,
+.combat-d20-face,
 .combat-d20-edges {
   fill: none;
-  stroke: var(--app-accent);
+  stroke: var(--rule);
   stroke-width: 1.2;
   stroke-linejoin: round;
-  opacity: 0.6;
+}
+.combat-d20-outline {
+  fill: var(--leather-2);
+  stroke-width: 2.5;
+}
+.combat-d20-face {
+  fill: var(--hollow);
+  stroke-width: 1.5;
 }
 .combat-d20-input {
   position: relative;
   /* Sits on the triangular face, whose centre (56%) is a little below the middle. */
-  margin-top: 1.5rem;
   width: 5.4rem;
+  margin-top: 1.5rem;
 }
-/* Lining, tabular figures in the body face: no old-style "7" dropping over the face's edge
-   (RYT-042 F4). Three characters (-12, 150) use a smaller size to stay inside the face. */
+/* Three characters (-12, 150) use a smaller size to stay inside the face (RYT-042 F4). */
 .combat-d20-input input {
   height: 3.4rem;
   min-height: 44px;
   padding: 0;
-  text-align: center;
+  border-radius: var(--r-2);
+  background: transparent;
+  color: var(--app-text);
   font-family: var(--mantine-font-family);
-  font-size: 2.3rem;
+  font-size: var(--fs-40);
+  font-variant-numeric: lining-nums tabular-nums;
   font-weight: 800;
   line-height: 1;
-  color: var(--app-text);
-  font-variant-numeric: lining-nums tabular-nums;
-  background: transparent;
-  border-radius: 10px;
+  text-align: center;
 }
 .combat-d20-input[data-length='long'] input,
 .combat-d20-input input[data-length='long'] {
-  font-size: 1.6rem;
-}
-.combat-entry-formula.is-invalid {
-  color: var(--danger);
-  font-weight: 700;
+  font-size: var(--fs-28);
 }
 .combat-d20-input input::placeholder {
   color: var(--app-muted);
@@ -1152,22 +1263,14 @@ button.combat-row-main:focus-visible {
 }
 .combat-entry-keys {
   display: grid;
-  gap: 12px;
-}
-.combat-entry-actions {
-  display: flex;
-  flex-wrap: wrap-reverse;
-  gap: 8px;
-}
-.combat-entry-actions > * {
-  flex: 1 1 auto;
+  gap: 14px;
 }
 
-/* End-of-combat recap: the rounds as one large figure, the hardest hitter, then each side as a
-   ledger. Fate is an icon plus a word; numbers are tabular so columns line up across rows. */
+/* End of the fight: the rounds as one large figure, who hit hardest, then each side as a table. */
 .combat-recap {
   display: grid;
-  gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
   /* Name and numbers stay within reach of each other on wide screens. */
   max-width: 52rem;
 }
@@ -1177,12 +1280,10 @@ button.combat-row-main:focus-visible {
   align-items: baseline;
   justify-content: space-between;
   gap: 4px 16px;
-  padding-bottom: 12px;
-  border-bottom: 2px solid var(--app-accent);
 }
 .combat-recap-title {
-  font-size: var(--fs-h2);
   margin: 0;
+  font-size: var(--fs-h2);
 }
 .combat-recap-rounds {
   display: inline-flex;
@@ -1193,153 +1294,95 @@ button.combat-row-main:focus-visible {
   font-weight: 700;
 }
 .combat-recap-count {
-  font-family: var(--mantine-font-family-headings);
-  font-size: var(--fs-display);
-  line-height: 1;
   color: var(--app-text);
-  font-variant-numeric: tabular-nums;
+  font-family: var(--font-title);
+  font-size: var(--fs-display);
+  font-variant-numeric: lining-nums tabular-nums;
+  line-height: 1;
 }
 .combat-recap-top {
   display: flex;
   align-items: center;
   gap: 10px;
   margin: 0;
-  font-weight: 700;
   font-size: var(--fs-h3);
-  color: var(--app-accent);
+  font-weight: 700;
   overflow-wrap: anywhere;
 }
-.combat-recap-side {
-  display: grid;
-  gap: 8px;
+.combat-recap-top svg {
+  flex: none;
 }
-.combat-recap-side-title {
-  font-size: var(--fs-h3);
-  margin: 0;
-}
-.combat-recap-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 6px;
-}
-.combat-recap-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 8px 16px;
-  align-items: center;
-  padding: 10px 14px;
-  border: 1px solid var(--app-border);
-  border-radius: 14px;
-  background: var(--app-surface);
-}
-.combat-recap-row.is-defeated,
-.combat-recap-row.is-dead {
-  background: transparent;
-  border-style: dashed;
+.combat-recap .combat-token {
+  --token-size: 36px;
 }
 .combat-recap-who {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 4px 12px;
+  gap: 12px;
+  min-width: 0;
+  padding-block: 4px;
+}
+/* The columns of one side stand under those of the other. */
+.combat-recap table.ledger > thead th.ledger-num {
+  width: 7rem;
+}
+.combat-recap-id {
+  display: grid;
   min-width: 0;
 }
-/* Same face and weight as names in the initiative order (RYT-042 F6). */
 .combat-recap-name {
-  font-weight: 700;
   line-height: 1.3;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
-.combat-recap-row.is-defeated .combat-recap-name,
-.combat-recap-row.is-dead .combat-recap-name {
+.combat-recap tr:is(.is-defeated, .is-dead) .combat-recap-name {
   text-decoration: line-through;
 }
 .combat-recap-fate {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: var(--fs-meta);
-  font-weight: 700;
   color: var(--app-muted);
+  font-family: var(--mantine-font-family);
+  font-size: var(--fs-meta);
+  font-weight: 600;
+  white-space: nowrap;
 }
-.combat-recap-row.is-standing .combat-recap-fate {
-  color: var(--success);
-}
-.combat-recap-row.is-downed .combat-recap-fate,
-.combat-recap-row.is-dead .combat-recap-fate {
+.combat-recap tr:is(.is-downed, .is-dead) .combat-recap-fate {
   color: var(--danger);
 }
-.combat-recap-stats,
-.combat-recap-cols-stats {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 4px 12px;
-  margin: 0;
-}
-.combat-recap-stats > div {
-  display: grid;
-  justify-items: start;
-}
-.combat-recap-stats dt {
-  font-size: var(--fs-tag);
-  color: var(--app-muted);
-}
-.combat-recap-stats dd {
-  margin: 0;
-  font-weight: 700;
-  font-size: var(--fs-h3);
-  font-variant-numeric: lining-nums tabular-nums;
-}
-.combat-recap-stats .is-zero dd {
-  color: var(--app-muted);
-  font-weight: 500;
-}
-/* Phones: each row carries its own labels; the shared header appears only as a ledger. */
-.combat-recap-cols {
-  display: none;
-}
-@media (min-width: 40em) {
-  .combat-recap-row,
-  .combat-recap-cols {
-    grid-template-columns: minmax(0, 1fr) 21rem;
-    column-gap: 16px;
-  }
-  .combat-recap-cols {
-    display: grid;
-    padding: 0 15px;
+@media (max-width: 40em) {
+  .combat-recap table.ledger > thead th {
+    padding-inline: 4px;
     font-size: var(--fs-meta);
-    font-weight: 700;
-    color: var(--app-muted);
   }
-  .combat-recap-cols-stats > span,
-  .combat-recap-stats > div {
-    justify-items: end;
-    text-align: right;
+  .combat-recap table.ledger > thead th.ledger-num {
+    width: 4.25rem;
   }
-  /* The header carries the labels on screen; rows keep them for assistive tech only. */
-  .combat-recap-stats dt {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
+  .combat-recap table.ledger > tbody > tr > * {
+    padding-inline: 4px;
   }
 }
 .combat-recap.is-large .combat-recap-title {
   font-size: var(--fs-h1);
 }
-.combat-recap.is-large .combat-recap-name {
-  font-size: var(--fs-h3);
+@media (min-width: 40em) {
+  .combat-recap.is-large .combat-token {
+    --token-size: 44px;
+  }
+  .combat-recap.is-large table.ledger > tbody > tr > * {
+    font-size: var(--fs-20);
+  }
+}
+/* RYT-210: from the recap to the reward sheet (DM only). */
+.combat-reward {
+  display: flex;
+  max-width: 52rem;
 }
 
 /* RYT-043 tokens: every combatant stands on a miniature's base. The base's shape says the side
    (round party, rounded-square ally, hexagonal enemy, square keep for the lair) and its rim carries
-   the side's colour, so side never depends on colour alone. The acting combatant's rim turns to the
-   accent and lifts with a soft glow. Images are cropped to the shape; without one, an engraved
-   monogram in the heading face stands in. */
+   the side's colour, so side never depends on colour alone. Whoever acts has the mark's rim. Images
+   are cropped to the shape; without one, an engraved monogram in the heading face stands in. */
 .combat-token {
   --token-size: 44px;
   --ring-width: 2px;
@@ -1406,25 +1449,24 @@ button.combat-row-main:focus-visible {
   );
 }
 .combat-token-face img {
+  display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  display: block;
 }
 .combat-token-monogram {
-  font-family: var(--mantine-font-family-headings);
-  font-weight: 700;
-  font-size: calc(var(--token-size) * 0.36);
-  line-height: 1;
-  letter-spacing: 0.02em;
-  font-variant-numeric: lining-nums;
   color: var(--app-text);
+  font-family: var(--font-title);
+  font-size: calc(var(--token-size) * 0.36);
+  font-variant-numeric: lining-nums;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1;
   user-select: none;
 }
 .combat-token.is-active {
-  --ring: var(--app-accent);
+  --ring: var(--mark);
   --ring-width: 3px;
-  filter: drop-shadow(0 0 8px color-mix(in srgb, var(--app-accent) 55%, transparent));
 }
 /* Out of the fight: a grey rim and a faded, colourless image (the status word says why). */
 .combat-token.is-defeated {
@@ -1448,7 +1490,7 @@ button.combat-row-main:focus-visible {
   margin: calc(-1 * var(--token-pad));
   padding: 0;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--r-2);
   background: none;
   color: inherit;
   font: inherit;
@@ -1468,44 +1510,30 @@ button.combat-row-main:focus-visible {
   outline: 3px solid var(--app-focus);
   outline-offset: 3px;
 }
-
-.combat-rail.is-large .combat-token {
-  --token-size: 60px;
+/* The class emblem is a badge on the initial, not the whole face (J4-22). */
+.combat-token-emblem {
+  position: absolute;
+  right: -8%;
+  bottom: -8%;
+  width: 44%;
+  height: 44%;
+  overflow: hidden;
+  border: 2px solid var(--ring);
+  border-radius: 50%;
+  background: var(--app-raised);
 }
-/* The DM console on phones (RYT-043 F1): a smaller token and tighter gaps leave the hit point
-   line its full phrase and the bar a useful length. */
-@media (max-width: 40em) {
-  .combat-rail:not(.is-large) .combat-row-main {
-    gap: 8px;
-    padding: 8px 10px;
-  }
-  .combat-rail:not(.is-large) .combat-token {
-    --token-size: 36px;
-  }
+.combat-token-emblem img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
-/* Phones: initiative well and token share the row with the name, so both step down and a long
-   name (or 150% text) wraps instead of being cut. */
-@media (max-width: 40em) {
-  .combat-rail.is-large .combat-row-main {
-    gap: 10px;
-    padding: 10px;
-  }
-  .combat-rail.is-large .combat-init {
-    width: 46px;
-    height: 46px;
-    font-size: 1.3rem;
-  }
-  .combat-rail.is-large .combat-token {
-    --token-size: 44px;
-  }
-  .combat-rail.is-large .combat-row-name {
-    white-space: normal;
-    overflow-wrap: anywhere;
-  }
+.combat-token.is-defeated .combat-token-emblem {
+  filter: grayscale(1);
 }
 
-/* Health without numbers: a seal with the band's glyph, then its name. Exact hit points keep the
-   proportional bar above; the two never look alike. */
+/* Health without numbers: a seal with the band's glyph, then its name. Known hit points are a tube;
+   the two never look alike. */
 .combat-band {
   --tone: var(--app-muted);
   display: inline-flex;
@@ -1520,37 +1548,34 @@ button.combat-row-main:focus-visible {
 .combat-band.band-wounded {
   --tone: var(--warn);
 }
-.combat-band.band-bloodied,
-.combat-band.band-critical {
+.combat-band:is(.band-bloodied, .band-critical) {
   --tone: var(--danger);
 }
 .combat-band-seal {
   display: grid;
-  place-items: center;
   flex: none;
+  place-items: center;
   width: 26px;
   height: 26px;
   border-radius: 50%;
-  color: var(--tone);
   background: color-mix(in srgb, var(--tone) 16%, transparent);
   box-shadow: inset 0 0 0 1.5px var(--tone);
+  color: var(--tone);
 }
 /* Near death is the one band that fills its seal: the moment the table should notice. */
 .combat-band.band-critical .combat-band-seal {
   background: var(--tone);
   color: var(--app-bg);
 }
-.combat-band.band-down .combat-band-seal,
-.combat-band.band-defeated .combat-band-seal,
-.combat-band.band-unknown .combat-band-seal {
+.combat-band:is(.band-down, .band-defeated, .band-unknown) .combat-band-seal {
   background: transparent;
   box-shadow: inset 0 0 0 1.5px var(--app-border);
 }
 .combat-band-word {
+  color: var(--app-text);
   font-size: var(--fs-meta);
   font-weight: 700;
   line-height: 1.25;
-  color: var(--app-text);
   overflow-wrap: anywhere;
 }
 .combat-band.is-large .combat-band-seal {
@@ -1558,8 +1583,8 @@ button.combat-row-main:focus-visible {
   height: 36px;
 }
 .combat-band.is-large .combat-band-word {
-  font-family: var(--mantine-font-family-headings);
-  font-size: 1.25rem;
+  font-family: var(--font-title);
+  font-size: var(--fs-20);
 }
 @media (max-width: 40em) {
   .combat-band.is-large .combat-band-seal {
@@ -1567,7 +1592,7 @@ button.combat-row-main:focus-visible {
     height: 32px;
   }
   .combat-band.is-large .combat-band-word {
-    font-size: 1.1rem;
+    font-size: var(--fs-18);
   }
 }
 /* "Not shared" is missing information, not a state: always quiet, at meta size (RYT-043 F3). */
@@ -1576,134 +1601,22 @@ button.combat-row-main:focus-visible {
   height: 26px;
 }
 .combat-band.band-unknown .combat-band-word {
+  color: var(--app-muted);
   font-family: inherit;
   font-size: var(--fs-meta);
   font-weight: 600;
-  color: var(--app-muted);
 }
 
-/* The table banner: who acts now stands on a large token, who is next on a small one. */
-.combat-table-now:not(.is-rolling) {
-  background: radial-gradient(
-    140% 160% at 0% 40%,
-    color-mix(in srgb, var(--app-accent) 9%, var(--app-raised)),
-    var(--app-raised) 55%
-  );
-}
-/* Token, label and name share one grid. The token stands beside both lines; when the banner is too
-   narrow for the name at the current text size (container query in em, so 150% text counts), the
-   name takes the full width below and the token stays beside the label (RYT-043 F7). */
-.combat-table-actor {
-  container: actor-now / inline-size;
-  min-width: 0;
-}
-.combat-table-actor.is-next {
-  container-name: actor-next;
-}
-.combat-table-actor-grid {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  grid-template-areas:
-    'token label'
-    'token name';
-  align-items: center;
-  column-gap: 18px;
-}
-.combat-table-actor.is-next .combat-table-actor-grid {
-  column-gap: 12px;
-}
-.combat-table-actor-grid > .combat-token {
-  grid-area: token;
-}
-.combat-table-actor-grid > .combat-table-label {
-  grid-area: label;
-  align-self: end;
-}
-.combat-table-actor-grid > :last-child {
-  grid-area: name;
-  align-self: start;
-  min-width: 0;
-}
-.combat-table-actor .combat-token {
-  --token-size: clamp(56px, 14vw, 104px);
-}
-.combat-table-actor.is-next .combat-token {
-  --token-size: clamp(40px, 7vw, 56px);
-}
-@container actor-now (max-width: 17em) {
-  .combat-table-actor-grid {
-    grid-template-areas:
-      'token label'
-      'name name';
-    column-gap: 12px;
-    row-gap: 6px;
-  }
-  .combat-table-actor-grid > .combat-table-label {
-    align-self: center;
-  }
-  .combat-table-actor .combat-token {
-    --token-size: 44px;
-  }
-}
-@container actor-next (max-width: 10em) {
-  .combat-table-actor-grid {
-    grid-template-areas:
-      'token label'
-      'name name';
-    row-gap: 4px;
-  }
-  .combat-table-actor-grid > .combat-table-label {
-    align-self: center;
-  }
-}
-
-/* The DM detail opens on the combatant's token. */
-.combat-detail-head {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  min-width: 0;
-}
-
-/* Recap rows carry each combatant's token beside the name. */
-.combat-recap-who {
-  flex-wrap: nowrap;
-  gap: 12px;
-}
-.combat-recap .combat-token {
-  --token-size: 36px;
-}
-.combat-recap.is-large .combat-token {
-  --token-size: 44px;
-}
-.combat-recap-id {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 12px;
-  min-width: 0;
-}
-
-/* Bestiary: the creature's token is its own image picker; a seal on the rim shows the action. */
-.combat-card.is-creature {
-  position: relative;
-  justify-content: flex-start;
-  flex-wrap: wrap;
-  gap: 14px;
-}
-.combat-card.is-creature .combat-card-text {
-  flex: 1 1 8rem;
-}
-.combat-image-error {
-  order: 10;
-  flex: 1 1 100%;
-  color: var(--danger);
-  font-weight: 600;
-}
+/* What an image says of itself when it is saved or fails. */
+.combat-image-error,
 .combat-image-status {
   order: 10;
   flex: 1 1 100%;
   color: var(--app-muted);
+}
+.combat-image-error {
+  color: var(--danger);
+  font-weight: 600;
 }
 .combat-image-status:empty {
   display: none;
@@ -1737,7 +1650,7 @@ button.combat-row-main:focus-visible {
   grid-area: saves;
   min-width: 0;
   padding-top: 14px;
-  border-top: 1px dashed var(--app-border);
+  border-top: 1px solid var(--hairline);
 }
 .combat-table-now.is-yours > .combat-handoff {
   grid-area: handoff;
@@ -1765,6 +1678,7 @@ button.combat-row-main:focus-visible {
 /* The hand-off: a heavy key at table distance. Its lower edge is the key's depth; pressing sinks
    it. Disabled (stale data, a write in flight) it stays in the palette as an outline. */
 .combat-handoff {
+  --lip: color-mix(in srgb, var(--metal-lip) 60%, transparent);
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   grid-template-areas:
@@ -1774,64 +1688,66 @@ button.combat-row-main:focus-visible {
   gap: 8px 14px;
   min-height: 92px;
   padding: 16px 18px 18px 20px;
-  border-radius: 16px;
-  background: var(--app-accent);
-  color: var(--app-on-accent);
+  border-radius: var(--r-3);
+  background: var(--metal-body);
   box-shadow:
-    inset 0 -5px 0 color-mix(in srgb, var(--app-on-accent) 24%, transparent),
-    0 10px 22px -12px var(--app-accent);
+    inset 0 1px 0 var(--metal-hi),
+    inset 0 -5px 0 var(--lip),
+    inset 0 0 0 1px var(--metal-edge),
+    var(--lift-2);
+  color: var(--metal-ink);
   text-align: left;
   transition:
-    transform 90ms ease-out,
-    box-shadow 90ms ease-out;
-}
-.combat-handoff:hover:not([aria-disabled]) {
-  background: var(--mantine-primary-color-filled-hover, var(--app-accent));
+    transform var(--press),
+    box-shadow var(--press);
 }
 .combat-handoff:active:not([aria-disabled]) {
+  box-shadow:
+    inset 0 -2px 0 var(--lip),
+    inset 0 0 0 1px var(--metal-edge);
   transform: translateY(3px);
-  box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--app-on-accent) 24%, transparent);
 }
 .combat-handoff:focus-visible {
   outline: 3px solid var(--app-focus);
   outline-offset: 3px;
 }
+/* Its edge is a shadow, which forced colours take away. */
+@media (forced-colors: active) {
+  .combat-handoff {
+    border: 1px solid ButtonBorder;
+  }
+}
 /* Secondary while the round's death save is still to roll (enabled, outlined, no depth): the
    tracks lead. Recording the roll promotes it to the filled key, where focus also goes. */
+.combat-handoff:is([data-emphasis='secondary'], [aria-disabled]) {
+  background: none;
+  box-shadow: inset 0 0 0 2px var(--mark);
+  color: var(--app-text);
+}
 .combat-handoff[data-emphasis='secondary'] {
   min-height: 76px;
-  background: transparent;
-  color: var(--app-text);
-  box-shadow: inset 0 0 0 2px var(--app-accent);
-}
-.combat-handoff[data-emphasis='secondary']:hover:not([aria-disabled]) {
-  background: color-mix(in srgb, var(--app-accent) 12%, transparent);
-}
-.combat-handoff[data-emphasis='secondary']:active:not([aria-disabled]) {
-  box-shadow: inset 0 0 0 2px var(--app-accent);
 }
 .combat-handoff[data-emphasis='secondary'] .combat-handoff-label {
   font-size: var(--fs-h3);
 }
-.combat-handoff[data-emphasis='secondary'] .combat-handoff-icon {
-  background: transparent;
-  color: var(--app-accent);
-  box-shadow: inset 0 0 0 2px var(--app-accent);
-}
 .combat-handoff[aria-disabled] {
-  background: color-mix(in srgb, var(--app-accent) 12%, var(--app-surface));
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--mark) 45%, transparent);
   color: var(--app-muted);
-  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--app-accent) 45%, transparent);
   cursor: not-allowed;
 }
 .combat-handoff[aria-busy] {
   cursor: progress;
 }
+@media (hover: hover) {
+  .combat-handoff[data-emphasis='secondary']:hover:not([aria-disabled]) {
+    background: var(--app-select-tint);
+  }
+}
 .combat-handoff-label {
   grid-area: label;
-  font-family: var(--mantine-font-family-headings);
+  font-family: var(--font-title);
   font-size: var(--fs-h2);
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.1;
   overflow-wrap: anywhere;
 }
@@ -1844,9 +1760,6 @@ button.combat-row-main:focus-visible {
   font-weight: 600;
   overflow-wrap: anywhere;
 }
-.combat-handoff-next .combat-token {
-  flex: none;
-}
 .combat-handoff-icon {
   grid-area: icon;
   display: grid;
@@ -1854,12 +1767,11 @@ button.combat-row-main:focus-visible {
   width: 44px;
   height: 44px;
   border-radius: 50%;
-  background: color-mix(in srgb, var(--app-on-accent) 14%, transparent);
+  background: color-mix(in srgb, var(--metal-ink) 14%, transparent);
 }
-.combat-handoff[aria-disabled] .combat-handoff-icon {
+.combat-handoff:is([data-emphasis='secondary'], [aria-disabled]) .combat-handoff-icon {
   background: transparent;
-  color: inherit;
-  box-shadow: none;
+  box-shadow: inset 0 0 0 2px currentColor;
 }
 
 /* Death saves: two tracks of three notches, like the boxes on a paper sheet. The next empty notch
@@ -1872,7 +1784,7 @@ button.combat-row-main:focus-visible {
 }
 .combat-saves-title {
   margin: 0;
-  font-family: var(--mantine-font-family-headings);
+  font-family: var(--font-title);
   font-size: var(--fs-h3);
   font-weight: 700;
   line-height: 1.2;
@@ -1899,8 +1811,8 @@ button.combat-row-main:focus-visible {
   display: grid;
   grid-template-columns: 6.5em auto auto;
   grid-template-areas: 'name marks die';
-  justify-content: start;
   align-items: center;
+  justify-content: start;
   gap: 6px 12px;
 }
 .combat-saves-track.is-failure {
@@ -1929,8 +1841,8 @@ button.combat-row-main:focus-visible {
 }
 .combat-saves-range {
   color: var(--app-muted);
-  font-weight: 600;
   font-variant-numeric: lining-nums tabular-nums;
+  font-weight: 600;
 }
 .combat-saves-marks {
   grid-area: marks;
@@ -1938,13 +1850,13 @@ button.combat-row-main:focus-visible {
   gap: 8px;
 }
 .combat-mark {
-  flex: none;
   display: grid;
+  flex: none;
   place-items: center;
   width: 44px;
   height: 44px;
-  border-radius: 50%;
   border: 2px dashed color-mix(in srgb, var(--tone) 50%, var(--app-border));
+  border-radius: 50%;
   color: var(--tone);
 }
 .combat-mark svg {
@@ -1960,7 +1872,7 @@ button.combat-row-main:focus-visible {
   border: 2px solid var(--tone);
   background: var(--tone-soft);
   cursor: pointer;
-  transition: transform 90ms ease-out;
+  transition: transform var(--press);
 }
 .combat-mark.is-next:hover:not([aria-disabled]) {
   background: color-mix(in srgb, var(--tone) 26%, transparent);
@@ -1984,20 +1896,15 @@ button.combat-row-main:focus-visible {
   place-items: center;
   width: 56px;
   height: 56px;
-  border-radius: 12px;
+  border-radius: var(--r-3);
   color: var(--app-text);
   cursor: pointer;
 }
+.combat-die :is(.combat-d20-outline, .combat-d20-face, .combat-d20-edges) {
+  stroke: var(--tone);
+}
 .combat-die .combat-d20-outline {
   fill: var(--tone-soft);
-  stroke: var(--tone);
-}
-.combat-die .combat-d20-face {
-  fill: var(--app-surface);
-  stroke: var(--tone);
-}
-.combat-die .combat-d20-edges {
-  stroke: var(--tone);
 }
 .combat-die:hover:not([aria-disabled]) .combat-d20-outline {
   fill: color-mix(in srgb, var(--tone) 30%, transparent);
@@ -2006,10 +1913,10 @@ button.combat-row-main:focus-visible {
   position: relative;
   /* The triangular face sits a little below the middle of the die. */
   margin-top: 8px;
-  font-family: var(--mantine-font-family-headings);
-  font-size: 1.05rem;
-  font-weight: 800;
+  font-family: var(--font-title);
+  font-size: var(--fs-17);
   font-variant-numeric: lining-nums tabular-nums;
+  font-weight: 800;
 }
 .combat-saves-outcome {
   display: flex;
@@ -2020,8 +1927,7 @@ button.combat-row-main:focus-visible {
 .combat-saves-outcome svg {
   flex: none;
 }
-.combat-saves-outcome.is-stable svg,
-.combat-saves-outcome.is-stable strong {
+.combat-saves-outcome.is-stable :is(svg, strong) {
   color: var(--success);
 }
 .combat-saves-outcome.is-dead {
@@ -2031,21 +1937,17 @@ button.combat-row-main:focus-visible {
   display: flex;
   align-items: center;
   gap: 14px;
-  padding: 12px 16px;
-  border-radius: 14px;
-  border: 2px solid var(--gold-accent);
-  background: var(--gold-soft);
 }
 .combat-saves-outcome-icon {
   flex: none;
-  color: var(--gold-accent);
 }
 @media (prefers-reduced-motion: no-preference) {
   .combat-saves .combat-mark.is-filled.is-new {
     animation: combat-stamp 260ms cubic-bezier(0.2, 1.5, 0.4, 1);
   }
   .combat-saves.is-revived.is-new {
-    animation: combat-revive 1.4s ease-out 1;
+    border-radius: var(--r-3);
+    animation: combat-pulse 1.4s ease-out 1;
   }
 }
 @keyframes combat-stamp {
@@ -2056,13 +1958,12 @@ button.combat-row-main:focus-visible {
     transform: scale(1);
   }
 }
-@keyframes combat-revive {
-  0% {
-    box-shadow: 0 0 0 0 var(--gold-accent);
-  }
-  100% {
-    box-shadow: 0 0 0 16px transparent;
-  }
+/* Death save: the undo window and the recorded line (J4-11). */
+.combat-saves-recorded {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
 }
 
 /* The same state in the order, for the whole table: stable and revived as an icon and a word,
@@ -2076,9 +1977,6 @@ button.combat-row-main:focus-visible {
 .combat-death-line.is-stable {
   color: var(--success);
 }
-.combat-death-line.is-revived {
-  color: var(--gold-accent);
-}
 .combat-death-notches {
   display: inline-flex;
   align-items: center;
@@ -2090,94 +1988,26 @@ button.combat-row-main:focus-visible {
 }
 /* Never colour alone (review F2): successes are round and filled ones carry a check; failures
    are square and filled ones carry a cross, like the marks in the banner. */
-.combat-death-notches .combat-notch {
+.combat-notch {
+  --tone: var(--success);
   display: inline-grid;
   place-items: center;
   width: 16px;
   height: 16px;
+  border: 2px solid var(--tone);
   border-radius: 50%;
-  border: 2px solid var(--success);
   color: var(--app-bg);
 }
-.combat-death-notches .combat-notch.is-failure {
-  border-radius: 3px;
-  border-color: var(--danger);
+.combat-notch.is-failure {
+  --tone: var(--danger);
+  border-radius: var(--r-1);
 }
-.combat-death-notches .combat-notch.is-success.is-filled {
-  background: var(--success);
+.combat-notch.is-filled {
+  background: var(--tone);
 }
-.combat-death-notches .combat-notch.is-failure.is-filled {
-  background: var(--danger);
-}
-.combat-death-notches .combat-notch svg {
+.combat-notch svg {
   width: 11px;
   height: 11px;
-}
-
-/* RYT-126 player journey fixes ------------------------------------------------------------- */
-
-/* Long names and aliases: two lines at most, broken at word edges, never mid-word (J4-12). */
-.combat-table-active,
-.combat-table-next {
-  overflow-wrap: break-word;
-  word-break: normal;
-  hyphens: manual;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  overflow: hidden;
-}
-.combat-table-active[data-long] {
-  font-size: calc(var(--fs-display) * 0.72);
-  line-height: 1.12;
-}
-.combat-table-next[data-long] {
-  font-size: calc(var(--fs-h2) * 0.85);
-}
-.combat-rail.is-large .combat-row-name {
-  white-space: normal;
-  overflow-wrap: break-word;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-}
-
-/* A hidden creature's turn: a deliberate state, not an empty "now" (J4-06). */
-.combat-table-now.is-hidden-turn {
-  grid-template-columns: minmax(0, 1fr);
-  border-style: dashed;
-}
-.combat-table-actor-grid.is-text {
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-areas:
-    'label'
-    'name';
-}
-.combat-table-actor-grid.is-text > .combat-table-active {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  color: var(--app-text);
-}
-.combat-hidden-icon {
-  flex: none;
-  color: var(--app-muted);
-}
-.combat-table-help {
-  margin: 0;
-  color: var(--app-muted);
-}
-/* After a wake-up the banner says it is refreshing rather than showing a stale turn (J4-27). */
-.combat-table-now.is-updating {
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: center;
-  border-style: dashed;
-  color: var(--app-muted);
-}
-.combat-table-now.is-updating .combat-table-active {
-  color: var(--app-muted);
 }
 
 /* The own character, pinned in the banner (J4-08, J4-09). */
@@ -2187,7 +2017,7 @@ button.combat-row-main:focus-visible {
   flex-direction: column;
   gap: 8px;
   padding-top: 12px;
-  border-top: 1px solid var(--app-border);
+  border-top: 1px solid var(--hairline);
 }
 .combat-own-head {
   display: flex;
@@ -2197,8 +2027,8 @@ button.combat-row-main:focus-visible {
 }
 .combat-own-name {
   min-width: 0;
-  overflow-wrap: break-word;
   font-size: var(--fs-h3);
+  overflow-wrap: break-word;
 }
 .combat-own-effects {
   display: flex;
@@ -2206,37 +2036,24 @@ button.combat-row-main:focus-visible {
   gap: 6px 14px;
   margin: 0;
   padding: 0;
-  list-style: none;
-  font-size: 0.875rem;
   color: var(--app-muted);
+  font-size: var(--fs-meta);
+  list-style: none;
 }
 .combat-own-effects li {
   display: inline-flex;
   align-items: center;
   gap: 6px;
 }
-/* Conditions on the table: 14px and up; the glossary term carries the 44px touch area (J4-08). */
+/* Conditions on the table: the glossary term carries the 44px touch area (J4-08). */
 .combat-table-view .combat-badges {
   row-gap: 14px;
 }
-.combat-table-view .combat-badges .combat-badge {
-  height: auto;
-  min-height: 28px;
-  padding: 3px 10px;
-  font-size: 0.875rem;
-  font-weight: 600;
-  line-height: 1.3;
+.combat-table-view .combat-badge {
+  font-size: var(--fs-15);
 }
 .combat-table-view .combat-badges .glossary-term {
   min-width: 24px;
-}
-.combat-tie {
-  border: 1px dashed var(--app-muted);
-  border-radius: 999px;
-  padding: 0 8px;
-  color: var(--app-muted);
-  font-weight: 700;
-  font-size: var(--fs-tag);
 }
 
 /* The change the DM just made to the own character: a notice and a row flash (J4-04). */
@@ -2244,31 +2061,29 @@ button.combat-row-main:focus-visible {
   position: fixed;
   top: calc(12px + env(safe-area-inset-top));
   left: 50%;
-  transform: translateX(-50%);
   z-index: 1000;
   display: flex;
   align-items: center;
   gap: 10px;
   width: min(480px, calc(100vw - 24px));
   padding: 8px 4px 8px 14px;
-  border: 2px solid var(--app-accent);
-  border-radius: 14px;
-  background: var(--app-raised);
-  color: var(--app-text);
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+  border: 2px solid var(--mark);
+  border-radius: var(--r-3);
+  background: var(--page-body);
+  box-shadow: var(--lift-3);
+  transform: translateX(-50%);
 }
 .combat-news svg {
   flex: none;
-  color: var(--app-accent);
 }
 .combat-news ul {
   flex: 1;
   margin: 0;
   padding: 0;
-  list-style: none;
+  font-size: var(--fs-17);
+  font-variant-numeric: lining-nums tabular-nums;
   font-weight: 700;
-  font-size: 1.0625rem;
-  font-variant-numeric: tabular-nums;
+  list-style: none;
 }
 @media (max-width: 48em) {
   .combat-news {
@@ -2276,6 +2091,7 @@ button.combat-row-main:focus-visible {
     bottom: calc(var(--bottom-nav-h) + 12px + env(safe-area-inset-bottom));
   }
 }
+/* Two names for one flash: changing the name starts it again. */
 @media (prefers-reduced-motion: no-preference) {
   .combat-news {
     animation: combat-news-in 0.22s ease-out;
@@ -2294,55 +2110,39 @@ button.combat-row-main:focus-visible {
   }
 }
 @keyframes combat-flash-a {
-  0%,
-  100% {
-    background-color: transparent;
-  }
   15% {
-    background-color: color-mix(in srgb, var(--app-accent) 32%, transparent);
+    background-color: color-mix(in srgb, var(--mark) 32%, transparent);
   }
 }
 @keyframes combat-flash-b {
-  0%,
-  100% {
-    background-color: transparent;
-  }
   15% {
-    background-color: color-mix(in srgb, var(--app-accent) 32%, transparent);
+    background-color: color-mix(in srgb, var(--mark) 32%, transparent);
   }
 }
 /* Reduced motion: no animation, a still highlight while the row carries the class. */
 @media (prefers-reduced-motion: reduce) {
-  .combat-row.is-flash-a,
-  .combat-row.is-flash-b {
-    outline: 3px solid var(--app-accent);
-    outline-offset: 1px;
+  .combat-row:is(.is-flash-a, .is-flash-b) {
+    outline: 3px solid var(--mark);
+    outline-offset: -3px;
   }
 }
 
 /* "Recent events": closed by default, newest first (J4-07). */
 .combat-recent {
-  border: 1px solid var(--app-border);
-  border-radius: 14px;
-  background: var(--app-surface);
+  border-block: 1px solid var(--hairline);
 }
 .combat-recent summary {
   display: flex;
   align-items: center;
   gap: 10px;
   min-height: 48px;
-  padding: 0 14px;
+  padding: 0 4px;
   font-weight: 700;
   cursor: pointer;
   list-style: none;
 }
 .combat-recent summary::-webkit-details-marker {
   display: none;
-}
-.combat-recent summary:focus-visible {
-  outline: 3px solid var(--app-focus);
-  outline-offset: 2px;
-  border-radius: 12px;
 }
 .combat-recent summary svg:last-child {
   margin-left: auto;
@@ -2353,23 +2153,23 @@ button.combat-row-main:focus-visible {
 }
 .combat-recent-count {
   color: var(--app-muted);
-  font-weight: 400;
   font-size: var(--fs-meta);
+  font-weight: 400;
 }
 .combat-recent ol {
   display: grid;
   gap: 6px;
   margin: 0;
-  padding: 0 14px 12px;
+  padding: 0 4px 12px;
+  font-size: var(--fs-15);
   list-style: none;
-  font-size: 0.9375rem;
 }
 .combat-recent-round {
   display: inline-block;
   min-width: 2.6em;
   margin-right: 8px;
   color: var(--app-muted);
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: lining-nums tabular-nums;
 }
 @media (prefers-reduced-motion: reduce) {
   .combat-recent summary svg:last-child {
@@ -2385,77 +2185,71 @@ button.combat-row-main:focus-visible {
   gap: 8px 12px;
   color: var(--app-muted);
 }
-.combat-retry {
-  min-height: 44px;
-}
 .combat-stale-result {
   flex-basis: 100%;
   color: var(--warn);
   font-weight: 600;
 }
-
-/* Death save: the undo window and the recorded line (J4-11). */
-.combat-saves-recorded {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
-}
+.combat-retry,
 .combat-saves-undo {
   min-height: 44px;
 }
-
-/* Initiative entry: roll for me, unusual totals (J4-10). */
-.combat-entry-roll {
-  min-height: 48px;
-}
-.combat-entry-formula.is-unusual {
-  color: var(--warn);
-  font-weight: 700;
-}
-
-/* Tokens: the class emblem is a badge on the initial, not the whole face (J4-22). */
-.combat-token-emblem {
-  position: absolute;
-  right: -8%;
-  bottom: -8%;
-  width: 44%;
-  height: 44%;
-  overflow: hidden;
-  border: 2px solid var(--ring);
-  border-radius: 50%;
-  background: var(--app-raised);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
-}
-.combat-token-emblem img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-.combat-token.is-defeated .combat-token-emblem {
-  filter: grayscale(1);
-}
-
-/* RYT-131: the way to the table screen sits beside the fight's name. */
-.combat-table-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 0.75rem 1rem;
-}
-.combat-table-screen {
-  min-height: 44px;
-}
-
 /* A destructive menu item in the theme's own danger colour (AA in both themes). */
 .combat-menu .combat-menu-danger {
   color: var(--danger);
 }
 
-/* RYT-210: from the recap to the reward sheet (DM only). */
-.combat-reward {
-  display: flex;
-  max-width: 52rem;
+/* Phones: plate and token share the row with the name, so they step down, the bar keeps a useful
+   length and a long name (or 150% text) wraps instead of being cut. */
+@media (max-width: 40em) {
+  .combat-rail .combat-row-main {
+    gap: 8px;
+    padding-left: 12px;
+  }
+  .combat-rail:not(.is-large) .combat-token {
+    --token-size: 36px;
+  }
+  .combat-rail.is-large .combat-row-main {
+    gap: 10px;
+  }
+  .combat-rail.is-large .combat-init {
+    min-width: 2.875rem;
+    height: 2.875rem;
+    font-size: var(--fs-22);
+  }
+  .combat-rail.is-large .combat-token {
+    --token-size: 44px;
+  }
+}
+/* RYT-268: beside the DM's cheat sheet on a portrait tablet the fight is as wide as on a phone, and
+   takes the sizes it has there (the `max-width: 40em` rules above). */
+html[data-aside='narrow'] {
+  .combat-view-switch {
+    flex: 1 1 100%;
+  }
+  .combat-table-now,
+  .combat-table-now.is-rolling {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .combat-table-now.is-rolling {
+    gap: 10px;
+  }
+  .combat-table-now.is-rolling .combat-table-active {
+    font-size: var(--fs-h1);
+  }
+  .combat-rail .combat-row-main {
+    gap: 8px;
+    padding-left: 12px;
+  }
+  .combat-rail:not(.is-large) .combat-token {
+    --token-size: 36px;
+  }
+  .combat-rail.is-large .combat-init {
+    min-width: 2.875rem;
+    height: 2.875rem;
+    font-size: var(--fs-22);
+  }
+  .combat-rail.is-large .combat-token {
+    --token-size: 44px;
+  }
 }

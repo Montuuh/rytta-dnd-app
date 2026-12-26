@@ -1,12 +1,26 @@
-/** The gold of a distribution (RYT-211): an amount for each recipient, who gets it, and why. */
-export type LootGoldDraft = { amount: number | null; recipients: string[]; reason: string }
+import type { Recipients } from './loot-lines'
 
-export const emptyLootGold = (recipients: string[] = []): LootGoldDraft => ({
+/** The gold of a distribution (RYT-211): how much for each destination, who gets it, and why.
+ * As with the things, nobody in particular is the group's stash. */
+export type LootGoldDraft = { amount: number | null; recipients: Recipients; reason: string }
+
+export const emptyLootGold = (recipients: Recipients): LootGoldDraft => ({
   amount: null,
   recipients,
   reason: '',
 })
 
-/** Ready to send: an amount and at least one recipient. */
-export const lootGoldReady = (gold: LootGoldDraft | null) =>
-  gold !== null && (gold.amount ?? 0) > 0 && gold.recipients.length > 0
+export const lootGoldReady = (gold: LootGoldDraft | null) => (gold?.amount ?? 0) > 0
+
+/** What is sent: an amount for the stash, or a line for each person. */
+export function lootGoldOf(gold: LootGoldDraft | null) {
+  if (!gold?.amount) return null
+  const { amount, recipients } = gold
+  const reason = gold.reason.trim()
+  return {
+    ...(recipients?.length
+      ? { lines: recipients.map((character_id) => ({ character_id, amount })) }
+      : { stash: amount }),
+    ...(reason ? { reason } : {}),
+  }
+}

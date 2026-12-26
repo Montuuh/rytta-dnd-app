@@ -1,4 +1,6 @@
 import { Group, Text, UnstyledButton } from '@mantine/core'
+import { Check, X } from 'lucide-react'
+import './pips.css'
 
 /** Tappable use markers: an available pip spends one use, a spent pip restores one.
  * Every pip is a 44px button with an explicit label; the count is also shown as text. */
@@ -11,6 +13,7 @@ export function Pips({
   onChange,
   countLabel,
   glyph,
+  saves,
   extra = 0,
   extraLabel,
   onSpendExtra,
@@ -24,6 +27,8 @@ export function Pips({
   countLabel: string
   /** Optional short text drawn inside each pip, such as the hit die size. */
   glyph?: string
+  /** Death saves, as the fight draws them: a check on what went well, a cross on what did not. */
+  saves?: 'success' | 'failure'
   /** RYT-110: temporary uses beyond the maximum (created spell slots), drawn dashed after the
    * others; tapping one spends it. */
   extra?: number
@@ -31,6 +36,7 @@ export function Pips({
   onSpendExtra?: () => void
 }) {
   const left = Math.max(0, max - used)
+  const Mark = saves === 'failure' ? X : Check
   return (
     <Group gap={0} wrap="wrap" className="pips">
       {Array.from({ length: max }, (_, index) => {
@@ -40,6 +46,7 @@ export function Pips({
             key={index}
             className="pip"
             data-available={available || undefined}
+            data-saves={saves}
             disabled={disabled}
             aria-label={
               disabled
@@ -49,7 +56,7 @@ export function Pips({
             onClick={() => onChange(available ? used + 1 : used - 1)}
           >
             <span className="pip-mark" data-glyph={glyph ? true : undefined} aria-hidden="true">
-              {glyph}
+              {saves && available ? <Mark size={18} strokeWidth={3} /> : glyph}
             </span>
           </UnstyledButton>
         )

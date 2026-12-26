@@ -1,6 +1,6 @@
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useRef, useState, type ReactNode } from 'react'
 import {
-  ActionIcon,
+  Input,
   Alert,
   Button,
   Group,
@@ -14,8 +14,9 @@ import {
 } from '@mantine/core'
 import { useForm } from '@mantine/form'
 import { useQuery } from '@tanstack/react-query'
-import { Minus, Plus, UserPlus } from 'lucide-react'
+import { Plus, UserPlus } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { KitNotices } from './kit-notices'
 import { Link, useSearchParams } from 'react-router'
 import { useAuth } from '@/features/auth'
 import {
@@ -31,11 +32,13 @@ import { GpInput, useCampaignPortraits } from '@/features/inventory'
 import { TradeHistory } from '@/features/trades'
 import { MAX_GP, roundGp } from '@/shared/lib/money'
 import { newRequestId } from '@/shared/lib/request-id'
-import { ArtPlate } from '@/shared/ui/art'
+import { firstRead } from '@/shared/lib/first-read'
+import { EmptyPage } from '@/shared/ui/empty-page'
 import { focusWhenReady } from '@/shared/ui/focus-when-ready'
 import { PageHead } from '@/shared/ui/page-head'
 import { PullToRefresh } from '@/shared/ui/pull-to-refresh'
 import { RefreshControl } from '@/shared/ui/refresh-control'
+import { StepRow } from '@/shared/ui/step-row'
 import {
   characterRosterQuery,
   charactersQuery,
@@ -46,21 +49,25 @@ import {
 } from '../api'
 import { resourceSchema, type Character } from '../domain/character'
 import { partyTeammates } from '../domain/party'
-import { DmPlate, HeroPlate, TeammateCard, type ResourceError } from './party-plates'
+import type { ResourceError } from './party-counters'
+import { DmLine } from './party-line'
+import { HeroPlate, TeammateCard } from './party-plates'
 import { PlayerAssignmentEditor } from './player-assignment'
 import { ArchiveDialog, FirstCharacter, RosterLink } from './roster'
 import { useBackToClose } from '@/shared/ui/use-back-to-close'
+import { ReasonAudience } from '@/shared/ui/reason-audience'
 
 const fields = ['gold', 'water_units', 'rations', 'exhaustion'] as const
 type Editor = { kind: 'create' } | { kind: 'resources'; character: Character }
 type PartyEditor = Editor | { kind: 'assignment'; character: Character }
 
-export function CharacterParty() {
+/** `lead`: what the campaign puts over the characters (RYT-258, "La última vez"). */
+export function CharacterParty({ lead }: { lead?: ReactNode }) {
   const { t } = useTranslation()
   const { state } = useAuth()
   const campaign = useCampaign()
   const portraits = useCampaignPortraits(campaign.id)
-  const { playerPreview, previewUserId, previewLabel } = useCampaignView()
+  const { playerPreview, previewUserId } = useCampaignView()
   const dm = campaign.role === 'dm'
   const filterUserId = dm ? undefined : (previewUserId ?? state.user!.id)
   const query = useQuery(charactersQuery(state.user!.id, campaign.id, filterUserId))
@@ -112,12 +119,14 @@ export function CharacterParty() {
   >(null)
   const [shareError, setShareError] = useState(false)
   const [resourceError, setResourceError] = useState<ResourceError>(null)
-  // RYT-044: the DM archives unassigned characters from their plate menu.
+  // RYT-044: the DM archives unassigned characters from their line's menu.
   const [archiving, setArchiving] = useState<Character | null>(null)
   const [archivedNotice, setArchivedNotice] = useState<string | null>(null)
   const archivedNoticeRef = useRef<HTMLDivElement>(null)
   // RYT-079: the DM marked the Player absent; their character is out of the party today.
   const benched = !dm && !playerPreview && Boolean(own.roster?.benched)
+  // Whose emblem each one wears is told by either.
+  const reading = firstRead(summaries) || firstRead(overview)
   const refresh = () => {
     void query.refetch()
     void overview.refetch()
@@ -164,15 +173,14 @@ export function CharacterParty() {
             updatedAt={Math.max(query.dataUpdatedAt, overview.dataUpdatedAt)}
           />
         }
-      >
-        {playerPreview && previewLabel && (
-          <Text c="dimmed" mt="xs">
-            {t('shell.previewAs', { name: previewLabel })}
-          </Text>
-        )}
-      </PageHead>
+      />
+      {lead}
       <PullToRefresh onRefresh={refresh} />
       <StaleLine queries={[query, overview, summaries, members, dmRoster]} />
+      {/* RYT-247: a Player's new character received its starting kit; the DM can undo it here. */}
+      {dm && !playerPreview && query.data && (
+        <KitNotices campaignId={campaign.id} characters={query.data} />
+      )}
       {notice && <Alert role="status">{t(notice)}</Alert>}
       {archivedNotice && (
         <Alert
@@ -227,31 +235,26 @@ export function CharacterParty() {
           <FirstCharacter withArchived={(own.roster?.archived.length ?? 0) > 0} archivedLink />
         ) : dm ? (
           // RYT-112: the DM's empty party offers the two real next steps, like the Player's.
-          <section className="party-empty" aria-labelledby="party-empty-title">
-            <ArtPlate name="empty/campaigns" size={168} />
-            <Title order={2} id="party-empty-title" className="party-empty-title">
-              {t('party.dmEmptyTitle')}
-            </Title>
-            <Text className="party-empty-text">{t('party.dmEmptyText')}</Text>
-            <div className="party-empty-actions">
-              <Button
-                size="lg"
-                leftSection={<Plus size={20} aria-hidden="true" />}
-                onClick={(event) => open({ kind: 'create' }, event.currentTarget)}
-              >
-                {t('party.newCharacterLabel')}
-              </Button>
-              <Button
-                component={Link}
-                to={`/campaign/${campaign.id}/members`}
-                size="lg"
-                variant="default"
-                leftSection={<UserPlus size={20} aria-hidden="true" />}
-              >
-                {t('members.invite')}
-              </Button>
-            </div>
-          </section>
+          <EmptyPage
+            painting="empty-pages/party"
+            title={t('party.dmEmptyTitle')}
+            text={t('party.dmEmptyText')}
+          >
+            <Button
+              leftSection={<Plus size={18} aria-hidden="true" />}
+              onClick={(event) => open({ kind: 'create' }, event.currentTarget)}
+            >
+              {t('party.newCharacterLabel')}
+            </Button>
+            <Button
+              component={Link}
+              to={`/campaign/${campaign.id}/members`}
+              variant="default"
+              leftSection={<UserPlus size={18} aria-hidden="true" />}
+            >
+              {t('members.invite')}
+            </Button>
+          </EmptyPage>
         ) : (
           <Paper p="xl">
             <Text>{t('characters.emptyPlayer')}</Text>
@@ -268,26 +271,29 @@ export function CharacterParty() {
         />
       )}
       {showsData(query) && characters.length > 0 && dm && (
-        <div className="party-dm-grid">
-          {characters.map((character) => (
-            <DmPlate
-              key={character.id}
-              character={character}
-              summary={summaries.data?.find((item) => item.character_id === character.id)}
-              live={overview.data?.find((item) => item.id === character.id)}
-              portrait={portraits.get(character.id) ?? null}
-              owner={ownerName(character)}
-              onAssign={(target) => open({ kind: 'assignment', character }, target)}
-              onResources={(target) => open({ kind: 'resources', character }, target)}
-              onArchive={(target) => {
-                opener.current = target
-                setArchiving(character)
-              }}
-              onShareError={() => setShareError(true)}
-              onShareSaved={() => setShareError(false)}
-              onResourceError={setResourceError}
-            />
-          ))}
+        <div className="party-lines">
+          <div className="party-dm-grid">
+            {characters.map((character) => (
+              <DmLine
+                key={character.id}
+                character={character}
+                summary={summaries.data?.find((item) => item.character_id === character.id)}
+                live={overview.data?.find((item) => item.id === character.id)}
+                reading={reading}
+                portrait={portraits.get(character.id)}
+                owner={ownerName(character)}
+                onAssign={(target) => open({ kind: 'assignment', character }, target)}
+                onResources={(target) => open({ kind: 'resources', character }, target)}
+                onArchive={(target) => {
+                  opener.current = target
+                  setArchiving(character)
+                }}
+                onShareError={() => setShareError(true)}
+                onShareSaved={() => setShareError(false)}
+                onResourceError={setResourceError}
+              />
+            ))}
+          </div>
         </div>
       )}
       {showsData(query) && showTeammates && (
@@ -299,7 +305,8 @@ export function CharacterParty() {
                 character={character}
                 summary={summaries.data?.find((item) => item.character_id === character.id)}
                 live={overview.data?.find((item) => item.id === character.id)}
-                portrait={portraits.get(character.id) ?? null}
+                reading={reading}
+                portrait={portraits.get(character.id)}
                 sheetPath={`/campaign/${campaign.id}/party/${character.id}`}
                 inventoryPath={
                   (campaign.player_modules ?? []).includes('inventory')
@@ -320,7 +327,7 @@ export function CharacterParty() {
                     <TeammateCard
                       member={member}
                       campaignId={campaign.id}
-                      portrait={portraits.get(member.id) ?? null}
+                      portrait={portraits.get(member.id)}
                     />
                   </li>
                 ))}
@@ -351,7 +358,7 @@ export function CharacterParty() {
           onArchived={(text) => {
             setArchiving(null)
             setArchivedNotice(text)
-            // The plate is gone; continue from the outcome message once it is on the page.
+            // The line is gone; continue from the outcome message once it is on the page.
             focusWhenReady(() => archivedNoticeRef.current)
           }}
         />
@@ -481,63 +488,67 @@ function CharacterEditor({
                 const next = Math.min(maxVal, Math.max(0, current + delta))
                 form.setFieldValue(field, gold ? roundGp(next) : next)
               }
+              const box = {
+                id: field,
+                'data-autofocus': index === 0 || undefined,
+                required: true,
+                variant: 'unstyled',
+                className: 'amount-field',
+                classNames: { input: 'amount-input' },
+              } as const
               return (
-                <div key={field} className="resource-stepper-row">
-                  {gold ? (
-                    <GpInput
-                      data-autofocus={index === 0 || undefined}
-                      label={label}
-                      required
-                      max={maxVal}
-                      className="resource-stepper-input"
-                      value={typeof form.values.gold === 'number' ? form.values.gold : null}
-                      // An emptied field stays empty ('') so validation asks for a value.
-                      onChange={(value) => form.setFieldValue('gold', (value ?? '') as number)}
-                      error={form.errors.gold}
-                    />
-                  ) : (
-                    <NumberInput
-                      data-autofocus={index === 0 || undefined}
-                      label={label}
-                      required
-                      min={0}
-                      max={maxVal}
-                      allowDecimal={false}
-                      hideControls
-                      className="resource-stepper-input"
-                      {...form.getInputProps(field)}
-                    />
-                  )}
-                  <div className="resource-stepper-buttons">
-                    <ActionIcon
-                      type="button"
-                      variant="default"
-                      size={44}
-                      className="stepper-btn"
-                      aria-label={t('characters.decrease', { field: label })}
-                      disabled={action.isPending || Number(form.values[field]) <= 0}
-                      onClick={() => step(-1)}
-                    >
-                      <Minus size={18} aria-hidden="true" />
-                    </ActionIcon>
-                    <ActionIcon
-                      type="button"
-                      variant="default"
-                      size={44}
-                      className="stepper-btn"
-                      aria-label={t('characters.increase', { field: label })}
-                      disabled={action.isPending || Number(form.values[field]) >= maxVal}
-                      onClick={() => step(1)}
-                    >
-                      <Plus size={18} aria-hidden="true" />
-                    </ActionIcon>
-                  </div>
-                </div>
+                <Input.Wrapper
+                  key={field}
+                  id={field}
+                  label={label}
+                  required
+                  error={form.errors[field]}
+                >
+                  <StepRow
+                    less={{
+                      label: t('characters.decrease', { field: label }),
+                      off: action.isPending || Number(form.values[field]) <= 0,
+                      onStep: () => step(-1),
+                    }}
+                    more={{
+                      label: t('characters.increase', { field: label }),
+                      off: action.isPending || Number(form.values[field]) >= maxVal,
+                      onStep: () => step(1),
+                    }}
+                  >
+                    {gold ? (
+                      <GpInput
+                        {...box}
+                        max={maxVal}
+                        value={typeof form.values.gold === 'number' ? form.values.gold : null}
+                        // An emptied field stays empty ('') so validation asks for a value.
+                        onChange={(value) => form.setFieldValue('gold', (value ?? '') as number)}
+                      />
+                    ) : (
+                      <NumberInput
+                        {...box}
+                        min={0}
+                        max={maxVal}
+                        allowDecimal={false}
+                        hideControls
+                        {...form.getInputProps(field)}
+                        error={undefined}
+                      />
+                    )}
+                  </StepRow>
+                </Input.Wrapper>
               )
             })}
           {editor.kind === 'resources' && (
             <TextInput
               label={t('gold.reason.goldLabel')}
+              // RYT-254 (Q2): the character's Player reads this reason in their news.
+              description={
+                <ReasonAudience>
+                  {t('economy.reasonSeen', { count: 1, name: editor.character.name })}
+                </ReasonAudience>
+              }
+              inputWrapperOrder={['label', 'input', 'description', 'error']}
               maxLength={200}
               value={goldReason}
               onChange={(event) => setGoldReason(event.currentTarget.value)}

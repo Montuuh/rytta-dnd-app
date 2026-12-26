@@ -1,0 +1,26 @@
+.gold-amount {
+  font-family: var(--font-title);
+  font-size: var(--fs-17);
+  font-variant-numeric: lining-nums tabular-nums;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.gold-amount-sm {
+  font-size: var(--fs-body);
+}
+.gold-amount-lg {
+  font-size: var(--fs-stat);
+  line-height: 1.2;
+}
+.shop-empty {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  padding: 1rem 0.25rem;
+  border-block: 1px solid var(--hairline);
+  color: var(--app-muted);
+}
+.shop-empty > svg {
+  flex: none;
+}

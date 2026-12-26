@@ -1,0 +1,501 @@
+/* RYT-265: the stash view, its sheets and the row in an item's card. The wood is shared/ui/wood.css. */
+.stash-view {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  padding-bottom: var(--foot-room, 0px);
+}
+/* What the empty page asks for stands apart from the table. */
+.stash-view > .empty-page {
+  margin-bottom: 14px;
+}
+
+/* Two lines of a name and one more: a row is as tall before as after somebody takes from it. */
+.stash-thing {
+  min-height: calc(var(--thing-size) + 4.25rem);
+}
+/* What went wrong is read whole. */
+.stash-thing-add .lying-name {
+  -webkit-line-clamp: 4;
+}
+.stash-thing-recent {
+  /* As tall as the stone it stands in for. */
+  min-height: 1.125rem;
+  margin-top: 3px;
+  color: var(--wood-gold);
+  font-size: var(--fs-meta);
+  font-weight: 700;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  text-shadow: var(--wood-letter);
+}
+/* Taken a moment ago: its place stays, so the others do not slide under a finger. */
+.stash-thing-gone {
+  color: var(--wood-ink-soft);
+}
+.stash-thing-gone .thing > * {
+  opacity: 0.22;
+}
+.lying-art > .stash-face {
+  position: absolute;
+  left: 4px;
+  bottom: 2px;
+}
+@media (hover: hover) {
+  .stash-purse:hover .stash-purse-gold {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+.stash-nothing {
+  margin: 0;
+  padding: 20px 16px;
+  color: var(--wood-ink-soft);
+  font-family: var(--font-title);
+  font-size: var(--fs-h3);
+  text-align: center;
+}
+.stash-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 8px 12px;
+}
+.stash-search {
+  flex: 1 1 10rem;
+  max-width: 26rem;
+}
+/* The purse at the top of the table */
+.stash-purse {
+  display: flex;
+  align-items: center;
+  min-height: 60px;
+  padding-inline-end: 8px;
+  border-radius: var(--r-2);
+}
+.stash-purse > .thing {
+  --thing-size: 72px;
+  margin: -4px -2px;
+}
+.stash-purse-gold {
+  color: var(--wood-gold);
+  font-family: var(--font-title);
+  font-size: var(--fs-stat);
+  font-weight: 700;
+  font-variant-numeric: lining-nums;
+  line-height: 1.1;
+  text-shadow: var(--wood-letter);
+  white-space: nowrap;
+}
+/* Faces */
+.stash-face {
+  position: relative;
+  display: block;
+  flex: none;
+}
+.stash-face .portrait-medallion {
+  border-width: 1.5px;
+  box-shadow: none;
+}
+/* The letter follows its circle, not the text size, or large text would cut it. */
+.stash-face .portrait-initials {
+  font-size: calc(var(--portrait-size, 44px) * 0.44); /* style-ok: a part of its portrait */
+  line-height: 1;
+}
+/* On the wood it is as dark as the wood, in every theme. */
+.wood .stash-face .portrait-medallion {
+  background: var(--wood-ground);
+}
+.stash-face-dm {
+  display: grid;
+  place-items: center;
+  border: 1.5px solid var(--metal-edge);
+  border-radius: 50%;
+  background: var(--page-body);
+}
+.stash-tick {
+  position: absolute;
+  right: -5px;
+  bottom: -3px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  color: var(--metal-ink);
+  background: var(--metal-body);
+  box-shadow:
+    0 0 0 1px var(--metal-edge),
+    0 0 0 3px var(--app-bg);
+}
+
+/* Sheets */
+.stash-sheet-title {
+  font-family: var(--font-title);
+  font-size: var(--fs-h2);
+  font-weight: 600;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.stash-sheet-body {
+  display: grid;
+  gap: 14px;
+  align-content: start;
+  padding-bottom: max(16px, env(safe-area-inset-bottom));
+}
+.stash-line {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.stash-line[data-empty] {
+  position: absolute;
+}
+.stash-waiting {
+  color: var(--app-muted);
+  font-size: var(--fs-meta);
+}
+.stash-sheet .mantine-Drawer-close[aria-disabled='true'],
+.item-card-drawer .mantine-Drawer-close[aria-disabled='true'] {
+  opacity: 0.45;
+  cursor: progress;
+}
+.stash-line-strong {
+  font-weight: 600;
+}
+.stash-failure {
+  padding-block: 10px;
+}
+
+/* One thing, read: the readout of the inventory (item-readout.css) and the note left with it. */
+.stash-readout {
+  display: grid;
+  gap: 12px;
+}
+.stash-there-count {
+  margin: 0;
+  font-variant-numeric: lining-nums;
+  font-family: var(--font-title);
+  font-size: var(--fs-h2);
+  font-weight: 600;
+  line-height: 1.2;
+}
+.stash-there-real {
+  margin: 2px 0 0;
+  overflow-wrap: anywhere;
+}
+.stash-note {
+  margin: 0;
+  padding: 8px 12px;
+  border-inline-start: 3px solid var(--rule);
+  font-style: italic;
+  overflow-wrap: anywhere;
+}
+/* The amount and the one filled button, in a row while both fit. */
+.stash-act {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 10px;
+}
+.stash-act > .amount-stepper {
+  flex: 0 1 9.5rem;
+}
+.stash-act > .stash-act-main {
+  flex: 1 1 9rem;
+  min-height: 46px;
+  height: auto;
+}
+.stash-sheet .mantine-Button-root {
+  height: auto;
+  padding-block: 8px;
+}
+.stash-sheet .mantine-Button-label {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.stash-remove {
+  border-top: 1px solid var(--hairline);
+}
+
+/* Who: faces with a name, a tick when chosen, dashed when they have not come. */
+.stash-people {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.stash-people > legend {
+  margin-bottom: 8px;
+  padding: 0;
+  font-weight: 600;
+}
+.stash-people-faces {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(5rem, 1fr));
+  gap: 12px 6px;
+}
+.stash-person {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 5px;
+  min-width: 0;
+  padding: 6px 2px;
+  border-radius: var(--r-2);
+  color: var(--app-muted);
+  line-height: 1.2;
+  text-align: center;
+}
+label.stash-person,
+button.stash-person {
+  cursor: pointer;
+}
+.stash-person:focus-visible,
+.stash-person:has(input:focus-visible) {
+  outline: 3px solid var(--app-focus);
+  outline-offset: -1px;
+}
+/* A name breaks between words only; what still does not fit ends in an ellipsis. */
+.stash-person-name {
+  display: -webkit-box;
+  overflow: hidden;
+  max-width: 100%;
+  font-size: var(--fs-meta);
+  overflow-wrap: normal;
+  text-overflow: ellipsis;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.stash-person-name[data-long] {
+  font-size: var(--fs-tag);
+}
+.stash-person .portrait-medallion {
+  border: 2px solid var(--leather-edge);
+}
+.stash-person[data-on] {
+  color: var(--app-text);
+  font-weight: 700;
+}
+.stash-person[data-on] .portrait-medallion {
+  border: 3px solid var(--mark);
+}
+.stash-person[data-away]:not([data-on]) .portrait-medallion {
+  border: 2px dashed var(--app-muted);
+}
+.stash-person[data-away]:not([data-on]) .portrait-medallion > * {
+  filter: grayscale(1);
+  opacity: 0.55;
+}
+.stash-person small {
+  font-size: var(--fs-meta);
+  font-weight: 400;
+}
+.stash-person-part {
+  font-family: var(--font-title);
+  font-size: var(--fs-h3);
+  font-variant-numeric: lining-nums;
+}
+
+/* The purse */
+.stash-plate {
+  display: grid;
+  overflow: hidden;
+  justify-items: center;
+  padding: 0 12px 14px;
+}
+.stash-plate > .thing {
+  --thing-size: 9rem;
+  margin-block: -0.5rem;
+}
+.stash-plate-gold,
+.stash-plate-word {
+  margin: 0;
+  color: var(--wood-gold);
+  font-family: var(--font-title);
+  font-size: var(--fs-display);
+  font-weight: 700;
+  font-variant-numeric: lining-nums;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+  text-align: center;
+  text-shadow: var(--wood-letter);
+}
+.stash-plate-word {
+  color: var(--wood-ink);
+  font-size: var(--fs-h2);
+}
+.stash-plate[data-small] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  padding-block: 0;
+}
+.stash-plate[data-small] > .thing {
+  --thing-size: 5.75rem;
+  margin: -0.25rem -0.125rem;
+}
+.stash-plate[data-small] > .stash-plate-gold {
+  font-size: var(--fs-stat);
+}
+.stash-purse-acts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr));
+  gap: 10px;
+}
+.stash-purse-share {
+  grid-column: 1 / -1;
+}
+.stash-gold-step {
+  display: grid;
+  gap: 12px;
+}
+.stash-gold-step .mantine-InputWrapper-description {
+  margin-bottom: 6px;
+  color: var(--app-text);
+  font-size: var(--fs-meta);
+  line-height: 1.3;
+}
+.stash-gold-step .amount-row {
+  max-width: none;
+}
+.stash-stays {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin: 0;
+  padding: 12px 0 0;
+  border-top: 1px solid var(--hairline);
+}
+.stash-stays > b {
+  font-family: var(--font-title);
+  font-size: var(--fs-h3);
+  font-variant-numeric: lining-nums;
+}
+
+/* Movements: who, what and when, one ruled line each. */
+.stash-journal {
+  max-width: 44rem;
+}
+.stash-journal-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 16px;
+  margin-bottom: 6px;
+}
+.stash-journal h2 {
+  margin: 0;
+  scroll-margin-top: 16px;
+  font-family: var(--font-title);
+  font-size: var(--fs-h3);
+  font-weight: 500;
+}
+.stash-journal h2:focus {
+  outline: none;
+}
+.stash-move {
+  scroll-margin-top: 16px;
+}
+.stash-move:focus-visible {
+  outline: 3px solid var(--app-focus);
+  outline-offset: -1px;
+}
+.stash-move:focus:not(:focus-visible) {
+  outline: none;
+}
+.stash-move-face {
+  position: relative;
+  flex: none;
+  width: 44px;
+  height: 44px;
+}
+.stash-move-face:has(.stash-move-thing) {
+  width: 66px;
+}
+.stash-move-thing {
+  position: absolute;
+  right: 0;
+  bottom: -3px;
+  width: 32px;
+  height: 32px;
+  overflow: hidden;
+  border-radius: var(--r-2);
+  box-shadow: 0 0 0 2px var(--app-bg);
+}
+.stash-move-text {
+  display: grid;
+  flex: 1 1 9rem;
+  min-width: 0;
+  line-height: 1.3;
+}
+.stash-move-line {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.stash-move time {
+  color: var(--app-muted);
+  font-size: var(--fs-meta);
+}
+.stash-move-gold {
+  margin-inline-start: auto;
+  font-family: var(--font-title);
+  font-weight: 700;
+  font-variant-numeric: lining-nums;
+  white-space: nowrap;
+}
+.stash-move-back {
+  margin-inline-start: auto;
+}
+.stash-more {
+  margin-top: 4px;
+}
+
+/* What just happened, over the bar */
+.stash-notice {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  position: fixed;
+  z-index: 150;
+  left: calc(50% - var(--aside-w) / 2);
+  bottom: max(12px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 6px 10px;
+  width: min(560px, calc(100vw - var(--aside-w) - 24px));
+  padding: 8px 6px 8px 16px;
+  border: 1px solid var(--leather-edge);
+  border-radius: var(--r-3);
+  background: var(--app-raised);
+  box-shadow: var(--lift-2);
+}
+.stash-notice[data-failed] {
+  border-color: var(--danger);
+}
+.stash-notice > p {
+  flex: 1 1 10rem;
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: break-word;
+}
+.stash-notice > button {
+  flex: none;
+}
+html:has(.stash-notice) {
+  scroll-padding-bottom: calc(var(--foot-room, 72px) + 24px);
+}
+@media (max-width: 47.99em) {
+  .has-bottom-nav .stash-notice {
+    bottom: calc(var(--bottom-nav-h) + 10px + env(safe-area-inset-bottom));
+  }
+  html:has(.has-bottom-nav):has(.stash-notice) {
+    scroll-padding-bottom: calc(
+      var(--bottom-nav-h) + var(--foot-room, 72px) + 24px + env(safe-area-inset-bottom)
+    );
+  }
+}

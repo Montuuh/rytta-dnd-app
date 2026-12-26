@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '@/features/auth'
+import { CampaignScope } from '@/features/campaigns'
 import { config } from '@/shared/lib/config'
 import { restScope, restStateQuery } from '../api'
 import { subscribeRest } from '../data/repository'
@@ -55,12 +56,19 @@ export function RestProvider({
       if (back?.isConnected) back.focus()
     })
   }
-  const value = useMemo(() => ({ campaignId, state, openPanel }), [campaignId, state, openPanel])
+  const [bannerSuppressed, suppressBanner] = useState(false)
+  const value = useMemo(
+    () => ({ campaignId, state, openPanel, suppressBanner, bannerSuppressed }),
+    [campaignId, state, openPanel, bannerSuppressed],
+  )
   return (
     <RestPanelContext.Provider value={value}>
       {children}
       {state && campaignId && (
-        <RestPanel opened={opened} state={state} campaignId={campaignId} onClose={close} />
+        // It lives in the frame, outside the campaign's pages, and shows its faces.
+        <CampaignScope campaignId={campaignId}>
+          <RestPanel opened={opened} state={state} campaignId={campaignId} onClose={close} />
+        </CampaignScope>
       )}
     </RestPanelContext.Provider>
   )

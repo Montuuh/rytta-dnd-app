@@ -1,0 +1,795 @@
+/* RYT-270 (ADR 083): what is pressed and what is written in, once for the whole application. Mantine's
+   own parts take these looks here and in theme.ts; the classes are for what is drawn by hand. */
+
+/* The four roles of a button. theme.ts gives one to every Button and ActionIcon by its variant and
+   colour; `.btn` is the box of a button or a link that is not Mantine's. All weigh the same, here and in
+   the keys and tabs below: what changes its role or is pressed must not change its width. */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  box-sizing: border-box;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 8px 18px;
+  font: inherit;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+.btn-metal {
+  /* The theme's plain colour lies under the metal. */
+  --btn-bg: var(--metal-body);
+  --btn-under: var(--app-accent); /* style-ok: under the metal */
+  --btn-ink: var(--metal-ink);
+  --btn-edge: 1px solid var(--metal-edge);
+  --btn-shadow: var(--metal-shadow);
+  --btn-shadow-pressed: var(--metal-shadow-pressed);
+  --btn-cut:
+    inset 1px 0 0 var(--metal-edge),
+    inset 2px 0 0 color-mix(in srgb, var(--metal-hi) 60%, transparent);
+  text-shadow: var(--metal-letter);
+}
+.btn-leather {
+  --btn-bg: var(--leather-body);
+  --btn-under: var(--leather-2);
+  --btn-ink: var(--leather-ink);
+  --btn-edge: 1px solid var(--leather-edge);
+  --btn-shadow: var(--leather-shadow);
+  --btn-shadow-pressed: var(--leather-shadow-pressed);
+  --btn-cut: inset 1px 0 0 var(--leather-cut), inset 2px 0 0 var(--leather-hi);
+}
+.btn-wax {
+  --btn-bg: var(--wax-body);
+  --btn-under: var(--wax-2);
+  --btn-ink: var(--wax-ink);
+  --btn-edge: 1px solid var(--wax-edge);
+  --btn-shadow: var(--wax-shadow);
+  --btn-shadow-pressed: var(--wax-shadow-pressed);
+  --btn-cut:
+    inset 1px 0 0 var(--wax-lip), inset 2px 0 0 rgb(255 228 188 / 0.25); /* style-ok: the light on wax */
+}
+/* A word over a fine line, or a bare mark. */
+.btn-quiet,
+.btn-red {
+  --btn-bg: none;
+  --btn-under: transparent;
+  --btn-ink: var(--app-text);
+  --btn-line: var(--quiet-line);
+  --btn-edge: 1px solid transparent;
+  --btn-shadow: none;
+  --btn-shadow-pressed: none;
+  --btn-cut: 0 0 0 0 transparent;
+}
+.btn-red {
+  --btn-ink: var(--danger);
+  --btn-line: color-mix(in srgb, var(--danger) 70%, transparent);
+}
+.btn-metal,
+.btn-leather,
+.btn-wax,
+.btn-quiet,
+.btn-red {
+  --button-bg: var(--btn-bg);
+  --button-hover: var(--btn-under);
+  --button-color: var(--btn-ink);
+  --button-hover-color: var(--btn-ink);
+  --button-bd: var(--btn-edge);
+  --ai-bg: var(--btn-bg);
+  --ai-hover: var(--btn-under);
+  --ai-color: var(--btn-ink);
+  --ai-hover-color: var(--btn-ink);
+  --ai-bd: var(--btn-edge);
+  /* What the pointer and a plate with cuts add, over the body. Never a `filter`: it would make the
+     button the box of a link that is stretched over its card. */
+  --btn-light: 0 0 transparent;
+  --btn-part: 0 0 transparent;
+  box-shadow: var(--btn-part), var(--btn-light), var(--btn-shadow);
+  transition:
+    transform var(--press),
+    box-shadow var(--press);
+}
+/* Mantine draws its own from the variables above. */
+.btn {
+  border: var(--button-bd);
+  border-radius: var(--r-2);
+  background: var(--button-bg);
+  color: var(--button-color);
+}
+.btn-quiet .mantine-Button-label,
+.btn-red .mantine-Button-label,
+.btn:is(.btn-quiet, .btn-red) {
+  overflow: visible;
+  text-decoration: underline 1px var(--btn-line);
+  text-underline-offset: 5px;
+}
+/* A toggle that is on stays down, like a key of a strip. */
+.btn-metal[aria-pressed='true'],
+.btn-leather[aria-pressed='true'],
+.btn-quiet[aria-pressed='true'] {
+  --btn-under: var(--sunk-2);
+  --btn-ink: var(--sunk-ink);
+  border-color: var(--leather-edge);
+  background: var(--sunk-body);
+  box-shadow: var(--sunk-shadow);
+  text-shadow: none;
+}
+.btn-quiet[aria-pressed='true'],
+.btn-quiet[aria-pressed='true'] .mantine-Button-label {
+  text-decoration: none;
+}
+@media (hover: hover) {
+  :is(.btn-metal, .btn-leather, .btn-wax):hover:where(
+      :not(:active, :disabled, [data-disabled], [aria-disabled='true'])
+    ) {
+    --btn-light: inset 0 0 0 99rem var(--lit);
+  }
+  .btn-quiet:hover,
+  .btn-red:hover {
+    --btn-under: color-mix(in srgb, var(--app-text) 8%, transparent);
+    --btn-line: currentColor;
+  }
+}
+:is(.btn-metal, .btn-leather, .btn-wax, .btn-quiet, .btn-red):active:where(
+    :not(:disabled, [data-disabled], [aria-disabled='true'])
+  ) {
+  transform: translateY(2px);
+  box-shadow: var(--btn-part), var(--btn-shadow-pressed);
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.btn-metal, .btn-leather, .btn-wax, .btn-quiet, .btn-red):active:where(
+      :not(:disabled, [data-disabled], [aria-disabled='true'])
+    ) {
+    --btn-light: inset 0 0 0 99rem rgb(0 0 0 / 0.16);
+    transform: none;
+    box-shadow: var(--btn-part), var(--btn-light), var(--btn-shadow);
+  }
+}
+/* What cannot be pressed has no body, only a faint edge: a dashed one is a place to put something
+   ("Añadir un objeto"). A busy one keeps it: it is only waiting. */
+:where(.btn-metal, .btn-leather, .btn-wax, .btn-quiet, .btn-red):is(
+    :disabled,
+    [data-disabled],
+    [aria-disabled='true']
+  ):not([data-loading], [aria-busy='true']) {
+  --btn-under: transparent;
+  --btn-ink: color-mix(in srgb, var(--app-muted) 80%, var(--app-bg));
+  --btn-line: transparent;
+  border: 1px solid var(--off-edge);
+  background: none;
+  box-shadow: none;
+  color: var(--btn-ink);
+  text-shadow: none;
+  cursor: not-allowed;
+}
+:where(.btn-quiet, .btn-red):is(:disabled, [data-disabled], [aria-disabled='true']):not(
+    [data-loading],
+    [aria-busy='true']
+  ) {
+  border-color: transparent;
+}
+.mantine-Button-root[aria-busy='true'],
+.mantine-ActionIcon-root[aria-busy='true'] {
+  cursor: progress;
+}
+:is(.mantine-Button-root, .mantine-ActionIcon-root) .mantine-Loader-root {
+  --loader-color: currentColor;
+}
+/* Several actions as one plate with cuts: Mantine's groups, or `.btn-split` around buttons of one role. */
+.mantine-ButtonGroup-group,
+.mantine-ActionIconGroup-group {
+  --button-border-width: 0px;
+  --ai-border-width: 0px;
+}
+.btn-split {
+  display: inline-flex;
+}
+.btn-split > :not(:last-child) {
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
+  border-inline-end-width: 0;
+}
+.btn-split > :not(:first-child) {
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
+  border-inline-start-width: 0;
+}
+:is(.mantine-ButtonGroup-group, .mantine-ActionIconGroup-group)[data-orientation='horizontal']
+  > :not(:first-child),
+.btn-split > :not(:first-child) {
+  --btn-part: var(--btn-cut);
+}
+
+/* A strip of keys: filters and ways of seeing, where one or several stay down. `.key-strip` around
+   buttons, links or Chips; Mantine's SegmentedControl is one by itself. What is on is said by
+   aria-pressed, aria-current, aria-selected or aria-checked. */
+.key-strip,
+.mantine-SegmentedControl-root {
+  box-sizing: border-box;
+  max-width: 100%;
+  padding: 0;
+  border: 1px solid var(--leather-edge);
+  border-radius: var(--r-2);
+  background: var(--leather-body);
+  box-shadow: var(--leather-shadow);
+  color: var(--leather-ink);
+}
+.key-strip {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  gap: 0;
+  width: fit-content;
+  overflow: auto hidden;
+  scrollbar-width: none;
+  scroll-padding-inline: 32px;
+}
+.key-strip::-webkit-scrollbar {
+  display: none;
+}
+.key-strip > :not(.mantine-Chip-root),
+.key-strip .mantine-Chip-label:not([data-disabled]) {
+  --button-hover: transparent;
+  --ai-hover: transparent;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  box-sizing: border-box;
+  min-width: 44px;
+  height: auto;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: inherit;
+  font-size: var(--fs-15);
+  font-weight: 600;
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+}
+.key-strip > .mantine-Chip-root {
+  flex: none;
+}
+/* The strip as wide as its place, with the keys sharing it. */
+.key-strip[data-grow] {
+  width: 100%;
+}
+.key-strip[data-grow] > :not(.mantine-Chip-root),
+.key-strip[data-grow] > .mantine-Chip-root,
+.key-strip[data-grow] > .mantine-Chip-root .mantine-Chip-label:not([data-disabled]) {
+  flex: 1 0 auto;
+}
+.key-strip > :not(.mantine-Chip-root) + *,
+.key-strip > .mantine-Chip-root + .mantine-Chip-root .mantine-Chip-label:not([data-disabled]),
+.mantine-SegmentedControl-control:not(:first-of-type) .mantine-SegmentedControl-label {
+  box-shadow:
+    inset 1px 0 0 var(--leather-cut),
+    inset 2px 0 0 var(--leather-hi);
+}
+.mantine-SegmentedControl-control[data-orientation='vertical']:not(:first-of-type)
+  .mantine-SegmentedControl-label {
+  box-shadow:
+    inset 0 1px 0 var(--leather-cut),
+    inset 0 2px 0 var(--leather-hi);
+}
+.key-strip
+  > :is(
+    [aria-pressed='true'],
+    [aria-current]:not([aria-current='false']),
+    [aria-selected='true'],
+    [aria-checked='true']
+  ):not(.mantine-Chip-root),
+.key-strip > .mantine-Chip-root .mantine-Chip-label[data-checked]:not([data-disabled]) {
+  background: var(--sunk-body);
+  box-shadow: var(--sunk-shadow);
+  color: var(--sunk-ink);
+}
+.key-strip > :focus-visible,
+.key-strip .mantine-Chip-input:focus-visible + .mantine-Chip-label {
+  outline: 3px solid var(--app-focus);
+  outline-offset: -4px;
+  border-radius: var(--r-2);
+}
+@media (hover: hover) {
+  .key-strip > :hover:where(:not(:disabled, [aria-disabled='true'])),
+  .mantine-SegmentedControl-label:hover:where(:not([data-disabled])) {
+    background-color: var(--lit);
+  }
+}
+
+/* The mark of a segmented control slides from key to key: it is the sunk ground, under the words. */
+.mantine-SegmentedControl-indicator,
+.mantine-SegmentedControl-label[data-active]::before {
+  border-radius: 0;
+  background: var(--sunk-body);
+  box-shadow: var(--sunk-shadow);
+}
+.mantine-SegmentedControl-control {
+  --separator-color: transparent;
+  display: flex;
+  min-width: 0;
+}
+.mantine-SegmentedControl-control::before {
+  content: none;
+}
+.mantine-SegmentedControl-label {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 44px;
+  border-radius: 0;
+  color: var(--leather-ink);
+  font-weight: 600;
+}
+.mantine-SegmentedControl-label[data-active] {
+  color: var(--sunk-ink);
+}
+.mantine-SegmentedControl-label[data-disabled],
+fieldset:disabled .mantine-SegmentedControl-label {
+  color: color-mix(in srgb, var(--leather-ink) 55%, var(--leather-2));
+}
+.mantine-SegmentedControl-input:focus-visible + .mantine-SegmentedControl-label {
+  border-radius: var(--r-2);
+  outline: 3px solid var(--app-focus);
+  outline-offset: -4px;
+}
+
+/* A chip by itself, in a row that wraps, is one key. */
+.mantine-Chip-label:not([data-disabled]) {
+  min-height: 44px;
+  padding-inline: var(--chip-padding);
+  border: 1px solid var(--leather-edge);
+  border-radius: var(--r-2);
+  background: var(--leather-body);
+  box-shadow: var(--leather-shadow);
+  color: var(--leather-ink);
+  font-weight: 600;
+}
+.mantine-Chip-label[data-checked]:not([data-disabled]) {
+  background: var(--sunk-body);
+  box-shadow: var(--sunk-shadow);
+  color: var(--sunk-ink);
+}
+.mantine-Chip-label[data-disabled] {
+  min-height: 44px;
+  border: 1px solid var(--off-edge);
+  border-radius: var(--r-2);
+  background: none;
+  color: color-mix(in srgb, var(--app-muted) 80%, var(--app-bg));
+}
+/* The sunk ground and its line say it; a tick would move the words. */
+.mantine-Chip-iconWrapper {
+  display: none;
+}
+@media (hover: hover) {
+  .mantine-Chip-label:not([data-disabled], [data-checked]):hover {
+    box-shadow:
+      inset 0 0 0 99rem var(--lit),
+      var(--leather-shadow);
+  }
+}
+
+/* Tabs: words over a rule, with a piece of metal under the one that is open. Mantine's Tabs; `.ink-segments`
+   around links or buttons with aria-current; `.view-switch` on a SegmentedControl whose options are the
+   parts of a page. */
+.mantine-Tabs-list,
+.ink-segments,
+.view-switch.mantine-SegmentedControl-root {
+  gap: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: inset 0 -1px 0 var(--rule);
+  color: inherit;
+}
+.mantine-Tabs-list[data-orientation='vertical'] {
+  box-shadow: inset -1px 0 0 var(--rule);
+}
+.mantine-Tabs-list::before {
+  content: none;
+}
+/* Tabs that do not fit never go to a second row: theirs slides, and fades where more of it waits
+   (`tabRow` in shared/ui says where). A strip of keys does the same. */
+.key-strip,
+.mantine-Tabs-list:not([data-orientation='vertical']),
+.ink-segments,
+.view-switch.mantine-SegmentedControl-root {
+  --fade-start: 0px;
+  --fade-end: 0px;
+  display: flex;
+  flex-wrap: nowrap;
+  overflow: auto hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+:is(.mantine-Tabs-list, .ink-segments, .view-switch)::-webkit-scrollbar {
+  display: none;
+}
+:is(.key-strip, .mantine-Tabs-list, .ink-segments, .view-switch)[data-slides] {
+  /* The lip under a strip lies outside its box. */
+  mask-clip: no-clip;
+  mask-image: linear-gradient(
+    90deg,
+    transparent,
+    #000 var(--fade-start),
+    #000 calc(100% - var(--fade-end)),
+    transparent
+  );
+}
+:is(.key-strip, .mantine-Tabs-list, .ink-segments, .view-switch)[data-moved] {
+  --fade-start: 2.5rem;
+}
+:is(.key-strip, .mantine-Tabs-list, .ink-segments, .view-switch)[data-more] {
+  --fade-end: 2.5rem;
+}
+.mantine-Tabs-tab,
+.ink-segments > * {
+  position: relative;
+  min-height: 46px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--app-muted);
+  font-size: var(--fs-body);
+  font-weight: 600;
+}
+.ink-segments > * {
+  display: inline-flex;
+  flex: 1 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 16px;
+  font-family: inherit;
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+}
+.mantine-Tabs-tab[data-active],
+.ink-segments > [aria-current]:not([aria-current='false']) {
+  color: var(--app-text);
+}
+.mantine-Tabs-tab[data-active]::after,
+.ink-segments > [aria-current]:not([aria-current='false'])::after,
+.view-switch .mantine-SegmentedControl-label[data-active]::after {
+  content: '';
+  position: absolute;
+  inset: auto 8px 0;
+  height: 5px;
+  border-radius: var(--r-1) var(--r-1) 0 0;
+  background: var(--metal-body);
+  box-shadow: var(--marker-shadow);
+}
+.mantine-Tabs-tab[data-orientation='vertical'][data-active]::after {
+  inset: 8px 0 8px auto;
+  width: 5px;
+  height: auto;
+  border-radius: var(--r-1) 0 0 var(--r-1);
+}
+@media (hover: hover) {
+  .mantine-Tabs-tab:hover,
+  .ink-segments > :hover {
+    background: none;
+    color: var(--app-text);
+  }
+}
+.mantine-Tabs-tab:focus-visible,
+.ink-segments > :focus-visible {
+  border-radius: var(--r-2);
+  outline-offset: -4px;
+}
+/* Its marker is the one above, not the ground that slides under the keys of a filter. */
+.view-switch .mantine-SegmentedControl-indicator {
+  display: none;
+}
+.view-switch .mantine-SegmentedControl-label[data-active]::before {
+  content: none;
+}
+.view-switch > .mantine-SegmentedControl-control {
+  flex: 1 0 auto;
+}
+.view-switch .mantine-SegmentedControl-label.mantine-SegmentedControl-label {
+  box-shadow: none;
+  color: var(--app-muted);
+}
+.view-switch .mantine-SegmentedControl-label.mantine-SegmentedControl-label[data-active] {
+  color: var(--app-text);
+}
+
+/* Fields are hollows. Mantine's rules for an error still win. */
+html[data-mantine-color-scheme] .mantine-Input-wrapper[data-variant='default'] {
+  --input-bd: var(--hollow-edge);
+  --input-bd-focus: var(--app-focus);
+  --input-bg: var(--hollow);
+  --input-placeholder-color: var(--app-muted);
+  --input-section-color: var(--app-muted);
+}
+.mantine-Input-input {
+  min-height: 44px;
+  /* A placeholder that does not fit ends in an ellipsis, never in half a letter. */
+  text-overflow: ellipsis;
+}
+/* `.hollow` gives the same ground to a field drawn by hand. */
+.hollow {
+  border: 1px solid var(--hollow-edge);
+  border-radius: var(--r-2);
+  background: var(--hollow);
+  color: var(--app-text);
+}
+.hollow,
+.mantine-Input-input[data-variant='default'] {
+  box-shadow: var(--hollow-shadow);
+}
+.hollow::placeholder {
+  color: var(--app-muted);
+  opacity: 1;
+}
+.mantine-Input-input[data-variant='default']:is(:focus, :focus-within) {
+  box-shadow:
+    var(--hollow-shadow),
+    0 0 0 1px var(--input-bd-focus);
+}
+.mantine-Input-input[data-variant='default']:is(:disabled, [data-disabled], :has(input:disabled)) {
+  border-color: var(--hairline);
+  background: none;
+  box-shadow: none;
+  color: var(--app-muted);
+  opacity: 0.75;
+}
+/* The two keys at the end of a number. */
+.mantine-NumberInput-control {
+  border-inline-start-color: var(--leather-edge);
+  background: var(--leather-body);
+  color: var(--leather-ink);
+}
+.mantine-NumberInput-control + .mantine-NumberInput-control {
+  box-shadow: inset 0 1px 0 var(--leather-cut);
+}
+.mantine-NumberInput-control:active:where(:not(:disabled)) {
+  background: var(--sunk-body);
+}
+
+/* A box or a ring is a small hollow; what is chosen fills it with metal. */
+.mantine-Checkbox-input:not(:disabled),
+.mantine-Radio-radio:not(:disabled),
+.mantine-CheckboxIndicator-indicator:not([data-disabled]),
+.mantine-RadioIndicator-indicator:not([data-disabled]) {
+  border-color: var(--hollow-edge);
+  background: var(--hollow);
+  box-shadow: var(--hollow-shadow);
+}
+.mantine-Checkbox-input:is(:checked, [data-indeterminate]):not(:disabled),
+.mantine-Radio-radio:checked:not(:disabled),
+.mantine-CheckboxIndicator-indicator:is([data-checked], [data-indeterminate]):not([data-disabled]),
+.mantine-RadioIndicator-indicator[data-checked]:not([data-disabled]) {
+  border-color: var(--metal-edge);
+  background: var(--metal-body);
+  box-shadow: inset 0 1px 0 var(--metal-hi);
+}
+.mantine-Checkbox-icon,
+.mantine-CheckboxIndicator-icon {
+  --checkbox-icon-color: var(--metal-ink);
+}
+.mantine-Radio-icon,
+.mantine-RadioIndicator-icon {
+  --radio-icon-color: var(--metal-ink);
+}
+
+/* A switch says it three times without a colour: where its thumb is, and a ring or a bar in the room
+   the thumb leaves. */
+.mantine-Switch-root {
+  --switch-radius: var(--r-2);
+  --switch-height-sm: 1.625rem;
+  --switch-width-sm: 2.875rem;
+  --switch-thumb-size-sm: 1.125rem;
+  --switch-track-label-padding-sm: 0.1875rem;
+  --switch-height-md: 1.75rem;
+  --switch-width-md: 3.125rem;
+  --switch-thumb-size-md: 1.25rem;
+}
+.mantine-Switch-track {
+  border: 1px solid var(--hollow-edge);
+  background-color: var(--hollow);
+  box-shadow: var(--hollow-shadow);
+  color: var(--app-muted);
+}
+.mantine-Switch-thumb {
+  border-radius: calc(var(--r-2) - 3px);
+  background-color: var(--hollow-edge);
+  box-shadow:
+    inset 0 1px 0 var(--leather-hi),
+    0 1px 0 var(--leather-lip);
+  color: var(--hollow);
+}
+/* Mantine's dot on it would be a third mark, and says nothing. */
+.mantine-Switch-thumb::before {
+  content: none;
+}
+.mantine-Switch-track::before {
+  content: '';
+  position: absolute;
+  inset-inline-end: 0.5rem;
+  width: 0.5rem;
+  height: 0.5rem;
+  box-sizing: border-box;
+  border: 1.5px solid var(--app-muted);
+  border-radius: 50%;
+}
+.mantine-Switch-input:checked + .mantine-Switch-track {
+  border-color: var(--metal-edge);
+  background-color: var(--metal-lip);
+  color: var(--metal-knob);
+}
+.mantine-Switch-input:checked + .mantine-Switch-track .mantine-Switch-thumb {
+  background-color: var(--metal-knob);
+  box-shadow:
+    inset 0 1px 0 var(--metal-hi),
+    0 1px 0 rgb(0 0 0 / 0.5); /* style-ok: the shade inside the track */
+  color: var(--metal-lip);
+}
+.mantine-Switch-input:checked + .mantine-Switch-track::before {
+  inset-inline: 0.625rem auto;
+  width: 0;
+  height: 0.625rem;
+  border-width: 0 0 0 2px;
+  border-color: var(--metal-knob);
+  border-radius: 0;
+}
+/* A switch with a drawing of its own in that room does not need the ring or the bar. */
+.mantine-Switch-track:has(.mantine-Switch-trackLabel:not(:empty))::before {
+  content: none;
+}
+.mantine-Switch-input:disabled + .mantine-Switch-track {
+  border-color: var(--off-edge);
+  background-color: transparent;
+  box-shadow: none;
+  opacity: 0.65;
+}
+.mantine-Switch-input:disabled + .mantine-Switch-track .mantine-Switch-thumb {
+  background-color: var(--hollow-edge);
+  box-shadow: none;
+}
+.mantine-Switch-input:disabled:checked + .mantine-Switch-track::before {
+  border-color: var(--app-muted);
+}
+
+/* A slider: a groove, the metal that fills it and a stud to hold. */
+:is(.mantine-Slider-track, .mantine-RangeSlider-track)::before {
+  background: var(--hollow);
+  box-shadow: inset 0 0 0 1px var(--hollow-edge);
+}
+:is(.mantine-Slider-bar, .mantine-RangeSlider-bar):where(:not([data-disabled])) {
+  background: var(--metal-body);
+  box-shadow: inset 0 0 0 1px var(--metal-edge);
+}
+:is(.mantine-Slider-thumb, .mantine-RangeSlider-thumb) {
+  border: 1px solid var(--metal-edge);
+  background: var(--metal-body);
+  box-shadow:
+    inset 0 1px 0 var(--metal-hi),
+    0 2px 0 var(--metal-lip);
+  color: var(--metal-ink);
+}
+
+/* The keyboard's ring is one everywhere. */
+:is(
+    .mantine-Switch-input,
+    .mantine-Chip-input,
+    .mantine-Checkbox-input,
+    .mantine-Radio-radio
+  ):focus-visible
+  + :is(.mantine-Switch-track, .mantine-Chip-label),
+:is(
+  .mantine-Checkbox-input,
+  .mantine-Radio-radio,
+  .mantine-Slider-thumb,
+  .mantine-RangeSlider-thumb
+):focus-visible {
+  outline: 3px solid var(--app-focus);
+  outline-offset: 2px;
+}
+
+/* A drawer that rises from the foot of the window is a sheet of the page's surface, as tall as what it
+   holds or as its owner says, and never the whole screen (theme.ts gives the class). What takes the
+   ground of its place inside it (a foot that stays, a list of paintings) takes this one. */
+.bottom-sheet .mantine-Drawer-content {
+  --mantine-color-body: var(--app-surface);
+  max-height: 92dvh;
+  border-radius: var(--r-3) var(--r-3) 0 0;
+}
+:where(.bottom-sheet) .mantine-Drawer-body {
+  padding-bottom: max(var(--mb-padding, var(--mantine-spacing-md)), env(safe-area-inset-bottom));
+}
+
+/* What a dialog is about is a title. */
+.mantine-Modal-title,
+.mantine-Drawer-title {
+  font-family: var(--font-title);
+  font-size: var(--fs-h3);
+  font-weight: 500;
+  line-height: 1.25;
+}
+
+/* A link in a text is ink over a fine line. */
+.mantine-Anchor-root,
+.quiet-word {
+  color: var(--app-text);
+  text-decoration: underline 1px var(--quiet-line);
+  text-underline-offset: 4px;
+}
+@media (hover: hover) {
+  .mantine-Anchor-root:hover,
+  .quiet-word:hover {
+    text-decoration-color: currentColor;
+  }
+}
+/* A badge says something and is not pressed: ink, never metal. A colour of its own (a warning) stays. */
+.mantine-Badge-root {
+  --badge-bg: var(--app-text);
+  --badge-color: var(--app-bg);
+}
+.mantine-CloseButton-root {
+  color: var(--app-text);
+}
+.mantine-Loader-root {
+  --loader-color: var(--mark);
+}
+
+/* Forced colours take every body, shade and mark away: what is chosen is said in the system's own. */
+@media (forced-colors: active) {
+  :is(.btn-metal, .btn-leather, .btn-quiet)[aria-pressed='true'],
+  .key-strip
+    > :is(
+      [aria-pressed='true'],
+      [aria-current]:not([aria-current='false']),
+      [aria-selected='true'],
+      [aria-checked='true']
+    ):not(.mantine-Chip-root),
+  .key-strip > .mantine-Chip-root .mantine-Chip-label[data-checked]:not([data-disabled]),
+  .mantine-Chip-label[data-checked]:not([data-disabled]),
+  .mantine-SegmentedControl-label[data-active]:where(:not(.view-switch *)) {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+  .key-strip.key-strip > * + *,
+  .mantine-SegmentedControl-control:not(:first-of-type) {
+    border-inline-start: 1px solid CanvasText;
+  }
+  .mantine-Tabs-tab[data-active]::after,
+  .ink-segments > [aria-current]:not([aria-current='false'])::after,
+  .view-switch .mantine-SegmentedControl-label[data-active]::after {
+    forced-color-adjust: none;
+    background: Highlight;
+  }
+  /* A key made of a drawing keeps the ink of the rest unless it is told that it is off. */
+  :is(.btn-metal, .btn-leather, .btn-wax, .btn-quiet, .btn-red):is(
+      :disabled,
+      [data-disabled],
+      [aria-disabled='true']
+    ):not([data-loading], [aria-busy='true']) {
+    border-color: GrayText;
+    color: GrayText;
+  }
+  .mantine-Switch-thumb {
+    border: 1px solid CanvasText;
+  }
+  /* A colour of its own on a drawing would stay: it takes the ink of the words beside it. */
+  :is(.glyph, .lucide):is(.glyph, .lucide):is(.glyph, .lucide):is(.glyph, .lucide) {
+    color: inherit;
+  }
+  .mantine-Switch-input:checked + .mantine-Switch-track .mantine-Switch-thumb {
+    forced-color-adjust: none;
+    background: Highlight;
+  }
+}

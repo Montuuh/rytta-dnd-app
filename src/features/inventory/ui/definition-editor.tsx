@@ -12,10 +12,11 @@ import {
   uploadItemImage,
   type DefinitionImpact,
 } from '../data/repository'
+import { useClassEmblemsFor } from '@/shared/ui/use-class-emblems'
 import { useAiTools } from '@/shared/ui/ai-tools-context'
 import type { DefinitionDraft, ItemDefinition } from '../domain/item'
 import { Forge, type EditorStart, type ForgeExtra } from './forge'
-import { ItemIcon } from './item-icon'
+import { ItemThing } from './item-thing'
 import { CharacterPortrait } from './portrait'
 import { PriceSyncDialog } from './price-sync'
 import { newRequestId } from '@/shared/lib/request-id'
@@ -92,6 +93,7 @@ export function DefinitionEditor({
     requestAnimationFrame(() => {
       if (returnFocusToOpener && opener.current?.isConnected) opener.current.focus()
     })
+  const { ofFace } = useClassEmblemsFor(state.user?.id)
   const upload = useRef<string | null>(null)
   const requestId = useRef(newRequestId())
   const definitionRequest = useRef({ payload: '', id: newRequestId() })
@@ -299,8 +301,9 @@ export function DefinitionEditor({
                   campaignId={campaignId}
                   characterId={c.id}
                   name={c.name}
-                  path={null}
+                  path={c.portraitPath}
                   size={40}
+                  emblem={ofFace(c.classKey)}
                 />
               ),
             }))
@@ -320,11 +323,7 @@ export function DefinitionEditor({
           busy={busy}
           preview={preview}
           removed={image === null}
-          stored={
-            definition?.image_path ? (
-              <ItemIcon icon={definition.icon} size={56} imagePath={definition.image_path} />
-            ) : null
-          }
+          stored={definition?.image_path ? <ItemThing item={definition} size={64} print /> : null}
           onPick={(file) => {
             setError(null)
             void picture.pick(file)

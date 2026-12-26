@@ -1,5 +1,6 @@
 import { Text, Title } from '@mantine/core'
 import { useTranslation } from 'react-i18next'
+import { useDistanceFormat } from '@/shared/lib/use-distance'
 import {
   finalAbilities,
   initiative,
@@ -12,7 +13,9 @@ import type { SheetDraft } from '../../domain/sheet'
 import { abilityKeys } from '../../domain/srd'
 import { useCharacterLabels } from '../labels'
 import { useTrackerLabel } from '../resource-names'
-import '../sheet/panel.css'
+import '@/shared/ui/page-card.css'
+import '../sheet/abilities.css'
+import './creation.css'
 
 /** The abilities strip and the facts a new sheet starts with: the quick path's "what Rytta
  * prepared" and the full wizard's review read from the same widget. */
@@ -20,27 +23,35 @@ export function BuildSummary({
   draft,
   title,
   hint,
+  unarmored = false,
 }: {
   draft: SheetDraft
   title: string
   hint?: string
+  /** RYT-247: a new character, before its kit's armour is put on: the AC says it is without it,
+   * so it never contradicts the sheet that shows the armour afterwards. */
+  unarmored?: boolean
 }) {
   const { t } = useTranslation()
+  const { format: distance } = useDistanceFormat()
   const labels = useCharacterLabels()
   const trackerLabel = useTrackerLabel()
   const { build, level } = draft
   const scores = finalAbilities(build)
   return (
-    <section className="quick-summary" aria-labelledby="quick-summary-title">
+    <section className="quick-summary page-card" aria-labelledby="quick-summary-title">
       <Title order={2} size="h4" id="quick-summary-title">
         {title}
       </Title>
-      <ul className="ability-strip is-compact">
+      <ul className="ability-strip">
         {abilityKeys.map((key) => {
           const proficient = build.saves.includes(key)
           return (
             <li key={key} className="ability-medal" data-proficient={proficient || undefined}>
-              <span className="ability-name">{t(`srd.abilityShort.${key}`)}</span>
+              <span className="ability-name">
+                {t(`srd.abilityShort.${key}`)}
+                {proficient && <span className="ability-save-dot" aria-hidden="true" />}
+              </span>
               <span className="ability-mod">{signed(modifier(scores[key]))}</span>
               <span className="ability-score">{scores[key]}</span>
               {proficient && (
@@ -63,14 +74,19 @@ export function BuildSummary({
         </div>
         <div>
           <dt>{t('sheet.acLong')}</dt>
-          <dd>{build.acOverride ?? draft.armorClass}</dd>
+          <dd>
+            {build.acOverride ??
+              (unarmored
+                ? t('creation.acUnarmored', { value: draft.armorClass })
+                : draft.armorClass)}
+          </dd>
         </div>
         <div>
           <dt>{t('creation.factBasics')}</dt>
           <dd>
             {t('creation.basics', {
               init: signed(initiative(build)),
-              speed: build.speed,
+              speed: distance(build.speed),
               prof: signed(proficiencyBonus(level)),
               pp: passivePerception(build, level),
             })}

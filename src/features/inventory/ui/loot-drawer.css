@@ -10,69 +10,113 @@
   flex: 1 0 auto;
   flex-direction: column;
 }
+/* As the titles of the stash's sheets (.stash-sheet-title): the two open one after the other. */
+.loot-title {
+  font-family: var(--font-title);
+  font-size: var(--fs-h2);
+  font-weight: 600;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
 .loot-view {
   display: flex;
   flex: 1 0 auto;
   flex-direction: column;
-  gap: var(--mantine-spacing-sm);
+  gap: 8px;
+  container: loot-view / inline-size;
 }
+/* What it is, how much and out, in one row; under it where it goes. */
 .loot-line {
   min-width: 0;
   margin: 0;
-  padding: 0 0 var(--mantine-spacing-sm);
+  padding: 0 0 8px;
   border: 0;
-  border-bottom: 1px solid var(--app-border);
+  border-bottom: 1px solid var(--hairline);
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 4px;
 }
 .loot-line-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: 4px 8px;
 }
-.loot-line-name {
+/* As narrow as its longest word at least: when that has no room beside the amount, the amount goes
+   to a row of its own. Only a word longer than the whole row is ever broken. */
+.loot-line-what {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 8px;
+  width: min-content;
+  min-width: 0;
+}
+.loot-line-picture {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  color: var(--app-muted);
+}
+/* Blocks, not a grid: a grid would not count the longest word in its narrowest width. */
+.loot-line-text {
   flex: 1;
   min-width: 0;
-  font-weight: 700;
-  overflow-wrap: anywhere;
 }
-.loot-recipients {
+.loot-line .loot-line-name {
+  display: block;
+  font-weight: 700;
+  line-height: 1.25;
+  overflow-wrap: break-word;
+}
+.loot-line-each {
+  display: block;
+  margin-top: 2px;
+  color: var(--app-muted);
+  font-size: var(--fs-meta);
+  line-height: 1.25;
+}
+/* Its cross stands over the margin of the view, as the one that closes it. */
+.loot-line-amount {
+  display: flex;
+  flex: none;
+  align-items: flex-start;
+  margin-inline: auto -10px;
+}
+.loot-line-amount .amount-input {
+  width: 2.75rem;
+  min-width: 2.75rem;
+  padding: 0;
+}
+/* The line that says why an amount was changed is under the row without moving it. */
+.loot-line-amount .amount-reason:empty {
+  padding: 0;
+}
+/* 44 px at any text size, level with the amount. */
+.loot-line-remove {
+  --ai-size: 44px !important;
+  flex: none;
+  margin-top: 1px;
+}
+.loot-add {
   display: flex;
   flex-wrap: wrap;
-  gap: 0 4px;
+  gap: 4px 8px;
 }
-/* A recipient is a toggle: accent ink and an underline when on, never a fill. */
-.loot-recipient {
-  min-height: 44px;
-  padding: 0 12px;
-  display: inline-flex;
-  align-items: center;
-  border-radius: 6px 6px 0 0;
-  color: var(--app-muted);
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-/* Hover is for pointers: after a tap on a touch screen it would stay on as a stuck ink. */
-@media (hover: hover) {
-  .loot-recipient:hover {
-    color: var(--app-text);
-  }
-}
-.loot-recipient[aria-pressed='true'] {
-  background: var(--app-select-tint);
-  box-shadow: var(--select-underline);
-  color: var(--app-accent);
-}
-.loot-all {
-  margin-inline-end: 8px;
-  border-inline-end: 1px solid var(--app-border);
-  border-radius: 0;
+.loot-add > .btn-quiet {
+  padding-inline: 4px 12px;
 }
 .loot-summary {
+  display: -webkit-box;
+  overflow: hidden;
   margin: 0;
   color: var(--app-muted);
   font-size: var(--fs-meta);
   overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
 }
 .loot-load {
   align-self: flex-start;
@@ -84,8 +128,13 @@
   display: grid;
   gap: 6px;
   margin-top: auto;
-  padding: 10px 0 4px;
+  /* As wide as what passes under it: the faces and the crosses use the view's margin. */
+  margin-inline: -10px;
+  padding: 10px 10px 4px;
   background: var(--mantine-color-body);
+}
+.loot-dock .mantine-Button-label {
+  text-align: center;
 }
 .loot-reason {
   margin: 0;
@@ -93,67 +142,15 @@
   font-size: var(--fs-meta);
   overflow-wrap: break-word;
 }
-.loot-batch-name {
-  min-width: 0;
-  flex: 1;
-  height: auto;
-  min-height: 44px;
-}
-.loot-batch-name .mantine-Button-label {
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
-
-/* The item picker: alphabetical, 48px rows. */
+/* The item picker, in alphabetical order. */
 .loot-pick-search {
   min-height: 48px;
-  font-size: max(1rem, 16px);
-}
-.loot-pick-list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  border: 1px solid var(--app-border);
-  border-radius: 10px;
-  overflow: hidden;
-}
-.loot-pick-list li + li {
-  border-top: 1px solid var(--app-border);
+  font-size: max(1rem, 16px); /* style-ok: under 16px a phone zooms into the field */
 }
 .loot-pick-row {
-  width: 100%;
-  min-height: 48px;
-  padding: 4px 12px;
-  display: flex;
-  align-items: center;
-  gap: 12px;
+  flex-wrap: nowrap;
 }
-@media (hover: hover) {
-  .loot-pick-row:hover {
-    background: var(--app-raised);
-  }
-}
-.loot-pick-row:focus-visible {
-  outline-offset: -3px;
-}
-.loot-pick-row .store-glyph {
-  width: 32px;
-  height: 32px;
-  border-radius: 8px;
-}
-.loot-pick-name {
-  flex: 1;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.loot-pick-kind {
+.loot-pick-add {
   flex: none;
   color: var(--app-muted);
-  font-size: var(--fs-meta);
-}
-
-/* RYT-210: the way into the reward sheet, above the lines. */
-.loot-reward {
-  display: flex;
-  margin-bottom: 12px;
 }

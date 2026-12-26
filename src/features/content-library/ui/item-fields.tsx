@@ -1,4 +1,5 @@
 import { Checkbox, NumberInput, Select, Textarea, TextInput } from '@mantine/core'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   categoryIconDefaults,
@@ -7,6 +8,8 @@ import {
   rarities,
   slotKinds,
 } from '@/features/inventory'
+import { readRange, typedRange } from '@/shared/lib/distance-input'
+import { useDistanceField } from '@/shared/lib/use-distance-field'
 import { descriptionLimit } from '@/shared/lib/translations'
 import { bodyOf, indexOf } from '../domain/forms'
 import type { ContentLanguage, EntryInput } from '../domain/library'
@@ -17,7 +20,6 @@ const damageTypes = ['bludgeoning', 'piercing', 'slashing'] as const
 const armorTypes = ['light', 'medium', 'heavy'] as const
 const weaponFlags = ['finesse', 'light', 'heavy', 'reach', 'thrown', 'loading', 'ranged'] as const
 const dicePattern = /^\d{1,2}d\d{1,3}$/
-const rangePattern = /^\d{1,4}\/\d{1,4}$/
 
 const unset = 'unset'
 
@@ -48,6 +50,49 @@ function OptionalSelect({
 
 const num = (value: unknown) => (typeof value === 'number' ? value : '')
 const str = (value: unknown) => (typeof value === 'string' ? value : '')
+
+/** A weapon's range, typed in the reader's unit and stored in feet ("150/600"). */
+function RangeInput({ stored, onChange }: { stored: string; onChange: (stored: string) => void }) {
+  const { t } = useTranslation()
+  const { unit, separator, label, notWhole } = useDistanceField()
+  const written = () => typedRange(stored, unit, separator)
+  const [text, setText] = useState(written)
+  const [seen, setSeen] = useState({ stored, unit, separator })
+  // An outside change, another unit or language rewrites the text; typing keeps it as typed.
+  if (seen.stored !== stored || seen.unit !== unit || seen.separator !== separator) {
+    setSeen({ stored, unit, separator })
+    setText(written())
+  }
+  const reading = readRange(text, unit)
+  return (
+    <TextInput
+      label={label(t('library.item.range'))}
+      value={text}
+      error={
+        reading.kind === 'shape'
+          ? t('library.item.rangeError', { example: typedRange('80/320', unit, separator) })
+          : reading.kind === 'partial'
+            ? notWhole(reading.value)
+            : undefined
+      }
+      onChange={(event) => {
+        const typed = event.currentTarget.value
+        const next = readRange(typed, unit)
+        // What is not a range in whole feet is kept with its unit: never mistaken for feet, and
+        // the entry cannot be saved until it is corrected.
+        const kept =
+          next.kind === 'range'
+            ? next.stored
+            : next.kind === 'empty'
+              ? ''
+              : `${typed.trim()} ${unit}`
+        setText(typed)
+        setSeen({ stored: kept, unit, separator })
+        onChange(kept)
+      }}
+    />
+  )
+}
 
 /**
  * RYT-166 (owner choice P4 A): an item's mechanics, as the storeroom, inventories and shops use
@@ -187,16 +232,7 @@ export function ItemFields({
               value={properties.damageType}
               onChange={(damageType) => setProps({ damageType })}
             />
-            <TextInput
-              label={t('library.item.range')}
-              value={str(properties.range)}
-              error={
-                properties.range && !rangePattern.test(str(properties.range))
-                  ? t('library.item.rangeError')
-                  : undefined
-              }
-              onChange={(event) => setProps({ range: event.currentTarget.value.trim() })}
-            />
+            <RangeInput stored={str(properties.range)} onChange={(range) => setProps({ range })} />
             <OptionalSelect
               label={t('library.item.proficiency')}
               options={(['simple', 'martial'] as const).map((value) => ({

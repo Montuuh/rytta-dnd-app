@@ -48,7 +48,7 @@ export const goldEn = {
   'gold.wait.insufficient_other': '{{names}} cannot pay that. Lower the amounts or untick them.',
 
   'gold.state.loading': 'Reading the purses…',
-  'gold.state.error': 'The purses could not be read. Nothing was changed.',
+  'gold.state.error': 'The purses could not be read.',
   'gold.state.forbidden': 'Only the campaign DM moves gold.',
   'gold.state.noCharactersTitle': 'No active characters',
   'gold.state.noCharactersBody':
@@ -109,6 +109,8 @@ export const goldEn = {
   'gold.moves.rebuiltNote': 'Rebuilt from earlier history; it cannot be undone from here.',
   'gold.moves.noReason': 'No reason written',
   'gold.moves.undone': 'Undone',
+  // RYT-247: a starting kit's gold, named as what it is.
+  'gold.moves.starting': 'Starting equipment: {{reason}}',
   'gold.moves.undoOf': 'Undone: {{reason}}',
   'gold.moves.undoAria': 'Undo: {{reason}}',
   'gold.moves.after': 'purse {{amount}}',
@@ -134,18 +136,20 @@ export const goldEn = {
   'gold.kindPlural.charge': 'charges',
   'gold.kindPlural.loot': 'loot hand-outs',
   'gold.kind.unattributed': 'Other',
+  'gold.kind.starting': 'Starting equipment',
+  'gold.kind.stash': 'Stash',
+  'gold.kindPlural.stash': 'stash movements',
 
   'gold.loot.add': 'Add gold',
   'gold.loot.title': 'Gold',
-  'gold.loot.each': 'Gold for each recipient (gp)',
+  'gold.loot.amount': 'How much gold (gp)',
   'gold.loot.who': 'Who gets the gold',
   'gold.loot.reason': 'Why (optional)',
   'gold.loot.remove': 'Remove the gold',
-  'gold.loot.needsRecipient': 'Choose who gets the gold, or remove it.',
+  'gold.loot.reasonStash': 'The group will see it',
   'gold.loot.needsAmount': 'Write how much gold, or remove it.',
   'gold.loot.deliverGold': 'Deliver {{amount}} each',
-  'gold.loot.summary_one': 'Gold: {{amount}} to {{names}}',
-  'gold.loot.summary_other': 'Gold: {{amount}} each to {{names}}',
+  'gold.loot.deliverOne': 'Deliver {{amount}}',
   'gold.reward.give': 'Give {{value}}',
 
   'promises.title': 'Promised rewards',

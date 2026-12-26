@@ -1,6 +1,7 @@
 import { mediaPublicBase, storageOf } from '@/shared/api/media'
 import { z } from 'zod'
 import { config } from '@/shared/lib/config'
+import { firstRead } from '@/shared/lib/first-read'
 import { newRequestId } from '@/shared/lib/request-id'
 import { uploadExtension, uploadTypes } from '@/shared/lib/image-encode'
 import { createBatchSigner } from './batch-sign'
@@ -79,8 +80,16 @@ export type PackImages = {
   creature: ReadonlyMap<string, string>
   item: ReadonlyMap<string, string>
   class: ReadonlyMap<string, string>
+  /** The list is on its way: a screen that would draw something else in its place waits. */
+  pending?: true
 }
 export const noPackImages: PackImages = { creature: new Map(), item: new Map(), class: new Map() }
+
+const pendingPackImages: PackImages = { ...noPackImages, pending: true }
+/** What the screens of a campaign know of its pack pictures: the list, that it is coming, or none. */
+export const packImagesOf = (
+  query: { data: PackImages | undefined } & Parameters<typeof firstRead>[0],
+): PackImages => query.data ?? (firstRead(query) ? pendingPackImages : noPackImages)
 
 export async function loadCampaignPackImages(
   campaignId: string,

@@ -15,11 +15,14 @@ export function PeekSheet({
   onClose,
   label,
   children,
+  closeOnEscape = true,
 }: {
   opened: boolean
   onClose: () => void
   label: string
   children: ReactNode
+  /** RYT-240: false while a dialog opened from the sheet is up, so Escape closes that only. */
+  closeOnEscape?: boolean
 }) {
   const { t } = useTranslation()
   const [full, setFull] = useState(false)
@@ -51,8 +54,9 @@ export function PeekSheet({
       lockScroll={false}
       trapFocus={false}
       closeOnClickOutside={false}
+      closeOnEscape={closeOnEscape}
       withCloseButton={false}
-      aria-label={label}
+      attributes={{ content: { 'aria-label': label } }}
       classNames={{ content: 'thr-sheet', body: 'thr-sheet-body' }}
       data-full={full || undefined}
     >

@@ -16,9 +16,9 @@
   text-decoration-line: underline;
   text-decoration-style: dotted;
   text-decoration-thickness: 1.5px;
-  text-decoration-color: var(--app-accent);
+  text-decoration-color: color-mix(in srgb, currentColor 70%, transparent);
   text-underline-offset: 0.22em;
-  border-radius: 2px;
+  border-radius: var(--r-1);
 }
 /* An invisible hit area that does not move the surrounding text. A 14px-tall label reaches 44px
    with 15px above and below; a short word (an ability's initials) is widened to 44px as well. */
@@ -28,8 +28,16 @@
   inset-block: -15px;
   inset-inline: min(-3px, calc(50% - 22.5px));
 }
+/* A term and the punctuation that touches it. The term itself may still take two lines. */
+.glossary-held {
+  white-space: nowrap;
+}
+.glossary-held > .glossary-term {
+  max-width: calc(100% - 1ch);
+  white-space: normal;
+}
 .glossary-term:hover {
-  color: var(--app-accent);
+  text-decoration-color: currentColor;
   text-decoration-style: solid;
 }
 
@@ -39,33 +47,16 @@
   gap: 20px;
   min-width: 0;
 }
-.gl-new-entry,
-.gl-filter-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 0 4px;
-  border: 0;
-  background: none;
-  color: var(--app-accent);
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-  text-decoration: underline;
-  text-decoration-color: transparent;
-  text-underline-offset: 0.25em;
-}
 /* RYT-191: the page head keeps its actions in one row (one grid cell on phones). */
 .gl-head-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 4px 16px;
+  margin-inline-start: -6px;
 }
-.gl-new-entry:hover,
-.gl-filter-toggle:hover {
-  text-decoration-color: currentColor;
+.gl-head-actions .mantine-Button-root {
+  padding-inline: 6px;
 }
 
 /* The search field reads like the headword line of a dictionary. */
@@ -75,26 +66,23 @@
   gap: 4px;
 }
 .gl-search-input {
-  font-family: Georgia, Cambria, serif;
-  font-size: clamp(1.15rem, 1.02rem + 0.55vw, 1.5rem);
   min-height: 58px;
-  border-width: 0 0 2px;
-  border-color: var(--app-border);
-  border-radius: 10px 10px 0 0;
-  background: var(--app-surface);
-}
-.gl-search-input:focus {
-  border-color: var(--app-accent);
+  font-family: var(--font-title);
+  font-size: clamp(1.15rem, 1.02rem + 0.55vw, 1.5rem); /* style-ok: grows with the window */
 }
 .gl-search-input::placeholder {
-  color: var(--app-muted);
   font-style: italic;
 }
 .gl-kbd {
+  border-color: var(--hollow-edge);
+  background: none;
+  color: var(--app-muted);
   font-size: var(--fs-tag);
 }
 
 .gl-rail .mantine-Tabs-list {
+  /* Widths are fractions of a pixel and scrolling is not: the last one is seen whole. */
+  padding-inline-end: 2px;
   flex-wrap: nowrap;
   overflow-x: auto;
   scrollbar-width: none;
@@ -103,16 +91,18 @@
   display: none;
 }
 .gl-rail .mantine-Tabs-tab {
-  min-height: 44px;
   white-space: nowrap;
-  font-weight: 600;
 }
 .gl-count {
   margin-left: 6px;
   color: var(--app-muted);
   font-weight: 400;
-  font-size: var(--fs-tag);
-  font-variant-numeric: tabular-nums;
+  font-size: var(--fs-meta);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+/* A filter stands clear of the rule over it and of the letters under it. */
+.gl-status:has(> :not(p)) {
+  margin-block: 7px 1px;
 }
 .gl-status {
   display: flex;
@@ -120,6 +110,10 @@
   justify-content: space-between;
   gap: 12px;
   min-height: 44px;
+}
+/* Without a count or a filter the line takes no room, but its live region stays. */
+.gl-status:has(> .gl-result-count:only-child:empty) {
+  min-height: 0;
 }
 .gl-result-count {
   margin: 0;
@@ -139,40 +133,45 @@
   }
   .gl-index-col {
     position: sticky;
-    top: 16px;
-    max-height: calc(100dvh - 120px);
+    top: calc(var(--notices-h) + 16px);
+    max-height: calc(100dvh - var(--notices-h) - 120px);
     overflow-y: auto;
     overscroll-behavior: contain;
     padding-right: 4px;
   }
 }
 
+/* It scrolls on its own: what sticks inside it stops at its edge. */
+@media (min-width: 62em) {
+  .gl-index-col > * {
+    --notices-h: 0px;
+  }
+}
+
 /* Thumb index: the letter tabs cut into a dictionary's edge. */
 .gl-thumbs {
   position: sticky;
-  top: 0;
+  top: var(--notices-h);
   z-index: 2;
   display: flex;
   overflow-x: auto;
   scrollbar-width: thin;
   background: var(--app-bg);
-  border-bottom: 1px solid var(--app-border);
+  box-shadow: inset 0 -1px 0 var(--rule);
 }
 .gl-thumb {
   flex: 0 0 auto;
   min-width: 44px;
   height: 44px;
   border: 0;
-  border-bottom: 2px solid transparent;
   background: none;
   color: var(--app-muted);
-  font-family: Georgia, Cambria, serif;
-  font-size: 1.05rem;
+  font-family: var(--font-title);
+  font-size: var(--fs-17);
   cursor: pointer;
 }
 .gl-thumb:hover {
   color: var(--app-text);
-  border-bottom-color: var(--app-accent);
 }
 /* The strip scrolls sideways and would clip an outer ring: draw it inside the button. */
 .gl-thumb:focus-visible {
@@ -183,11 +182,11 @@
 .gl-letter {
   margin: 20px 0 4px;
   padding: 0 8px 4px;
-  font-family: Georgia, Cambria, serif;
+  font-family: var(--font-title);
   font-size: var(--fs-h2);
-  font-weight: 400;
-  color: var(--app-accent);
-  border-bottom: 1px solid var(--app-border);
+  font-weight: 500;
+  color: var(--app-muted);
+  border-bottom: 1px solid var(--rule);
   scroll-margin-top: 52px;
 }
 .gl-rows {
@@ -195,27 +194,33 @@
   margin: 0;
   padding: 0;
 }
+.gl-rows > li + li {
+  border-top: 1px solid var(--hairline);
+}
 .gl-row {
   display: grid;
-  grid-template-columns: 24px minmax(0, 1fr) auto;
-  gap: 12px;
+  grid-template-columns: 36px minmax(0, 1fr) auto;
+  gap: 16px;
   align-items: start;
-  min-height: 56px;
-  padding: 10px 8px;
-  border-radius: 8px;
+  min-height: 64px;
+  padding: 14px 6px 14px 10px;
   color: inherit;
   text-decoration: none;
 }
-.gl-row:hover {
-  background: var(--app-hover);
-}
 .gl-row[aria-current='true'] {
-  background: var(--app-raised);
-  box-shadow: inset 3px 0 0 var(--app-accent);
+  background: var(--app-select-tint);
+  box-shadow: var(--select-rail);
+}
+@media (hover: hover) {
+  .gl-row:not([aria-current='true']):hover {
+    background: color-mix(in srgb, var(--rule) 12%, transparent);
+  }
 }
 .gl-row-glyph {
+  display: grid;
+  justify-items: center;
   padding-top: 2px;
-  color: var(--app-accent);
+  color: var(--app-muted);
 }
 .gl-row-main {
   display: flex;
@@ -228,17 +233,20 @@
   flex-wrap: wrap;
   align-items: baseline;
   gap: 2px 8px;
-  font-weight: 600;
+  font-family: var(--font-title);
+  font-size: var(--fs-17);
+  font-weight: 500;
+  line-height: 1.3;
   overflow-wrap: anywhere;
 }
 .gl-row-highlight mark {
-  background: var(--gold-soft);
+  background: none;
   color: inherit;
-  border-radius: 2px;
-  padding: 0 1px;
+  text-decoration: underline 2px var(--mark);
+  text-underline-offset: 3px;
 }
 .gl-row-matched {
-  font-family: Georgia, Cambria, serif;
+  font-family: var(--font-title);
   font-style: italic;
   font-weight: 400;
   font-size: var(--fs-meta);
@@ -258,8 +266,8 @@
   width: 70%;
   height: 0.8em;
   margin-top: 6px;
-  border-radius: 4px;
-  background: var(--app-raised);
+  border-radius: var(--r-1);
+  background: var(--hairline);
 }
 .gl-row-meta {
   padding-top: 3px;
@@ -283,12 +291,19 @@
 /* Reader */
 @media (min-width: 62em) {
   .gl-reader {
+    --ledger-ground: var(--page-2);
     padding: clamp(24px, 2.6vw, 40px);
-    background: var(--app-surface);
-    border: 1px solid var(--app-border);
-    border-radius: 12px;
+    border-radius: var(--r-3);
+    background: var(--page-body);
+    box-shadow: var(--page-lift);
     min-height: 60dvh;
   }
+}
+.gl-back-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
 }
 .gl-back {
   display: inline-flex;
@@ -297,6 +312,46 @@
   min-height: 44px;
   width: fit-content;
   font-weight: 600;
+}
+/* Inside a category the way back is an arrow on the title's own line. */
+.gl-page[data-in-category] {
+  position: relative;
+}
+.gl-to-categories {
+  position: absolute;
+  top: 0;
+  left: -12px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  /* The title's line, which outgrows 44px at large text. */
+  height: max(44px, 2.75rem);
+  border-radius: var(--r-3);
+}
+.gl-page[data-in-category] .page-head-main {
+  padding-left: 32px;
+}
+/* On phones the first entries stay in the upper half of the screen, letters and filters included. */
+@media (max-width: 47.99em) {
+  .gl-page[data-in-category] {
+    gap: 8px;
+  }
+  .gl-page[data-in-category] .gl-head-actions:has(> :nth-child(3)) svg {
+    display: none;
+  }
+  /* The strip of letters sits right above the first group; its heading stays as a jump target. */
+  .gl-page[data-in-category] .gl-thumbs + .gl-group {
+    position: relative;
+  }
+  .gl-page[data-in-category] .gl-thumbs + .gl-group .gl-letter {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
 }
 .gl-entry {
   max-width: 70ch;
@@ -307,20 +362,27 @@
   flex-wrap: wrap;
   gap: 8px;
   min-height: 44px;
-  color: var(--app-accent);
+  color: var(--app-muted);
   font-size: var(--fs-meta);
   font-weight: 600;
 }
 .gl-edition {
   padding: 1px 6px;
-  border: 1px solid var(--app-border);
-  border-radius: 4px;
-  color: var(--app-muted);
+  border: 1px solid var(--rule);
+  border-radius: var(--r-1);
   font-size: var(--fs-tag);
-  font-weight: 600;
 }
 .gl-entry-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   margin-left: auto;
+}
+/* On a phone the kind, the pin and the house rule share one line: the pin goes without its word. */
+@media (max-width: 47.99em) {
+  .gl-entry:not([data-compact]) .gl-entry-actions .pin-word {
+    display: none;
+  }
 }
 /* Entry actions: 44px icon buttons that sit on the right of the kind line or a house rule. */
 .gl-actions {
@@ -330,7 +392,7 @@
 }
 .gl-headword {
   margin: 2px 0 4px;
-  font-family: Georgia, Cambria, serif;
+  font-family: var(--font-title);
   font-size: var(--fs-display);
   font-weight: 400;
   line-height: 1.05;
@@ -343,14 +405,14 @@
 .gl-gloss {
   margin: 0 0 12px;
   color: var(--app-muted);
-  font-family: Georgia, Cambria, serif;
+  font-family: var(--font-title);
   font-style: italic;
 }
 .gl-summary {
   margin: 16px 0;
   padding-left: 14px;
-  border-left: 3px solid var(--app-accent);
-  font-size: 1.125rem;
+  border-left: 2px solid var(--rule);
+  font-size: var(--fs-18);
   line-height: 1.5;
 }
 .gl-attached {
@@ -362,8 +424,7 @@
 .gl-facts dl {
   margin: 20px 0 24px;
   padding: 0;
-  border-top: 2px solid var(--app-accent);
-  border-bottom: 1px solid var(--app-border);
+  border-block: 3px double var(--rule);
 }
 .gl-fact {
   display: grid;
@@ -372,7 +433,7 @@
   padding: 10px 0;
 }
 .gl-fact + .gl-fact {
-  border-top: 1px solid var(--app-border);
+  border-top: 1px solid var(--hairline);
 }
 .gl-fact dt {
   display: flex;
@@ -383,7 +444,7 @@
 .gl-fact dt svg {
   flex: 0 0 auto;
   margin-top: 3px;
-  color: var(--app-accent);
+  color: var(--app-muted);
 }
 .gl-fact dd {
   margin: 0;
@@ -397,8 +458,8 @@
 }
 
 .gl-prose {
-  font-family: Georgia, Cambria, serif;
-  font-size: 1.0625rem;
+  font-family: var(--font-title);
+  font-size: var(--fs-17);
   line-height: 1.7;
   overflow-wrap: anywhere;
 }
@@ -417,24 +478,22 @@
 }
 .gl-table-wrap {
   margin: 1em 0;
-  overflow-x: auto;
 }
-.gl-table {
-  font-family: system-ui, sans-serif;
-  font-size: var(--fs-meta);
-}
-.gl-table caption {
-  caption-side: top;
-  text-align: left;
-  padding-bottom: 6px;
-  font-family: Georgia, Cambria, serif;
+.gl-table-caption {
+  margin: 0 0 6px;
   font-weight: 700;
-  font-size: 1rem;
+}
+/* Its cells are sentences, not figures: they start together at the top. */
+.gl-table.ledger > tbody > tr > * {
+  padding-block: 0.5rem;
+  font-family: var(--mantine-font-family);
+  line-height: 1.45;
+  vertical-align: top;
 }
 
 .gl-spell-line {
   margin: 0;
-  font-family: Georgia, Cambria, serif;
+  font-family: var(--font-title);
   font-style: italic;
   color: var(--app-muted);
 }
@@ -443,8 +502,7 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   margin: 12px 0 8px;
   padding: 0;
-  border-top: 2px solid var(--app-accent);
-  border-bottom: 1px solid var(--app-border);
+  border-block: 3px double var(--rule);
 }
 @media (min-width: 48em) {
   .gl-statline {
@@ -488,12 +546,14 @@
   align-items: center;
 }
 
+/* What the table changed: a part of the entry between double rules, never a box. */
 .gl-house {
   margin: 24px 0;
-  padding: 14px 18px;
-  background: var(--gold-soft);
-  border-left: 3px solid var(--gold-accent);
-  border-radius: 0 10px 10px 0;
+  padding: 10px 0;
+  border-block: 3px double var(--rule);
+}
+.gl-house + .gl-house {
+  margin-top: -27px;
 }
 .gl-house p {
   margin: 0 0 0.6em;
@@ -503,13 +563,12 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: 8px;
-  /* The 44px actions overhang the callout's padding instead of making it taller. */
-  margin: -6px -10px 0.2em 0;
+  margin-bottom: 0.2em;
 }
 .gl-house-title {
   flex: 1;
   min-width: 0;
-  padding-top: 6px;
+  min-height: 44px;
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -518,7 +577,7 @@
 }
 .gl-legacy {
   margin-top: 24px;
-  border-top: 1px solid var(--app-border);
+  border-top: 1px solid var(--rule);
 }
 .gl-legacy .mantine-Accordion-control {
   min-height: 56px;
@@ -539,10 +598,46 @@
   font-size: var(--fs-meta);
 }
 .gl-license {
-  margin: 32px 0 0;
-  max-width: 90ch;
+  margin-top: 12px;
   color: var(--app-muted);
-  font-size: 0.8125rem;
+  font-size: var(--fs-13);
+}
+.gl-license-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding-inline: 4px;
+  color: inherit;
+  font-size: inherit;
+}
+.gl-license-line:hover {
+  color: var(--app-text);
+}
+.gl-license-line svg {
+  flex: none;
+  transition: rotate 200ms;
+}
+.gl-license-line[aria-expanded='true'] svg {
+  rotate: 180deg;
+}
+@media (min-width: 48em) {
+  .gl-license-line {
+    width: fit-content;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gl-license-line svg {
+    transition: none;
+  }
+}
+.gl-license-text {
+  margin: 0;
+  padding: 0 4px 12px;
+  max-width: 90ch;
+  line-height: 1.5;
   overflow-wrap: anywhere;
 }
 
@@ -551,7 +646,7 @@
 }
 .gl-welcome-title {
   margin: 0 0 8px;
-  font-family: Georgia, Cambria, serif;
+  font-family: var(--font-title);
   font-size: var(--fs-h1);
   font-weight: 400;
 }
@@ -572,28 +667,73 @@
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  font-family: Georgia, Cambria, serif;
-  font-size: 1.125rem;
-  text-decoration: underline dotted var(--app-accent);
+  font-family: var(--font-title);
+  font-size: var(--fs-18);
+  text-decoration: underline 1px var(--quiet-line);
   text-underline-offset: 0.22em;
 }
-/* Landing: the search is the way in; recents, when there are any, stand in its place. */
-.gl-landing {
-  max-width: 60ch;
-  padding: 16px 0 8px;
-}
-.gl-landing-title {
+/* Landing: the contents page of the dictionary, one ruled line per category. */
+.gl-cats {
+  display: grid;
   margin: 0;
-  font-family: Georgia, Cambria, serif;
-  font-size: var(--fs-h1);
-  font-weight: 400;
-  color: var(--app-text);
+  padding: 0;
+  border-top: 1px solid var(--rule);
+  list-style: none;
 }
-.gl-landing h2 {
-  margin: 0 0 4px;
-  font-size: var(--fs-meta);
+.gl-cat {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-content: center;
+  align-items: baseline;
+  column-gap: 12px;
+  height: 100%;
+  min-height: 60px;
+  padding: 8px 4px;
+  border-bottom: 1px solid var(--hairline);
+  color: var(--app-text);
+  text-decoration: none;
+}
+.gl-cats > li:last-child > .gl-cat {
+  border-bottom-color: var(--rule);
+}
+@media (hover: hover) {
+  .gl-cat:hover {
+    background: color-mix(in srgb, var(--rule) 12%, transparent);
+  }
+}
+/* The index column scrolls on wide screens and would clip an outer ring. */
+.gl-cat:focus-visible {
+  outline: 3px solid var(--app-focus);
+  outline-offset: -3px;
+}
+.gl-cat-name {
+  font-family: var(--font-title);
+  font-size: var(--fs-20);
   font-weight: 600;
+  line-height: 1.3;
+}
+.gl-cat-count {
   color: var(--app-muted);
+  font-family: var(--font-title);
+  font-size: var(--fs-17);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.gl-cat-examples {
+  grid-column: 1 / -1;
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  color: var(--app-muted);
+  font-size: var(--fs-meta);
+  line-height: 1.4;
+}
+@media (min-width: 48em) and (max-width: 61.99em) {
+  .gl-cats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 32px;
+  }
 }
 .gl-empty {
   padding: 24px 8px;
@@ -601,7 +741,7 @@
 }
 .gl-empty h2 {
   margin: 0 0 8px;
-  font-family: Georgia, Cambria, serif;
+  font-family: var(--font-title);
   font-weight: 400;
   color: var(--app-text);
 }
@@ -618,6 +758,7 @@
 
 /* Reference sheet (bottom sheet on phones, side sheet from 48em). */
 .gl-sheet-content {
+  --ledger-ground: var(--app-surface);
   background: var(--app-surface);
 }
 @media (max-width: 47.99em) {
@@ -625,7 +766,7 @@
   .mantine-Drawer-content.gl-sheet-content {
     height: auto;
     max-height: 86dvh;
-    border-radius: 16px 16px 0 0;
+    border-radius: var(--r-3) var(--r-3) 0 0;
   }
   /* Drag-handle cue: decoration only, the sheet closes with its button or Escape. */
   .gl-sheet-header::before {
@@ -635,8 +776,8 @@
     left: calc(50% - 20px);
     width: 40px;
     height: 4px;
-    border-radius: 2px;
-    background: var(--app-border);
+    border-radius: var(--r-1);
+    background: var(--hollow-edge);
   }
   .gl-sheet-header {
     padding-top: 20px;
@@ -657,7 +798,7 @@
 }
 .gl-sheet-headword {
   display: block;
-  font-family: Georgia, Cambria, serif;
+  font-family: var(--font-title);
   font-size: var(--fs-h1);
   font-weight: 400;
   line-height: 1.1;
@@ -697,11 +838,6 @@
   font-weight: 600;
 }
 
-.gl-editor-title {
-  font-family: Georgia, Cambria, serif;
-  font-size: var(--fs-h3);
-  font-weight: 700;
-}
 .mantine-Drawer-content.gl-editor-drawer {
   /* The editor is a full-height sheet on phones, not a content-hugging one. */
   max-height: 100dvh;
@@ -730,7 +866,7 @@
   gap: 12px;
   margin: auto -16px -16px;
   padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
-  border-top: 1px solid var(--app-border);
+  border-top: 1px solid var(--rule);
   background: var(--app-surface);
 }
 /* The footer buttons are flex items of the footer itself, so at large text the row is
@@ -751,7 +887,6 @@
   }
 }
 .gl-add-house {
-  color: var(--app-accent);
   padding-inline: 10px;
 }
 .gl-conflict-text {
@@ -770,7 +905,7 @@
   width: 40px;
   height: 40px;
   border-radius: 50%;
-  background: var(--danger-soft);
+  box-shadow: inset 0 0 0 1px currentColor;
   color: var(--danger);
 }
 .gl-delete-body {
@@ -820,6 +955,10 @@
   .gl-kbd {
     display: none;
   }
+  /* Nothing sits at the end of the empty field on touch: the examples take that room. */
+  .gl-search .gl-search-input:placeholder-shown {
+    padding-inline-end: 12px;
+  }
 }
 .gl-name-link {
   margin: 8px 0 0;
@@ -839,7 +978,7 @@
 }
 /* RYT-192: "Describe" above a new entry's form; the draft fills the form below it. */
 .gl-forge {
-  border-bottom: 1px solid var(--app-border);
+  border-bottom: 1px solid var(--rule);
   padding-bottom: 16px;
   margin-bottom: 16px;
 }

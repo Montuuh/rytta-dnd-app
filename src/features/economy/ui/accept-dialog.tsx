@@ -104,7 +104,7 @@ export function AcceptDialog({
               </Alert>
             )}
             <Group justify="flex-end" gap="sm">
-              <Button variant="default" onClick={close} disabled={acknowledge.isPending}>
+              <Button variant="subtle" onClick={close} disabled={acknowledge.isPending}>
                 {t('action.cancel')}
               </Button>
               <Button type="submit" loading={acknowledge.isPending}>

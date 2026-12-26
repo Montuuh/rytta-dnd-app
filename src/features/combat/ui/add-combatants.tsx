@@ -4,7 +4,6 @@ import {
   Button,
   Group,
   NumberInput,
-  Paper,
   SegmentedControl,
   Select,
   Stack,
@@ -15,7 +14,7 @@ import {
   UnstyledButton,
 } from '@mantine/core'
 import { useQuery } from '@tanstack/react-query'
-import { Castle, UserPlus, Users } from 'lucide-react'
+import { UserPlus } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/features/auth'
 import { charactersQuery } from '@/features/characters'
@@ -33,6 +32,8 @@ import type { Run } from './helpers'
 import { OfficialElsewhere } from './official-bestiary'
 import { JoinPreview } from './roster'
 import { useBasePackLabel } from '@/shared/ui/pack-origins-context'
+import { CastleGlyph } from '@/shared/ui/glyphs/drawings/castle'
+import { PartyGlyph } from '@/shared/ui/glyphs/drawings/party'
 
 /** DM panel: the party in one tap, creatures in batches (custom or from the bestiary), a lair.
  * Once the fight runs, a character joins with its initiative total and a preview of its place. */
@@ -108,8 +109,8 @@ export function AddCombatants({
           {t('combat.add.added', { count: notice })}
         </Alert>
       )}
-      <Paper className="combat-panel" p="sm">
-        <Title order={4} className="combat-panel-title" id="combat-add-characters" tabIndex={-1}>
+      <section className="combat-part">
+        <Title order={4} className="combat-part-title" id="combat-add-characters" tabIndex={-1}>
           {t('combat.add.characters')}
         </Title>
         {missing.length === 0 ? (
@@ -121,7 +122,7 @@ export function AddCombatants({
             {!running && assignedMissing.length > 0 && (
               <Button
                 variant="outline"
-                leftSection={<Users size={16} aria-hidden="true" />}
+                leftSection={<PartyGlyph size={18} aria-hidden="true" />}
                 disabled={pending}
                 onClick={async () =>
                   void added(
@@ -140,12 +141,12 @@ export function AddCombatants({
                 {t('combat.add.party')}
               </Button>
             )}
-            <ul className="combat-bench" aria-labelledby="combat-add-characters">
+            <ul className="rows" aria-labelledby="combat-add-characters">
               {missing.map((character) => (
-                <li key={character.id}>
+                <li key={character.id} className="rows-line">
                   <UnstyledButton
                     id={`bench-${character.id}`}
-                    className="combat-bench-row"
+                    className="rows-press"
                     disabled={pending}
                     aria-label={t('combat.add.character', { name: character.name })}
                     onClick={() =>
@@ -154,8 +155,10 @@ export function AddCombatants({
                         : void addNow(character)
                     }
                   >
-                    <span className="combat-bench-name">{character.name}</span>
-                    <span className="combat-bench-add" aria-hidden="true">
+                    <span className="rows-words">
+                      <span className="rows-name">{character.name}</span>
+                    </span>
+                    <span className="btn btn-leather" aria-hidden="true">
                       <UserPlus size={18} />
                       {t('combat.add.short')}
                     </span>
@@ -165,7 +168,7 @@ export function AddCombatants({
             </ul>
           </Stack>
         )}
-      </Paper>
+      </section>
       {joining && (
         <InitiativeDialog
           name={joining.name}
@@ -202,7 +205,7 @@ export function AddCombatants({
       {!hasLair && (
         <Button
           variant="subtle"
-          leftSection={<Castle size={16} aria-hidden="true" />}
+          leftSection={<CastleGlyph size={18} aria-hidden="true" />}
           disabled={pending}
           onClick={async () =>
             void added(1, await run({ kind: 'add', encounterId, entries: [{ kind: 'lair' }] }))
@@ -269,8 +272,8 @@ function CreatureForm({
   const valid = name.trim().length > 0 && numbers.every((n) => typeof n === 'number')
   const total = typeof count === 'number' ? count : 1
   return (
-    <Paper className="combat-panel" p="sm">
-      <Title order={4} className="combat-panel-title">
+    <section className="combat-part">
+      <Title order={4} className="combat-part-title">
         {t('combat.add.creature')}
       </Title>
       <form
@@ -407,7 +410,6 @@ function CreatureForm({
               </Text>
               <SegmentedControl
                 fullWidth
-                className="ink-seg"
                 aria-labelledby="creature-hp-mode"
                 value={hpMode}
                 onChange={(value) => setHpMode(value as 'average' | 'roll')}
@@ -424,7 +426,6 @@ function CreatureForm({
             </Text>
             <SegmentedControl
               fullWidth
-              className="ink-seg"
               aria-labelledby="creature-side"
               value={side}
               onChange={(value) => setSide(value as 'enemy' | 'ally')}
@@ -457,6 +458,6 @@ function CreatureForm({
           </Group>
         </Stack>
       </form>
-    </Paper>
+    </section>
   )
 }

@@ -1,0 +1,164 @@
+/* RYT-266 (M7): "Mostrando". Opaque, on the raised ground: it is of the DM alone and goes with them to every screen. */
+.show-strip {
+  --show-ground: var(--app-raised);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  box-sizing: border-box;
+  min-height: 64px;
+  padding: 7px max(14px, calc((100% - var(--content-max)) / 2 + 24px)) 7px
+    max(16px, calc((100% - var(--content-max)) / 2 + 24px));
+  border-bottom: 1px solid var(--rule);
+  background: var(--show-ground);
+  color: var(--app-text);
+}
+.show-strip > .show-thumb {
+  flex: none;
+  width: 40px;
+  height: 48px;
+}
+.show-strip > .show-thumb[data-paper] {
+  height: auto;
+  max-height: 50px;
+}
+.show-strip-words {
+  display: grid;
+  flex: 1 1 7rem;
+  min-width: 0;
+  line-height: 1.2;
+  text-align: start;
+}
+.show-strip-words > em {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--app-muted);
+  font-family: var(--font-title);
+  font-size: var(--fs-15);
+}
+.show-strip-words > b {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: var(--fs-body);
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+.show-strip-look {
+  display: flex;
+  /* "Mostrando", the count and "Ver", whole: with less, the button goes to a row of its own. */
+  flex: 1 1 9.5rem;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-2);
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.show-strip-look > .show-strip-words {
+  flex-basis: 0;
+  overflow: hidden;
+}
+.show-strip-look:focus-visible {
+  outline: 3px solid var(--app-focus);
+  outline-offset: 1px;
+}
+.show-strip-see {
+  flex: none;
+  font-weight: 700;
+}
+.show-strip .show-problem {
+  max-width: 11rem;
+  font-size: var(--fs-meta);
+  line-height: 1.25;
+}
+.show-on-table {
+  margin: 0;
+  color: var(--app-muted);
+  font-size: var(--fs-meta);
+}
+.show-strip > .show-seen {
+  flex-wrap: nowrap;
+  margin-inline-end: 6px;
+}
+.show-strip > .show-seen .show-seen-words > b {
+  max-width: 5.5rem;
+}
+.show-strip-faces {
+  --show-ground: var(--app-raised);
+  padding: 9px 16px 11px;
+  border-bottom: 1px solid var(--rule);
+  background: var(--show-ground);
+}
+.show-strip-faces > .show-seen {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(6.75rem, 100%), 1fr));
+  gap: 10px 8px;
+}
+/* A gap that a finger tells from "Ver". */
+.show-strip > .show-stop {
+  flex: 0 1 auto;
+  margin-inline-start: auto;
+  padding-inline-start: 8px;
+}
+
+/* Least height: one row, without the picture. */
+.show-strip[data-tight] {
+  min-height: 52px;
+  padding-block: 2px;
+}
+.show-strip[data-tight] .show-strip-words > b {
+  -webkit-line-clamp: 1;
+  line-clamp: 1;
+}
+@media (max-height: 30em) {
+  .show-strip-words {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+  }
+}
+
+.show-live {
+  display: grid;
+  gap: 16px;
+  margin: 0;
+  padding: 0 0 max(20px, env(safe-area-inset-bottom));
+  list-style: none;
+}
+.show-live > li {
+  display: grid;
+  gap: 12px;
+}
+.show-live > li + li {
+  padding-top: 16px;
+  border-top: 1px solid var(--hairline);
+}
+.show-live-what {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  overflow-wrap: anywhere;
+}
+.show-live-what > .show-thumb {
+  width: 56px;
+  height: 68px;
+}
+.show-live-what > .show-thumb[data-paper] {
+  height: auto;
+}
+.show-live .show-stop {
+  justify-content: stretch;
+}
+.show-live .show-stop .mantine-Button-root {
+  flex: 1;
+}

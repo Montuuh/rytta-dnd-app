@@ -1,0 +1,227 @@
+/* The purse stays in sight: a ruled line with its figure. */
+.purse-bar {
+  position: sticky;
+  z-index: 3;
+  top: var(--notices-h);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding: 0.625rem 0.25rem;
+  border-block: 3px double var(--rule);
+  background: var(--app-bg);
+}
+.purse-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 10px;
+  margin: 0;
+  color: var(--app-muted);
+  font-size: var(--fs-meta);
+}
+.purse-line > .gold-amount {
+  color: var(--app-text);
+}
+.cart-dock {
+  position: sticky;
+  z-index: 3;
+  bottom: 0;
+  padding: 10px 0;
+  background: var(--app-bg);
+}
+.storefront .mantine-Alert-closeButton {
+  min-width: 44px;
+  min-height: 44px;
+}
+.notice-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* The sign: the shop's name is the way to the other shops. */
+.shop-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 12px;
+}
+.shop-title {
+  flex: 0 0 auto;
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+  font-size: var(--fs-h2);
+  line-height: 1.2;
+}
+.shop-title-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+.shop-title-badges .mantine-Badge-root {
+  height: auto;
+  min-height: 22px;
+  padding-block: 2px;
+}
+.shop-title-badges .mantine-Badge-label {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.shop-closed-flag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--fs-meta);
+  font-weight: 700;
+}
+.shop-description,
+.shop-mode-help {
+  max-width: 70ch;
+}
+.shop-mode-help {
+  color: var(--app-muted);
+}
+.shop-closed-note {
+  color: var(--warn);
+}
+.shop-picker-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 2px 0;
+  border-radius: var(--r-2);
+  color: inherit;
+  font: inherit;
+  text-align: start;
+}
+.shop-picker-name {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: calc(100% - 28px);
+}
+.shop-picker-chevron {
+  flex: none;
+}
+.shop-picker-dropdown {
+  min-width: min(320px, calc(100vw - 32px));
+  max-width: calc(100vw - 32px);
+  padding: 6px;
+}
+.shop-picker-option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 8px 10px;
+  border-radius: var(--r-1);
+}
+.shop-picker-option + .shop-picker-option {
+  border-top: 1px solid var(--hairline);
+}
+.shop-picker-option:is([data-combobox-selected], :hover) {
+  background: var(--app-raised);
+}
+.shop-picker-option[data-combobox-active] {
+  background: var(--app-select-tint);
+  box-shadow: var(--select-rail);
+}
+.shop-picker-option > svg {
+  margin-inline-start: auto;
+}
+.shop-picker-option-body {
+  display: grid;
+  min-width: 0;
+}
+.shop-picker-option-name {
+  font-weight: 600;
+}
+.shop-picker-option-meta {
+  color: var(--app-muted);
+  font-size: var(--fs-meta);
+}
+
+/* RYT-212: what the DM says of the market here, a ruled notice over the goods. */
+.market-notes {
+  margin: 0;
+  padding: 0;
+  border-block: 1px solid var(--hairline);
+  list-style: none;
+}
+.market-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 0;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.market-note + .market-note {
+  border-top: 1px solid var(--hairline);
+}
+.market-note > svg {
+  flex: none;
+  margin-top: 3px;
+  color: var(--app-muted);
+}
+.shop-modifier {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--danger);
+}
+.shop-modifier[data-tone='discount'] {
+  color: var(--success);
+}
+
+/* What is sold: the amount under the name on a phone, and the sum at the foot. */
+.sell-row > .rows-words {
+  flex-basis: 8rem;
+}
+.sell-row-amount {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px 12px;
+}
+.sell-row-amount .amount-row {
+  width: 11rem;
+}
+.ledger-sum {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 16px;
+  margin: 0;
+  padding: 0.75rem 0.25rem;
+  border-block: 3px double var(--rule);
+  font-weight: 600;
+}
+@media (max-width: 47.99em) {
+  .cart-dock {
+    bottom: calc(var(--bottom-nav-h) + env(safe-area-inset-bottom));
+  }
+  /* Three tabs on one row: the icons go, the words stay. */
+  .storefront .mantine-Tabs-tabSection[data-position='left'] {
+    display: none;
+  }
+  .storefront .mantine-Tabs-tab {
+    padding-inline: 12px;
+  }
+  .sell-row-amount {
+    flex: 1 0 100%;
+    justify-content: space-between;
+    padding-inline-start: calc(52px + 0.75rem);
+  }
+  .sell-row-amount .amount-row {
+    width: 9rem;
+  }
+}

@@ -1,16 +1,5 @@
-/** RYT-179: the DM's quick switcher (panels and actions of the command centre). */
+/** RYT-179: the names and words of the DM's places and actions in the campaign search. */
 export const switcherEn = {
-  'switcher.open': 'Find a panel or action',
-  'switcher.openShort': 'Find',
-  'switcher.title': 'Go to',
-  'switcher.close': 'Close search',
-  'switcher.search': 'Find a panel or action',
-  'switcher.placeholder': 'Panel or action',
-  'switcher.panels': 'Panels',
-  'switcher.actions': 'Actions',
-  'switcher.none': 'Nothing matches “{{query}}”. Try another word.',
-  'switcher.found_one': '{{count}} result',
-  'switcher.found_other': '{{count}} results',
   'switcher.setLevel': 'Set party level',
   'switcher.kw.home': 'home command centre main',
   'switcher.kw.bestiary': 'monsters creatures enemies beasts',
@@ -28,6 +17,9 @@ export const switcherEn = {
   'switcher.kw.newItem': 'create item storeroom',
   'switcher.reward': 'Reward',
   'switcher.kw.reward': 'reward gold money how much give prize',
+  'switcher.kw.show': 'show letter note poster photo picture handout phones',
   'switcher.kw.loot': 'loot treasure give distribute items',
   'switcher.kw.setLevel': 'level party set characters',
+  'switcher.kw.nextSession': 'date day calendar when we play schedule game',
+  'switcher.kw.viewPlayer': 'player view table preview',
 } as const

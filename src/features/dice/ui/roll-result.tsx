@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import { ActionIcon, Alert, Button, Loader } from '@mantine/core'
 import { TriangleAlert, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { MINUS, withMinus } from '@/shared/lib/signed'
 import { formulaOf, rollMaths } from '../domain/roll'
 import { useRollResult } from './dice-context'
 import { useRollName } from './roll-name'
@@ -59,7 +60,7 @@ export function RollResultSlot({ where }: { where: 'page' | 'sheet' }) {
       <div className="roll-result-main">
         <span className="roll-result-total">
           {result.phase === 'saved' && stored ? (
-            stored.total
+            withMinus(stored.total)
           ) : result.phase === 'rolling' ? (
             <Loader size={22} aria-hidden="true" />
           ) : (
@@ -72,7 +73,7 @@ export function RollResultSlot({ where }: { where: 'page' | 'sheet' }) {
             {maths
               ? maths.parts.map((part, index) => (
                   <span key={index} className="roll-result-part" data-kind={part.kind}>
-                    {index > 0 && (part.value < 0 ? '− ' : '+ ')}
+                    {index > 0 && (part.value < 0 ? `${MINUS} ` : '+ ')}
                     <span className={part.kind === 'die' ? 'roll-die' : undefined}>
                       {Math.abs(part.value)}
                     </span>

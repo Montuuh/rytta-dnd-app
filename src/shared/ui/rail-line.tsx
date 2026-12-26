@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { UnstyledButton } from '@mantine/core'
+import './quiet-link.css'
 import './rail-line.css'
 
 /**

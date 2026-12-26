@@ -18,9 +18,11 @@ import {
   originAllowed,
   protectedResourceMetadata,
   unauthorized,
+  ToolError,
   type BeginResult,
   type Schema,
 } from './core.ts'
+import { boundedBytes, defaultFileHosts, downloadPicture, type Media } from './pictures.ts'
 import { GateError, buildServer, type Gate } from './server.ts'
 
 const env = (name: string) => Deno.env.get(name) ?? ''
@@ -153,6 +155,94 @@ function memberGate(client: MemberClient, forCall: (action: string) => MemberCli
   }
 }
 
+/** RYT-242: the media Worker that stores and signs pictures, and Rytta's public media host. */
+const mediaWorker = 'https://files.rytta.app'
+const publicMediaHost = 'https://media.rytta.app/'
+
+/**
+ * The media Worker as the member, inside one open call: the same headers the database accepts
+ * from this server (the member's token, the server key and the call), which the Worker passes on.
+ * Pictures run in production only: PRE's calls are logged where the media schema does not look.
+ */
+function memberMedia(token: string, key: string, action: string): Media {
+  const headers = {
+    Authorization: `Bearer ${token}`,
+    'x-rytta-mcp': key,
+    'x-rytta-mcp-action': action,
+  }
+  const hosts = env('MCP_FILE_HOSTS')
+    .split(',')
+    .map((host) => host.trim().toLowerCase())
+    .filter(Boolean)
+  const encode = (path: string) => path.split('/').map(encodeURIComponent).join('/')
+  return {
+    environment: 'public',
+    download: (file) =>
+      downloadPicture(file, fetch, hosts.length ? hosts : defaultFileHosts, (line) =>
+        console.log(line),
+      ),
+    async upload(bucket, path, bytes) {
+      const response = await fetch(`${mediaWorker}/storage/v1/object/${bucket}/${encode(path)}`, {
+        method: 'POST',
+        headers: {
+          ...headers,
+          'Content-Type': 'image/webp',
+          'Content-Length': String(bytes.byteLength),
+        },
+        body: bytes,
+      }).catch(() => null)
+      if (!response?.ok) {
+        await response?.body?.cancel()
+        throw new ToolError(
+          response?.status === 403
+            ? 'Rytta refused to store the picture: no permission, or the campaign is out of storage.'
+            : 'The picture could not be stored. Try again.',
+        )
+      }
+      await response.body?.cancel()
+    },
+    async forget(bucket, path) {
+      const response = await fetch(`${mediaWorker}/storage/v1/object/${bucket}`, {
+        method: 'DELETE',
+        headers: { ...headers, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ prefixes: [path] }),
+      }).catch(() => null)
+      await response?.body?.cancel()
+    },
+    async sign(bucket, path) {
+      const response = await fetch(
+        `${mediaWorker}/storage/v1/object/sign/${bucket}/${encode(path)}`,
+        {
+          method: 'POST',
+          headers: { ...headers, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ expiresIn: 3600 }),
+        },
+      ).catch(() => null)
+      if (!response?.ok) {
+        await response?.body?.cancel()
+        return null
+      }
+      const body = (await response.json().catch(() => null)) as { signedURL?: unknown } | null
+      return typeof body?.signedURL === 'string' && body.signedURL.startsWith('/object/sign/')
+        ? `${mediaWorker}/storage/v1${body.signedURL}`
+        : null
+    },
+    async read(link) {
+      if (
+        !link.startsWith(`${mediaWorker}/storage/v1/object/sign/`) &&
+        !link.startsWith(publicMediaHost)
+      )
+        return null
+      const response = await fetch(link, { redirect: 'error' }).catch(() => null)
+      if (!response?.ok) {
+        await response?.body?.cancel()
+        return null
+      }
+      return boundedBytes(response, 5 * 1024 * 1024)
+    },
+  }
+}
+
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), {
     status,
@@ -247,6 +337,8 @@ export function serveMcp(schema: Schema, functionName: 'mcp' | 'mcp-pre') {
     const forCall = (action: string) => memberClient(url, token, schema, key, action)
     const gate = memberGate(member, forCall)
     const dbFor = (action: string) => memberDb(forCall(action), user)
+    const mediaFor =
+      schema === 'public' ? (action: string) => memberMedia(token, key, action) : undefined
 
     // Listing asks the gate once, so the list shows only what this connection may use.
     let listed = catalog
@@ -265,7 +357,7 @@ export function serveMcp(schema: Schema, functionName: 'mcp' | 'mcp-pre') {
       }
     }
 
-    const handler = createMcpHandler(() => buildServer({ listed, gate, dbFor }), {
+    const handler = createMcpHandler(() => buildServer({ listed, gate, dbFor, mediaFor }), {
       responseMode: 'json',
       maxRequestBodySize: MAX_BODY_BYTES,
       onerror: () => {},

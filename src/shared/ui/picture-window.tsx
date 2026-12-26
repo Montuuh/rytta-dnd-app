@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode, type RefObject } from 'react'
+import { useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react'
 import { Button, Loader, UnstyledButton, VisuallyHidden } from '@mantine/core'
 import { Maximize2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -154,6 +154,7 @@ export function ViewerButton({
   alt,
   label,
   className,
+  style,
   children,
 }: {
   src: string
@@ -163,6 +164,8 @@ export function ViewerButton({
   /** The button's accessible name ("View the image of …"). */
   label: string
   className?: string
+  /** Sizing that must hold before the picture loads, or when it does not. */
+  style?: CSSProperties
   children: ReactNode
 }) {
   const [viewing, setViewing] = useState(false)
@@ -173,6 +176,7 @@ export function ViewerButton({
         ref={opener}
         type="button"
         className={className}
+        style={style}
         aria-haspopup="dialog"
         aria-label={label}
         onClick={() => setViewing(true)}

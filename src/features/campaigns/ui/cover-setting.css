@@ -1,0 +1,118 @@
+/* RYT-262 (B11): the campaign's cover among its settings: the row with the painting it has now, the
+   sheet with the eight and the line that says what changed. */
+.cover-sheet .mantine-Drawer-header {
+  gap: 4px;
+}
+
+.cover-sheet .mantine-Drawer-title {
+  flex: 1 1 auto;
+}
+
+.cover-sheet-back {
+  flex: none;
+  margin-inline-start: -10px;
+}
+
+.cover-sheet-close {
+  flex: none;
+}
+
+.cover-sheet .mantine-Drawer-body {
+  padding-top: 4px;
+  padding-bottom: 0;
+}
+
+/* Its height is kept from the start, so saying what changed never moves the paintings under the
+   finger; it stays in sight while they scroll. */
+.cover-line {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  min-height: 60px;
+  margin-top: 4px;
+  padding-block: 8px calc(8px + env(safe-area-inset-bottom));
+  background: var(--app-surface);
+}
+
+.cover-line > [role='status']:empty {
+  display: none;
+}
+
+.cover-line > [role='status'],
+.cover-line-failure {
+  flex: 1 1 9rem;
+  min-width: 0;
+  font-weight: 600;
+}
+
+.cover-line-failure {
+  color: var(--danger);
+}
+
+.cover-line-action {
+  flex: none;
+  min-height: 44px;
+}
+
+/* A save is shorter than this almost always: the wheel only answers a slow one. */
+.cover-line-wait {
+  animation: cover-line-wait 0s 500ms both;
+}
+
+@keyframes cover-line-wait {
+  from {
+    visibility: hidden;
+  }
+
+  to {
+    visibility: visible;
+  }
+}
+
+.cover-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.cover-notice > span {
+  flex: 1 1 6.5rem;
+  min-width: 0;
+}
+
+/* The notice's body clips: the action's focus ring shows whole. */
+.mantine-Notification-root:has(.cover-notice) .mantine-Notification-body,
+.mantine-Notification-root:has(.cover-notice) .mantine-Notification-description {
+  overflow: visible;
+}
+
+.cover-row-art {
+  position: relative;
+  flex: none;
+  width: 100px;
+  height: 58px;
+  overflow: hidden;
+  border-radius: var(--r-1);
+  background: var(--app-raised);
+}
+
+/* A link of the side list with the painting at its end. */
+.dm-nav-link.cover-nav {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  width: 100%;
+  text-align: start;
+}
+
+.cover-nav-art {
+  position: relative;
+  width: 48px;
+  height: 30px;
+  overflow: hidden;
+  border-radius: var(--r-1);
+  background: var(--app-raised);
+}

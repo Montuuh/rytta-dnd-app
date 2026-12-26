@@ -47,7 +47,7 @@ export function AcceptedList({
   }
   return (
     <section aria-labelledby="tr-accepted" className="tr-group tr-accepted">
-      <h3 id="tr-accepted" className="tr-h">
+      <h3 id="tr-accepted" className="eco-h">
         {t('economy.accepted.title', { count: total })}
       </h3>
       {revoke.isError && (
@@ -55,12 +55,12 @@ export function AcceptedList({
           {t('economy.accepted.error')}
         </Alert>
       )}
-      <ul className="tr-accepted-rows">
+      <ul className="rows">
         {accepted.map((finding) => {
           const headline = text(finding).headline
           return (
-            <li key={finding.key} className="tr-accepted-row">
-              <div className="tr-accepted-text">
+            <li key={finding.key} className="rows-line">
+              <div className="rows-words tr-accepted-text">
                 <p className="user-copy">{headline}</p>
                 {finding.note && <p className="tr-accepted-note user-copy">{finding.note}</p>}
               </div>
@@ -78,8 +78,8 @@ export function AcceptedList({
         {orphans.map((ack) => {
           const what = t('economy.accepted.orphan', { kind: kindOf(ack.rule) })
           return (
-            <li key={ack.id} className="tr-accepted-row">
-              <div className="tr-accepted-text">
+            <li key={ack.id} className="rows-line">
+              <div className="rows-words tr-accepted-text">
                 <p>{what}</p>
                 {ack.note && <p className="tr-accepted-note user-copy">{ack.note}</p>}
               </div>

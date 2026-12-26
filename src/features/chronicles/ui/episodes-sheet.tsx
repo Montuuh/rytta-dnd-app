@@ -146,7 +146,7 @@ export function EpisodesSheet({
               aria-current={item.number === episode || undefined}
             >
               <Button
-                variant={item.number === episode ? 'light' : 'subtle'}
+                variant="subtle"
                 className="chr-episode-number"
                 aria-label={t('chronicles.episodes.pick', { number: item.number })}
                 onClick={() => {

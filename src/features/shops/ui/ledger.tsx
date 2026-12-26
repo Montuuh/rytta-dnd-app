@@ -1,15 +1,17 @@
 import { useState } from 'react'
 import { Chip, Group, SegmentedControl, Stack } from '@mantine/core'
 import { useQuery } from '@tanstack/react-query'
-import { ScrollText } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/features/auth'
-import { QueryFeedback, showsData, StaleLine, useCampaign } from '@/features/campaigns'
+import { showsData, StaleLine, useCampaign } from '@/features/campaigns'
 import { RefreshControl } from '@/shared/ui/refresh-control'
 import { liveOrders, ordersQuery } from '../api'
 import { isOpenOrder, type ShopAction, type ShopAdmin } from '../domain/shops'
 import { OrderCard } from './orders'
 import { EmptyNote } from './visuals'
+import { ShopLoad } from './shop-load'
+import { ScrollGlyph } from '@/shared/ui/glyphs/drawings/scroll'
+import { tabRow } from '@/shared/ui/tab-row'
 
 type View = 'needs' | 'awaiting' | 'history'
 
@@ -85,13 +87,14 @@ export function Ledger({
           value: v,
           label: t(`admin.ledger.views.${v}`, { count: groups[v].length }),
         }))}
-        className="ledger-views"
+        className="wrap-segments order-views"
       />
       {data.characters.length > 1 && (
         <Chip.Group value={character} onChange={(v) => setCharacter(v as string)}>
           <Group
             gap="xs"
-            className="kind-filter"
+            ref={tabRow}
+            className="key-strip"
             role="group"
             aria-label={t('admin.ledger.character')}
           >
@@ -106,7 +109,13 @@ export function Ledger({
       )}
       {(initialShop || shopsWithOrders.length > 1) && (
         <Chip.Group value={shop} onChange={(v) => setShop(v as string)}>
-          <Group gap="xs" className="kind-filter" role="group" aria-label={t('admin.ledger.shop')}>
+          <Group
+            gap="xs"
+            ref={tabRow}
+            className="key-strip"
+            role="group"
+            aria-label={t('admin.ledger.shop')}
+          >
             <Chip value="all">{t('admin.ledger.allShops')}</Chip>
             {shopsWithOrders.map((s) => (
               <Chip key={s.id} value={s.id}>
@@ -117,20 +126,21 @@ export function Ledger({
         </Chip.Group>
       )}
       <StaleLine queries={[orders]} />
-      <QueryFeedback
+      <ShopLoad
         pending={orders.isPending}
-        error={!showsData(orders)}
-        cause={orders.error}
-        retry={() => void orders.refetch()}
+        failed={!showsData(orders)}
+        error={orders.error}
+        onRetry={() => void orders.refetch()}
       />
       {orders.data && list.length === 0 && (
-        <EmptyNote icon={ScrollText}>{t(`admin.ledger.empty.${view}`)}</EmptyNote>
+        <EmptyNote icon={ScrollGlyph}>{t(`admin.ledger.empty.${view}`)}</EmptyNote>
       )}
       <div className="order-grid" aria-live="polite">
         {list.map((order) => (
           <OrderCard
             key={order.id}
             order={order}
+            itemOf={(id) => data.items.find((item) => item.id === id)}
             role="dm"
             busy={busy}
             onAction={(next) => {

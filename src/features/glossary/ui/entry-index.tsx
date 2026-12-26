@@ -14,10 +14,10 @@ import { Link } from 'react-router'
 import { indexLetter, type GlossaryEntry } from '../domain/catalog'
 import { stripInline } from '../domain/inline'
 import type { EntryBodies } from '../domain/types'
-import { showTopOf } from '@/shared/ui/scroll-parent'
+import { scrollParent, showTopOf } from '@/shared/ui/scroll-parent'
 import { centreUntilSettled } from '@/shared/ui/centre-until-settled'
 import { Windowed } from '@/shared/ui/windowed'
-import { CategoryIcon } from './icons'
+import { EntryIcon } from './icons'
 
 export type IndexRowData = { entry: GlossaryEntry; matched: string | null }
 
@@ -54,7 +54,7 @@ function Row({
         data-first-result={first || undefined}
       >
         <span className="gl-row-glyph">
-          <CategoryIcon category={entry.category} size={18} />
+          <EntryIcon entry={entry} size={entry.category === 'condition' ? 36 : 28} />
         </span>
         <span className="gl-row-main">
           <span className="gl-row-name">
@@ -112,7 +112,7 @@ type EntryIndexProps = {
 /** RYT-117: rows per windowed chunk of a ranked (searched) list. */
 const chunkSize = 40
 /** Row height before any section was measured; measured sections refine it. */
-const firstRowEstimate = () => (window.innerWidth < 600 ? 88 : 74)
+const firstRowEstimate = () => (window.innerWidth < 600 ? 95 : 78)
 
 /** The dictionary column: alphabetical groups with a thumb index, or ranked search results. */
 export const EntryIndex = forwardRef<HTMLDivElement, EntryIndexProps>(function EntryIndex(
@@ -178,7 +178,7 @@ export const EntryIndex = forwardRef<HTMLDivElement, EntryIndexProps>(function E
     if (!row) return
     job.current = null
     if (todo.focus) row.focus()
-    else centreUntilSettled(row)
+    else centreUntilSettled(row, 'center', scrollParent(row))
   })
   // A deep link to an entry scrolls the index to its row once.
   const scrolledTo = useRef<string | null>(null)
@@ -313,7 +313,7 @@ export const EntryIndex = forwardRef<HTMLDivElement, EntryIndexProps>(function E
             onClick={() => {
               pin(letter)
               const target = document.getElementById(letterId(letter))
-              if (target) centreUntilSettled(target, 'start')
+              if (target) centreUntilSettled(target, 'start', scrollParent(target))
               target?.focus({ preventScroll: true })
             }}
           >

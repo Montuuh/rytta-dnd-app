@@ -4,6 +4,7 @@ import { campaignId, identityFixture } from './fixtures/identity.ts'
 import {
   capture,
   clippedLabels,
+  expectNamesHoldText,
   expectTouchTargets,
   limitMatrix,
   placeholderRoom,
@@ -81,16 +82,17 @@ async function pick(page: Page, name: RegExp) {
   await page.getByRole('button', { name }).first().click()
 }
 
-/** New creature: an entry of the `···` menu beside Filters, at every width. */
+/** New creature: the "+" beside the search; without an importer it opens the form at once. */
 async function newCreature(page: Page) {
-  await page.getByRole('button', { name: 'Más acciones del bestiario' }).click()
-  await page.getByRole('menuitem', { name: 'Nueva criatura' }).click()
+  await page.getByRole('button', { name: 'Nueva criatura', exact: true }).click()
 }
 
 /** An entry of the stat block's `···` menu. */
 async function fromMenu(pane: Locator, page: Page, name: string, creature: string) {
   await pane.getByRole('button', { name: `Más acciones para ${creature}` }).click()
   await page.getByRole('menuitem', { name }).click()
+  // Until it has closed, Escape is the menu's and not the window's.
+  await expect(page.getByRole('menu')).toHaveCount(0)
 }
 
 for (const [language, theme] of [
@@ -499,7 +501,7 @@ test('the list reads like an index and the filters in force are one muted line w
   await audit(page)
   await evidence(page, info, 'active-filters', 'RYT-050')
   if (phone(info)) {
-    // The head keeps its rows: the search, the view and the menu side by side; the source, Sort
+    // The head keeps its rows: the search, the view and the "+" side by side; the source, Sort
     // and Filters under them; the list starts right under the lines.
     const tops = (selectors: string[]) =>
       page.evaluate(
@@ -507,7 +509,7 @@ test('the list reads like an index and the filters in force are one muted line w
           list.map((selector) => document.querySelector(selector)!.getBoundingClientRect().top),
         selectors,
       )
-    const first = await tops(['#bestiary-search', '.bst-view', '.bst-head-menu'])
+    const first = await tops(['#bestiary-search', '.bst-view', '.bst-add'])
     expect(Math.max(...first) - Math.min(...first)).toBeLessThan(12)
     const second = await tops(['.bst-source-select', '.bst-sort-button', '.bst-filter-button'])
     expect(Math.max(...second) - Math.min(...second)).toBeLessThan(12)
@@ -1404,7 +1406,10 @@ test('RYT-181 on a phone the first screen shows rows of one tab stop each', asyn
   expect(strip.x).toBeGreaterThan(count.x + count.width - 1)
   expect(Math.abs(strip.y + strip.height / 2 - (count.y + count.height / 2))).toBeLessThan(20)
   await audit(page)
-  await expectTouchTargets(page, '.bst-row-main:visible, .bst-head-menu, .bst-filter-button')
+  await expectTouchTargets(
+    page,
+    '.bst-row-main:visible, .bst-head-menu, .bst-add, .bst-filter-button',
+  )
   await evidence(page, info, 'first-screen', 'RYT-181')
 })
 
@@ -1871,23 +1876,30 @@ test('RYT-181 the filters sheet has one title, the common close, and marks choic
   await epic.click()
   await filters.getByText('Dragón', { exact: true }).click()
   // Selected tiles and bands: no check badge, and the underline instead of a border and fill.
-  await expect(filters.locator('.bst-tier-check')).toHaveCount(0)
   await expect(filters.locator('.bst-tile-seal:visible')).toHaveCount(0)
   const marks = await filters.evaluate((root) => {
     const underline = (node: Element | null | undefined) =>
       node ? getComputedStyle(node).boxShadow : ''
-    const chosen = root.querySelector('.bst-tile:has(input:checked)')
+    const chosen = root.querySelector('.bst-type-tiles .bst-tile:has(input:checked)')
     const band = root.querySelector('.bst-tier[aria-pressed="true"]')
-    const plain = root.querySelector('.bst-tile:has(input:not(:checked))')
+    const plain = root.querySelector('.bst-type-tiles .bst-tile:has(input:not(:checked))')
     return {
       chosen: underline(chosen),
       band: underline(band),
       border: [chosen, plain].map((node) => (node ? getComputedStyle(node).borderTopColor : '')),
+      // RYT-272: the types are one plate, and only the chosen one is a key on it.
+      body: [chosen, plain].map((node) => (node ? getComputedStyle(node).backgroundImage : '')),
     }
   })
   expect(marks.chosen).toContain('0px -3px 0px 0px')
   expect(marks.band).toContain('0px -3px 0px 0px')
   expect(marks.border[0]).toBe(marks.border[1])
+  expect(marks.body[0]).toContain('gradient')
+  expect(marks.body[1]).toBe('none')
+  // The size comes before the long list of types.
+  const top = async (name: string) =>
+    (await filters.getByRole('group', { name, exact: true }).boundingBox())!.y
+  expect(await top('Tamaño')).toBeLessThan(await top('Tipo'))
 })
 
 test('RYT-181 at 150% text the search row keeps its field, its controls share a height and no segment breaks a word', async ({
@@ -1993,7 +2005,7 @@ for (const encounter of [true, false])
       // The stepper's buttons stay inside its border.
       const inside = await page.locator('.bst-bar-dial').evaluate((dial) => {
         const outer = dial.getBoundingClientRect()
-        return [...dial.querySelectorAll('.bst-dial-step')].every((step) => {
+        return [...dial.querySelectorAll('.amount-step')].every((step) => {
           const box = step.getBoundingClientRect()
           return (
             box.left >= outer.left - 0.5 &&
@@ -2299,4 +2311,137 @@ test('RYT-205 the column headings sort the list and are named by what they show'
     )
   expect(values).toEqual([...values].sort((a, b) => b - a))
   await audit(page)
+})
+
+test('RYT-260 a press on a creature that closes an open menu does not open the creature', async ({
+  page,
+  hasTouch,
+}) => {
+  const press = (x: number, y: number) =>
+    hasTouch ? page.touchscreen.tap(x, y) : page.mouse.click(x, y)
+  const server = combatServer()
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await identityFixture(page, { party: true, sheet: 'complete', modules: ['party', 'combat'] })
+  await server.install(page)
+  await openBestiary(page)
+  await page.locator('.bst-head-menu').click()
+  await expect(page.getByRole('menu')).toBeVisible()
+  const spot = (await page.locator('.bst-row-main, .bst-card-main').nth(1).boundingBox())!
+  await press(spot.x + 30, spot.y + spot.height / 2)
+  await expect(page.getByRole('menu')).toHaveCount(0)
+  await page.waitForTimeout(400)
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await press(spot.x + 30, spot.y + spot.height / 2)
+  await expect(page.getByRole('dialog')).toBeVisible()
+})
+
+test('RYT-260 a row keeps two lines under its name and no dot starts or ends one', async ({
+  page,
+}, info) => {
+  const server = combatServer()
+  server.official.north = true
+  server.used.references.push('zombie', 'abcdef12--yeti', 'adult-blue-dragon')
+  await identityFixture(page, { party: true, sheet: 'complete', modules: ['party', 'combat'] })
+  await server.install(page)
+  await page.goto(`./campaign/${campaignId}/members?panel=bestiary`)
+  await expect(page.locator('.bst-row').first()).toBeVisible({ timeout: 15_000 })
+  for (const source of ['De la campaña', 'Todas']) {
+    if (source === 'Todas') {
+      await chooseSource(page, source)
+      await expect(page.locator('.bst-row').nth(10)).toBeVisible()
+    }
+    for (const size of ['100%', '150%']) {
+      await page.evaluate((to) => (document.documentElement.style.fontSize = to), size)
+      const lines = await page.locator('.bst-row-meta, .bst-row-numbers').evaluateAll((nodes) =>
+        nodes
+          .filter((node) => node.getBoundingClientRect().height > 0)
+          .map((node) => {
+            const box = node.getBoundingClientRect()
+            // What the row shows of the line: the characters that stand inside it.
+            const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT)
+            const range = document.createRange()
+            let text = ''
+            while (walker.nextNode()) {
+              const value = walker.currentNode.nodeValue ?? ''
+              for (let at = 0; at < value.length; at++) {
+                range.setStart(walker.currentNode, at)
+                range.setEnd(walker.currentNode, at + 1)
+                const spot = range.getBoundingClientRect()
+                if (spot.width > 0 && spot.top < box.bottom - 2) text += value[at]
+              }
+            }
+            text = text.replace(/\s+/g, ' ')
+            return {
+              text,
+              tall: box.height / parseFloat(getComputedStyle(node).lineHeight),
+              wide: node.scrollWidth - node.clientWidth,
+            }
+          }),
+      )
+      expect(lines.length).toBeGreaterThan(0)
+      expect(lines.filter(({ text }) => !text || /^\s*·|·\s*$/.test(text))).toEqual([])
+      expect(lines.filter(({ tall, wide }) => tall > 1.1 || wide > 0)).toEqual([])
+      // Armour class and hit points are never the ones to give way.
+      if (phone(info))
+        expect(
+          lines
+            .filter(({ text }) => /^CA/.test(text))
+            .every(({ text }) => /^CA \d+ · PG \d+/.test(text)),
+        ).toBe(true)
+    }
+  }
+  await page.evaluate(() => (document.documentElement.style.fontSize = ''))
+  await expectNamesHoldText(page, '#main-content')
+})
+
+test('RYT-262 the "+" beside the search makes or imports a creature, and the packs sit by the title', async ({
+  page,
+}, info) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await identityFixture(page, { party: true, sheet: 'complete', modules: ['party', 'combat'] })
+  await combatServer().install(page)
+  await page.route(/\/rest\/v1\/rpc\/ai_my_status$/, (route) =>
+    route.fulfill({
+      json: { assistants: ['importer'], campaign_spent_usd: 0, campaign_cap_usd: 30 },
+    }),
+  )
+  await openBestiary(page)
+  const add = page.getByRole('button', { name: 'Añadir una criatura', exact: true })
+  await add.focus()
+  await page.keyboard.press('Enter')
+  const menu = page.getByRole('menu', { name: 'Añadir una criatura' })
+  await expect(menu.getByRole('menuitem')).toHaveCount(2)
+  await expect(menu.getByRole('menuitem', { name: /^Nueva criatura/ })).toContainText(
+    'Rápida, desde el SRD o por arquetipo',
+  )
+  await expectTouchTargets(menu, '[role="menuitem"]')
+  await menu.getByRole('menuitem', { name: /^Nueva criatura/ }).click()
+  const dialog = page.getByRole('dialog', { name: '¿Cómo quieres empezar?' })
+  await expect(dialog).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(dialog).toHaveCount(0)
+  await expect(add).toBeFocused()
+  await add.click()
+  await menu.getByRole('menuitem', { name: /^Importar/ }).click()
+  await expect(page.getByRole('dialog', { name: 'Importar' })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+
+  // One "···", on the title's row and out of the search's, with the packs alone.
+  const more = page.getByRole('button', { name: 'Más acciones del bestiario' })
+  await expect(more).toHaveCount(1)
+  const title = phone(info)
+    ? page.locator('.dm-switcher')
+    : page.getByRole('heading', { name: 'Bestiario', exact: true })
+  for (const size of ['100%', '150%']) {
+    await page.evaluate((to) => (document.documentElement.style.fontSize = to), size)
+    const [dots, name, search] = await Promise.all(
+      [more, title, page.locator('#bestiary-search')].map(async (el) => (await el.boundingBox())!),
+    )
+    expect(Math.abs(dots!.y + dots!.height / 2 - name!.y - name!.height / 2), size).toBeLessThan(12)
+    expect(dots!.y + dots!.height, size).toBeLessThanOrEqual(search!.y)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  }
+  await more.click()
+  await expect(page.getByRole('menuitem')).toHaveText(['Paquetes de criaturas'])
 })

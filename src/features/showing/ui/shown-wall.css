@@ -1,0 +1,122 @@
+/* RYT-266 (M6): what was shown, hung by day and episode. Each paper at the height it has. */
+.shown-wall {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+}
+.shown-wall-title {
+  margin: 0;
+  font-family: var(--font-title);
+  font-size: var(--fs-22);
+  font-weight: 500;
+  line-height: 1.2;
+  outline: none;
+}
+.shown-wall-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin: 0 0 12px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--rule);
+  font-family: var(--font-title);
+  font-size: var(--fs-17);
+  font-weight: 500;
+  line-height: 1.3;
+}
+.shown-wall-head > b {
+  flex: none;
+  font-weight: 700;
+}
+.shown-wall-head > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.shown-wall-head > i {
+  margin-inline-start: auto;
+  color: var(--app-muted);
+  font-family: var(--mantine-font-family);
+  font-size: var(--fs-meta);
+  font-style: normal;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+/* Three across on a phone, two with the text at 150%. */
+.shown-wall-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(6.25rem, 100%), 1fr));
+  align-items: start;
+  gap: 16px 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+@media (min-width: 48em) {
+  .shown-wall-row {
+    grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+    gap: 22px 18px;
+  }
+}
+.shown-wall-waiting {
+  aspect-ratio: 5 / 6;
+}
+.shown-wall-tile {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-1);
+  background: none;
+  color: var(--app-text);
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+}
+.shown-wall-tile:focus-visible {
+  outline: 3px solid var(--app-focus);
+  outline-offset: 4px;
+}
+@media (hover: hover) {
+  .shown-wall-tile:hover > :first-child {
+    filter: brightness(1.08);
+  }
+}
+.shown-wall-picture {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  aspect-ratio: 5 / 6;
+  border-radius: var(--r-1);
+  background: var(--app-raised);
+  color: var(--app-muted);
+}
+.shown-wall-picture > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.shown-wall-name {
+  margin-top: 4px;
+  font-size: var(--fs-meta);
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.shown-wall-who {
+  display: grid;
+  color: var(--app-muted);
+  font-size: var(--fs-meta);
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.shown-wall-older {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+}
+.shown-wall-failed {
+  color: var(--danger);
+}

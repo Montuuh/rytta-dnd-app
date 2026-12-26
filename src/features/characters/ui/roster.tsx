@@ -20,14 +20,10 @@ import {
   ArrowLeft,
   Check,
   Ellipsis,
-  Hourglass,
-  Moon,
   PenLine,
   Plus,
-  ScrollText,
   UserCheck,
   UserX,
-  UsersRound,
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router'
@@ -35,6 +31,7 @@ import { useAuth } from '@/features/auth'
 import { membersQuery, useCampaign, useCampaignView } from '@/features/campaigns'
 import { CharacterPortrait, PortraitPlate } from '@/features/inventory'
 import { PageHead } from '@/shared/ui/page-head'
+import { firstRead } from '@/shared/lib/first-read'
 import { focusWhenReady } from '@/shared/ui/focus-when-ready'
 import { RefreshControl } from '@/shared/ui/refresh-control'
 import { newRequestId } from '@/shared/lib/request-id'
@@ -61,8 +58,16 @@ import {
   type RosterEntry,
 } from '../domain/roster'
 import type { SheetSummary } from '../domain/sheet'
-import { useClassEmblemOf } from './class-emblem'
+import { useFaceEmblemOf } from './class-emblem'
+import { HourglassGlyph } from '@/shared/ui/glyphs/drawings/hourglass'
+import { PartyGlyph } from '@/shared/ui/glyphs/drawings/party'
+import { BedGlyph } from '@/shared/ui/glyphs/drawings/bed'
+import { SackGlyph } from '@/shared/ui/glyphs/drawings/sack'
+import { ScrollGlyph } from '@/shared/ui/glyphs/drawings/scroll'
+import '@/shared/ui/page-card.css'
+import '@/shared/ui/rows.css'
 import './roster.css'
+import { useStashTools, type StashTools } from '@/shared/ui/stash-context'
 import { useBackToClose } from '@/shared/ui/use-back-to-close'
 
 type Entry = RosterEntry & { portraitPath: string | null }
@@ -92,6 +97,7 @@ export function CharacterRosterPage() {
     enabled: !playerPreview || Boolean(previewUserId),
   })
   const summaries = useQuery(sheetSummariesQuery(userId, campaign.id))
+  const sheets: Summaries = { list: summaries.data, reading: firstRead(summaries) }
   const members = useQuery({ ...membersQuery(userId, campaign.id), enabled: dm })
   const [notice, setNotice] = useState<Notice | null>(null)
   const noticeRef = useRef<HTMLDivElement>(null)
@@ -165,7 +171,7 @@ export function CharacterRosterPage() {
         (dm ? (
           <DmRosters
             entries={entries}
-            summaries={summaries.data}
+            summaries={sheets}
             players={players}
             membersError={members.isError}
             retryMembers={() => void members.refetch()}
@@ -178,7 +184,7 @@ export function CharacterRosterPage() {
           ) : (
             <SlotGrid label={title} used={own.entries.length}>
               {own.entries.map((entry) => (
-                <RosterCard key={entry.id} entry={entry} summary={find(summaries.data, entry)} />
+                <RosterCard key={entry.id} entry={entry} {...find(sheets, entry)} />
               ))}
               <EmptySlots count={rosterLimit - own.entries.length} />
             </SlotGrid>
@@ -188,7 +194,7 @@ export function CharacterRosterPage() {
             entries={own?.entries ?? []}
             benched={Boolean(own?.benched)}
             hasArchived={archived.length > 0}
-            summaries={summaries.data}
+            summaries={sheets}
             onNotice={setNotice}
             noticeRef={noticeRef}
           />
@@ -201,7 +207,7 @@ export function CharacterRosterPage() {
           archived={archived}
           defaultOpen={!dm && (own?.entries.length ?? 0) === 0}
           entries={entries}
-          summaries={summaries.data}
+          summaries={sheets}
           ownerName={dm ? ownerName : undefined}
           onNotice={setNotice}
           noticeRef={noticeRef}
@@ -211,8 +217,12 @@ export function CharacterRosterPage() {
   )
 }
 
-const find = (summaries: SheetSummary[] | undefined, entry: RosterEntry) =>
-  summaries?.find((summary) => summary.character_id === entry.id)
+/** The sheets of the roster, or that they are on their way. */
+type Summaries = { list: SheetSummary[] | undefined; reading: boolean }
+const find = ({ list, reading }: Summaries, entry: RosterEntry) => ({
+  summary: list?.find((summary) => summary.character_id === entry.id),
+  reading,
+})
 
 /** Outcome of the last roster action, shown above the roster: progress and success are
  * polite status text, failures are alerts with a Close action. */
@@ -269,7 +279,7 @@ function PlayerRoster({
   /** RYT-079: the DM marked the Player absent; switching waits for the DM. */
   benched: boolean
   hasArchived: boolean
-  summaries: SheetSummary[] | undefined
+  summaries: Summaries
 } & NoticeProps) {
   const { t } = useTranslation()
   const campaign = useCampaign()
@@ -317,7 +327,7 @@ function PlayerRoster({
             <RosterCard
               key={entry.id}
               entry={entry}
-              summary={find(summaries, entry)}
+              {...find(summaries, entry)}
               onNotice={onNotice}
               noticeRef={noticeRef}
               radio={{
@@ -403,7 +413,7 @@ function DmRosters({
   noticeRef,
 }: {
   entries: Entry[]
-  summaries: SheetSummary[] | undefined
+  summaries: Summaries
   players: { user_id: string; display_name: string }[]
   membersError: boolean
   retryMembers: () => void
@@ -436,12 +446,12 @@ function DmRosters({
             {own.length === 0 ? (
               <Text c="dimmed">{t('roster.noCharacters')}</Text>
             ) : (
-              <ul className="roster-rows">
+              <ul className="roster-rows rows">
                 {own.map((entry) => (
                   <RosterRow
                     key={entry.id}
                     entry={entry}
-                    summary={find(summaries, entry)}
+                    {...find(summaries, entry)}
                     state={entry.absent ? 'absent' : entry.is_active ? 'active' : 'reserve'}
                     actions={
                       <CardMenu dm entry={entry} onNotice={onNotice} noticeRef={noticeRef} />
@@ -460,12 +470,12 @@ function DmRosters({
               {t('roster.unassigned')}
             </Title>
           </div>
-          <ul className="roster-rows">
+          <ul className="roster-rows rows">
             {unassigned.map((entry) => (
               <RosterRow
                 key={entry.id}
                 entry={entry}
-                summary={find(summaries, entry)}
+                {...find(summaries, entry)}
                 state={entry.absent ? 'absent' : 'active'}
                 actions={<CardMenu dm entry={entry} onNotice={onNotice} noticeRef={noticeRef} />}
               />
@@ -562,7 +572,7 @@ function SheetLink({
   const { t } = useTranslation()
   const campaign = useCampaign()
   const path = `/campaign/${campaign.id}/party/${entry.id}${complete ? '' : '/create'}`
-  const Icon = complete ? ScrollText : PenLine
+  const Icon = complete ? ScrollGlyph : PenLine
   const label = t(complete ? 'roster.sheetOf' : 'roster.continueSheetOf', { name: entry.name })
   if (compact)
     return (
@@ -582,7 +592,7 @@ function SheetLink({
   return (
     <Link
       to={path}
-      className="roster-foot-link"
+      className="roster-foot-link btn btn-quiet"
       data-draft={!complete || undefined}
       aria-label={label}
     >
@@ -597,12 +607,14 @@ function SheetLink({
 function RosterCard({
   entry,
   summary,
+  reading,
   radio,
   onNotice,
   noticeRef,
 }: {
   entry: Entry
   summary: SheetSummary | undefined
+  reading: boolean
   radio?: {
     name: string
     checked: boolean
@@ -611,7 +623,7 @@ function RosterCard({
     onSelect: () => void
   }
 } & Partial<NoticeProps>) {
-  const classEmblem = useClassEmblemOf()
+  const faceEmblem = useFaceEmblemOf()
   const { t } = useTranslation()
   const campaign = useCampaign()
   const id = useId()
@@ -627,11 +639,11 @@ function RosterCard({
         path={entry.portraitPath}
         size={76}
         viewable
-        emblem={classEmblem(summary?.class_key)}
+        emblem={faceEmblem(summary?.class_key, reading)}
       />
       {active && (
         <span className="roster-check" aria-hidden="true">
-          {radio?.pending ? <Hourglass size={14} /> : <Check size={14} strokeWidth={3} />}
+          {radio?.pending ? <HourglassGlyph size={16} /> : <Check size={14} strokeWidth={3} />}
         </span>
       )}
     </span>
@@ -652,7 +664,7 @@ function RosterCard({
         ) : active ? (
           <Check size={14} aria-hidden="true" />
         ) : (
-          <Moon size={14} aria-hidden="true" />
+          <BedGlyph size={16} aria-hidden="true" />
         )}
         {t(entry.absent ? 'roster.absent' : active ? 'roster.active' : 'roster.reserve')}
       </span>
@@ -665,7 +677,7 @@ function RosterCard({
       data-absent={entry.absent || undefined}
     >
       <div
-        className="roster-card"
+        className="roster-card page-card"
         role={radio ? undefined : 'group'}
         aria-labelledby={radio ? undefined : `${id}-name`}
       >
@@ -714,6 +726,7 @@ function RosterCard({
 function RosterRow({
   entry,
   summary,
+  reading,
   state,
   owner,
   note,
@@ -721,19 +734,24 @@ function RosterRow({
 }: {
   entry: Entry
   summary: SheetSummary | undefined
+  reading: boolean
   state: 'active' | 'reserve' | 'archived' | 'absent'
   owner?: string
   /** A short reason under the meta line (for example "No free slot"). */
   note?: string
   actions: ReactNode
 }) {
-  const classEmblem = useClassEmblemOf()
+  const faceEmblem = useFaceEmblemOf()
   const { t } = useTranslation()
   const campaign = useCampaign()
   const id = useId()
   const { complete, meta } = useMeta(summary)
   return (
-    <li className="roster-row" data-state={state}>
+    <li
+      className="roster-row rows-line"
+
+      data-state={state}
+    >
       <div className="roster-row-main" role="group" aria-labelledby={`${id}-name`}>
         <CharacterPortrait
           campaignId={campaign.id}
@@ -742,7 +760,7 @@ function RosterRow({
           path={entry.portraitPath}
           size={44}
           viewable
-          emblem={classEmblem(summary?.class_key)}
+          emblem={faceEmblem(summary?.class_key, reading)}
         />
         <div className="roster-row-text">
           <span id={`${id}-name`} className="roster-row-name user-copy">
@@ -758,7 +776,7 @@ function RosterRow({
               ) : state === 'active' ? (
                 <Check size={14} aria-hidden="true" />
               ) : (
-                <Moon size={14} aria-hidden="true" />
+                <BedGlyph size={16} aria-hidden="true" />
               )}
               {t(
                 state === 'absent'
@@ -798,6 +816,7 @@ function CardMenu({
   const activate = useActivateCharacter(campaign.id)
   const hintId = useId()
   const blocked = (Boolean(entry.user_id) && entry.is_active) || entry.absent
+  const stash = useStashTools()
   const canActivate = dm && Boolean(entry.user_id) && !entry.is_active && !entry.absent
   const toggleAbsent = () => {
     const next = !entry.absent
@@ -885,6 +904,7 @@ function CardMenu({
               {t('roster.makeActive')}
             </Menu.Item>
           )}
+          {dm && !entry.user_id && <PassItem entry={entry} trigger={trigger} stash={stash} />}
           {/* For the active character the item stays reachable by arrow keys (aria-disabled,
               not disabled) and carries the reason as its description. */}
           <Menu.Item
@@ -925,6 +945,60 @@ function CardMenu({
         />
       )}
     </>
+  )
+}
+
+/** RYT-265: what a character without a Player, or an archived one, carries goes to the stash. */
+function PassItem({
+  entry,
+  trigger,
+  stash,
+}: {
+  entry: Entry
+  trigger: RefObject<HTMLButtonElement | null>
+  stash: StashTools | null
+}) {
+  const { t } = useTranslation()
+  if (!stash || stash.nothingOf(entry.id)) return null
+  return (
+    <Menu.Item
+      leftSection={<SackGlyph size={20} aria-hidden="true" />}
+      className="roster-menu-item"
+      onClick={() => {
+        // The menu leaves: focus comes back to its button when the dialog closes.
+        trigger.current?.focus()
+        stash.passAll(entry)
+      }}
+    >
+      {t('roster.pass')}
+    </Menu.Item>
+  )
+}
+
+/** The menu of an archived character, whose only other action is the button beside it. */
+function ArchivedMenu({ entry }: { entry: Entry }) {
+  const { t } = useTranslation()
+  const trigger = useRef<HTMLButtonElement>(null)
+  const stash = useStashTools()
+  if (!stash || stash.nothingOf(entry.id)) return null
+  return (
+    <Menu position="bottom-end" withinPortal withInitialFocusPlaceholder={false}>
+      <Menu.Target>
+        <ActionIcon
+          ref={trigger}
+          variant="subtle"
+          size={44}
+          className="roster-menu"
+          aria-label={t('roster.more', { name: entry.name })}
+          title={t('roster.more', { name: entry.name })}
+        >
+          <Ellipsis size={20} aria-hidden="true" />
+        </ActionIcon>
+      </Menu.Target>
+      <Menu.Dropdown>
+        <PassItem entry={entry} trigger={trigger} stash={stash} />
+      </Menu.Dropdown>
+    </Menu>
   )
 }
 
@@ -1012,7 +1086,7 @@ function ArchivedSection({
   archived: Entry[]
   defaultOpen: boolean
   entries: Entry[]
-  summaries: SheetSummary[] | undefined
+  summaries: Summaries
   ownerName?: (entry: Entry) => string
 } & NoticeProps) {
   const { t } = useTranslation()
@@ -1051,7 +1125,7 @@ function ArchivedSection({
           <span className="roster-archived-count">{archived.length}</span>
         </Accordion.Control>
         <Accordion.Panel>
-          <ul className="roster-rows">
+          <ul className="roster-rows rows">
             {archived.map((entry) => {
               const free = canRestore(entry, entries)
               const pending =
@@ -1062,22 +1136,25 @@ function ArchivedSection({
                 <RosterRow
                   key={entry.id}
                   entry={entry}
-                  summary={find(summaries, entry)}
+                  {...find(summaries, entry)}
                   state="archived"
                   owner={ownerName?.(entry)}
                   note={free ? undefined : t('roster.noSlot')}
                   actions={
-                    <Button
-                      variant="light"
-                      className="roster-restore"
-                      leftSection={<ArchiveRestore size={18} aria-hidden="true" />}
-                      disabled={!free || (action.isPending && !pending)}
-                      loading={pending}
-                      aria-label={t('roster.restoreLabel', { name: entry.name })}
-                      onClick={(event) => restore(entry, event.currentTarget)}
-                    >
-                      {t('roster.restore')}
-                    </Button>
+                    <>
+                      <Button
+                        variant="light"
+                        className="roster-restore"
+                        leftSection={<ArchiveRestore size={18} aria-hidden="true" />}
+                        disabled={!free || (action.isPending && !pending)}
+                        loading={pending}
+                        aria-label={t('roster.restoreLabel', { name: entry.name })}
+                        onClick={(event) => restore(entry, event.currentTarget)}
+                      >
+                        {t('roster.restore')}
+                      </Button>
+                      <ArchivedMenu entry={entry} />
+                    </>
                   }
                 />
               )
@@ -1281,7 +1358,7 @@ function ClaimCards({
   onClaimed: (character: ClaimableCharacter, id: string) => void
   onLost: (character: ClaimableCharacter) => void
 }) {
-  const classEmblem = useClassEmblemOf()
+  const faceEmblem = useFaceEmblemOf()
   const { t } = useTranslation()
   const campaign = useCampaign()
   const metaOf = useClaimMeta()
@@ -1301,14 +1378,14 @@ function ClaimCards({
           data-full={full || undefined}
         >
           {characters.map((character) => (
-            <li key={character.id} className="claim-card">
+            <li key={character.id} className="claim-card page-card">
               <PortraitPlate
                 campaignId={campaign.id}
                 characterId={character.id}
                 name={character.name}
                 path={character.portrait_path}
                 className="claim-plate"
-                emblem={classEmblem(character.class_key)}
+                emblem={faceEmblem(character.class_key)}
               />
               <div className="claim-text">
                 <Title order={3} className="claim-name user-copy">
@@ -1386,7 +1463,7 @@ function ClaimDialog({
   onClaimed: (id: string) => void
   onLost: () => void
 }) {
-  const classEmblem = useClassEmblemOf()
+  const faceEmblem = useFaceEmblemOf()
   const { t } = useTranslation()
   const campaign = useCampaign()
   const claim = useClaimCharacter(campaign.id)
@@ -1415,7 +1492,7 @@ function ClaimDialog({
             name={name}
             path={character.portrait_path}
             size={64}
-            emblem={classEmblem(character.class_key)}
+            emblem={faceEmblem(character.class_key)}
           />
           <div className="claim-ask-text">
             <Text className="claim-meta user-copy">{metaOf(character)}</Text>
@@ -1612,12 +1689,15 @@ export function CreateCharacterDialog({ onClose }: { onClose: () => void }) {
 export function RosterLink({ entries, dm }: { entries: Entry[]; dm: boolean }) {
   const { t } = useTranslation()
   const campaign = useCampaign()
+  const { state } = useAuth()
+  const faceEmblem = useFaceEmblemOf()
+  const summaries = useQuery(sheetSummariesQuery(state.user!.id, campaign.id))
   const label = t(dm ? 'roster.manageDm' : 'roster.manage')
   const count = entries.length
   return (
     <Link
       to={`/campaign/${campaign.id}/party/roster`}
-      className="roster-link"
+      className={`roster-link btn ${dm ? 'btn-quiet' : 'btn-leather'}`}
       data-quiet={dm || undefined}
       aria-label={
         count === 0
@@ -1627,9 +1707,7 @@ export function RosterLink({ entries, dm }: { entries: Entry[]; dm: boolean }) {
     >
       <span className="roster-link-faces" aria-hidden="true">
         {dm || count === 0 ? (
-          <span className="roster-link-face is-icon">
-            <UsersRound size={16} />
-          </span>
+          <PartyGlyph size={22} />
         ) : (
           entries.slice(0, rosterLimit).map((entry) => (
             <span
@@ -1637,7 +1715,17 @@ export function RosterLink({ entries, dm }: { entries: Entry[]; dm: boolean }) {
               className="roster-link-face"
               data-active={entry.is_active || undefined}
             >
-              {initial(entry.name)}
+              <CharacterPortrait
+                campaignId={campaign.id}
+                characterId={entry.id}
+                name={entry.name}
+                path={entry.portraitPath}
+                size={36}
+                emblem={faceEmblem(
+                  summaries.data?.find((item) => item.character_id === entry.id)?.class_key,
+                  firstRead(summaries),
+                )}
+              />
             </span>
           ))
         )}
@@ -1651,5 +1739,3 @@ export function RosterLink({ entries, dm }: { entries: Entry[]; dm: boolean }) {
     </Link>
   )
 }
-
-const initial = (name: string) => name.trim().charAt(0).toUpperCase()

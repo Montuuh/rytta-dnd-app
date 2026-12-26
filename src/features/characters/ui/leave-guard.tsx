@@ -33,11 +33,7 @@ export function LeaveDialog({
           <Button variant="default" data-autofocus onClick={onKeep}>
             {t('panel.keepEditing')}
           </Button>
-          <Button
-            variant="default"
-            className="panel-danger-button"
-            onClick={() => target && onDiscard(target)}
-          >
+          <Button color="red" onClick={() => target && onDiscard(target)}>
             {discardLabel ?? t('panel.discardAndLeave')}
           </Button>
         </Group>

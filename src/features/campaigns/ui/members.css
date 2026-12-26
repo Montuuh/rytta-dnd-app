@@ -1,5 +1,5 @@
-/* RYT-180 Members: one ruled list of two-line rows (members, then the invitations sent), each with
-   one `···` button that opens a sheet; columns from 48em. Tokens only: both schemes, every theme. */
+/* RYT-180 Members: ruled lines with the face of each member's character (members, then the invitations
+   sent), each with one `···` button that opens a sheet; columns under heads from 48em. */
 .members-head {
   display: flex;
   align-items: center;
@@ -7,61 +7,66 @@
   gap: 12px;
 }
 
-.member-list {
-  list-style: none;
+/* RYT-265: who was removed, and what may be done with what their characters carry. */
+.member-removed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  outline: none;
+}
+.member-removed:empty {
+  display: none;
+}
+.member-removed > p {
   margin: 0;
-  padding: 0;
-  border: 1px solid var(--app-border);
-  border-radius: var(--mantine-radius-md);
-  background: var(--app-surface);
+}
+.member-removed .mantine-Button-label {
+  text-align: left;
 }
 
+.member-list {
+  container-type: inline-size;
+}
 .member-list-head {
   display: none;
 }
-
-.member-row {
+.member-row.member-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
   grid-template-areas:
-    'identity action'
-    'second action';
-  align-items: center;
-  column-gap: 8px;
-  min-height: 64px;
-  padding: 8px 4px 8px 14px;
+    'face identity action'
+    'face second action';
+  align-content: center;
+  gap: 0 8px;
+  padding-inline: 2px 0;
 }
-
-.member-row + .member-row {
-  border-top: 1px solid var(--app-border);
+/* The face is of the size of a portrait's box: its rings go outside it. */
+.member-face {
+  grid-area: face;
+  align-self: center;
 }
-
+.member-face .portrait-medallion {
+  border-color: var(--leather-edge);
+  box-shadow: none;
+}
 .member-identity {
   grid-area: identity;
   display: grid;
   min-width: 0;
+  align-self: end;
 }
-
-.member-name {
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-
 .member-name:focus-visible {
   outline: 3px solid var(--app-focus);
   outline-offset: 2px;
 }
-
 /* The address is in the member's sheet on phones and in the row from 48em. */
 .member-email {
   display: none;
-  font-size: var(--fs-meta);
-  color: var(--app-muted);
-  overflow-wrap: anywhere;
 }
-
 .member-second {
   grid-area: second;
+  align-self: start;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -70,19 +75,16 @@
   font-size: var(--fs-meta);
   color: var(--app-muted);
 }
-
 /* Players carry no role text on phones; a DM is "DM" before the character. */
 .member-role[data-role='player'] {
   display: none;
 }
-
 .member-character {
   display: flex;
   flex-direction: column;
   min-width: 0;
   overflow-wrap: anywhere;
 }
-
 /* The link is a 44px target that overlaps the margins of its own line, so the row stays two lines. */
 .member-sheet-link {
   display: inline-flex;
@@ -91,112 +93,102 @@
   min-width: 44px;
   min-height: 44px;
   margin-block: -11px;
-  color: var(--app-accent);
-  text-decoration: underline;
-  text-underline-offset: 2px;
+  color: var(--app-text);
+  text-decoration: underline 1px var(--quiet-line);
+  text-underline-offset: 4px;
 }
-
 .member-reserves {
   display: none;
 }
-
 .member-action {
   grid-area: action;
   align-self: center;
 }
 
-@media (min-width: 48em) {
-  .member-list-head {
-    display: grid;
+/* Large text on a phone: when an invitation ends takes the width under its button too. */
+@container (max-width: 17rem) {
+  .member-row.member-row[data-invitation] {
+    grid-template-areas:
+      'face identity action'
+      'face second second';
   }
+}
 
+@media (min-width: 48em) {
+  .rows.member-list {
+    border-block: 3px double var(--rule);
+  }
   .member-list-head,
-  .member-row {
-    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.2fr) 6.5rem 44px;
+  .member-row.member-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr) 4.5rem 44px;
     column-gap: 16px;
   }
-
   .member-list-head {
-    padding: 8px 4px 8px 14px;
-    border-bottom: 1px solid var(--app-border);
-    font-size: var(--fs-meta);
-    font-weight: 600;
+    padding: 10px 4px;
+    border-bottom: 1px solid var(--rule);
     color: var(--app-muted);
+    font-family: var(--font-title);
+    font-size: var(--fs-17);
   }
-
-  .member-row {
+  .member-list-head + .rows-line {
+    border-top: 0;
+  }
+  .member-row.member-row {
     grid-template-areas: 'identity character role action';
     min-height: 68px;
+    padding-inline-start: 4px;
   }
-
+  /* The face stands beside the name, in the name's column. */
+  .member-row > .member-face {
+    grid-area: identity;
+    justify-self: start;
+  }
+  .member-row > .member-identity {
+    align-self: center;
+    padding-inline-start: 58px;
+  }
   .member-second {
     display: contents;
   }
-
   .member-character {
     grid-area: character;
     align-self: center;
     font-size: var(--fs-body);
     color: var(--app-text);
   }
-
-  /* An invitation's status is not a character name. */
+  /* An invitation's status is not a character name, and it has no role: it takes both columns. */
   .member-row[data-invitation] .member-character {
+    grid-column: character-start / role-end;
+    font-size: var(--fs-meta);
     color: var(--app-muted);
   }
-
   .member-role {
     grid-area: role;
-    color: var(--app-muted);
   }
-
   .member-role[data-role='player'] {
     display: inline;
   }
-
   .member-sep {
     display: none;
   }
-
   .member-email,
   .member-reserves {
     display: block;
   }
-
   .member-reserves {
     font-size: var(--fs-meta);
     color: var(--app-muted);
   }
-
   .member-sheet-link {
     margin-block: -8px;
   }
 }
 
-/* The sheet: a bottom drawer on phones (the look of the panel sheet), the shared modal from 48em. */
-.member-action-sheet .mantine-Drawer-content {
-  flex: 0 0 auto;
-  width: 100%;
-  max-width: 100%;
-  height: auto;
-  max-height: 86dvh;
-  margin-top: auto;
-  border-radius: 18px 18px 0 0;
-  background: var(--app-surface);
-  padding-bottom: env(safe-area-inset-bottom);
-}
-
-.member-action-sheet .mantine-Drawer-header {
-  background: var(--app-surface);
-}
-
-.member-action-sheet .mantine-Drawer-title,
-.member-action-sheet .mantine-Modal-title {
+/* The sheet of a row: a drawer from the foot on phones, the shared modal from 48em. */
+.member-action-sheet :is(.mantine-Drawer-title, .mantine-Modal-title) {
   min-width: 0;
-  font-family: var(--mantine-font-family-headings);
-  font-size: var(--fs-h3);
 }
-
 .sheet-title {
   overflow-wrap: anywhere;
 }
@@ -231,7 +223,7 @@
   min-height: 52px;
   padding: 8px 4px;
   border: 0;
-  border-top: 1px solid var(--app-border);
+  border-top: 1px solid var(--hairline);
   border-radius: 0;
   background: transparent;
   color: var(--app-text);
@@ -242,8 +234,10 @@
   touch-action: manipulation;
 }
 
-.sheet-row:hover {
-  background: var(--app-hover);
+@media (hover: hover) {
+  .sheet-row:not([aria-disabled='true']):hover {
+    background: color-mix(in srgb, var(--rule) 12%, transparent);
+  }
 }
 
 .sheet-row:focus-visible {
@@ -292,14 +286,10 @@
   cursor: not-allowed;
 }
 
-.sheet-row[aria-disabled='true']:hover {
-  background: transparent;
-}
-
 .sheet-note {
   margin: 0;
   padding: 12px 4px;
-  border-top: 1px solid var(--app-border);
+  border-top: 1px solid var(--hairline);
 }
 
 .sheet-alert {

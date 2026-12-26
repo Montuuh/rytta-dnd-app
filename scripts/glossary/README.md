@@ -21,7 +21,11 @@ The scripts run manually (not in CI) and need `pdfplumber` and `pdftotext`:
 5. `python3 -I scripts/glossary/origin_features.py <pdf-dir> tests/fixtures/srd/glossary [--report]`
    merges the 33 species traits (`feature.species-<species>-<trait>`) and 17 feats
    (`feature.feat-<feat>`) as category `feature` without a class (RYT-102). Run it after step 4.
-6. Review the diff and run `npm run test` (content contract tests).
+6. `node scripts/glossary/correct-es.mjs` joins the Spanish words the extraction splits and mends
+   the table rows it cuts, from the reviewed list in `es-corrections.json` (RYT-268).
+7. `node scripts/glossary/cheat-sheet.mjs` writes the whole rules the cheat sheet carries
+   (`src/features/cheat-sheet/content/whole-*.json`).
+8. Review the diff and run `npm run test` (content contract tests).
 
 - `srd_pdf.py`: two-column PDF reader with font styles (heading, bold lead-in, italic).
 - `blocks.py`: paragraphs, tables and Rytta inline markup (`*em*`, `**strong**`).

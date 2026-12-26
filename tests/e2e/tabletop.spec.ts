@@ -1,8 +1,17 @@
 import { test, expect, type Locator, type Page, type TestInfo } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
-import { beaId, campaignId, characterId, identityFixture, playerId } from './fixtures/identity.ts'
+import {
+  beaId,
+  campaignId,
+  characterId,
+  dmId,
+  identityFixture,
+  playerId,
+} from './fixtures/identity.ts'
 import { capture, expectTouchTargets, expectArtPrompt } from './fixtures/audit.ts'
 import { combatServer } from './fixtures/combat.ts'
+import { photoTraces, photoWithPlace } from './fixtures/photo.ts'
+import { showingFixture } from './fixtures/showing.ts'
 import { tabletopServer } from './fixtures/tabletop.ts'
 
 // RYT-055–062 (ADR 032): the tabletop library, generator, editor, table screen and Player view.
@@ -24,6 +33,14 @@ async function audit(page: Page, scope = 'body', exclude?: string) {
   let builder = new AxeBuilder({ page }).include(scope).withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
   if (exclude) builder = builder.exclude(exclude)
   expect((await builder.analyze()).violations).toEqual([])
+}
+
+/** RYT-262: the distance unit is the signed-in account's choice; without one, metres in Spanish. */
+async function chooseUnit(page: Page, unit: 'm' | 'ft' | 'sq', who: string = dmId) {
+  await page.addInitScript(
+    ([key, value]) => localStorage.setItem(key!, value!),
+    [`rytta.distance-unit:${who}`, unit],
+  )
 }
 
 async function prepare(
@@ -204,8 +221,8 @@ test('RYT-055 the DM sets up the table, generates a dungeon and works the map', 
   await expect(caption).toContainText('Mazmorra (Piedra), 47 × 26 casillas')
   await expect(caption).toContainText(/\d+ salas, \d+ pasillos, \d+ puertas y \d+ objetos\./)
   // RYT-063: key rooms come with DM notes; traps add more, written when the scene is made.
-  await expect(caption).toContainText(/Para el DM: .*\d+ notas: Entrada.*Objetivo/)
-  await expect(generator.locator('.tt-preview-legend')).toContainText('Nota del DM')
+  await expect(caption).toContainText(/Para el DM: .*\d+ apuntes: Entrada.*Objetivo/)
+  await expect(generator.locator('.tt-preview-legend')).toContainText('Apunte del DM')
   // RYT-068: R rolls another seed while the focus is not in a field.
   await generator.getByRole('radio', { name: 'Normal' }).focus()
   await page.keyboard.press('r')
@@ -326,9 +343,9 @@ test('RYT-055 the DM sets up the table, generates a dungeon and works the map', 
   await page.mouse.down()
   await page.mouse.move(sx + square * 3, sy + square * 1, { steps: 6 })
   await page.mouse.up()
-  await expect(page.locator('.tt-readout-feet')).toHaveText('15 pies')
+  await expect(page.locator('.tt-readout-feet')).toHaveText('4,5 m')
   await expect(page.locator('.tt-readout-squares')).toHaveText('3 casillas')
-  await expect(page.getByRole('status').filter({ hasText: '15 pies, 3 casillas.' })).toHaveCount(1)
+  await expect(page.getByRole('status').filter({ hasText: '4,5 m, 3 casillas.' })).toHaveCount(1)
   await evidence(page, info, 'measure')
 
   // A free token from the Tokens panel; keyboard moves and hides it.
@@ -689,7 +706,7 @@ test('RYT-055 the table screen shows only what the table may see', async ({ page
   await expect(table.locator('.tt-pin')).toHaveCount(0)
   await expect(table.locator('.tt-door')).toHaveCount(0)
   await expect(table.locator('.tt-fog.is-opaque')).toHaveCount(1)
-  await expect(page.getByRole('status')).toContainText('Puente de Vado')
+  await expect(page.getByRole('status').filter({ hasText: /./ })).toContainText('Puente de Vado')
   const ruler = page.getByRole('button', { name: 'Regla', exact: true })
   await ruler.click()
   const surface = table.locator('.tt-table-measure')
@@ -698,7 +715,7 @@ test('RYT-055 the table screen shows only what the table may see', async ({ page
   await page.keyboard.press('ArrowRight')
   await page.keyboard.press('ArrowRight')
   await page.keyboard.press('Enter')
-  await expect(surface.locator('.tt-tape-feet')).toHaveText('10 pies')
+  await expect(surface.locator('.tt-tape-feet')).toHaveText('3 m')
   await expect(table.locator('.tt-table-distance')).toBeInViewport({ ratio: 1 })
   await page.keyboard.press('Escape')
   await expect(ruler).toBeFocused()
@@ -741,7 +758,7 @@ test('RYT-055 the table screen shows only what the table may see', async ({ page
   })
   const plate = page.getByRole('region', { name: 'Historia en la mesa' })
   await expect(plate.getByRole('heading', { name: 'El vado' })).toBeVisible()
-  await expect(table.locator('.tt-tape-feet')).toHaveText('15 pies')
+  await expect(table.locator('.tt-tape-feet')).toHaveText('4,5 m')
   await evidence(page, info, 'table')
   void sceneId
   expect(errors).toEqual([])
@@ -779,7 +796,7 @@ test('RYT-055 Players read the scene on the table only while the module is open'
   await page.mouse.down()
   await page.mouse.move(world.x + 10.5 * sq, world.y + 3.5 * sq, { steps: 6 })
   await page.mouse.up()
-  await expect(page.locator('.tt-readout-feet')).toHaveText('35 pies')
+  await expect(page.locator('.tt-readout-feet')).toHaveText('10,5 m')
   await audit(page, 'main', '.tt-world')
   void playerId
 })
@@ -899,6 +916,34 @@ async function squareAt(page: Page, cols: number, x: number, y: number) {
   return [box.x + (x + 0.5) * size, box.y + (y + 0.5) * size] as const
 }
 
+test('RYT-266 the picture of a story card leaves its place on the phone', async ({
+  page,
+}, info) => {
+  const { server } = await prepare(page)
+  const sceneId = seedScene(server)
+  const uploads: { url: string; body: Buffer }[] = []
+  await page.route('**/storage/v1/object/tabletop-media/**', async (route) => {
+    const request = route.request()
+    if (request.method() !== 'POST') return route.fallback()
+    uploads.push({ url: request.url(), body: request.postDataBuffer() ?? Buffer.alloc(0) })
+    return route.fulfill({ json: { Key: 'tabletop-media/card' } })
+  })
+  await page.goto(`./campaign/${campaignId}/tabletop/${sceneId}`)
+  const panel = await openPanel(page, info, 'Historia')
+  await panel.getByRole('button', { name: 'Nueva carta de historia' }).click()
+  await panel.getByLabel('Título').fill('La casa')
+  await panel.locator('input[type="file"]').setInputFiles({
+    name: 'puerta de casa.jpg',
+    mimeType: 'image/jpeg',
+    buffer: await photoWithPlace(page),
+  })
+  await panel.getByRole('button', { name: 'Guardar la carta' }).click()
+  await expect.poll(() => uploads.length).toBe(1)
+  expect(uploads[0]!.body.length).toBeGreaterThan(100)
+  for (const trace of photoTraces) expect(uploads[0]!.body.includes(trace), trace).toBe(false)
+  expect(uploads[0]!.url).not.toContain('casa')
+})
+
 test('RYT-056–062 story cards, audio, props, areas, fog and events from the editor', async ({
   page,
 }, info) => {
@@ -906,6 +951,7 @@ test('RYT-056–062 story cards, audio, props, areas, fog and events from the ed
   const errors: string[] = []
   page.on('pageerror', (e) => errors.push(e.message))
   const { server } = await prepare(page)
+  const showing = await showingFixture(page)
   const sceneId = seedScene(server)
   await page.goto(`./campaign/${campaignId}/tabletop/${sceneId}`)
   await expect(page.getByRole('heading', { level: 1, name: 'Puente de Vado' })).toBeVisible({
@@ -913,18 +959,34 @@ test('RYT-056–062 story cards, audio, props, areas, fog and events from the ed
   })
   await expect(page.getByText('En la mesa', { exact: true })).toBeVisible()
 
-  // Story: write a card and show it on the table.
+  // Story: write a card and show it to the table (RYT-266): a show like any other, not the map's plate.
   let panel = await openPanel(page, info, 'Historia')
   await panel.getByRole('button', { name: 'Nueva carta de historia' }).click()
   await panel.getByLabel('Título').fill('Llegada al vado')
   await expectArtPrompt(panel, page, /^Story card illustration .*"Llegada al vado"/)
   await panel.getByLabel('Texto para leer en voz alta').fill('Las ranas callan de golpe.')
   await panel.getByRole('button', { name: 'Guardar la carta' }).click()
-  await panel.getByRole('button', { name: 'Mostrar en la mesa' }).click()
-  await expect(panel.getByRole('button', { name: 'Quitar de la mesa' })).toBeVisible()
-  expect(server.live.card_id).toBe(server.cards[0]!.id)
+  await expect(panel.getByRole('button', { name: 'Mostrar: Llegada al vado' })).toBeVisible()
+  await evidence(page, info, 'story')
   await expectTouchTargets(panel, 'button:visible')
+  await panel.getByRole('button', { name: 'Mostrar: Llegada al vado' }).click()
+  const send = page.getByRole('dialog', { name: 'Mostrar a', exact: true })
+  await send.getByRole('button', { name: /^Mostrar/ }).click()
+  await expect.poll(() => showing.sent('show_to_table').length).toBe(1)
+  expect(showing.sent('show_to_table')[0]!.body.what).toMatchObject({
+    kind: 'card',
+    content: { title: 'Llegada al vado', body: 'Las ranas callan de golpe.' },
+  })
+  await expect(send).toHaveCount(0)
+  expect(server.live.card_id).toBeNull()
   await closePanel(page, info)
+  // The strip lies over the top of the board, whose squares are tapped below.
+  const strip = page.getByRole('region', { name: 'Mostrando' })
+  await expect(strip).toBeVisible()
+  // A press as it comes was meant for what was there before.
+  await page.waitForTimeout(500)
+  await strip.getByRole('button', { name: 'Dejar de mostrar' }).click()
+  await expect(strip).toHaveCount(0)
 
   // Audio: a synthesized ambience and an effect, played by the table.
   panel = await openPanel(page, info, 'Sonido')
@@ -1008,7 +1070,7 @@ test('RYT-056–062 story cards, audio, props, areas, fog and events from the ed
   await seal.focus()
   await page.keyboard.press('Delete')
   await expect.poll(() => server.items.filter((i) => i.kind === 'area').length).toBe(0)
-  await page.getByRole('button', { name: 'Deshacer' }).click()
+  await page.locator('.tt-banner').getByRole('button', { name: 'Deshacer' }).click()
   await expect.poll(() => server.items.filter((i) => i.kind === 'area').length).toBe(1)
 
   // Fog: reveal the room under a tap.
@@ -1082,6 +1144,7 @@ test('RYT-101 the DM places a party character and grants map actions without an 
 })
 
 test('RYT-101 pointer ruler, door and five-foot area controls', async ({ page }, info) => {
+  await chooseUnit(page, 'ft')
   const { server } = await prepare(page)
   const id = seedScene(server)
   await page.goto(`./campaign/${campaignId}/tabletop/${id}`)
@@ -1099,6 +1162,7 @@ test('RYT-101 pointer ruler, door and five-foot area controls', async ({ page },
   await page.mouse.move(x + square * 3, y, { steps: 6 })
   await page.mouse.up()
   await expect(page.locator('.tt-readout-feet')).toHaveText('15 pies')
+  await expect(page.locator('.tt-readout-squares')).toHaveText('3 casillas')
   await board.focus()
   await page.keyboard.press('v')
   const door = board.locator('.tt-door')
@@ -1116,6 +1180,90 @@ test('RYT-101 pointer ruler, door and five-foot area controls', async ({ page },
   await expect(radius).toHaveValue(String(initial))
   if (process.env.RYT_EVIDENCE)
     await page.screenshot({ path: `docs/evidence/RYT-101/map-tools-${size(info)}.png` })
+})
+
+for (const [unit, first, second, radiusLabel, step, typed] of [
+  ['m', '4,5 m', '3 casillas', 'Radio (metros)', 1.5, '10,5'],
+  ['ft', '15 pies', '3 casillas', 'Radio (pies)', 5, '35'],
+  ['sq', '3 casillas', '4,5 m', 'Radio (casillas)', 1, '7'],
+] as const)
+  test(`RYT-262 the map reads and takes distances in ${unit}, and keeps feet and squares`, async ({
+    page,
+  }, info) => {
+    await chooseUnit(page, unit)
+    const { server } = await prepare(page)
+    const id = seedScene(server)
+    await page.goto(`./campaign/${campaignId}/tabletop/${id}`)
+    const board = page.locator('.tt-viewport')
+    await expect(board).toBeVisible()
+    await board.focus()
+    await page.keyboard.press('m')
+    const world = await page.locator('.tt-world').boundingBox()
+    const square = world!.width / 20
+    const [x, y] = [world!.x + square * 3.5, world!.y + square * 3.5]
+    await page.mouse.move(x, y)
+    await page.mouse.down()
+    await page.mouse.move(x + square * 3, y, { steps: 6 })
+    await page.mouse.up()
+    // The chosen unit first; squares second, or the language's own unit when squares are the choice.
+    await expect(page.locator('.tt-readout-feet')).toHaveText(first)
+    await expect(page.locator('.tt-readout-squares')).toHaveText(second)
+    await expect(page.locator('.tt-tape-feet')).toHaveText(first)
+    await expect(page.locator('.tt-tape-squares')).toHaveText(second)
+    await expect(page.getByRole('status').filter({ hasText: `${first}, ${second}.` })).toHaveCount(
+      1,
+    )
+
+    // An area's size takes the reader's unit, one square a step.
+    await board.focus()
+    await page.keyboard.press('a')
+    const radius = page.getByRole('textbox', { name: radiusLabel, exact: true })
+    await expect(radius).toBeVisible()
+    const number = (text: string) => Number(text.replace(',', '.'))
+    const initial = number(await radius.inputValue())
+    await page.getByRole('button', { name: `Sumar a ${radiusLabel}`, exact: true }).click()
+    expect(number(await radius.inputValue())).toBeCloseTo(initial + step, 5)
+    await page.getByRole('button', { name: `Restar a ${radiusLabel}`, exact: true }).click()
+    expect(number(await radius.inputValue())).toBeCloseTo(initial, 5)
+
+    // The sight range is typed in the unit and stored in squares: 35 ft, 10,5 m and 7 squares agree.
+    if (phone(info)) {
+      await page.getByRole('button', { name: 'Paneles', exact: true }).click()
+      await page.getByRole('menuitem', { name: 'Escena', exact: true }).click()
+    } else await page.getByRole('button', { name: 'Escena', exact: true }).click()
+    await page.getByRole('switch', { name: 'Visión del grupo' }).click()
+    const vision = page.getByRole('textbox', {
+      name: `Alcance de visión (${unit === 'm' ? 'metros' : unit === 'ft' ? 'pies' : 'casillas'})`,
+    })
+    await vision.focus()
+    await vision.press('ControlOrMeta+a')
+    await vision.pressSequentially(typed, { delay: 80 })
+    await vision.press('Enter')
+    await expect
+      .poll(() => (server.scenes[0]!.visibility as { radius: number } | undefined)?.radius)
+      .toBe(7)
+    await expect(vision).toHaveValue(typed)
+  })
+
+test('RYT-262 the ruler on the DM and Player screens follows English feet', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('rytta-language', 'en'))
+  const { server } = await prepare(page)
+  const id = seedScene(server)
+  await page.goto(`./campaign/${campaignId}/tabletop/${id}`)
+  const board = page.locator('.tt-viewport')
+  await expect(board).toBeVisible()
+  await board.focus()
+  await page.keyboard.press('m')
+  const world = await page.locator('.tt-world').boundingBox()
+  const square = world!.width / 20
+  const [x, y] = [world!.x + square * 3.5, world!.y + square * 3.5]
+  await page.mouse.move(x, y)
+  await page.mouse.down()
+  await page.mouse.move(x + square * 3, y + square * 2, { steps: 6 })
+  await page.mouse.up()
+  await expect(page.locator('.tt-readout-feet')).toHaveText('15 ft')
+  await expect(page.locator('.tt-readout-squares')).toHaveText('3 squares')
+  await expect(page.getByRole('status').filter({ hasText: '15 ft, 3 squares.' })).toHaveCount(1)
 })
 
 test('RYT-101 Player measures seven squares by drag, touch and keyboard', async ({
@@ -1158,17 +1306,17 @@ test('RYT-101 Player measures seven squares by drag, touch and keyboard', async 
   await page.mouse.down()
   await page.mouse.move(endX, y, { steps: 7 })
   await page.mouse.up()
-  await expect(readout).toHaveText('35 pies')
+  await expect(readout).toHaveText('10,5 m')
   await clear.click()
   await page.touchscreen.tap(x, y)
   await page.touchscreen.tap(endX, y)
-  await expect(readout).toHaveText('35 pies')
+  await expect(readout).toHaveText('10,5 m')
   await clear.click()
   await board.focus()
   await page.keyboard.press('Enter')
   for (let i = 0; i < 7; i++) await page.keyboard.press('ArrowRight')
   await page.keyboard.press('Enter')
-  await expect(readout).toHaveText('35 pies')
+  await expect(readout).toHaveText('10,5 m')
   await page.keyboard.press('Escape')
   await expect(measure).toBeFocused()
 })
@@ -1211,12 +1359,13 @@ for (const language of ['es', 'en'])
         .poll(() => (server.scenes[0]!.visibility as { vision: boolean } | undefined)?.vision)
         .toBe(true)
       const radius = page.getByRole('textbox', {
-        name: language === 'es' ? 'Alcance de visión (pies)' : 'Sight range (feet)',
+        name: language === 'es' ? 'Alcance de visión (metros)' : 'Sight range (feet)',
       })
       await radius.focus()
       await radius.press('ControlOrMeta+a')
-      await radius.pressSequentially('120', { delay: 100 })
-      await expect(radius).toHaveValue('120')
+      // 120 feet, written in the reader's unit: 36 m in Spanish.
+      await radius.pressSequentially(language === 'es' ? '36' : '120', { delay: 100 })
+      await expect(radius).toHaveValue(language === 'es' ? '36' : '120')
       await radius.press('Enter')
       await expect.poll(() => (server.scenes[0]!.visibility as { radius: number }).radius).toBe(24)
       const lighting = page.getByRole('switch', {
@@ -1286,6 +1435,11 @@ for (const language of ['es', 'en'])
         .getByRole('button', { name: language === 'es' ? 'Apagar luz' : 'Extinguish light' })
         .click()
       await expect.poll(() => token.data.light_on).toBe(false)
+      await expect(
+        playerPage.getByRole('button', {
+          name: language === 'es' ? 'Revelar entorno (9 m)' : 'Reveal surroundings (30 ft)',
+        }),
+      ).toBeVisible()
       await playerPage.getByRole('button', { name: /Revelar entorno|Reveal surroundings/ }).focus()
       await playerPage.keyboard.press('Enter')
       await expect(
@@ -1385,7 +1539,7 @@ test('RYT-126 one invalid token does not blank the map, and a scene change clear
       },
     },
   })
-  await expect(table.locator('.tt-tape-feet')).toHaveText('15 pies', { timeout: 15_000 })
+  await expect(table.locator('.tt-tape-feet')).toHaveText('4,5 m', { timeout: 15_000 })
   server.act('set_tabletop_live', {
     target_campaign: campaignId,
     request_id: 'scene-2',
@@ -1430,4 +1584,83 @@ test('RYT-131 every scene card in the library is visible and none covers another
       expect(across > 1 && down > 1, `scene cards ${i} and ${j} overlap`).toBe(false)
     })
   })
+})
+
+/** A scene whose event shows a story card, open in the editor with that event chosen. */
+async function chosenEvent(page: Page, info: TestInfo) {
+  const { server } = await prepare(page)
+  const showing = await showingFixture(page)
+  const sceneId = seedScene(server)
+  const card = server.act('save_tabletop_card', {
+    target_campaign: campaignId,
+    target_card: null,
+    request_id: 'card',
+    fields: { title: 'Suena la campana', body: 'Tres golpes.', image_path: null },
+  }) as { id: string }
+  const event = server.items.find((i) => i.kind === 'event')!
+  event.secret = { actions: { card_id: card.id, ambience: 'rain' } }
+  await page.goto(`./campaign/${campaignId}/tabletop/${sceneId}`)
+  const pin = page.getByRole('button', { name: 'Evento: Emboscada' })
+  await expect(pin).toBeVisible({ timeout: 15_000 })
+  await pin.focus()
+  await page.keyboard.press('Enter')
+  const inspector = phone(info)
+    ? page.getByRole('dialog', { name: 'Selección' })
+    : page.locator('.tt-inspector')
+  return { server, showing, event, card, inspector, sceneId }
+}
+const fired = (server: ReturnType<typeof tabletopServer>) =>
+  server.calls.filter(({ method }) => method === 'fire_tabletop_event')
+
+test('RYT-266 an event of the map shows its card to everybody, and stands when that fails', async ({
+  page,
+}, info) => {
+  const { server, showing, event, inspector } = await chosenEvent(page, info)
+  // Refused: without any answer nobody knows, and it says that instead.
+  showing.fail('show_to_table', { message: 'Unavailable', status: 400 })
+  await inspector.getByRole('button', { name: 'Activar el evento' }).click()
+  const failure = page.getByRole('alert').filter({ hasText: 'Suena la campana' })
+  await expect(failure).toHaveText(
+    /^El evento se ha activado, pero «Suena la campana» no se ha mostrado\./,
+  )
+  // The rest of the event stands, and the map's own plate is left alone.
+  expect(event.data.fired).toBe(true)
+  expect(server.live).toMatchObject({ ambience: 'rain', card_id: null })
+  expect(fired(server).map(({ body }) => body.with_card)).toEqual([false])
+  // On a phone the event's sheet leaves the board in sight, where it is said.
+  if (phone(info)) await expect(page.getByRole('dialog')).toHaveCount(0)
+  await evidence(page, info, 'event-card-failed')
+  await expectTouchTargets(failure, 'button:visible')
+  await failure.getByRole('button', { name: 'Reintentar' }).click()
+  await expect(failure).toHaveCount(0)
+  const last = showing.sent('show_to_table').at(-1)!
+  expect(last.body).toMatchObject({
+    people: null,
+    what: { kind: 'card', content: { title: 'Suena la campana', body: 'Tres golpes.' } },
+  })
+  // Trying again shows the card alone: the event is not fired twice.
+  expect(fired(server)).toHaveLength(1)
+})
+
+test('RYT-266 a card put on the map by an app not yet updated can be taken away', async ({
+  page,
+}, info) => {
+  const { server, showing, event, card, sceneId } = await chosenEvent(page, info)
+  // The four named arguments of the app released before.
+  server.act('fire_tabletop_event', {
+    target_campaign: campaignId,
+    target_item: event.id,
+    reset: false,
+    request_id: 'old',
+  })
+  expect(server.live.card_id).toBe(card.id)
+  await page.goto(`./campaign/${campaignId}/tabletop/${sceneId}`)
+  await expect(page.getByRole('button', { name: /^Evento/ }).first()).toBeVisible({
+    timeout: 15_000,
+  })
+  const panel = await openPanel(page, info, 'Historia')
+  await panel.getByRole('button', { name: 'Quitar de la mesa' }).click()
+  await expect.poll(() => server.live.card_id).toBeNull()
+  await expect(panel.getByRole('button', { name: 'Quitar de la mesa' })).toHaveCount(0)
+  expect(showing.sent('show_to_table')).toEqual([])
 })

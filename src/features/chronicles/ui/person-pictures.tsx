@@ -1,12 +1,14 @@
 import { useRef, useState } from 'react'
 import { useMenuEscape } from '@/shared/ui/use-menu-escape'
 import { Menu, Text, UnstyledButton } from '@mantine/core'
-import { Eye, ImagePlus, Images, UserX } from 'lucide-react'
+import { Eye, ImagePlus, Images, SmartphoneNfc, UserX } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { useCampaign } from '@/features/campaigns'
+import { namedShowable } from '@/features/showing'
 import { Modal } from '@/shared/ui/overlays'
-import { useAlbum, useAlbumWrites } from '../album-api'
+import { useShow } from '@/shared/ui/show-context'
+import { useAlbum, useAlbumWrites, usePictureUrl } from '../album-api'
 import { kept } from '../domain/album'
 import type { Person } from '../domain/chronicle'
 import { useSaveFailed } from './feedback'
@@ -34,6 +36,12 @@ export function PortraitControl({
   const input = useRef<HTMLInputElement>(null)
   const album = useAlbum()
   const choices = album.data ? kept(album.data).filter((picture) => dm || !picture.dm_only) : []
+  const tools = useShow()
+  const portrait =
+    person.portrait && !person.portrait.removed
+      ? album.data?.pictures.find(({ id }) => id === person.portrait?.id)
+      : undefined
+  const thumb = usePictureUrl(tools && portrait ? portrait.thumb_path : null).data ?? null
   const busy = writes.portrait.isPending || writes.uploadPortrait.isPending
   const escape = useMenuEscape()
   const choose = async (pictureId: string | null) => {
@@ -65,6 +73,28 @@ export function PortraitControl({
               leftSection={<Eye size={16} aria-hidden="true" />}
             >
               {t('chronicles.portrait.view')}
+            </Menu.Item>
+          )}
+          {tools && portrait && (
+            <Menu.Item
+              leftSection={<SmartphoneNfc size={16} aria-hidden="true" />}
+              onClick={() =>
+                tools.show(
+                  // Who it is stays with the DM: only the picture goes.
+                  namedShowable(person.name, {
+                    source: {
+                      bucket: 'chronicle-pictures',
+                      full: portrait.full_path,
+                      thumb: portrait.thumb_path,
+                    },
+                    src: thumb,
+                    width: portrait.width,
+                    height: portrait.height,
+                  }),
+                )
+              }
+            >
+              {t('showing.show')}
             </Menu.Item>
           )}
           <Menu.Item

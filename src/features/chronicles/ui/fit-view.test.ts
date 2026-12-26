@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { apart, keepShortWords, type Box } from './fit-view'
+import { apart, clearOf, keepShortWords, type Box } from './fit-view'
 
 const box = (left: number, top: number, width: number, height: number): Box => ({
   left,
@@ -53,5 +53,50 @@ describe('keepShortWords', () => {
     expect(keepShortWords('La Mano Hundida y el puerto')).toBe('La Mano Hundida y el puerto')
     expect(keepShortWords('A la costa o al mar')).toBe('A la costa o al mar')
     expect(keepShortWords('Eryndor')).toBe('Eryndor')
+  })
+})
+
+describe('clearOf', () => {
+  const room = { width: 350, height: 500 }
+  const strip = box(12, 440, 200, 44)
+  const under = (people: Box[], { x, y }: { x: number; y: number }, tools = [strip]) =>
+    people.filter((b) =>
+      tools.some(
+        (tool) =>
+          b.left + x < tool.right &&
+          b.right + x > tool.left &&
+          b.top + y < tool.bottom &&
+          b.bottom + y > tool.top,
+      ),
+    ).length
+
+  it('leaves a view where nobody is covered as it is', () => {
+    expect(clearOf([box(100, 100, 60, 80)], [strip], room)).toEqual({ x: 0, y: 0 })
+  })
+  it('moves the least that uncovers whoever is under the tools', () => {
+    const people = [box(100, 100, 60, 80), box(120, 420, 60, 70)]
+    const shift = clearOf(people, [strip], room)
+    expect(under(people, shift)).toBe(0)
+    expect(shift).toEqual({ x: 0, y: -56 })
+  })
+  it('keeps in the pane whoever was whole in it when another way is as clear', () => {
+    // Up would push the first one out of the top: they go to the side of the tools instead.
+    const people = [box(200, 10, 60, 80), box(150, 420, 60, 70)]
+    const shift = clearOf(people, [strip], room)
+    expect(under(people, shift)).toBe(0)
+    expect(10 + shift.y).toBeGreaterThanOrEqual(0)
+  })
+  it('leaves no sliver of whoever it uncovers at the edge of the pane', () => {
+    // Half out already: down is the shortest way, and it goes on until they are out of sight.
+    const person = box(100, 460, 60, 70)
+    const { x, y } = clearOf([box(100, 100, 60, 80), person], [strip], room)
+    const top = person.top + y
+    const left = person.left + x
+    const inSight = top + 70 <= room.height && left >= 0 && left + 60 <= room.width
+    expect(inSight || top >= room.height || left >= room.width).toBe(true)
+  })
+  it('never brings somebody from outside the pane under them', () => {
+    const people = [box(120, 420, 60, 70), box(120, 510, 60, 70)]
+    expect(under(people, clearOf(people, [strip], room))).toBe(0)
   })
 })

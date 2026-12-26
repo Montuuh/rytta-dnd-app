@@ -6,7 +6,6 @@ import {
   Group,
   Menu,
   NumberInput,
-  Paper,
   SegmentedControl,
   Select,
   Stack,
@@ -17,22 +16,19 @@ import {
   Title,
   VisuallyHidden,
 } from '@mantine/core'
+import { withMinus } from '@/shared/lib/signed'
 import { Modal } from '@/shared/ui/overlays'
 import {
-  Brain,
-  Crown,
-  Dice5,
-  Dices,
+  Check,
   Ellipsis,
   Eraser,
-  Heart,
   Minus,
   Pencil,
   Plus,
   Sparkles,
-  Swords,
   UserMinus,
   Trash2,
+  X,
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useCampaign } from '@/features/campaigns'
@@ -55,6 +51,14 @@ import { useCreatureCatalog } from './creatures'
 import { sideLabel, useReturnFocus, useRunner, type Run } from './helpers'
 import { HpMeter, Pips, RunnerError, StateBadge } from './parts'
 import { CombatantToken } from './token'
+import { CrossedSwordsGlyph } from '@/shared/ui/glyphs/drawings/crossed-swords'
+import { CrownGlyph } from '@/shared/ui/glyphs/drawings/crown'
+import { DiceGlyph } from '@/shared/ui/glyphs/drawings/dice'
+import { HeartGlyph } from '@/shared/ui/glyphs/drawings/heart'
+import { TargetGlyph } from '@/shared/ui/glyphs/drawings/target'
+import { conditionGlyphs } from '@/shared/ui/glyphs/conditions'
+import { WordGlyph } from '@/shared/ui/glyphs/word-glyph'
+import { tabRow } from '@/shared/ui/tab-row'
 
 type Props = {
   encounterId: string
@@ -105,7 +109,7 @@ export function CombatantDetail(props: Props) {
               <span>{sideLabel(t, combatant)}</span>
               {combatant.initiative !== undefined && (
                 <span>
-                  {t('combat.initiative.label')} {combatant.initiative}
+                  {t('combat.initiative.label')} {withMinus(combatant.initiative)}
                 </span>
               )}
               {combatant.armor_class !== undefined && (
@@ -121,11 +125,14 @@ export function CombatantDetail(props: Props) {
               size="sm"
               variant="default"
               className="tabular"
-              leftSection={<Dice5 size={16} aria-hidden="true" />}
+              leftSection={<DiceGlyph size={18} aria-hidden="true" />}
               onClick={props.onInitiative}
-              aria-label={t('combat.initiative.edit', { name: combatant.name })}
+              aria-label={[
+                t('combat.initiative.edit', { name: combatant.name }),
+                ...(combatant.initiative === undefined ? [] : [withMinus(combatant.initiative)]),
+              ].join(': ')}
             >
-              {combatant.initiative ?? t('combat.initiative.short')}
+              {withMinus(combatant.initiative ?? t('combat.initiative.short'))}
             </Button>
           )}
         </Group>
@@ -136,19 +143,17 @@ export function CombatantDetail(props: Props) {
           <HpMeter combatant={combatant} />
           <VisuallyHidden aria-live="polite">{applied}</VisuallyHidden>
           {canAct && (
-            <Group gap="xs" mt="sm" grow>
+            <div ref={tabRow} className="key-strip combat-keys" data-grow>
               <Button
                 variant="default"
-                className="combat-btn-damage"
-                leftSection={<Swords size={16} aria-hidden="true" />}
+                leftSection={<CrossedSwordsGlyph size={18} className="combat-glyph-damage" />}
                 onClick={() => openAmount('damage')}
               >
                 {t('sheet.damage')}
               </Button>
               <Button
                 variant="default"
-                className="combat-btn-heal"
-                leftSection={<Heart size={16} aria-hidden="true" />}
+                leftSection={<HeartGlyph size={18} className="combat-glyph-heal" />}
                 onClick={() => openAmount('heal')}
               >
                 {t('sheet.heal')}
@@ -156,7 +161,7 @@ export function CombatantDetail(props: Props) {
               <Button variant="default" onClick={() => openAmount('temp')}>
                 {t('sheet.setTemp')}
               </Button>
-            </Group>
+            </div>
           )}
         </section>
       )}
@@ -218,8 +223,8 @@ function DeathSaves({ combatant, run, pending, canAct }: Props & { canAct: boole
   const { t } = useTranslation()
   const saves = combatant.death_saves!
   return (
-    <Paper className="combat-panel" p="sm">
-      <Title order={4} className="combat-panel-title">
+    <section className="combat-part">
+      <Title order={4} className="combat-part-title">
         {t('combat.death.title')}
       </Title>
       <Group gap="lg" my="xs">
@@ -249,10 +254,12 @@ function DeathSaves({ combatant, run, pending, canAct }: Props & { canAct: boole
               <Button
                 key={outcome}
                 variant="default"
-                className={
-                  outcome === 'success' || outcome === 'nat20'
-                    ? 'combat-btn-heal'
-                    : 'combat-btn-damage'
+                leftSection={
+                  outcome === 'success' || outcome === 'nat20' ? (
+                    <Check size={18} className="combat-glyph-heal" aria-hidden="true" />
+                  ) : (
+                    <X size={18} className="combat-glyph-damage" aria-hidden="true" />
+                  )
                 }
                 disabled={pending}
                 onClick={() => void run({ kind: 'deathSave', combatantId: combatant.id, outcome })}
@@ -266,7 +273,7 @@ function DeathSaves({ combatant, run, pending, canAct }: Props & { canAct: boole
           </Text>
         </>
       )}
-    </Paper>
+    </section>
   )
 }
 
@@ -277,9 +284,9 @@ function Conditions({ combatant, run, pending, canAct }: Props & { canAct: boole
   const [editing, setEditing] = useState(false)
   const titleId = `conditions-${combatant.id}`
   return (
-    <section className="combat-panel-plain" aria-labelledby={titleId}>
+    <section className="combat-part" aria-labelledby={titleId}>
       <Group justify="space-between">
-        <Title order={4} className="combat-panel-title" id={titleId}>
+        <Title order={4} className="combat-part-title" id={titleId}>
           <GlossaryTerm id="rule.condition">{t('combat.conditions')}</GlossaryTerm>
         </Title>
         {canAct && (
@@ -299,15 +306,16 @@ function Conditions({ combatant, run, pending, canAct }: Props & { canAct: boole
           <ConditionPicker combatant={combatant} run={run} pending={pending} />
         </div>
       ) : active.length ? (
-        <Group gap={6} mt={6}>
+        <div className="combat-badges is-large">
           {active.map((key) => (
-            <Text key={key} component="span" className="combat-tag">
+            <span key={key} className="combat-badge">
+              <WordGlyph icon={conditionGlyphs[key]} size={18} />
               <GlossaryTerm id={glossaryIds.condition(key)}>
                 {t(`srd.condition.${key}`)}
               </GlossaryTerm>
-            </Text>
+            </span>
           ))}
-        </Group>
+        </div>
       ) : (
         <Text size="sm" c="dimmed">
           {t('combat.conditionsNone')}
@@ -336,6 +344,7 @@ export function ConditionPicker({
             void run({ kind: 'condition', combatantId: combatant.id, condition, enabled })
           }
         >
+          <WordGlyph icon={conditionGlyphs[condition]} size={18} />
           {t(`srd.condition.${condition}`)}
         </Chip>
       ))}
@@ -348,9 +357,9 @@ function Concentration({ combatant, run, pending, canAct }: Props & { canAct: bo
   const [spell, setSpell] = useState('')
   if (!canAct && !combatant.concentration) return null
   return (
-    <section className="combat-panel-plain" aria-labelledby={`conc-${combatant.id}`}>
-      <Title order={4} className="combat-panel-title" id={`conc-${combatant.id}`}>
-        <Brain size={16} aria-hidden="true" />{' '}
+    <section className="combat-part" aria-labelledby={`conc-${combatant.id}`}>
+      <Title order={4} className="combat-part-title" id={`conc-${combatant.id}`}>
+        <TargetGlyph size={18} aria-hidden="true" />{' '}
         <GlossaryTerm id="rule.concentration">{t('combat.concentration.label')}</GlossaryTerm>
       </Title>
       {combatant.concentration ? (
@@ -411,9 +420,9 @@ function Effects({
   const [adding, setAdding] = useState(false)
   if (!canAct && mine.length === 0) return null
   return (
-    <section className="combat-panel-plain" aria-labelledby={`fx-${combatant.id}`}>
+    <section className="combat-part" aria-labelledby={`fx-${combatant.id}`}>
       <Group justify="space-between">
-        <Title order={4} className="combat-panel-title" id={`fx-${combatant.id}`}>
+        <Title order={4} className="combat-part-title" id={`fx-${combatant.id}`}>
           <Sparkles size={16} aria-hidden="true" /> {t('combat.effects.title')}
         </Title>
         {canAct && (
@@ -657,9 +666,9 @@ function DmControls({
   const draft = status === 'draft'
   const legendary = combatant.legendary
   return (
-    <Paper className="combat-panel combat-dm" p="sm">
+    <section className="combat-part">
       <Group justify="space-between">
-        <Title order={4} className="combat-panel-title">
+        <Title order={4} className="combat-part-title">
           {t('combat.dm.title')}
         </Title>
         {draft && canAdjust && (
@@ -703,7 +712,7 @@ function DmControls({
               )}
               {onRerollInitiative && (
                 <Menu.Item
-                  leftSection={<Dices size={16} aria-hidden="true" />}
+                  leftSection={<DiceGlyph size={18} aria-hidden="true" />}
                   onClick={onRerollInitiative}
                 >
                   {t('combat.row.rerollInitiative')}
@@ -748,7 +757,7 @@ function DmControls({
         {legendary && legendary.max > 0 && (
           <Group justify="space-between">
             <Group gap={6}>
-              <Crown size={16} aria-hidden="true" />
+              <CrownGlyph size={18} aria-hidden="true" />
               <Text size="sm">
                 {t('combat.legendary')}: {t('combat.legendary.count', legendary)}
               </Text>
@@ -856,7 +865,7 @@ function DmControls({
       {canAdjust && editing && (
         <StatsDialog combatant={combatant} pending={pending} close={() => setEditing(false)} />
       )}
-    </Paper>
+    </section>
   )
 }
 

@@ -193,6 +193,23 @@ describe('magic still due', () => {
   })
 })
 
+describe('RYT-265 gold that is already in the stash', () => {
+  it('lowers what the party still needs, each part of the group its part', () => {
+    const snapshot = party(5, 100)
+    const stash = { gold: 200, holdings: [], river: [], reward_groups: 1 }
+    const people = snapshot.characters.length
+    const before = ready(planReward(snapshot, 'moderate'))
+    const after = ready(planReward({ ...snapshot, stash }, 'moderate'))
+    expect(after.currentGp - before.currentGp).toBe(200)
+    expect(before.rewardsLeft - after.rewardsLeft).toBe(1)
+    const one = [snapshot.characters[0]!.id]
+    expect(
+      ready(planReward({ ...snapshot, stash }, 'moderate', one)).currentGp -
+        ready(planReward(snapshot, 'moderate', one)).currentGp,
+    ).toBeCloseTo(200 / people)
+  })
+})
+
 describe('the dice that share the suggestion mean', () => {
   const means = [1, 3, 8, 15, 30, 55, 105, 200, 340, 870, 2600, 7200, 18000, 64000, 250000]
   it.each(means)('mean %i is within 5 per cent and rolls in Rytta dice', (mean) => {

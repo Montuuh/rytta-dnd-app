@@ -1,10 +1,9 @@
-/* RYT-208: the Treasury. Ledger slips, purses on a log band, pips and a price ruler.
-   Tone comes from semantic tokens (--danger, --warn, --info) and is always paired with words. */
+/* RYT-208: the Treasury. The layout answers to the panel's own width, which stands beside a side
+   navigation, not to the screen's. */
 .tr-panel {
   display: grid;
   gap: 16px;
   min-width: 0;
-  /* The layout answers to the panel's own width (it sits beside a side navigation), not the viewport's. */
   container-type: inline-size;
 }
 .tr-head {
@@ -22,53 +21,40 @@
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  color: var(--app-accent);
   font-weight: 600;
-  text-underline-offset: 3px;
 }
-.tr-link:focus-visible,
-.tr-charter button:focus-visible {
-  outline: 2px solid var(--app-focus, var(--app-accent));
-  outline-offset: 2px;
-}
-.tr-loading {
-  display: grid;
-  gap: 12px;
-}
-.tr-empty {
-  background: var(--app-surface);
-}
-
-/* The charter: one dashed line, the way to change it at its end. */
+/* The charter: one ruled line, the way to change it at its end. */
 .tr-charter {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 2px 4px 2px 14px;
-  border: 1px dashed var(--app-border);
-  border-radius: 10px;
+  padding-block: 4px;
+  border-block: 3px double var(--rule);
 }
-.tr-charter button {
+.tr-charter > button {
   flex: none;
 }
 .tr-charter-line {
   margin: 0;
+  font-family: var(--font-title);
+  font-size: var(--fs-17);
+  font-variant-numeric: lining-nums;
   font-weight: 600;
   overflow-wrap: anywhere;
 }
 
-/* Board: one column; from 48em of panel width findings sit left and the purses, budget and magic
-   right; the price ruler runs full width below. At 70em the right column stays in view. */
+/* One column; from 48em of panel the findings go left, the purses, budget and magic right and the ruler
+   under both. From 70em the right column stays in sight. */
 .tr-board {
   display: grid;
-  gap: 24px;
   align-items: start;
+  gap: 28px;
   min-width: 0;
 }
 .tr-col {
   display: grid;
-  gap: 24px;
+  gap: 32px;
   min-width: 0;
 }
 .tr-ruler-wrap {
@@ -91,91 +77,42 @@
 @container (min-width: 70em) {
   .tr-col-side {
     position: sticky;
-    top: 12px;
+    top: calc(var(--notices-h) + 12px);
   }
 }
 
-/* The folded findings: one summary line that opens drift, tidying and what was accepted. */
 .tr-more {
   display: grid;
   gap: 12px;
   min-width: 0;
 }
-.tr-more-toggle {
-  justify-self: start;
-  max-width: 100%;
-  height: auto;
-  min-height: 44px;
-  padding-block: 6px;
-  padding-inline-start: 0;
-  color: var(--app-muted);
-  white-space: normal;
-  text-align: left;
-}
-.tr-more-toggle:hover {
-  color: var(--app-text);
-}
-.tr-more-toggle .mantine-Button-label {
-  white-space: normal;
-  font-weight: 500;
-}
-.tr-more-toggle:focus-visible {
-  outline: 2px solid var(--app-focus, var(--app-accent));
-  outline-offset: 2px;
-}
-.tr-more-toggle[aria-expanded='true'] .tr-chevron {
-  transform: rotate(180deg);
-}
-.tr-more-body {
-  display: grid;
-  gap: 22px;
-  min-width: 0;
-}
-.tr-more-body[hidden] {
-  display: none;
-}
-
-.tr-group {
-  display: grid;
-  gap: 10px;
-  min-width: 0;
-}
+.tr-more-body:not([hidden]),
 .tr-groups {
   display: grid;
-  gap: 22px;
+  gap: 24px;
+  min-width: 0;
 }
-.tr-h {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0;
-  padding-bottom: 4px;
-  border-bottom: 1px solid var(--app-border);
-  color: var(--app-muted);
-  font-family: var(--mantine-font-family-headings);
-  font-size: 1.05rem;
-  font-weight: 500;
+.tr-group {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
 }
 .tr-h-count {
-  margin-left: auto;
-  font-family: var(--mantine-font-family);
-  font-size: var(--fs-meta);
+  margin-inline-start: auto;
+  color: var(--app-muted);
+  font-size: var(--fs-17);
+  font-variant-numeric: lining-nums tabular-nums;
 }
 .tr-none,
 .tr-note {
   margin: 0;
-  padding: 14px 16px;
-  border: 1px dashed var(--app-border);
-  border-radius: 10px;
   color: var(--app-muted);
 }
-.tr-caption {
+.mk-none-title {
   margin: 0;
-  color: var(--app-muted);
-  font-size: var(--fs-meta);
 }
 
-/* Ledger slip: a perforated left edge, tone by severity. */
+/* The slips. */
 .tr-slips {
   display: grid;
   gap: 12px;
@@ -183,16 +120,8 @@
   padding: 0;
   list-style: none;
 }
-.tr-slip {
-  --tone: var(--app-muted);
-  position: relative;
-  background: var(--app-surface);
-  border: 1px solid color-mix(in srgb, var(--tone) 40%, var(--app-border));
-  border-radius: 4px 12px 12px 4px;
-}
 .tr-slip[data-severity='critical'] {
   --tone: var(--danger);
-  border-color: color-mix(in srgb, var(--danger) 60%, var(--app-border));
 }
 .tr-slip[data-severity='warning'] {
   --tone: var(--warn);
@@ -200,17 +129,9 @@
 .tr-slip[data-severity='note'][data-class='drift'] {
   --tone: var(--info);
 }
-.tr-slip::before {
-  content: '';
-  position: absolute;
-  inset: 8px auto 8px 5px;
-  width: 4px;
-  background: radial-gradient(circle, var(--app-bg) 1.7px, transparent 2px) 0 0 / 4px 8px repeat-y;
-}
 .tr-slip-body {
   display: grid;
   gap: 6px;
-  padding: 12px 14px 8px 20px;
 }
 .tr-slip p {
   margin: 0;
@@ -224,7 +145,10 @@
   font-weight: 700;
 }
 .tr-slip-headline {
-  font-weight: 650;
+  font-family: var(--font-title);
+  font-size: var(--fs-18);
+  font-variant-numeric: lining-nums;
+  font-weight: 600;
   line-height: 1.35;
   overflow-wrap: anywhere;
 }
@@ -249,113 +173,66 @@
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  justify-content: flex-end;
-  margin-top: 2px;
+  margin-top: 6px;
 }
-
-/* Accepted. */
-.tr-accepted-rows {
-  display: grid;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.tr-accepted-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 6px 0;
-  border-bottom: 1px solid var(--app-border);
-}
-.tr-accepted-text {
-  flex: 1 1 12rem;
-  min-width: 0;
-}
-/* The way back is never squeezed: the row wraps instead. */
-.tr-accepted-row .mantine-Button-root {
-  flex: none;
-}
-.tr-accepted-text p {
+.tr-accepted-text > p {
   margin: 0;
   overflow-wrap: anywhere;
 }
 .tr-accepted-note {
   color: var(--app-muted);
   font-size: var(--fs-meta);
-  font-style: italic;
 }
 
-/* Purses on their band: a log track, the band shaded, a notch at the target, a token. */
+/* The purses. */
 .tr-purses {
   display: grid;
   gap: 8px;
 }
 .tr-purse-list {
-  display: grid;
-  gap: 14px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 .tr-purse {
   display: grid;
-  gap: 5px;
+  gap: 6px;
+  padding-block: 12px;
 }
-.tr-purse-head {
+.tr-purse + .tr-purse {
+  border-top: 1px solid var(--hairline);
+}
+.tr-purse:first-child {
+  padding-top: 0;
+}
+.tr-purse-head,
+.tr-purse-stash {
   display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  align-items: baseline;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 10px;
 }
 .tr-purse-name {
+  flex: 1;
+  min-width: 0;
   font-weight: 600;
   overflow-wrap: anywhere;
 }
 .tr-purse-gold {
+  font-family: var(--font-title);
+  font-size: var(--fs-17);
+  font-weight: 700;
   white-space: nowrap;
 }
-.tr-bed {
-  position: relative;
-  height: 14px;
-  margin: 4px 11px;
-  border-radius: 999px;
-  background: var(--app-raised);
+.tr-purse-holds {
+  flex-basis: 100%;
+  color: var(--app-muted);
+  font-size: var(--fs-meta);
 }
-.tr-bed-band {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  background: color-mix(in srgb, var(--success) 26%, var(--app-raised));
-  border-inline: 1px solid var(--success);
-}
-.tr-bed-target {
-  position: absolute;
-  top: -3px;
-  bottom: -3px;
-  width: 2px;
-  margin-left: -1px;
-  background: var(--app-text);
-}
-.tr-bed-token {
-  position: absolute;
-  top: 50%;
-  width: 22px;
-  height: 22px;
-  margin: -11px 0 0 -11px;
-  border-radius: 50%;
-  background: var(--app-accent);
-  border: 3px solid var(--app-bg);
-  box-shadow: 0 0 0 1px var(--app-accent);
-}
-.tr-purse[data-status='above'] .tr-bed-token,
-.tr-purse[data-status='below'] .tr-bed-token {
-  border-radius: 3px;
-  transform: rotate(45deg);
-  width: 18px;
-  height: 18px;
-  margin: -9px 0 0 -9px;
+.tr-purse-stash {
+  margin: 4px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--rule);
 }
 .tr-purse-status {
   display: flex;
@@ -374,12 +251,9 @@
 .tr-purse-fix {
   display: grid;
   gap: 4px;
-  justify-items: stretch;
   margin-top: 4px;
-  padding: 8px 12px 4px;
-  border-left: 3px solid var(--app-border);
-  background: var(--app-surface);
-  border-radius: 0 8px 8px 0;
+  padding-inline-start: 14px;
+  border-inline-start: 1px solid var(--rule);
 }
 .tr-purse-fix p {
   margin: 0;
@@ -387,27 +261,35 @@
   overflow-wrap: anywhere;
 }
 .tr-purse-fix .tr-purse-headline {
-  font-size: var(--fs-body, 1rem);
-  font-weight: 650;
+  font-size: var(--fs-body);
+  font-weight: 600;
   line-height: 1.35;
+}
+.tr-purse-fix .tr-slip-actions {
+  margin-inline-start: -22px;
 }
 .tr-purse-evidence {
   color: var(--app-muted);
+}
+.tr-axis,
+.tr-ruler-axis {
+  color: var(--app-muted);
+  font-size: var(--fs-tag);
+  font-variant-numeric: lining-nums tabular-nums;
 }
 .tr-axis {
   position: relative;
   height: 16px;
   margin: 0 11px;
-  color: var(--app-muted);
-  font-size: var(--fs-tag);
 }
-.tr-axis span {
+.tr-axis span,
+.tr-ruler-axis span {
   position: absolute;
   transform: translateX(-50%);
   white-space: nowrap;
 }
 
-/* Budget: a linear meter. */
+/* The budget: a tube that fills. Past the target the rest is hatched, not only of another colour. */
 .tr-budget {
   display: grid;
   gap: 8px;
@@ -420,37 +302,30 @@
   font-size: var(--fs-meta);
 }
 .tr-meter {
-  height: 14px;
-  border-radius: 999px;
-  background: var(--app-raised);
-  border: 1px solid var(--app-border);
-  overflow: hidden;
-}
-.tr-meter {
   position: relative;
+  height: 16px;
+  overflow: hidden;
+  border: 1px solid var(--hollow-edge);
+  border-radius: var(--r-round);
+  background: var(--hollow);
 }
 .tr-meter-fill {
   display: block;
   height: 100%;
-  background: var(--app-accent);
+  background: var(--metal-body);
 }
-/* Past the target: the excess is hatched (not a colour alone) and a notch marks the target. */
 .tr-meter-excess {
   position: absolute;
   top: 0;
   bottom: 0;
-  background: repeating-linear-gradient(
-    -45deg,
-    var(--app-accent) 0 3px,
-    color-mix(in srgb, var(--app-accent) 30%, var(--app-raised)) 3px 6px
-  );
+  background: repeating-linear-gradient(-45deg, var(--metal-2) 0 3px, var(--hollow) 3px 6px);
 }
 .tr-meter-target {
   position: absolute;
   top: 0;
   bottom: 0;
-  width: 2px;
-  margin-left: -1px;
+  width: 3px;
+  margin-left: -1.5px;
   background: var(--app-text);
 }
 .tr-budget-left[data-over] {
@@ -465,52 +340,52 @@
   color: var(--success);
 }
 
-/* Pips: filled for held within the allotment, a ring for each still due, a diamond for ahead. */
+/* Magic: a full pip for what is held, a ring for what is due, a diamond for what came early. */
 .tr-pips {
   display: grid;
-  gap: 8px;
+  gap: 10px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 .tr-pip-row {
   display: grid;
-  grid-template-columns: minmax(5.5rem, auto) 1fr auto;
+  grid-template-columns: minmax(8.5rem, auto) 1fr auto;
   align-items: center;
   gap: 8px 12px;
 }
 .tr-pip-marks {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: 5px;
 }
 .tr-pip {
-  display: inline-block;
   width: 12px;
   height: 12px;
-  border-radius: 50%;
   border: 1.5px solid var(--app-muted);
+  border-radius: 50%;
 }
 .tr-pip[data-kind='held'] {
-  background: var(--app-text);
   border-color: var(--app-text);
+  background: var(--app-text);
 }
 .tr-pip[data-kind='over'] {
-  border-radius: 2px;
-  transform: rotate(45deg);
-  background: var(--danger);
   border-color: var(--danger);
+  border-radius: var(--r-1);
+  background: var(--danger);
+  transform: rotate(45deg);
 }
 .tr-pip-count {
   color: var(--app-muted);
   font-size: var(--fs-meta);
-  text-align: right;
+  text-align: end;
 }
 .tr-pip-row[data-over] .tr-pip-count strong {
   color: var(--danger);
 }
 
-/* Price ruler (from 30em of panel width): every rarity band is tinted, two neutral tones in turn. */
+/* The price ruler: the rarities in two tones by turns, their names at two heights so neighbours do not
+   overprint. What is flagged is longer and has the number of its line below. */
 .tr-ruler-section {
   display: grid;
   gap: 8px;
@@ -524,22 +399,21 @@
   position: absolute;
   top: 0;
   height: 30px;
-  background: color-mix(in srgb, var(--app-muted) 12%, transparent);
-  border-right: 1px solid color-mix(in srgb, var(--app-muted) 55%, transparent);
+  border-right: 1px solid var(--rule);
+  background: color-mix(in srgb, var(--rule) 14%, transparent);
 }
 .tr-band[data-odd] {
-  background: color-mix(in srgb, var(--app-muted) 26%, transparent);
+  background: color-mix(in srgb, var(--rule) 34%, transparent);
 }
-/* Each label is centred over its own band; neighbours alternate in height so narrow bands do not overprint. */
 .tr-band b {
   position: absolute;
   top: -18px;
   left: 50%;
-  transform: translateX(-50%);
   color: var(--app-muted);
   font-size: var(--fs-tag);
   font-weight: 400;
   white-space: nowrap;
+  transform: translateX(-50%);
 }
 .tr-band:not([data-odd]) b {
   top: -36px;
@@ -552,7 +426,6 @@
   margin-left: -1px;
   background: var(--app-text);
 }
-/* A flagged item rises past the band and carries its number, the key to the list below. */
 .tr-tick[data-flagged] {
   top: -2px;
   width: 4px;
@@ -560,34 +433,31 @@
   margin-left: -2px;
   background: var(--danger);
 }
-.tr-flag {
-  position: absolute;
-  top: 38px;
-  display: grid;
+.tr-flag,
+.tr-flag-n {
+  display: inline-grid;
+  flex: none;
   place-items: center;
   min-width: 18px;
   height: 18px;
-  margin-left: -9px;
   padding: 0 4px;
-  border-radius: 9px;
+  border-radius: var(--r-1);
   background: var(--danger);
   color: var(--app-bg);
   font-size: var(--fs-tag);
   font-weight: 700;
 }
+.tr-flag {
+  position: absolute;
+  top: 38px;
+  margin-left: -9px;
+}
 .tr-ruler-axis {
   position: absolute;
   top: 62px;
-  left: 0;
   right: 0;
+  left: 0;
   height: 16px;
-  color: var(--app-muted);
-  font-size: var(--fs-tag);
-}
-.tr-ruler-axis span {
-  position: absolute;
-  transform: translateX(-50%);
-  white-space: nowrap;
 }
 .tr-ruler-axis span:first-child {
   transform: none;
@@ -600,29 +470,22 @@
   gap: 4px;
   margin: 0;
   padding: 0;
-  list-style: none;
   font-size: var(--fs-meta);
+  list-style: none;
 }
 .tr-flagged li {
   display: flex;
   align-items: baseline;
   gap: 8px;
 }
-.tr-flag-n {
-  flex: none;
-  display: inline-grid;
-  place-items: center;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 4px;
-  border-radius: 9px;
-  background: var(--danger);
-  color: var(--app-bg);
-  font-size: var(--fs-tag);
-  font-weight: 700;
-}
 
-/* Charter sheet. */
+/* The charter's sheet. */
+.tr-drawer-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
 .tr-sheet fieldset {
   min-width: 0;
   margin: 0;
@@ -633,9 +496,9 @@
   display: grid;
   gap: 8px;
 }
-.tr-field legend {
-  padding: 0;
+.tr-field > legend {
   margin-bottom: 8px;
+  padding: 0;
   font-weight: 600;
 }
 .tr-field-name {
@@ -646,21 +509,6 @@
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 12px;
-}
-.tr-stepper {
-  display: inline-flex;
-  align-items: stretch;
-  border: 1px solid color-mix(in srgb, var(--app-muted) 40%, var(--app-border));
-  border-radius: var(--mantine-radius-md);
-  background: var(--app-surface);
-  overflow: hidden;
-}
-.tr-stepper-value {
-  display: grid;
-  place-items: center;
-  min-width: 56px;
-  padding: 0 6px;
-  font-weight: 600;
 }
 .tr-sheet .mantine-Switch-body {
   align-items: center;
@@ -678,6 +526,17 @@
   gap: 8px;
 }
 
+/* The gold: two equal keys, then two quiet words. */
+.tr-gold-actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: 10px;
+}
+.tr-gold-links {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 24px;
+}
 @media (prefers-reduced-motion: no-preference) {
   .tr-slip[data-severity='critical'] {
     animation: tr-in 0.5s ease-out both;
@@ -688,38 +547,4 @@
       transform: translateY(4px);
     }
   }
-}
-
-/* The bottom sheet never outgrows the screen: its body scrolls. */
-.tr-drawer {
-  display: flex;
-  flex-direction: column;
-  max-height: 92dvh;
-}
-.tr-drawer-body {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-}
-
-/* RYT-210/211: the gold desk. Two equal actions, then the quieter reward and journal links. */
-.tr-gold-actions {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-}
-.tr-gold-links {
-  display: flex;
-  flex-wrap: wrap;
-  column-gap: 20px;
-}
-.tr-gold-links .tr-link {
-  gap: 6px;
-  padding: 0;
-  border: 0;
-  background: none;
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
 }

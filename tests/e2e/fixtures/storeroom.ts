@@ -75,5 +75,7 @@ export async function giveItem(page: Page, name: string, character: string) {
   const sheet = await openItem(page, name)
   await sheet.getByRole('button', { name: 'Dar', exact: true }).click()
   await sheet.getByRole('radio', { name: character, exact: true }).check()
+  // "Give to" may lie where "Give" was: for 400 ms a press there is the second of a double tap.
+  await page.waitForTimeout(450)
   await sheet.getByRole('button', { name: `Dar a ${character}`, exact: true }).click()
 }

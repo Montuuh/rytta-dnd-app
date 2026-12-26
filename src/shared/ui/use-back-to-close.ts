@@ -35,7 +35,12 @@ const BACK_TIMEOUT_MS = 500
 
 type HistoryState = Record<string, unknown> | null
 export type BackStackWindow = {
-  history: { readonly state: unknown; pushState(state: unknown, title: string): void; back(): void }
+  history: {
+    readonly state: unknown
+    pushState(state: unknown, title: string): void
+    replaceState?(state: unknown, title: string): void
+    back(): void
+  }
   addEventListener(type: 'popstate', listener: () => void): void
 }
 
@@ -75,13 +80,17 @@ export function createBackStack(win: BackStackWindow) {
 
   win.addEventListener('popstate', () => {
     const live = overlayTokens(win.history.state)
-    for (const [token, close] of [...open]) {
-      // An overlay still waiting for its entry (queued behind a back) is not affected.
-      if (!pushed.has(token) || live.includes(token)) continue
-      open.delete(token)
-      pushed.delete(token)
-      close()
-    }
+    // A silent back() only gives back the entry of the overlay that closed. The overlays under it
+    // stay open even when the entry it lands on lost their tokens (a router `replace` while they
+    // were open writes a state without them).
+    if (!pendingBack)
+      for (const [token, close] of [...open]) {
+        // An overlay still waiting for its entry (queued behind a back) is not affected.
+        if (!pushed.has(token) || live.includes(token)) continue
+        open.delete(token)
+        pushed.delete(token)
+        close()
+      }
     const top = live[live.length - 1]
     if (top && stale.has(top)) {
       stale.delete(top)
@@ -92,6 +101,19 @@ export function createBackStack(win: BackStackWindow) {
   })
 
   return {
+    /** Puts back on the current entry the tokens of overlays that are still open. */
+    restore(tokens: string[]) {
+      const live = overlayTokens(win.history.state)
+      const kept = tokens.filter((token) => open.has(token) && pushed.has(token))
+      if (
+        kept.length === 0 ||
+        kept.every((token) => live.includes(token)) ||
+        !win.history.replaceState
+      )
+        return
+      const current = win.history.state as HistoryState
+      win.history.replaceState({ ...current, [STATE_KEY]: [...new Set([...live, ...kept])] }, '')
+    },
     /** Resolves once no programmatic back() is pending. */
     idle: () => new Promise<void>((resolve) => whenIdle(resolve)),
     /** Opens an overlay's entry; the returned function releases it. */
@@ -128,6 +150,20 @@ export const afterOverlayEntriesSettle = () =>
     : // One task first: an overlay closed in the same event gives its entry back when React
       // commits, which is after the handler that is asking.
       new Promise<void>((resolve) => setTimeout(resolve, 0)).then(() => sharedStack().idle())
+
+/**
+ * Runs a router `replace` while overlays stay open (another card in the same sheet). The router
+ * writes a history state of its own, without the overlays' tokens; once the entries settle, the
+ * tokens of the overlays still open are put back, so Back still closes one overlay at a time. An
+ * overlay closing in the same step is left out, as `replace` alone would leave it.
+ */
+export function keepingOverlays(replace: () => void) {
+  if (typeof window === 'undefined') return replace()
+  const tokens = overlayTokens(window.history.state)
+  replace()
+  if (tokens.length === 0) return
+  void afterOverlayEntriesSettle().then(() => sharedStack().restore(tokens))
+}
 
 let shared: ReturnType<typeof createBackStack> | undefined
 const sharedStack = () => (shared ??= createBackStack(window))

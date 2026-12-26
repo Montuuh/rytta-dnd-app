@@ -7,6 +7,8 @@ import { characterInPlay, storefront } from './reads.ts'
 import type { GrantedCampaign, Toolset } from './core.ts'
 import { liveTools } from './dm-live-tools.ts'
 import { creationTools } from './dm-tools.ts'
+import { pictureTools } from './picture-tools.ts'
+import type { Media } from './pictures.ts'
 import { playerTools } from './player-tools.ts'
 
 export interface ToolContext {
@@ -15,6 +17,8 @@ export interface ToolContext {
   campaigns: GrantedCampaign[]
   /** The call the gate opened: the request id of a write, and the key of a pending change. */
   action: string
+  /** RYT-242: the media Worker as the member, inside this call; absent where pictures are off. */
+  media?: Media
 }
 
 export interface ToolDefinition {
@@ -27,6 +31,8 @@ export interface ToolDefinition {
   sensitive?: boolean
   description: string
   input: z.ZodObject<z.ZodRawShape>
+  /** RYT-242: top-level inputs that are ChatGPT files (`_meta["openai/fileParams"]`). */
+  fileParams?: string[]
   /** A short reference to what the call touched, for the action log (never content). */
   target?: (args: Record<string, unknown>) => string | null
   run: (context: ToolContext, args: Record<string, unknown>) => Promise<unknown>
@@ -74,7 +80,7 @@ export const coreTools: ToolDefinition[] = [
     toolset: 'core',
     write: false,
     description:
-      'The campaign at a glance: name, description, party level, the recap of the last session the DM shared, the party (class, level and the health their players share) and the quest journal as the member sees it.',
+      'The campaign at a glance: name, description, party level, the recap of the last session the DM shared, the next session (day, hour and which characters come; it is set in Rytta only), the stash (the gold and the things the group keeps together; anyone at the table may take them, in Rytta only), the party (class, level and the health their players share) and the quest journal as the member sees it.',
     input: z.object({ campaign_id: campaignId, language }),
     run: async (context, args) => {
       const s = scope(context, args)
@@ -92,7 +98,7 @@ export const coreTools: ToolDefinition[] = [
     toolset: 'core',
     write: false,
     description:
-      "The sheets of the party's characters in play: class, subclass, species, level, abilities, saves, skills, spells, features, resources, hit points and armor class where shared, and inventory. Name one character to read its features and items in full.",
+      "The sheets of the party's characters in play. The member's own characters (every character for a DM) in full: class, subclass, species, level, abilities, saves, skills, spells, features, resources, hit points, armor class and inventory. A teammate's sheet is basic (basic: true): class, subclass, species, level, abilities, maximum hit points and armor class, and current hit points and conditions only when their player shares them. Name one character to read its features and items in full.",
     input: z.object({
       campaign_id: campaignId,
       name: z.string().max(60).optional().describe('Words of one character name.'),
@@ -224,6 +230,7 @@ export const catalog: ToolDefinition[] = [
   ...playerTools,
   ...creationTools,
   ...liveTools,
+  ...pictureTools,
 ]
 
 /**

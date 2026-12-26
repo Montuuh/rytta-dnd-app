@@ -49,23 +49,20 @@
 }
 
 /* The card frame holds the choice area and a footer band with the card's actions. */
-.roster-card {
+.roster-card.page-card {
+  position: relative;
   display: grid;
   grid-template-rows: 1fr auto;
   min-height: 236px;
-  border: 1px solid var(--app-border);
-  border-radius: 16px;
-  background: var(--app-surface);
-  color: var(--app-text);
+  padding: 0;
   overflow: hidden;
-  transition:
-    border-color 150ms ease,
-    box-shadow 150ms ease;
 }
+/* The one who plays: the light of the mark and its bar at the head of the page. */
 .roster-slot[data-active] .roster-card {
-  border-color: var(--app-accent);
-  box-shadow: inset 0 0 0 1px var(--app-accent);
-  background: linear-gradient(180deg, var(--app-hero), var(--app-surface) 70%);
+  background: linear-gradient(180deg, var(--app-select-tint), transparent 60%), var(--page-body);
+  box-shadow:
+    inset 0 4px 0 var(--mark),
+    var(--page-lift);
 }
 .roster-slot:has(.roster-input:focus-visible) .roster-card {
   outline: 3px solid var(--app-focus);
@@ -90,7 +87,7 @@
   cursor: pointer;
 }
 .roster-choice.is-choice:hover {
-  background: color-mix(in srgb, var(--app-accent) 6%, transparent);
+  background: var(--lit);
 }
 .roster-input {
   position: absolute;
@@ -103,35 +100,17 @@
 .roster-card-foot {
   display: flex;
   align-items: stretch;
-  border-top: 1px solid var(--app-border);
+  border-top: 1px solid var(--hairline);
 }
-.roster-foot-link {
+.roster-foot-link.btn {
   flex: 1 1 auto;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-height: 44px;
-  padding: 0 8px;
-  color: var(--app-text);
+  padding: 4px 8px;
   font-size: var(--fs-meta);
-  font-weight: 600;
-  text-decoration: none;
-}
-.roster-foot-link[data-draft] {
-  color: var(--app-accent);
-}
-.roster-foot-link:hover {
-  background: color-mix(in srgb, var(--app-accent) 8%, transparent);
 }
 .roster-foot-link:focus-visible,
-.roster-new:focus-visible,
-.roster-link:focus-visible {
+.roster-new:focus-visible {
   outline: 3px solid var(--app-focus);
   outline-offset: -3px;
-}
-.roster-card {
-  position: relative;
 }
 .roster-card-menu {
   position: absolute;
@@ -187,12 +166,15 @@
   width: 26px;
   height: 26px;
   border-radius: 50%;
-  background: var(--app-accent);
-  color: var(--app-on-accent);
-  border: 3px solid var(--app-surface);
+  background: var(--metal-body);
+  box-shadow:
+    inset 0 0 0 1px var(--metal-edge),
+    0 0 0 3px var(--page-1);
+  color: var(--metal-ink);
 }
 .roster-name {
-  font-family: Georgia, Cambria, serif;
+  font-family: var(--font-title);
+  font-weight: 600;
   font-size: var(--fs-h3);
   line-height: 1.2;
   overflow-wrap: anywhere;
@@ -205,7 +187,7 @@
 .roster-state {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
   color: var(--app-muted);
   font-size: var(--fs-meta);
   white-space: nowrap;
@@ -216,7 +198,7 @@
 }
 .roster-slot[data-active] .roster-state,
 .roster-row[data-state='active'] .roster-state {
-  color: var(--app-accent);
+  color: var(--app-text);
   font-weight: 700;
 }
 
@@ -227,15 +209,15 @@
   width: 76px;
   height: 76px;
   border-radius: 50%;
-  border: 2px dashed color-mix(in srgb, var(--app-accent) 45%, var(--app-border));
-  color: var(--app-accent);
+  border: 2px dashed var(--leather-edge);
+  color: var(--app-text);
 }
 .roster-slot.is-empty {
   display: grid;
   place-items: center;
   min-height: 96px;
-  border: 1px dashed var(--app-border);
-  border-radius: 16px;
+  border: 1px dashed var(--hairline);
+  border-radius: var(--r-3);
   opacity: 0.6;
 }
 .roster-new {
@@ -247,19 +229,17 @@
   min-height: 236px;
   width: 100%;
   padding: 16px 10px;
-  border: 1px dashed color-mix(in srgb, var(--app-accent) 60%, var(--app-border));
-  border-radius: 16px;
+  border: 1px dashed var(--leather-edge);
+  border-radius: var(--r-3);
   background: transparent;
   color: var(--app-text);
   font: inherit;
   cursor: pointer;
-  transition:
-    background-color 150ms ease,
-    border-color 150ms ease;
 }
-.roster-new:hover {
-  border-color: var(--app-accent);
-  background: color-mix(in srgb, var(--app-accent) 8%, transparent);
+@media (hover: hover) {
+  .roster-new:hover {
+    background: var(--lit);
+  }
 }
 .roster-new-label {
   font-weight: 600;
@@ -287,32 +267,14 @@
   width: 14px;
   height: 14px;
   border-radius: 50%;
-  border: 2px solid color-mix(in srgb, var(--app-accent) 45%, var(--app-border));
+  border: 2px solid var(--app-muted);
 }
 .slot-meter-ring[data-used] {
-  background: var(--app-accent);
-  border-color: var(--app-accent);
+  background: var(--app-muted);
 }
-.roster-rows {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
+.roster-row.rows-line {
   gap: 8px;
-}
-.roster-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  min-height: 64px;
-  padding: 6px 6px 6px 10px;
-  border: 1px solid var(--app-border);
-  border-radius: 12px;
-  background: var(--app-surface);
-}
-.roster-row[data-state='active'] {
-  border-color: var(--app-accent);
+  padding: 10px 0 10px 4px;
 }
 .roster-row-main {
   flex: 1 1 11rem;
@@ -327,8 +289,9 @@
   min-width: 0;
 }
 .roster-row-name {
-  font-family: Georgia, Cambria, serif;
-  font-size: 1.05rem;
+  font-family: var(--font-title);
+  font-weight: 600;
+  font-size: var(--fs-17);
   overflow-wrap: anywhere;
 }
 .roster-row-meta,
@@ -350,9 +313,6 @@
 .roster-row .portrait {
   flex-shrink: 0;
 }
-.roster-row-sheet[data-draft] {
-  color: var(--app-accent);
-}
 .roster-restore {
   min-height: 44px;
 }
@@ -367,6 +327,20 @@
   cursor: not-allowed;
 }
 
+.roster-archived.mantine-Accordion-root {
+  border-bottom: 1px solid var(--rule);
+}
+.roster-archived .mantine-Accordion-item {
+  border: 0;
+  background: none;
+}
+.roster-archived .mantine-Accordion-control {
+  padding-inline: 4px;
+  background: none;
+}
+.roster-archived .mantine-Accordion-content {
+  padding: 0;
+}
 .roster-archived .roster-archived-title {
   font-weight: 600;
 }
@@ -393,10 +367,7 @@
   display: grid;
   justify-items: center;
   gap: 12px;
-  padding: 32px 20px;
-  border: 1px solid var(--app-border);
-  border-radius: 20px;
-  background: radial-gradient(ellipse at 50% 0%, var(--app-hero), var(--app-surface) 70%);
+  padding: 24px 0;
   text-align: center;
 }
 .roster-welcome-slots {
@@ -433,23 +404,15 @@
   gap: 8px 12px;
 }
 
-/* Party entry point: the roster's faces (or an icon) and a label, 44px tall. */
-.roster-link {
-  display: inline-flex;
-  align-items: center;
+/* Party entry point: the roster's faces (or an icon) and its name. */
+.roster-link.btn {
+  text-align: start;
+  justify-content: flex-start;
   gap: 10px;
-  min-height: 44px;
-  padding: 4px 14px 4px 6px;
-  border: 1px solid var(--app-border);
-  border-radius: 12px;
-  background: var(--app-surface);
-  color: var(--app-text);
-  font-weight: 600;
-  text-decoration: none;
-  transition: border-color 150ms ease;
+  padding: 4px 14px 4px 8px;
 }
-.roster-link:hover {
-  border-color: var(--app-accent);
+.roster-link[data-quiet] {
+  padding-inline: 6px;
 }
 .roster-link-faces {
   display: inline-flex;
@@ -457,58 +420,24 @@
 .roster-link-face {
   display: grid;
   place-items: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  border: 2px solid var(--app-surface);
-  background: var(--app-raised);
-  color: var(--app-muted);
-  font-family: Georgia, Cambria, serif;
-  font-size: 0.95rem;
+}
+/* A small face is a face and its edge, no more. */
+.roster-link-face .portrait-medallion {
+  border: 0;
+  box-shadow: 0 0 0 2px var(--leather-edge);
+  font-size: var(--fs-meta);
+}
+.roster-link-face[data-active] .portrait-medallion {
+  box-shadow: 0 0 0 2px var(--mark);
 }
 .roster-link-face + .roster-link-face {
-  margin-left: -10px;
-}
-.roster-link-face[data-active] {
-  background: var(--app-accent);
-  color: var(--app-on-accent);
-}
-.roster-link-face.is-icon {
-  color: var(--app-accent);
+  margin-inline-start: -8px;
 }
 .roster-link-meta {
   color: var(--app-muted);
   font-size: var(--fs-meta);
   font-weight: 400;
 }
-/* The DM's reserve link is a quiet text link beside Party's primary action: accent text, no box,
-   the same 44px hit area. */
-.roster-link[data-quiet] {
-  border-color: transparent;
-  background: transparent;
-  padding-inline: 6px;
-  color: var(--app-accent);
-}
-.roster-link[data-quiet]:hover {
-  border-color: transparent;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.roster-link[data-quiet] .roster-link-face.is-icon {
-  width: auto;
-  height: auto;
-  border: 0;
-  background: transparent;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .roster-card,
-  .roster-new,
-  .roster-link {
-    transition: none;
-  }
-}
-
 .party-benched-link {
   display: inline-flex;
   align-items: center;
@@ -539,16 +468,8 @@
    the name in the serif, class and level, and one tonal "Play" button; the footers of a row line
    up. The welcome shows two cards a row on phones and three from 48em (an odd last card stays in
    the first column); My characters keeps them smaller than the Player's own roster. */
-.roster-welcome[data-claim] {
-  padding: 28px 12px;
-}
 .roster-welcome[data-claim] .roster-welcome-text {
   max-width: 60ch;
-}
-@media (min-width: 48em) {
-  .roster-welcome[data-claim] {
-    padding: 32px 24px;
-  }
 }
 /* The frame is the size container, so the column count follows the room and the text size. */
 .claim-frame {
@@ -606,7 +527,7 @@
 .claim-grid[data-layout='roster'][data-count='1'] {
   --claim-cols: 1;
 }
-.claim-grid[data-layout='roster'][data-count='1'] .claim-card {
+.claim-grid[data-layout='roster'][data-count='1'] .claim-card.page-card {
   grid-template-columns: 7rem minmax(0, 1fr);
   grid-template-rows: 1fr auto;
   text-align: start;
@@ -614,7 +535,6 @@
 .claim-grid[data-layout='roster'][data-count='1'] .claim-plate {
   grid-row: 1 / -1;
   border-bottom: 0;
-  border-inline-end: 1px solid var(--app-border);
 }
 .claim-grid[data-layout='roster'][data-count='1'] .claim-text {
   align-content: center;
@@ -635,26 +555,21 @@
     --claim-cols: 2;
   }
 }
-.claim-card {
-  min-width: 0;
+.claim-card.page-card {
   display: grid;
   grid-template-rows: auto 1fr auto;
-  border: 1px solid var(--app-border);
-  border-radius: 16px;
-  background: var(--app-surface);
-  color: var(--app-text);
+  padding: 0;
   overflow: hidden;
   text-align: center;
 }
-.claim-grid[data-full] .claim-card {
+.claim-grid[data-full] .claim-card.page-card {
   grid-template-rows: auto 1fr;
 }
 .claim-plate {
   --plate-ratio: 125%;
-  border-bottom: 1px solid var(--app-border);
 }
 .claim-plate .portrait-plate-monogram {
-  font-size: clamp(2.75rem, 2rem + 3vw, 4rem);
+  font-size: clamp(2.75rem, 2rem + 3vw, 4rem); /* style-ok: grows with the window */
 }
 .claim-text {
   display: grid;
@@ -677,7 +592,7 @@
   padding-bottom: 10px;
 }
 .claim-play {
-  margin: 10px 8px 8px;
+  margin: 10px 8px 12px;
   height: auto;
   min-height: 44px;
   padding: 8px 10px;
@@ -689,11 +604,8 @@
   line-height: 1.2;
 }
 /* My characters: small plates, the name at body size. */
-.claim-grid[data-layout='roster'] .claim-card {
-  border-radius: 12px;
-}
 .claim-grid[data-layout='roster'] .portrait-plate-monogram {
-  font-size: 2.25rem;
+  font-size: var(--fs-40);
 }
 .claim-grid[data-layout='roster'] .claim-text {
   padding: 8px 6px 0;
@@ -705,7 +617,7 @@
   font-size: var(--fs-body);
 }
 .claim-grid[data-layout='roster'] .claim-play {
-  margin: 8px 6px 6px;
+  margin: 8px 6px 10px;
 }
 /* The claim confirmation: who it is beside the consequence. */
 .claim-ask {

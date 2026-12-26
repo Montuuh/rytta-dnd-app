@@ -1,7 +1,7 @@
 import { test, expect, type Locator, type Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 import { campaignId, identityFixture } from './fixtures/identity.ts'
-import { capture, expectTouchTargets, limitMatrix } from './fixtures/audit.ts'
+import { capture, expectNamesHoldText, expectTouchTargets, limitMatrix } from './fixtures/audit.ts'
 import { andyId, celiaId, chronicleServer, elenorId, gobtaId } from './fixtures/chronicles.ts'
 import { kindIds, mapServer, ownerStory, threadIds } from './fixtures/chronicles-map.ts'
 
@@ -462,6 +462,57 @@ test('RYT-215 a phone after Rearrange or Fit shows zone cards or legible names',
   await page.getByRole('button', { name: 'Encuadrar el mapa' }).click()
   await readable()
 })
+
+for (const [name, options] of [
+  ['a Player', {}],
+  ['the DM', { dm: true }],
+  ['one person', { dm: true, query: `?focus=${andyId}` }],
+  ['the owner’s story', { dm: true, story: true }],
+  ['a story with people off the map', { dm: true, story: true, offMap: 3 }],
+] as const)
+  test(`RYT-272 the map opens with nobody under its keys: ${name}`, async ({ page }, info) => {
+    test.skip(info.project.name.endsWith('desktop'), 'Under 62em the keys are only their icons.')
+    await open(page, options)
+    const dock = page.locator('.thr-legend-dock')
+    // The words stay in the name; the key shows its icon and its count.
+    await expect(dock.getByRole('button', { name: 'Tipos de hilo' })).toBeVisible()
+    await expect(dock.getByRole('button', { name: /^Tramas abiertas/ })).toHaveText(/\d$/)
+    for (const key of await dock.getByRole('button').all()) {
+      const box = (await key.boundingBox())!
+      expect(box.width).toBeGreaterThanOrEqual(44)
+      expect(box.width).toBeLessThan(80)
+      expect(box.height).toBeGreaterThanOrEqual(44)
+    }
+    // A tablet shows a large story as the cards of its zones.
+    const shown = '.thr-person-mark, .thr-person-labels, .thr-zone-card'
+    await expect(page.locator(shown).first()).toBeAttached()
+    await expect
+      .poll(() =>
+        page.evaluate(
+          ([tools, shown]) => {
+            const boxes = [...document.querySelectorAll(tools!)].map((x) =>
+              x.getBoundingClientRect(),
+            )
+            return [...document.querySelectorAll(shown!)]
+              .filter((part) => {
+                const a = part.getBoundingClientRect()
+                return boxes.some(
+                  (b) =>
+                    a.width > 0 &&
+                    b.width > 0 &&
+                    a.left < b.right &&
+                    b.left < a.right &&
+                    a.top < b.bottom &&
+                    b.top < a.bottom,
+                )
+              })
+              .map((part) => part.textContent)
+          },
+          [dockControls, shown],
+        ),
+      )
+      .toEqual([])
+  })
 
 for (const dm of [false, true])
   test(`RYT-215 a phone fits the map as a ring of zone cards, and a card opens its zone (${dm ? 'DM' : 'Player'})`, async ({
@@ -2144,4 +2195,14 @@ test('RYT-214 Fit keeps the zones clear of the column and the controls', async (
     )
   await page.getByRole('button', { name: 'Tipos de hilo' }).click()
   await expect(legend).not.toHaveAttribute('data-open')
+})
+
+test('RYT-260 the people off the map are named with the words they show', async ({
+  page,
+}, info) => {
+  await open(page, { dm: true, query: '?focus=all', story: true, offMap: 3 })
+  if (phone(info.project.name)) await page.getByRole('button', { name: /fuera del mapa/ }).click()
+  const people = page.locator('.thr-row-person')
+  await expect(people).toHaveCount(3)
+  await expectNamesHoldText(page, '.thr-row')
 })

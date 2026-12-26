@@ -162,7 +162,6 @@ export function ChapterProse({
         <BookBody doc={phase.doc} context={context} />
         <div className="live-proposal-acts">
           <Button
-            className="live-proposal-use"
             size="compact-md"
             loading={using}
             onClick={async () => {
@@ -178,13 +177,7 @@ export function ChapterProse({
           <Button variant="default" size="compact-md" disabled={using} onClick={() => void run()}>
             {t('live.prose.again')}
           </Button>
-          <Button
-            variant="subtle"
-            color="gray"
-            size="compact-md"
-            disabled={using}
-            onClick={onClose}
-          >
+          <Button variant="subtle" size="compact-md" disabled={using} onClick={onClose}>
             {t('live.prose.discard')}
           </Button>
         </div>
@@ -214,11 +207,11 @@ export function ChapterProse({
         ) : (
           <>
             {(phase.kind !== 'error' || !final.has(phase.code)) && (
-              <Button className="live-proposal-use" onClick={() => void run()}>
+              <Button onClick={() => void run()}>
                 {phase.kind === 'error' ? t('live.retry') : t('live.prose.run')}
               </Button>
             )}
-            <Button variant="subtle" color="gray" onClick={onClose}>
+            <Button variant="subtle" onClick={onClose}>
               {t('live.prose.cancel')}
             </Button>
           </>

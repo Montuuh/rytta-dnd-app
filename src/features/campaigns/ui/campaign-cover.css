@@ -1,0 +1,31 @@
+/* Everything fills the caller's box, so no state of the painting moves the layout. */
+.campaign-cover-wait,
+.campaign-cover-art,
+.campaign-cover-lost {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.campaign-cover-art {
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 200ms ease-out;
+}
+
+.campaign-cover-art[data-ready] {
+  opacity: 1;
+}
+
+.campaign-cover-lost {
+  display: grid;
+  place-items: center;
+  color: var(--app-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .campaign-cover-art {
+    transition: none;
+  }
+}

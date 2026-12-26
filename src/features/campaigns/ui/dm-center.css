@@ -3,137 +3,158 @@
   font-size: var(--fs-h3);
 }
 
-/* RYT-179 command centre frame. Phones: a bar under the header (back to the home, the panel
-   name opening the sheet). From 48em: a grouped side navigation beside the panel, narrower on
-   tablets so the bestiary and the storeroom keep their width, sticky on laptops. The current
-   place is accent ink with the left rail (RYT-151: selection never uses the fill). */
+/* The name of a panel, here and on the phone's bar. */
+.dm-panel-title,
+.dm-switcher {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.dm-panel-title > svg,
+.dm-switcher > svg {
+  flex: none;
+  color: var(--app-muted);
+}
+/* The panel's menu does not make its line taller than the others'. */
+.dm-panel-title > button {
+  margin-block: -8px;
+}
+.dm-panel-title > :is(h1, h2),
+.dm-switcher-name {
+  min-width: 0;
+  margin: 0;
+  font-family: var(--font-title);
+  font-size: var(--fs-h2);
+  font-weight: 500;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+/* RYT-179 command centre frame. Phones: a bar under the header (back to the home, the panel's name
+   opening the sheet). From 48em: a grouped side navigation beside the panel, sticky on laptops. */
 .dm-shell {
   display: grid;
   gap: 16px;
   min-width: 0;
 }
-
-.dm-shell-body {
-  min-width: 0;
-}
-
+.dm-shell-body,
 .dm-shell-panel {
   min-width: 0;
+}
+/* The panel takes focus when another one is chosen; the ring belongs to its controls. */
+.dm-shell-panel:focus {
+  outline: none;
 }
 
 .dm-nav-group {
   margin-top: 14px;
 }
-
 .dm-nav-heading {
   margin: 0 0 4px;
   padding-inline: 12px;
-  font-family: inherit;
-  font-size: var(--fs-meta);
-  font-weight: 600;
+  font-family: var(--font-title);
+  font-size: var(--fs-15);
   color: var(--app-muted);
 }
-
 .dm-nav-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
   display: grid;
   gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
-
+/* Icon beside the label; a pending count sits on its own line under the label. */
 .dm-nav-link {
-  /* Icon beside the label; a pending count sits on its own line under the label. */
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
   column-gap: 10px;
   min-height: 44px;
   padding: 6px 12px;
-  border-radius: var(--mantine-radius-sm);
+  border-radius: 0 var(--r-2) var(--r-2) 0;
   color: var(--app-text);
   text-decoration: none;
   font-weight: 600;
   line-height: 1.25;
 }
-
-.dm-nav-link svg {
-  grid-row: 1 / span 2;
+.dm-nav-link > svg {
   color: var(--app-muted);
 }
-
-.dm-nav-link:hover {
-  background: var(--app-hover);
+.dm-nav-link:has(> .dm-nav-count) > svg {
+  grid-row: 1 / span 2;
 }
-
 .dm-nav-link:focus-visible {
   outline-offset: -3px;
 }
-
-.dm-nav-link[aria-current='page'],
-.dm-nav-link[aria-current='page']:hover {
-  color: var(--app-accent);
-  background: var(--app-select-tint);
-  box-shadow: var(--select-rail);
+@media (hover: hover) {
+  .dm-nav-link:hover {
+    background: color-mix(in srgb, var(--rule) 12%, transparent);
+  }
 }
-
-.dm-nav-link[aria-current='page'] svg {
-  color: var(--app-accent);
+/* Where one is: the rail and its light. */
+.dm-nav-link[aria-current='page'] {
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--metal-2) 28%, transparent),
+    color-mix(in srgb, var(--metal-2) 6%, transparent)
+  );
+  box-shadow: inset 4px 0 0 var(--mark);
 }
-
+.dm-nav-link[aria-current='page'] > svg {
+  color: inherit;
+}
 .dm-nav-label {
   min-width: 0;
   overflow-wrap: break-word;
 }
-
 .dm-nav-count {
   grid-column: 2;
   font-size: var(--fs-meta);
-  font-weight: 700;
-  color: var(--app-accent);
+  font-weight: 500;
+  color: var(--app-muted);
 }
 
 .dm-phone-bar {
   display: none;
 }
-
 /* A wrapper only: on phones inside a panel the refresh control moves into the bar. */
 .dm-head-refresh {
   display: contents;
+}
+
+/* The time of the last check is announced, not shown: in the phone's bar and on the landing. */
+.dm-phone-refresh .refresh-stamp,
+.dm-shell:not([data-panel]) .dm-head-refresh .refresh-stamp {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }
 
 @media (max-width: 47.99em) {
   .dm-side-nav {
     display: none;
   }
-
   .dm-phone-bar {
     display: grid;
     gap: 2px;
     margin-top: -6px;
   }
-
   .dm-shell .dm-admin-heading {
     font-size: var(--fs-h2);
   }
-
-  /* As in the page head: the time of the last check is announced, not shown. */
-  .dm-phone-refresh .refresh-stamp {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-    white-space: nowrap;
-  }
-
   .dm-phone-bar-row {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 8px;
   }
-
+  .dm-phone-bar-row .live-quill {
+    margin-inline-start: auto;
+  }
   .dm-back-link {
     display: inline-flex;
     align-items: center;
@@ -141,61 +162,28 @@
     min-height: 44px;
     margin-inline-start: -6px;
     padding-inline: 6px;
-    border-radius: var(--mantine-radius-sm);
-    color: var(--app-accent);
     font-size: var(--fs-meta);
     font-weight: 600;
-    text-decoration: none;
   }
-
-  .dm-switcher {
+  .dm-phone-bar-title {
     display: flex;
     align-items: center;
-    gap: 10px;
-    width: 100%;
+    gap: 8px;
+  }
+  .dm-switcher {
+    flex: 1 1 0;
     min-height: 48px;
     padding: 4px 0;
-    border-radius: var(--mantine-radius-sm);
+    border-radius: var(--r-1);
     color: var(--app-text);
   }
-
-  .dm-switcher-icon {
-    flex: none;
-    color: var(--app-accent);
-  }
-
-  .dm-switcher-name {
-    min-width: 0;
-    font-family: var(--mantine-font-family-headings);
-    font-size: var(--fs-h2);
-    line-height: 1.15;
-    overflow-wrap: anywhere;
-  }
-
-  .dm-switcher-chevron {
-    flex: none;
-    color: var(--app-muted);
-  }
-
-  /* Inside a panel the bar names the screen: the h1 stays for assistive technology only, and the
-     refresh control moves into the bar. */
-  .dm-shell[data-panel] .dm-shell-head {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-    white-space: nowrap;
-  }
-
   .dm-shell[data-panel] .dm-head-refresh {
     display: none;
   }
-
-  /* The panel's own heading repeats the bar: read once, and the first control moves up. */
-  .dm-shell-panel .dm-panel-title,
-  .dm-shell-panel .bst-head-title,
-  .dm-shell-panel #store-heading {
+  /* Inside a panel the bar names the screen: the h1 and the panel's own heading are only heard. */
+  .dm-shell[data-panel] .dm-shell-head,
+  .dm-shell-panel .dm-panel-title {
+    display: block;
     position: absolute;
     width: 1px;
     height: 1px;
@@ -209,71 +197,43 @@
   .dm-phone-refresh {
     display: none;
   }
-
   .dm-shell-body {
     display: grid;
     grid-template-columns: 12.5rem minmax(0, 1fr);
     gap: 24px;
     align-items: start;
   }
-
   .dm-side-nav {
     padding-top: 2px;
   }
-
-  .dm-side-nav > .dm-nav-link:first-child {
-    margin-bottom: 4px;
+}
+/* RYT-255 (R6): the landing's two columns take the room of the side navigation below 75em. */
+@media (min-width: 48em) and (max-width: 74.99em) {
+  .dm-shell[data-side-nav='wide'] .dm-shell-body {
+    display: block;
+  }
+  .dm-shell[data-side-nav='wide'] .dm-side-nav {
+    display: none;
   }
 }
-
 @media (min-width: 62em) {
   .dm-shell-body {
     grid-template-columns: 15rem minmax(0, 1fr);
     gap: 32px;
   }
-
   .dm-side-nav {
     position: sticky;
-    top: 16px;
+    top: calc(var(--notices-h) + 16px);
   }
 }
 
 /* The sheet: the same groups as the side navigation, rows sized for thumbs. */
-.dm-sheet .mantine-Drawer-content {
-  flex: 0 0 auto;
-  width: 100%;
-  max-width: 100%;
-  height: auto;
-  max-height: 86dvh;
-  margin-top: auto;
-  border-radius: 18px 18px 0 0;
-  background: var(--app-surface);
-  padding-bottom: env(safe-area-inset-bottom);
-}
-
-/* One surface from the grab edge to the last link. */
-.dm-sheet .mantine-Drawer-header {
-  background: var(--app-surface);
-}
-
-/* The panel takes focus when another one is chosen; the ring belongs to its controls. */
-.dm-shell-panel:focus {
-  outline: none;
-}
-
-.dm-sheet .mantine-Drawer-title {
-  font-family: var(--mantine-font-family-headings);
-  font-size: var(--fs-h3);
-}
-
 .dm-sheet-nav {
   padding-bottom: 12px;
 }
-
 .dm-sheet-nav .dm-nav-link {
   min-height: 52px;
 }
-
 .dm-sheet-nav .dm-nav-group {
   margin-top: 10px;
 }

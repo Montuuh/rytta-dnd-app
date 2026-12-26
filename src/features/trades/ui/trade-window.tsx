@@ -1,6 +1,13 @@
 import { formatGp } from '@/shared/lib/money'
 import { localizedName } from '@/shared/lib/translations'
-import { useEffect, useRef, useState, type Ref } from 'react'
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ComponentProps,
+  type ComponentType,
+  type Ref,
+} from 'react'
 import { Alert, Button, Group, Text, UnstyledButton, VisuallyHidden } from '@mantine/core'
 import { Modal } from '@/shared/ui/overlays'
 import { focusWhenReady } from '@/shared/ui/focus-when-ready'
@@ -8,8 +15,8 @@ import { usePhone } from '@/shared/ui/use-viewport'
 import { useReducedMotion } from '@mantine/hooks'
 import {
   ArrowLeftRight,
+  Check,
   ChevronDown,
-  Coins,
   Handshake,
   Info,
   Lock,
@@ -22,8 +29,8 @@ import {
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import {
-  CharacterPortrait,
-  ItemIcon,
+  type CharacterPortrait,
+  ItemThing,
   Stepper,
   useCampaignPortraits,
   type CatalogueItem,
@@ -42,9 +49,16 @@ import {
   type TradeItem,
   type TradeSide,
 } from '../domain/trade'
-import { useItemDetails } from './item-details'
+import { lookOf, useItemDetails } from './item-details'
 import { ItemPicker } from './item-picker'
 import { PartnerItemSheet } from './partner-item-sheet'
+import { CoinsGlyph } from '@/shared/ui/glyphs/drawings/coins'
+import { QuantityTag } from '@/shared/ui/quantity-tag'
+import { RarityMark } from '@/shared/ui/rarity-mark'
+import '@/shared/ui/wood.css'
+
+/** RYT-269: the partner's face, which the app places here: this feature does not know classes. */
+export type PartnerFace = ComponentType<ComponentProps<typeof CharacterPortrait>>
 
 type Draft = { lines: OfferLine[]; gold: number }
 
@@ -53,6 +67,7 @@ type Draft = { lines: OfferLine[]; gold: number }
  * Your edits save immediately (gold is debounced); every saved change reopens both seals.
  */
 export function TradeWindow({
+  Face,
   campaignId,
   trade,
   items,
@@ -61,6 +76,7 @@ export function TradeWindow({
   refresh,
   onMinimize,
 }: {
+  Face: PartnerFace
   campaignId: string
   trade: Trade
   items: TradeItem[]
@@ -80,7 +96,9 @@ export function TradeWindow({
   // RYT-109: Mantine closes every open modal on Escape; the window stays while the sheet is up.
   const [itemSheet, setItemSheet] = useState<{ item: TradeItem; quantity: number } | null>(null)
   const reduceMotion = useReducedMotion()
-  const partnerSide = useRef<HTMLElement>(null)
+  // State and not refs: the dialog draws its content after its first render.
+  const [partnerSide, setPartnerSide] = useState<HTMLElement | null>(null)
+  const [foot, setFoot] = useState<HTMLElement | null>(null)
   const slots = useRef<HTMLDivElement>(null)
   // Where focus goes once the picker closes: the slot that opened it, or the slot it filled.
   const focusAfterPicker = useRef<string | null>(null)
@@ -217,18 +235,19 @@ export function TradeWindow({
   const sealed = trade.you.confirmed && !pending
   const partnerLines = offerLines(trade.partner)
   const partnerUnits = partnerLines.reduce((sum, line) => sum + line.quantity, 0)
-  // Phones stack the offers; the peek bar only helps while the partner's column is out of view.
+  // Phones stack the offers: the peek stands in for the partner's side only until its name is above
+  // the foot, so "Bea da" is never read twice.
   const [partnerInView, setPartnerInView] = useState(false)
   useEffect(() => {
-    const node = partnerSide.current
-    if (!node || typeof IntersectionObserver === 'undefined') return
+    const name = partnerSide?.querySelector('header')
+    if (!name || !foot || typeof IntersectionObserver === 'undefined') return
     const observer = new IntersectionObserver(
       ([entry]) => setPartnerInView(!!entry?.isIntersecting),
-      { threshold: 0.6 },
+      { threshold: 1, rootMargin: `0px 0px -${foot.offsetHeight}px 0px` },
     )
-    observer.observe(node)
+    observer.observe(name)
     return () => observer.disconnect()
-  }, [])
+  }, [partnerSide, foot])
   // Nothing on either side: there is no deal to accept (the server refuses it too).
   const emptyDeal =
     shown.lines.length === 0 &&
@@ -257,9 +276,7 @@ export function TradeWindow({
         ? RefreshCw
         : status.tone === 'empty'
           ? Info
-          : trade.partner.confirmed
-            ? Lock
-            : LockOpen
+          : null
 
   return (
     <Modal
@@ -273,11 +290,11 @@ export function TradeWindow({
       title={
         <span className="trade-title">
           {/* RYT-074: the partner's face beside the barter table's title. */}
-          <CharacterPortrait
+          <Face
             campaignId={campaignId}
             characterId={trade.partner.character_id}
             name={partner}
-            path={portraits.get(trade.partner.character_id) ?? null}
+            path={portraits.get(trade.partner.character_id)}
             size={36}
           />
           <span className="user-copy">{t('trade.window.title', { name: partner })}</span>
@@ -321,8 +338,9 @@ export function TradeWindow({
           </span>
         </div>
         <OfferColumn
-          ref={partnerSide}
+          ref={setPartnerSide}
           onShowItem={setItemSheet}
+          details={details}
           side={trade.partner}
           label={theirLabel}
           confirmed={trade.partner.confirmed}
@@ -331,7 +349,7 @@ export function TradeWindow({
           gold={trade.partner.gold}
         />
       </div>
-      <footer className="trade-footer">
+      <footer className="trade-footer" ref={setFoot}>
         {/* J3-03: the refusal sits right above "Accept", where a phone's sticky footer is. */}
         {error && (
           <Alert color="red" role="alert" className="trade-error">
@@ -340,32 +358,28 @@ export function TradeWindow({
         )}
         {/* Phones stack the offers: keep what the partner gives in view next to "Accept". */}
         <UnstyledButton
-          className="trade-peek"
+          className="btn btn-leather trade-peek"
           data-confirmed={trade.partner.confirmed || undefined}
           data-hidden={partnerInView || undefined}
           aria-label={t('trade.window.peekLabel', { name: partner })}
           onClick={() =>
-            partnerSide.current?.scrollIntoView({
+            partnerSide?.scrollIntoView({
               block: 'start',
               behavior: reduceMotion ? 'auto' : 'smooth',
             })
           }
         >
-          <span className="trade-peek-seal" aria-hidden="true">
-            {trade.partner.confirmed ? <Lock size={16} /> : <LockOpen size={16} />}
-          </span>
           <span className="trade-peek-who user-copy">{theirLabel}</span>
           <span className="trade-peek-items">
             {t('trade.window.peekItems', { count: partnerUnits })}
           </span>
           <span className="trade-peek-gold">
-            <Coins size={16} aria-hidden="true" />
             {t('trade.window.gp', { gold: formatGp(trade.partner.gold, i18n.language) })}
           </span>
           <ChevronDown size={18} aria-hidden="true" className="trade-peek-go" />
         </UnstyledButton>
         <div aria-live="polite" className="trade-status" data-tone={status.tone}>
-          <StatusIcon size={16} aria-hidden="true" className="trade-status-icon" />
+          {StatusIcon && <StatusIcon size={16} aria-hidden="true" className="trade-status-icon" />}
           <span>{status.text}</span>
         </div>
         <div className="trade-footer-actions">
@@ -423,7 +437,7 @@ export function TradeWindow({
             data-sealed={sealed || undefined}
             leftSection={
               sealed ? (
-                <Lock size={20} aria-hidden="true" />
+                <Check size={20} aria-hidden="true" />
               ) : (
                 <Handshake size={20} aria-hidden="true" />
               )
@@ -441,6 +455,7 @@ export function TradeWindow({
       {itemSheet && (
         <PartnerItemSheet
           item={itemSheet.item}
+          details={details}
           quantity={itemSheet.quantity}
           onClose={() => {
             const id = itemSheet.item.item_id
@@ -502,11 +517,10 @@ function OfferColumn({
   const { t, i18n } = useTranslation()
   const headingId = `trade-side-${own ? 'you' : 'partner'}`
   const state = t(confirmed ? 'trade.window.ready' : 'trade.window.editing')
-  const firstEmpty = lines.length
   return (
     <section
       ref={ref}
-      className="trade-side"
+      className="trade-side wood"
       data-own={own || undefined}
       data-confirmed={confirmed || undefined}
       aria-labelledby={headingId}
@@ -516,11 +530,6 @@ function OfferColumn({
           {label}
         </h3>
         <span className="trade-side-state" data-confirmed={confirmed || undefined}>
-          {confirmed ? (
-            <Lock size={16} aria-hidden="true" />
-          ) : (
-            <LockOpen size={16} aria-hidden="true" />
-          )}
           {state}
         </span>
       </header>
@@ -528,85 +537,53 @@ function OfferColumn({
         className="trade-slots"
         aria-label={t('trade.window.slots', { side: label, used: lines.length, total: tradeSlots })}
       >
-        {Array.from({ length: tradeSlots }, (_, index) => {
-          const line = lines[index]
-          const item = line ? byId.get(line.item_id) : undefined
-          if (line && item) {
-            const content = (
-              <>
-                <span className="trade-slot-top" aria-hidden="true">
-                  <span className="trade-slot-icon">
-                    <ItemIcon
-                      icon={item.icon}
-                      imagePath={item.image_path ?? details?.get(item.definition_id)?.image_path}
-                      size={26}
-                    />
-                  </span>
-                  <span className="trade-slot-qty">×{line.quantity}</span>
-                </span>
-                <span className="trade-slot-name user-copy" aria-hidden="true">
-                  {localizedName(item, i18n.language)}
-                </span>
-              </>
-            )
-            return (
-              <li key={line.item_id}>
-                {own ? (
-                  <UnstyledButton
-                    data-slot={line.item_id}
-                    data-problem={line.item_id === problemItem || undefined}
-                    className={`trade-slot filled rarity-${item.rarity}`}
-                    aria-label={t('trade.window.slotItem', {
-                      name: localizedName(item, i18n.language),
-                      quantity: line.quantity,
-                    })}
-                    onClick={() => onSlot?.(line.item_id)}
-                  >
-                    {content}
-                  </UnstyledButton>
-                ) : (
-                  // RYT-109: the partner's item opens a read-only sheet with its picture and text.
-                  <UnstyledButton
-                    className={`trade-slot filled rarity-${item.rarity}`}
-                    aria-haspopup="dialog"
-                    data-partner-item={line.item_id}
-                    aria-label={t('trade.window.slotPartner', {
-                      name: localizedName(item, i18n.language),
-                      quantity: line.quantity,
-                    })}
-                    onClick={() => onShowItem?.({ item, quantity: line.quantity })}
-                  >
-                    {content}
-                  </UnstyledButton>
-                )}
-              </li>
-            )
-          }
+        {lines.map((line) => {
+          const item = byId.get(line.item_id)
+          if (!item) return null
+          const name = localizedName(item, i18n.language)
+          // RYT-109: the partner's item opens a read-only sheet with its picture and text.
+          const press = own
+            ? {
+                'data-slot': line.item_id,
+                'data-problem': line.item_id === problemItem || undefined,
+                'aria-label': t('trade.window.slotItem', { name, quantity: line.quantity }),
+                onClick: () => onSlot?.(line.item_id),
+              }
+            : {
+                'data-partner-item': line.item_id,
+                'aria-haspopup': 'dialog' as const,
+                'aria-label': t('trade.window.slotPartner', { name, quantity: line.quantity }),
+                onClick: () => onShowItem?.({ item, quantity: line.quantity }),
+              }
           return (
-            <li key={`empty-${index}`} aria-hidden={own && index === firstEmpty ? undefined : true}>
-              {own && index === firstEmpty ? (
-                <UnstyledButton
-                  data-slot="add"
-                  className="trade-slot empty add"
-                  onClick={() => onSlot?.(null)}
-                >
-                  <Plus size={22} aria-hidden="true" />
-                  <span className="trade-slot-name">{t('trade.window.addItem')}</span>
-                </UnstyledButton>
-              ) : (
-                <div className="trade-slot empty" />
-              )}
+            <li key={line.item_id}>
+              <UnstyledButton className="trade-slot" {...press}>
+                <span className="trade-slot-art">
+                  <ItemThing item={lookOf(item, details)} size={72} glow />
+                  <QuantityTag value={line.quantity} className="trade-slot-quantity" />
+                </span>
+                <span className="trade-slot-name user-copy">{name}</span>
+                <RarityMark rarity={item.rarity} iconOnly />
+              </UnstyledButton>
             </li>
           )
         })}
+        {own && lines.length < tradeSlots && (
+          <li>
+            <UnstyledButton data-slot="add" className="trade-slot" onClick={() => onSlot?.(null)}>
+              <span className="trade-slot-place">
+                <Plus size={24} aria-hidden="true" />
+              </span>
+              <span className="trade-slot-name">{t('trade.window.addItem')}</span>
+            </UnstyledButton>
+          </li>
+        )}
       </ul>
       {!own && lines.length === 0 && (
-        <Text size="sm" c="dimmed" className="trade-side-nothing">
-          {t('trade.window.partnerNothing')}
-        </Text>
+        <p className="trade-side-nothing">{t('trade.window.partnerNothing')}</p>
       )}
       <div className="trade-gold">
-        <Coins size={20} aria-hidden="true" className="trade-gold-icon" />
+        <CoinsGlyph size={22} aria-hidden="true" />
         {own && onGold ? (
           <>
             <Stepper
@@ -626,9 +603,9 @@ function OfferColumn({
               required
               longPress
             />
-            <Text size="sm" c="dimmed" className="trade-purse">
+            <span className="trade-purse">
               {t('trade.window.goldPurse', { gold: formatGp(purse ?? 0, i18n.language) })}
-            </Text>
+            </span>
           </>
         ) : (
           <span className="trade-gold-value">

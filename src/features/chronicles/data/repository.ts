@@ -6,13 +6,16 @@ import {
   chronicleSchema,
   episodeSchema,
   factSchema,
+  membershipSchema,
   personSchema,
   revisionSchema,
   type EpisodeDraft,
   type FactDraft,
   type GroupField,
+  type MembershipDraft,
   type PersonDraft,
 } from '../domain/chronicle'
+import type { BatchAnswer, BatchOp } from '../domain/faction-convert'
 
 async function client() {
   if (config.VITE_DATA_MODE !== 'supabase') throw new Error('Demo is read-only')
@@ -109,6 +112,56 @@ export async function deleteFact(campaignId: string, factId: string, revision: n
     expected_revision: revision,
   })
   if (error) throw fail(error.message)
+}
+
+/** RYT-238: creates or edits who belongs to a faction and when. */
+export async function saveMembership(
+  campaignId: string,
+  membershipId: string,
+  revision: number | null,
+  draft: MembershipDraft,
+) {
+  const { data, error } = await (
+    await client()
+  ).rpc('save_chronicle_membership', {
+    target_campaign: uuid(campaignId),
+    target_membership: uuid(membershipId),
+    expected_revision: revision,
+    payload: draft,
+  })
+  if (error) throw fail(error.message)
+  return membershipSchema.parse(data)
+}
+
+export async function deleteMembership(campaignId: string, membershipId: string, revision: number) {
+  const { error } = await (
+    await client()
+  ).rpc('delete_chronicle_membership', {
+    target_campaign: uuid(campaignId),
+    target_membership: uuid(membershipId),
+    expected_revision: revision,
+  })
+  if (error) throw fail(error.message)
+}
+
+/** RYT-240: thread, membership and person writes as one step, all or none. */
+export async function applyBatch(campaignId: string, operations: BatchOp[]) {
+  const { data, error } = await (
+    await client()
+  ).rpc('apply_chronicle_batch', {
+    target_campaign: uuid(campaignId),
+    operations,
+  })
+  if (error) throw fail(error.message)
+  return z
+    .array(
+      z.object({
+        id: z.uuid(),
+        revision: z.number().int().optional(),
+        deleted: z.boolean().optional(),
+      }),
+    )
+    .parse(data) satisfies BatchAnswer[]
 }
 
 /** E1 A: creates or edits an episode (number, title, date). */

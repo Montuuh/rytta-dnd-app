@@ -1,12 +1,12 @@
-/* RYT-034 trade window. Uses the app's semantic tokens only (both themes, all class themes). */
-
+/* RYT-034: the trade. Two offers lie on the wood, one in front of the other, and two seals of wax
+   between them close the deal. */
 .trade-title {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
-  font-family: var(--mantine-font-family-headings);
+  gap: 12px;
+  font-family: var(--font-title);
   font-size: var(--fs-h3);
-  font-weight: 700;
+  font-weight: 600;
 }
 .trade-window-body {
   display: flex;
@@ -17,14 +17,12 @@
   max-width: 70ch;
 }
 .trade-expiry {
+  font-variant-numeric: lining-nums tabular-nums;
   white-space: nowrap;
-  font-variant-numeric: tabular-nums;
 }
-
-/* Two offers facing each other across a seam that carries both seals. */
 .trade-table {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 64px minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) 60px minmax(0, 1fr);
   align-items: stretch;
   gap: 8px;
 }
@@ -32,159 +30,142 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
+  min-width: 0;
   padding: 14px;
-  border-radius: 14px;
-  background: var(--app-surface);
-  border: 1px solid var(--app-border);
-  transition:
-    border-color 160ms ease,
-    box-shadow 160ms ease;
-}
-.trade-side[data-own] {
-  background: var(--app-raised);
 }
 .trade-side[data-confirmed] {
-  border-color: var(--app-accent);
-  box-shadow: inset 0 0 0 1px var(--app-accent);
+  outline: 3px solid var(--mark);
+  outline-offset: -3px;
 }
 .trade-side-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  flex-wrap: wrap;
+  gap: 4px 8px;
 }
 .trade-side-title {
   margin: 0;
-  font-family: var(--mantine-font-family-headings);
+  font-family: var(--font-title);
   font-size: var(--fs-h3);
+  font-weight: 600;
+  text-shadow: var(--wood-letter);
 }
 .trade-side-state {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
+  color: var(--wood-ink-soft);
   font-size: var(--fs-meta);
-  color: var(--app-muted);
+  text-shadow: var(--wood-letter);
 }
 .trade-side-state[data-confirmed] {
-  color: var(--app-accent);
+  color: var(--wood-ink);
   font-weight: 700;
-}
-
-.trade-slots {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  /* At most four per row; slots widen with the text size, so large text gets fewer, wider slots. */
-  grid-template-columns: repeat(auto-fill, minmax(max(4.5rem, calc((100% - 24px) / 4)), 1fr));
-  gap: 8px;
-}
-.trade-slot {
-  position: relative;
-  width: 100%;
-  min-height: 84px;
-  height: 100%;
-  border-radius: 10px;
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  justify-content: flex-start;
-  gap: 6px;
-  padding: 6px;
-  text-align: start;
-  color: var(--app-text);
-}
-.trade-slot.empty {
-  border: 1px dashed var(--app-border);
-  color: var(--app-muted);
-}
-.trade-slot.add {
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  border-style: dashed;
-  border-color: var(--app-accent-secondary);
-  color: var(--app-accent-secondary);
-  cursor: pointer;
-}
-.trade-slot.filled {
-  background: color-mix(in srgb, var(--rarity) 10%, var(--app-bg));
-  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--rarity) 60%, transparent);
-}
-button.trade-slot.filled:hover,
-.trade-slot.add:hover {
-  background: var(--app-hover);
-}
-/* Icon and quantity share the top row, so the quantity can never sit on the icon. */
-.trade-slot-top {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 4px;
-}
-.trade-slot-icon {
-  color: var(--rarity);
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-}
-.trade-slot-qty {
-  flex-shrink: 0;
-  min-width: 1.75em;
-  padding: 1px 5px;
-  border-radius: 6px;
-  background: color-mix(in srgb, var(--rarity) 22%, var(--app-surface));
-  color: var(--app-text);
-  font-size: var(--fs-tag);
-  font-weight: 700;
-  line-height: 1.3;
-  text-align: center;
-  font-variant-numeric: tabular-nums;
-}
-.trade-slot-name,
-.trade-slot-name.user-copy {
-  font-size: var(--fs-tag);
-  line-height: 1.25;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  max-width: 100%;
-  /* Break between words; only a single word longer than the slot is hyphenated. */
-  overflow-wrap: break-word;
-  word-break: normal;
-  hyphens: auto;
 }
 .trade-side-nothing {
-  display: none;
+  margin: 0;
+  color: var(--wood-ink-soft);
+  font-size: var(--fs-meta);
+  text-shadow: var(--wood-letter);
 }
-
+.trade-slots {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr));
+  align-content: start;
+  gap: 8px 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.trade-slot {
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  gap: 2px;
+  width: 100%;
+  min-height: 7rem;
+  padding: 4px;
+  border-radius: var(--r-2);
+  color: var(--wood-ink);
+  font-size: var(--fs-meta);
+  line-height: 1.25;
+  text-align: center;
+  text-shadow: var(--wood-letter);
+}
+.trade-slot-art {
+  position: relative;
+}
+.trade-slot-quantity {
+  position: absolute;
+  right: -10px;
+  bottom: 0;
+  text-shadow: none;
+}
+.trade-slot-name {
+  display: -webkit-box;
+  max-width: 100%;
+  overflow: hidden;
+  font-weight: 600;
+  overflow-wrap: break-word;
+  hyphens: auto;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.trade-slot-place {
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  margin: 6px;
+  border: 1.5px dashed var(--wood-line);
+  border-radius: var(--r-3);
+}
+@media (hover: hover) {
+  .trade-slot:hover .trade-slot-name {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .trade-slot:hover .trade-slot-place {
+    border-color: var(--wood-gold);
+  }
+}
+/* RYT-125: a refused offer names its stack. */
+.trade-slot[data-problem] {
+  outline: 2px solid var(--wax-edge);
+}
+.trade-slot:focus-visible {
+  outline: 3px solid var(--app-focus);
+}
 .trade-gold {
   display: flex;
-  align-items: center;
   flex-wrap: wrap;
+  align-items: center;
   gap: 8px 12px;
-  padding-top: 10px;
-  border-top: 1px solid var(--app-border);
+  min-height: 57px;
+  padding-top: 12px;
+  border-top: 1px solid var(--hairline);
 }
-.trade-gold-icon {
-  color: var(--gold-accent);
+.trade-gold > svg {
+  color: var(--wood-gold);
 }
 .trade-gold-value {
+  font-family: var(--font-title);
   font-size: var(--fs-stat);
+  font-variant-numeric: lining-nums tabular-nums;
   font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  color: var(--gold-accent);
+  line-height: 1.2;
+  text-shadow: var(--wood-letter);
 }
-.trade-gold .amount-stepper {
-  flex: 0 1 auto;
+.trade-purse {
+  color: var(--wood-ink-soft);
+  font-size: var(--fs-meta);
+  font-variant-numeric: lining-nums tabular-nums;
+  text-shadow: var(--wood-letter);
 }
 .trade-gold .amount-row {
-  width: 12rem;
+  width: 11rem;
 }
 
-/* The seam: the memorable piece. Each seal locks when its side accepts. */
+/* The seals: an empty place until its side accepts, then wax. */
 .trade-seam {
   display: flex;
   flex-direction: column;
@@ -194,23 +175,22 @@ button.trade-slot.filled:hover,
   color: var(--app-muted);
 }
 .trade-seal {
-  width: 52px;
-  height: 52px;
-  border-radius: 50%;
   display: grid;
   place-items: center;
-  border: 2px dashed var(--app-border);
-  background: var(--app-bg);
-  color: var(--app-muted);
-  transition:
-    background 200ms ease,
-    transform 200ms ease;
+  width: 52px;
+  height: 52px;
+  border: 2px dashed var(--hollow-edge);
+  border-radius: 50%;
 }
-.trade-seal[data-on] {
-  border: 2px solid var(--app-accent);
-  background: var(--app-accent);
-  color: var(--app-on-accent);
-  transform: scale(1.06);
+.trade-seal[data-on],
+.trade-done-stamp {
+  border: 1px solid var(--wax-edge);
+  background: var(--wax-body);
+  box-shadow:
+    inset 0 0 0 5px var(--wax-2),
+    inset 0 0 0 6px color-mix(in srgb, var(--wax-edge) 60%, transparent),
+    var(--lift-1);
+  color: var(--wax-ink);
 }
 
 .trade-footer {
@@ -218,209 +198,121 @@ button.trade-slot.filled:hover,
   flex-direction: column;
   gap: 10px;
   padding-top: 12px;
-  border-top: 1px solid var(--app-border);
+  border-top: 1px solid var(--rule);
+}
+.trade-footer .trade-error {
+  margin: 0;
 }
 .trade-footer-actions {
   display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
   flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.trade-cancel-ask {
+  flex: 1 1 100%;
+  align-items: center;
 }
 .trade-accept {
   min-width: min(100%, 260px);
 }
-/* Mantine paints disabled buttons with its stock grey; keep the themed look instead.
-   Sealed (accepted, waiting) reads as a solid seal; blocked reads as a dashed outline. */
-.trade-accept:disabled:not([data-loading]),
-.trade-accept[data-disabled]:not([data-loading]) {
-  background-color: color-mix(in srgb, var(--app-accent) 12%, var(--app-raised));
-  color: color-mix(in srgb, var(--app-accent) 55%, var(--app-muted));
-  border: 1px dashed color-mix(in srgb, var(--app-accent) 45%, var(--app-border));
+/* Accepted, it stays down: one's own part is done, not refused. */
+.trade-accept[data-sealed][data-sealed]:disabled:not([data-loading]) {
+  border: 1px solid var(--leather-edge);
+  background: var(--sunk-body);
+  box-shadow: var(--sunk-shadow);
+  color: var(--sunk-ink);
 }
-.trade-accept[data-sealed]:disabled:not([data-loading]) {
-  background-color: color-mix(in srgb, var(--app-accent) 22%, var(--app-surface));
-  color: var(--app-text);
-  border: 1px solid var(--app-accent);
-}
-/* The state line sits next to "Accept": what changed is visible where the decision is made. */
 .trade-status {
   display: flex;
   align-items: flex-start;
   gap: 8px;
   min-height: 1.5em;
-  font-size: var(--fs-meta);
   color: var(--app-muted);
+  font-size: var(--fs-meta);
 }
 .trade-status-icon {
   flex-shrink: 0;
   margin-top: 0.15em;
 }
 .trade-status[data-tone='changed'] {
-  padding: 8px 10px;
-  border-radius: 10px;
-  background: color-mix(in srgb, var(--app-accent-secondary) 16%, var(--app-surface));
+  padding: 8px 12px;
+  background: var(--app-select-tint);
+  box-shadow: var(--select-rail);
   color: var(--app-text);
   font-weight: 600;
-  animation: trade-status-flash 900ms ease-out;
 }
-.trade-status[data-tone='changed'] .trade-status-icon {
-  color: var(--app-accent-secondary);
-}
-.trade-status[data-tone='saving'] .trade-status-icon {
-  animation: trade-spin 1s linear infinite;
-}
-@keyframes trade-status-flash {
-  from {
-    box-shadow: 0 0 0 3px var(--app-accent-secondary);
-  }
-  to {
-    box-shadow: 0 0 0 0 transparent;
-  }
-}
-@keyframes trade-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-/* Phones only: what the partner gives, one tap from the partner column. */
-.trade-peek {
+/* A phone stacks the two sides: what the other one gives, in sight beside "Accept". */
+.btn.trade-peek {
   display: none;
-  align-items: center;
   flex-wrap: wrap;
+  justify-content: flex-start;
   gap: 4px 10px;
-  min-height: 44px;
-  padding: 6px 10px;
-  border-radius: 12px;
-  border: 1px solid var(--app-border);
-  background: var(--app-surface);
-  color: var(--app-text);
+  padding: 6px 12px;
   font-size: var(--fs-meta);
   text-align: start;
 }
-.trade-peek[data-confirmed] {
-  border-color: var(--app-accent);
-}
-.trade-peek:hover {
-  background: var(--app-hover);
-}
-.trade-peek-seal {
-  display: inline-grid;
-  color: var(--app-muted);
-}
-.trade-peek[data-confirmed] .trade-peek-seal {
-  color: var(--app-accent);
-}
-.trade-peek-who {
-  font-weight: 700;
-}
 .trade-peek-items {
-  color: var(--app-muted);
+  font-weight: 500;
 }
 .trade-peek-gold {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
+  font-family: var(--font-title);
+  font-size: var(--fs-body);
+  font-variant-numeric: lining-nums tabular-nums;
   font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  color: var(--gold-accent);
 }
 .trade-peek-go {
   margin-inline-start: auto;
-  color: var(--app-muted);
 }
 
-/* Item picker. */
+/* What to give: one thing of the list and how many. */
 .trade-picker {
   display: flex;
   flex-direction: column;
   gap: 14px;
 }
 .trade-picker-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
   max-height: 46vh;
   overflow-y: auto;
+  /* Its own ground, so the paintings melt into it and not into nothing. */
+  background: var(--mantine-color-body);
 }
-/* Phone picker: a bottom sheet as tall as its content, the action in the thumb zone. */
-.trade-picker-sheet .mantine-Drawer-content {
-  flex: 0 0 auto;
-  width: 100%;
-  max-width: 100%;
-  height: auto;
-  max-height: 88dvh;
-  margin-top: auto;
-  border-radius: 18px 18px 0 0;
-  background: var(--app-surface);
-  padding-bottom: env(safe-area-inset-bottom);
+.trade-picker-list .rows-press[aria-selected='true'] {
+  background: var(--app-select-tint);
+  box-shadow: var(--select-rail);
 }
+.trade-picker-list .rows-press {
+  padding-inline-start: 0.75rem;
+}
+/* On a phone the action stays by the thumb. */
 .trade-picker-sheet .trade-picker-list {
   max-height: 38dvh;
 }
 .trade-picker-sheet .trade-picker-actions > * {
   flex: 1 1 10rem;
 }
-.trade-picker-row {
-  width: 100%;
-  min-height: 56px;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 6px 10px;
-  border-radius: 10px;
-}
-.trade-picker-row:hover {
-  background: var(--app-hover);
-}
-.trade-picker-row[aria-selected='true'] {
-  background: var(--app-raised);
-  box-shadow: inset 3px 0 0 var(--app-accent);
-}
-.trade-picker-icon {
-  width: 40px;
-  height: 40px;
-  border-radius: 8px;
-  display: grid;
-  place-items: center;
-  color: var(--rarity);
-  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--rarity) 55%, transparent);
-}
-.trade-picker-text {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-.trade-picker-name {
-  font-weight: 600;
-}
-.trade-picker-meta {
-  font-size: var(--fs-meta);
-  color: var(--app-muted);
-}
 .trade-picker-amount {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  padding-top: 12px;
-  border-top: 1px solid var(--app-border);
+}
+.trade-picker-description {
+  color: var(--app-muted);
 }
 .trade-picker-actions {
   display: flex;
-  justify-content: flex-end;
-  gap: 8px;
   flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
 }
 
-/* Invitation: a handshake inside a ring that empties as the time to answer runs out. */
+/* An invitation: who it is from, inside a ring that empties with the time to answer. */
 .trade-invite-header .mantine-Modal-title,
 .trade-done .mantine-Modal-title {
-  font-family: var(--mantine-font-family-headings);
+  font-family: var(--font-title);
   font-size: var(--fs-h3);
-  font-weight: 700;
+  font-weight: 600;
 }
 .trade-invite-card {
   display: flex;
@@ -429,82 +321,77 @@ button.trade-slot.filled:hover,
   gap: 12px;
 }
 .trade-invite-clock {
-  width: 96px;
-  height: 96px;
-  border-radius: 50%;
   display: grid;
   place-items: center;
-  background: conic-gradient(var(--app-accent) var(--clock, 360deg), var(--app-border) 0);
+  width: 104px;
+  height: 104px;
+  border-radius: 50%;
+  background: conic-gradient(var(--mark) var(--clock, 360deg), var(--hairline) 0);
 }
 .trade-invite-clock-face {
-  width: 82px;
-  height: 82px;
-  border-radius: 50%;
   display: grid;
   place-items: center;
-  background: var(--app-raised);
-  color: var(--app-accent);
+  width: 92px;
+  height: 92px;
+  border-radius: 50%;
+  background: var(--mantine-color-body);
 }
 .trade-invite-expiry {
-  font-variant-numeric: tabular-nums;
-  color: var(--app-accent-secondary);
+  font-variant-numeric: lining-nums tabular-nums;
 }
 .trade-invite-actions {
-  width: 100%;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 10px;
+  width: 100%;
 }
 
-/* Floating dock while a trade waits. Sits above the phone bottom bar. */
+/* While a trade waits: over the page, and over the phone's bar. */
 .trade-dock {
   position: fixed;
+  z-index: 190;
   right: 16px;
   bottom: calc(16px + env(safe-area-inset-bottom));
-  z-index: 190;
   display: flex;
+  max-width: calc(100vw - 32px);
+  border-radius: var(--r-2);
+  background: var(--page-body);
+  box-shadow: var(--lift-2);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.trade-dock:has(.trade-dock-label) {
   align-items: center;
   gap: 4px;
-  max-width: calc(100vw - 32px);
   padding: 4px 4px 4px 14px;
-  border-radius: 999px;
-  background: var(--app-raised);
-  border: 1px solid var(--app-accent);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  box-shadow:
+    0 0 0 1px var(--rule),
+    var(--lift-2);
 }
-@media (max-width: 47.99em) {
-  .trade-dock {
-    bottom: calc(var(--bottom-nav-h) + 12px + env(safe-area-inset-bottom));
-  }
-}
-.trade-dock-label,
-.trade-dock-button {
+.trade-dock-label {
   display: inline-flex;
+  flex: 1;
   align-items: center;
   gap: 8px;
+  min-width: 0;
   min-height: 44px;
   font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  color: var(--app-text);
 }
-.trade-dock:has(.trade-dock-button) {
-  padding: 0;
+.trade-dock > .btn {
+  flex: 1;
 }
-.trade-dock-button {
-  padding: 0 16px;
-  border-radius: 999px;
+/* J3-37: the page keeps room under its last row, so the dock never covers it. */
+html:has(.trade-dock) body {
+  padding-bottom: 72px;
 }
 
-/* Completion. */
+/* The deal closed. */
 .trade-done-stamp {
-  width: 84px;
-  height: 84px;
-  margin: 0 auto 12px;
-  border-radius: 50%;
   display: grid;
   place-items: center;
-  background: var(--app-accent);
-  color: var(--app-on-accent);
+  width: 88px;
+  height: 88px;
+  margin: 0 auto 12px;
+  border-radius: 50%;
   animation: trade-stamp 420ms cubic-bezier(0.2, 0.9, 0.3, 1.3) both;
 }
 @keyframes trade-stamp {
@@ -517,86 +404,81 @@ button.trade-slot.filled:hover,
     opacity: 1;
   }
 }
-.trade-done-grid {
+.trade-done-grid,
+.trade-history-sides {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 16px;
 }
+.trade-done-grid {
+  padding-block: 12px;
+  border-block: 1px solid var(--rule);
+}
 .trade-done-heading {
-  margin: 0 0 6px;
-  font-size: var(--fs-meta);
+  margin: 0 0 8px;
   color: var(--app-muted);
-  font-weight: 600;
+  font-family: var(--font-title);
+  font-size: var(--fs-17);
+  font-weight: 500;
 }
 .trade-summary-list {
-  list-style: none;
+  display: grid;
+  gap: 6px;
   margin: 0;
   padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
+  list-style: none;
 }
-.trade-summary-list li {
+.trade-summary-list > li {
   display: flex;
   align-items: center;
   gap: 8px;
 }
-.trade-summary-icon {
-  color: var(--rarity, var(--app-muted));
-  display: inline-grid;
-}
-.trade-summary-icon.gold {
-  color: var(--gold-accent);
+.trade-summary-list svg {
+  flex: none;
+  color: var(--app-muted);
 }
 
-/* RYT-097 Party entry point: a round icon that sits on a teammate's portrait, so it carries its
-   own translucent ground over any picture. The consumer positions it. */
+/* RYT-097: the way to trade, a round key on a companion's portrait; whoever shows it places it. */
 .trade-icon {
   display: grid;
   place-items: center;
   width: 44px;
   height: 44px;
+  border: 1px solid var(--leather-edge);
   border-radius: 50%;
-  color: var(--app-text);
-  background: color-mix(in srgb, var(--app-surface) 80%, transparent);
-  border: 1px solid color-mix(in srgb, var(--app-text) 22%, transparent);
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.28);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
-  transition:
-    background-color 150ms ease,
-    color 150ms ease,
-    border-color 150ms ease;
+  background: var(--leather-body);
+  box-shadow:
+    inset 0 1px 0 var(--leather-hi),
+    var(--lift-1);
+  color: var(--leather-ink);
 }
-.trade-icon:hover:not([aria-disabled='true']) {
-  color: var(--app-accent);
-  background: var(--app-surface);
-  border-color: var(--app-accent);
+.trade-icon:active:not([aria-disabled='true']) {
+  background: var(--sunk-body);
+  color: var(--sunk-ink);
 }
-/* Over light art the ring needs its own dark backing to keep 3:1 (same double ring as portraits). */
+/* Over a light picture the ring needs a dark ground of its own to be seen. */
 .trade-icon:focus-visible {
   outline: 3px solid var(--app-focus);
   outline-offset: 2px;
   box-shadow: 0 0 0 7px var(--app-bg);
 }
-/* A trade with this teammate is open: the icon brings it back. */
+/* A trade with this one is open: the key brings it back. */
 .trade-icon[data-active] {
-  color: var(--app-on-accent);
-  background: var(--app-accent);
-  border-color: var(--app-accent);
+  border-color: var(--metal-edge);
+  background: var(--metal-body);
+  color: var(--metal-ink);
 }
 .trade-icon[aria-disabled='true'] {
+  border-color: var(--off-edge);
+  background: var(--app-surface);
+  box-shadow: none;
   color: var(--app-muted);
   cursor: not-allowed;
 }
 .trade-icon[aria-busy='true'] {
   cursor: progress;
 }
-@media (prefers-reduced-motion: reduce) {
-  .trade-icon {
-    transition: none;
-  }
-}
+
 .trade-history {
   display: flex;
   flex-direction: column;
@@ -604,34 +486,22 @@ button.trade-slot.filled:hover,
 }
 .trade-history-title {
   margin: 0;
-  font-family: var(--mantine-font-family-headings);
+  font-family: var(--font-title);
+  font-weight: 500;
   font-size: var(--fs-h2);
 }
-.trade-history-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
 .trade-history-entry {
-  padding: 12px 14px;
-  border-radius: 12px;
-  background: var(--app-surface);
-  border: 1px solid var(--app-border);
+  padding: 12px 0;
+}
+.trade-history-entry + .trade-history-entry {
+  border-top: 1px solid var(--hairline);
 }
 .trade-history-head {
   display: flex;
   justify-content: space-between;
   gap: 8px;
-  font-weight: 600;
   margin-bottom: 8px;
-}
-.trade-history-sides {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
+  font-weight: 600;
 }
 
 @media (max-width: 47.99em) {
@@ -646,98 +516,51 @@ button.trade-slot.filled:hover,
   }
   .trade-footer {
     position: sticky;
-    bottom: 0;
     z-index: 1;
-    gap: 8px;
-    background: var(--mantine-color-body);
+    bottom: 0;
     padding-bottom: 8px;
+    background: var(--mantine-color-body);
   }
-  .trade-peek {
+  .btn.trade-peek:not([data-hidden]) {
     display: flex;
   }
   .trade-footer .trade-accept {
-    order: -1;
     flex: 1 1 100%;
+    order: -1;
   }
   .trade-footer-actions > :not(.trade-accept) {
     flex: 1 1 100%;
   }
-  /* Stacked offers: no placeholder rows, only real items and the "add" slot. */
-  .trade-slots > li:has(> div.trade-slot.empty) {
-    display: none;
-  }
-  .trade-side-nothing {
-    display: block;
+  .trade-dock {
+    right: 12px;
+    bottom: calc(var(--bottom-nav-h) + 12px + env(safe-area-inset-bottom));
+    left: 12px;
+    max-width: none;
   }
 }
-
+@media (prefers-reduced-motion: no-preference) {
+  .trade-seal {
+    transition: background 200ms;
+  }
+  .trade-status[data-tone='changed'] {
+    animation: trade-status-flash 900ms ease-out;
+  }
+  .trade-status[data-tone='saving'] .trade-status-icon {
+    animation: trade-spin 1s linear infinite;
+  }
+  @keyframes trade-status-flash {
+    from {
+      background: color-mix(in srgb, var(--mark) 45%, transparent);
+    }
+  }
+  @keyframes trade-spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .trade-done-stamp {
     animation: none;
   }
-  .trade-seal,
-  .trade-side {
-    transition: none;
-  }
-  .trade-status[data-tone='changed'],
-  .trade-status[data-tone='saving'] .trade-status-icon {
-    animation: none;
-  }
-  .trade-seal[data-on] {
-    transform: none;
-  }
-}
-
-/* RYT-104: the description of the stack being offered. */
-.trade-picker-description {
-  color: var(--app-muted);
-}
-
-/* RYT-125: a refused offer names its stack; the error sits in the footer above "Accept". */
-.trade-slot[data-problem] {
-  border-color: var(--danger);
-  box-shadow: 0 0 0 2px var(--danger);
-}
-.trade-footer .trade-error {
-  margin: 0;
-}
-.trade-peek[data-hidden] {
-  display: none;
-}
-.trade-cancel-ask {
-  align-items: center;
-  flex: 1 1 100%;
-}
-
-/* J3-37: the waiting dock never covers the page: the page keeps room under its last row. */
-html:has(.trade-dock) body {
-  padding-bottom: 72px;
-}
-@media (max-width: 47.99em) {
-  .trade-dock {
-    left: 12px;
-    right: 12px;
-    max-width: none;
-    justify-content: space-between;
-    border-radius: 16px;
-  }
-  .trade-dock-label {
-    flex: 1;
-    min-width: 0;
-  }
-}
-
-/* RYT-109: the partner's item sheet. */
-.partner-item-picture {
-  display: inline-grid;
-  place-items: center;
-  flex-shrink: 0;
-  min-width: 44px;
-  min-height: 44px;
-  border-radius: 12px;
-  overflow: hidden;
-  background: var(--app-raised);
-  color: var(--app-accent);
-  /* The rarity frame of the store and the loot drawer. */
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--rarity, var(--rarity-common)) 60%, transparent);
 }

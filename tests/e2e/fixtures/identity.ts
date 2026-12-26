@@ -3,6 +3,15 @@ import { readFileSync } from 'node:fs'
 import { entries as tarotEntries } from '../../../scripts/packs/tarot-master/entries.mjs'
 import { itemPackRpc } from './item-packs.ts'
 import { basicImportMock } from './basic-import.ts'
+import { campaignStartMock } from './campaign-start.ts'
+import { tableJoinRpc } from './table-join.ts'
+import { startingKitRpc } from './starting-kit.ts'
+import { newsMethods, newsRpc } from './news.ts'
+import { nextSessionMethods, nextSessionRpc } from './next-session.ts'
+import { noticesMethods, noticesRpc } from './notices.ts'
+import { stashFixture, stashMethods, stashRpc } from './stash.ts'
+import { showingMethods, showingRpc } from './showing.ts'
+import { cheatMethods, cheatRpc } from './cheat-sheet.ts'
 import {
   createDiceStore,
   type DiceMode,
@@ -444,6 +453,19 @@ function rulePart(body: Record<string, unknown>) {
   return { version: 1, bodies: Object.fromEntries(rows.map((row) => [row.id, bodies[row.id]])) }
 }
 
+/**
+ * RYT-258: holds every RPC answer (or only the named ones) for `ms`, to see what moves while a slow
+ * connection answers. Call it after the fixtures are installed; each call adds its own wait.
+ */
+export async function slowRpcs(page: Page, ms: number, only?: readonly string[]) {
+  await page.route('**/rest/v1/rpc/*', async (route) => {
+    const method = new URL(route.request().url()).pathname.split('/').at(-1)!
+    if (!only || only.includes(method)) await new Promise((done) => setTimeout(done, ms))
+    // A page that closed meanwhile has nothing left to answer.
+    await route.fallback().catch(() => undefined)
+  })
+}
+
 export async function identityFixture(
   page: Page,
   options: {
@@ -485,6 +507,8 @@ export async function identityFixture(
     inventory?: boolean
     /** RYT-172: pack pictures of the campaign; the longsword then comes from the pack. */
     packImages?: { kind: string; id: string; path: string }[]
+    /** RYT-269: everybody's sheet has this portrait, and Arin's shows in the lists. */
+    portrait?: string
     /** RYT-174: what get_campaign_content_origins and get_content_origins answer. */
     packOrigins?: {
       id: string
@@ -835,6 +859,15 @@ export async function identityFixture(
     (id) => characters.find((c) => c.id === id)?.name ?? null,
   )
   if (options.takeable) Object.assign(inventory.takeable, options.takeable)
+  inventory.toStash.current = (group, lines, gold) => stashFixture(page).loot(group, lines, gold)
+  // RYT-246: campaigns created with modules, cover or the basic set, with their start record.
+  const campaignStart = campaignStartMock({
+    definitions: inventory.definitions as Parameters<typeof campaignStartMock>[0]['definitions'],
+    userId: currentId,
+    addCampaign: (created) => {
+      campaigns = [...campaigns, created]
+    },
+  })
   // RYT-172: with pack pictures, the longsword came from the pack.
   if (options.packImages)
     for (const definition of inventory.definitions)
@@ -1114,7 +1147,7 @@ export async function identityFixture(
       participants,
     }
   }
-  let portraitPath: string | null = null
+  let portraitPath: string | null = options.portrait ?? null
   let nextVitalsStale = false
   // RYT-134: set_character_vitals replays a request id, and the next writes can fail on request.
   const vitalsRequests = new Map<string, { actor: string; payload: string; revision: number }>()
@@ -1139,6 +1172,10 @@ export async function identityFixture(
   const partyRequests = new Map<string, { actor: string; payload: string; result: number | null }>()
   const levelUpRequests = new Map<string, { actor: string; payload: string; revision: number }>()
   let nextPartyLevelError: string | null = null
+  // RYT-262: the cover RPC, its replays and a one-shot failure (`lost`: saved, the answer never comes).
+  type CoverAnswer = { cover: string | null; previous: string | null }
+  const coverRequests = new Map<string, { actor: string; payload: string; result: CoverAnswer }>()
+  let nextCoverError: { message: string; lost: boolean } | null = null
   let nextLevelUpError: string | null = null
   let sent: { id: string; email: string; expires_at: string }[] = []
   const characterEvents: {
@@ -1247,6 +1284,72 @@ export async function identityFixture(
     calls.push({ method, body })
     const respond = (data: unknown, status = 200) =>
       route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(data) })
+    if (newsMethods.has(method)) return newsRpc(page, method, body, actor, respond)
+    // RYT-264: notices on the phone (fixtures/notices.ts); closed unless a spec installs them.
+    if (noticesMethods.has(method)) return noticesRpc(page, method, body, actor, respond)
+    // RYT-263: the next session (fixtures/next-session.ts); no date unless a spec installs one.
+    if (nextSessionMethods.has(method)) {
+      const dm = members.find((m) => m.user_id === actor)?.role === 'dm'
+      return nextSessionRpc(page, method, body, { actor, dm }, respond)
+    }
+    // RYT-265: the group's stash (fixtures/stash.ts); empty unless a spec lays something down.
+    if (stashMethods.has(method))
+      return stashRpc(
+        page,
+        method,
+        body,
+        {
+          actor,
+          dm: members.find((m) => m.user_id === actor)?.role === 'dm',
+          campaignId,
+          characters,
+          stacks: inventory.stacks,
+          definitions: inventory.definitions,
+          events: inventory.events,
+        },
+        respond,
+      )
+    // RYT-266: what the DM shows (fixtures/showing.ts); nothing unless a spec puts something there.
+    if (showingMethods.has(method)) {
+      const campaign = campaigns.find((c) => c.id === campaignId)
+      return showingRpc(
+        page,
+        method,
+        body,
+        {
+          actor,
+          campaignId,
+          campaign: campaign?.name ?? '',
+          members,
+          characters,
+          chronicles: campaign?.player_modules.includes('chronicles') ?? false,
+        },
+        respond,
+      )
+    }
+    // RYT-268: the DM's own leaf of the cheat sheet (fixtures/cheat-sheet.ts); empty until written on.
+    if (cheatMethods.has(method)) {
+      // The campaigns that are not the fixture's own are listed as a DM's.
+      const dm =
+        body.target_campaign !== campaignId ||
+        members.find((m) => m.user_id === actor)?.role === 'dm'
+      return cheatRpc(page, method, body, { actor, dm }, respond, () => route.abort())
+    }
+    if (await (await import('./dm-home.ts')).dmHomeRoute(page, route, method, body)) return
+    // RYT-245: table codes and join requests (fixtures/table-join.ts).
+    const joinReply = tableJoinRpc(page, method, body, actor, campaigns)
+    if (joinReply) return respond(joinReply.data, joinReply.status)
+    // RYT-247: starting kits (fixtures/starting-kit.ts).
+    const kit = startingKitRpc(method, body, {
+      actor,
+      dm: members.find((m) => m.user_id === actor)?.role === 'dm',
+      campaignId,
+      sheets,
+      characters,
+      inventory,
+      query: url.searchParams,
+    })
+    if (kit) return respond(kit.body, kit.status)
     if (method === 'get_session_continuity')
       return respond({
         lastEncounter: null,
@@ -1254,9 +1357,13 @@ export async function identityFixture(
         nextScene: '',
         pendingReward: '',
         sharedRecap: '',
+        hasSummary: false,
         revision: 0,
       })
     if (method === 'get_shared_session_recap') return respond('')
+    // RYT-258: Grupo asks for "La última vez"; nothing is told unless a spec says so
+    // (fixtures/chronicles-cover.ts).
+    if (method === 'get_last_summary') return respond(null)
     // RYT-233 to RYT-237: a member with no AI app connected and nothing waiting for approval.
     // Specs about the AI connections install their own server (fixtures/ai-connections.ts).
     if (method === 'mcp_my_connections' || method === 'mcp_my_pending') return respond([])
@@ -1319,7 +1426,10 @@ export async function identityFixture(
                       : 'dm',
                 }))
               : campaigns
-            ).map((c) => (c.id === campaignId ? { ...c, ...dice.settings() } : c)),
+            )
+              .map((c) => (c.id === campaignId ? { ...c, ...dice.settings() } : c))
+              // RYT-246: the cover chosen at creation; campaigns made before it carry none.
+              .map((c) => ({ cover: null, ...c })),
           )
     if (method === 'list_my_invitations') return respond(pending)
     // RYT-191 default: no AI assistant enabled. tests/e2e/ai-import.spec.ts overrides this route.
@@ -1356,22 +1466,7 @@ export async function identityFixture(
     }
     // RYT-167: the packs a new campaign can use, and the campaign created with them.
     if (method === 'get_content_choices') return respond(contentChoices)
-    if (method === 'create_campaign_with_content') {
-      const id = '20000000-0000-4000-8000-000000000004'
-      campaigns = [
-        ...campaigns,
-        {
-          id,
-          name: String(body.campaign_name),
-          description: String(body.campaign_description),
-          created_at: '2026-10-27T00:00:00Z',
-          role: 'dm',
-          player_modules: ['party'],
-          party_level: null,
-        },
-      ]
-      return respond(id)
-    }
+    // RYT-246: create_campaign_with_content and the start RPCs are served by campaignStart below.
     if (method === 'create_campaign') {
       const id = '20000000-0000-4000-8000-000000000004'
       campaigns = [
@@ -1436,8 +1531,14 @@ export async function identityFixture(
     ) {
       const visible = characters.filter((c) => c.campaign_id === eq('campaign_id'))
       const select = url.searchParams.get('select')!.replaceAll(' ', '')
-      if (select === 'character_id,portrait_path')
-        return respond(visible.map((c) => ({ character_id: c.id, portrait_path: portraitPath })))
+      if (select === 'character_id,portrait_path,class_key:build->>classKey')
+        return respond(
+          visible.map((c) => ({
+            character_id: c.id,
+            portrait_path: portraitPath,
+            class_key: (sheets.get(c.id)?.build?.classKey as string | undefined) ?? null,
+          })),
+        )
       if (select.startsWith('level'))
         return respond(
           visible
@@ -1459,6 +1560,13 @@ export async function identityFixture(
       return 'error' in packReply
         ? respond({ message: packReply.error }, packReply.status ?? 400)
         : respond(packReply.data)
+    const startReply = campaignStart.handle(method, body, actor === dmId, (archive) =>
+      inventory.handle('set_items_archived', archive, eq, true),
+    )
+    if (startReply)
+      return 'error' in startReply
+        ? respond({ message: startReply.error }, startReply.status ?? 400)
+        : respond(startReply.data)
     const inventoryResult = inventory.handle(method, body, eq, actor === dmId)
     if (inventoryResult !== undefined)
       return inventoryResult instanceof Error
@@ -1630,6 +1738,29 @@ export async function identityFixture(
       )
       partyRequests.set(String(body.request_id), { actor, payload, result: level })
       return respond(level)
+    }
+    if (method === 'set_campaign_cover') {
+      const target = campaigns.find((c) => c.id === body.target_campaign)
+      const dm =
+        target?.id === campaignId
+          ? members.find((m) => m.user_id === actor)?.role === 'dm'
+          : target?.role === 'dm' && actor === currentId
+      if (!target || !dm) return respond({ code: '42501', message: 'Forbidden' }, 403)
+      const cover = body.new_cover === null ? null : String(body.new_cover)
+      const payload = JSON.stringify([body.target_campaign, cover])
+      const prior = coverRequests.get(String(body.request_id))
+      if (prior)
+        return prior.actor === actor && prior.payload === payload
+          ? respond(prior.result)
+          : respond({ code: '22023', message: 'Request mismatch' }, 400)
+      const failure = nextCoverError
+      nextCoverError = null
+      if (failure && !failure.lost)
+        return respond({ message: failure.message }, failure.message === 'Unavailable' ? 503 : 403)
+      const result = { cover, previous: (target as { cover?: string | null }).cover ?? null }
+      campaigns = campaigns.map((c) => (c.id === target.id ? { ...c, cover } : c))
+      coverRequests.set(String(body.request_id), { actor, payload, result })
+      return failure ? respond({ message: failure.message }, 503) : respond(result)
     }
     // RYT-133: the dice settings, the roll log and what each account may read of it.
     const diceMember = () => {
@@ -2598,7 +2729,10 @@ export async function identityFixture(
     },
     inventory,
     /** Another member saved the homebrew entry: its revision moves on. */
-    changeHomebrew: (id: string, patch: { summary?: string; body?: string }) => {
+    changeHomebrew: (
+      id: string,
+      patch: { summary?: string; body?: string; name?: string; srd_ref?: string },
+    ) => {
       glossaryEntries = glossaryEntries.map((e) =>
         e.id === id ? { ...e, ...patch, revision: e.revision + 1 } : e,
       )
@@ -2642,6 +2776,12 @@ export async function identityFixture(
     failNextPartyLevel: (message = 'Unavailable') => {
       nextPartyLevelError = message
     },
+    /** RYT-262: the campaign list as it is stored now. */
+    campaignRows: () => campaigns,
+    /** RYT-262: the next set_campaign_cover fails; `lost` stores it first, as a dropped answer does. */
+    failNextCover: (message = 'Unavailable', lost = false) => {
+      nextCoverError = { message, lost }
+    },
     /** RYT-130: the next apply_level_up fails (nothing applied) with this server message. */
     failNextLevelUp: (message = 'Unavailable') => {
       nextLevelUpError = message
@@ -2649,6 +2789,12 @@ export async function identityFixture(
     /** RYT-130: the DM changes the party level from elsewhere. */
     setPartyLevel: (level: number | null) => {
       campaigns = campaigns.map((c) => (c.id === campaignId ? { ...c, party_level: level } : c))
+    },
+    /** RYT-257: the DM opens or closes modules from elsewhere. */
+    setModules: (modules: string[]) => {
+      campaigns = campaigns.map((c) =>
+        c.id === campaignId ? { ...c, player_modules: modules } : c,
+      )
     },
     /** RYT-130: another device saved the sheet, so the revision a level-up started from is stale. */
     staleSheet: (id = characterId) => {
@@ -2666,6 +2812,8 @@ export async function identityFixture(
     },
     /** RYT-133: the table's dice store: settings, rolls, failures and the roll signal. */
     dice,
+    /** RYT-246: start records of campaigns created in the spec (session, open orders, assertions). */
+    campaignStart,
   }
 }
 
@@ -3113,9 +3261,14 @@ function inventoryState(
   }
   type LootLine = {
     character_id: string
+    /** RYT-265: in place of a character, the group's stash. */
+    stash?: true
     definition_id: string
     quantity: number
     revision: number
+  }
+  const toStash: { current: ((group: string, lines: LootLine[], gold: number) => void) | null } = {
+    current: null,
   }
   const lootBatches: { id: string; name: string; allocations: LootLine[] }[] = []
   const lootReceipts = new Map<string, { allocations: LootLine[]; batch_id: string | null }>()
@@ -3139,6 +3292,7 @@ function inventoryState(
     stacks,
     definitions,
     events,
+    toStash,
     proposals,
     takeable,
     importBasic,
@@ -3151,7 +3305,12 @@ function inventoryState(
       const actor = dm ? dmId : playerId
       if (method === 'item_definitions') {
         const image = eq('image_path')
-        return image ? definitions.filter((d) => d.image_path === image) : definitions
+        // RYT-246: a campaign created in the spec holds its own basic set; the seeded one keeps its rows.
+        const scope = eq('campaign_id')
+        const created =
+          scope && scope !== campaignId && definitions.some((d) => d.campaign_id === scope)
+        const own = definitions.filter((d) => d.campaign_id === (created ? scope : campaignId))
+        return image ? own.filter((d) => d.image_path === image) : own
       }
       if (method === 'inventory_items')
         return stacks.filter((row) => row.character_id === eq('character_id') && row.quantity > 0)
@@ -3601,7 +3760,7 @@ function inventoryState(
         if (
           allocations.some(
             (a) =>
-              !characterIds.includes(a.character_id) ||
+              (!a.stash && !characterIds.includes(a.character_id)) ||
               !definitions.some(
                 (d) => d.id === a.definition_id && d.revision === a.revision && !d.archived,
               ),
@@ -3614,7 +3773,14 @@ function inventoryState(
         if (batch && lootBatches.some((b) => b.name === batch.name))
           return new Error('Batch name in use')
         if (batch) lootBatches.push(batch)
+        const gold = body.gold as { stash?: number; reason?: string } | null | undefined
+        toStash.current?.(
+          key,
+          allocations.filter((line) => line.stash),
+          gold?.stash ?? 0,
+        )
         for (const line of allocations) {
+          if (line.stash) continue
           const existing = stacks.find(
             (row) =>
               row.character_id === line.character_id &&

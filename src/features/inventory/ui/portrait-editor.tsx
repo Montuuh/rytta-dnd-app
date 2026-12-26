@@ -19,6 +19,7 @@ import {
   encodeWithin,
   uploadSide,
 } from '@/shared/lib/image-encode'
+import './portrait-editor.css'
 
 /** The on-screen working square; the saved portrait is drawn again at uploadSide (RYT-099). */
 const out = 512

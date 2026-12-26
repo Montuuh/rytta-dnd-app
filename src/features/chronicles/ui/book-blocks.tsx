@@ -5,6 +5,7 @@ import type { Fact, Person } from '../domain/chronicle'
 import type { Plot, Thread, ThreadKind } from '../domain/threads'
 import { dashes } from './thread-words'
 import { Monogram } from './monogram'
+import { withMinus } from '@/shared/lib/signed'
 
 /** RYT-217: the special blocks of a chapter, each in its own book form (B1 A). Shared by the page
  * and the editor; the editor puts its fields in `children` or in place of the read text. */
@@ -234,7 +235,7 @@ export function Roll({
         {!fields && (
           <small className="user-copy">
             <span className="visually-hidden">
-              {t('book.roll.result', { value: attrs.result })} ·{' '}
+              {t('book.roll.result', { value: withMinus(attrs.result) })} ·{' '}
             </span>
             {line}
           </small>

@@ -5,7 +5,7 @@
 }
 .username-input {
   min-height: 44px;
-  font-size: 1rem;
+  font-size: var(--fs-body);
 }
 /* An invalid name keeps readable text; the border and the message carry the error. */
 .username-form .username-input:focus-visible {
@@ -23,7 +23,7 @@
 .username-form .username-status {
   min-height: 1.5em;
   margin: 0;
-  font-size: 0.875rem;
+  font-size: var(--fs-meta);
   line-height: 1.5;
   color: var(--app-muted);
 }
@@ -38,19 +38,11 @@
 .username-status-line svg {
   flex-shrink: 0;
 }
-/* An unchanged name: the button stays focusable but reads as unavailable. */
-.username-submit[data-inert] {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
 .username-status-line[data-kind='ok'] {
   color: var(--success);
 }
 .username-actions {
   margin-top: 6px;
-}
-.username-actions .mantine-Button-root {
-  min-height: 44px;
 }
 @media (prefers-reduced-motion: no-preference) {
   .username-spin {
@@ -88,10 +80,6 @@
     align-items: stretch;
   }
 }
-.mantine-Modal-title.username-dialog-title {
-  font-family: var(--mantine-font-family-headings);
-  font-size: var(--fs-h3);
-}
 .username-prompt-copy {
   color: var(--app-muted);
 }
@@ -102,7 +90,4 @@
   display: grid;
   justify-items: start;
   gap: 8px;
-}
-.username-load-error .mantine-Button-root {
-  min-height: 44px;
 }

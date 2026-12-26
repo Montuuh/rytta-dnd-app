@@ -2,7 +2,7 @@ import { Text } from '@mantine/core'
 import { ArrowRight } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import type { ItemProposal } from '../domain/catalogue'
-import { ItemIcon } from './item-icon'
+import { ItemThing } from './item-thing'
 import { useItemDiff, type DiffLine } from './item-diff'
 
 /** Diff lines as a list: each field with its value before, an arrow, and its value after. */
@@ -56,11 +56,17 @@ export function ChangeDiff({ proposal }: { proposal: ItemProposal }) {
       // A pack item shows its pack picture or painting: it has one even without an upload.
       before:
         now.image_path || now.basic_key ? (
-          <ItemIcon icon={now.icon} size={56} imagePath={now.image_path} basicKey={now.basic_key} />
+          <ItemThing item={now} size={72} print />
         ) : (
           t('items.change.noPicture')
         ),
-      after: <ItemIcon icon={next.icon} size={56} imagePath={proposal.image_path} />,
+      after: (
+        <ItemThing
+          item={{ ...next, basic_key: null, image_path: proposal.image_path }}
+          size={72}
+          print
+        />
+      ),
     })
 
   return (

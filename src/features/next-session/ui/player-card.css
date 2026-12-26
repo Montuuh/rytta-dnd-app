@@ -1,0 +1,298 @@
+/* RYT-263 (F5): the Player's card at the top of Grupo, and the sheet that takes the date to a
+   calendar. One frame holds the date and "La última vez", which draws its own joined look. */
+
+/* Without a date the page lays "La última vez" out as if this were not here. */
+.party-lead {
+  display: contents;
+}
+.party-lead[data-date] {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  border-radius: var(--r-3);
+  background: var(--page-body);
+  box-shadow: var(--page-lift);
+}
+
+.player-card {
+  --card-pad: 1rem;
+  container-type: inline-size;
+  min-width: 0;
+}
+/* It takes the keyboard when the control that had it goes; it is not one itself. */
+.player-card:focus {
+  outline: none;
+}
+.player-card-top {
+  display: grid;
+  gap: var(--card-pad);
+  padding: var(--card-pad);
+}
+
+/* ---------- The answer ---------- */
+.player-card-choices {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.625rem;
+}
+.player-card-choices > button {
+  height: 3.25rem;
+  padding-inline: 0.5rem;
+  font-size: var(--fs-17);
+}
+.player-card-ask {
+  display: grid;
+  gap: 0.625rem;
+}
+.player-card-alert {
+  margin: 0;
+  color: var(--danger);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.player-card-edit {
+  display: grid;
+  gap: var(--card-pad);
+  padding-bottom: var(--card-pad);
+}
+.player-card-edit > :not(.player-card-mine) {
+  margin-inline: var(--card-pad);
+}
+.player-card-note {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 0.625rem;
+}
+.player-card-note input {
+  min-height: 44px;
+}
+
+/* ---------- Answered: ruled rows ---------- */
+.player-card-mine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: 3rem;
+  margin-inline: var(--card-pad);
+  border-top: 1px solid var(--hairline);
+}
+.player-card-said {
+  display: grid;
+  flex: 1;
+  min-width: min-content;
+  padding-block: 0.375rem;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.player-card-said > b {
+  font-size: var(--fs-17);
+  white-space: nowrap;
+}
+.player-card-change {
+  flex: none;
+  /* Beside the first line of a long note, not in its middle. */
+  align-self: flex-start;
+  margin-block: 0.125rem;
+  min-width: 44px;
+  min-height: 44px;
+  margin-right: -0.5rem;
+  padding-inline: 0.5rem;
+  border-radius: var(--r-2);
+  font-weight: 700;
+}
+.player-card-change.is-quiet {
+  margin-inline: 0 -0.5rem;
+  padding-inline: 0.25rem;
+  font-size: var(--fs-15);
+  font-weight: 600;
+}
+.player-card-row {
+  display: flex;
+  align-items: center;
+  gap: 0.6875rem;
+  width: 100%;
+  min-height: 3rem;
+  padding: 0.375rem var(--card-pad);
+  border-top: 1px solid var(--hairline);
+  font-weight: 700;
+  line-height: 1.3;
+}
+.player-card-row > svg {
+  flex: none;
+  color: var(--app-muted);
+}
+.player-card-row > svg + svg {
+  margin-left: auto;
+}
+.player-card-row:focus-visible,
+.player-card-change:focus-visible {
+  outline-offset: -3px;
+}
+.player-card-rows > .player-card-alert {
+  padding: 0 var(--card-pad) var(--card-pad);
+}
+@media (hover: hover) {
+  .player-card-row:hover,
+  .player-card-change:hover {
+    background: color-mix(in srgb, var(--rule) 12%, transparent);
+  }
+}
+
+/* The place of a notice on the phone: nothing until its layer draws one. */
+.player-card-slot {
+  padding-inline: var(--card-pad);
+  border-top: 1px solid var(--hairline);
+}
+.player-card-slot:empty {
+  display: none;
+}
+
+.player-card-unread {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.625rem;
+  padding: var(--card-pad);
+}
+.player-card-unread > p {
+  margin: 0;
+}
+
+/* Large text on a phone: one button under the other. */
+@container (max-width: 17rem) {
+  /* The answer has its line, and what can be done with it the next one. */
+  .player-card-said {
+    flex: 1 0 calc(100% - 2.5rem);
+  }
+  .player-card-change {
+    margin-inline: -0.5rem;
+  }
+  .player-card-change.is-quiet {
+    margin-inline: -0.25rem auto;
+  }
+  .player-card-choices,
+  .player-card-note {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+/* A tablet reads it across: when, who, and the answer. */
+@container (min-width: 40rem) {
+  .player-card-top {
+    grid-template-columns: 15.5rem minmax(0, 1fr);
+    align-items: start;
+    gap: 1rem;
+    padding: 1rem;
+  }
+  .player-card-top:has(> .player-card-ask) {
+    grid-template-columns: 15.5rem minmax(0, 1fr) 8.625rem;
+  }
+  .player-card-top > .next-who,
+  .player-card-ask {
+    align-self: stretch;
+    align-content: center;
+    padding-left: 1rem;
+    border-left: 1px solid var(--hairline);
+  }
+  /* The faces stay together: spread over the page nobody reads them as one table. */
+  .player-card-top > .next-who > .next-who-faces {
+    grid-template-columns: repeat(auto-fill, minmax(4.25rem, 5.5rem));
+  }
+  .player-card-ask > .player-card-choices {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .player-card-edit > .player-card-choices > button {
+    height: 44px;
+  }
+  .player-card-edit {
+    grid-template-columns: 17rem minmax(0, 1fr);
+    align-items: end;
+    border-top: 1px solid var(--hairline);
+  }
+  .player-card-edit > .player-card-mine,
+  .player-card-edit > .player-card-alert {
+    grid-column: 1 / -1;
+  }
+  .player-card-rows {
+    display: flex;
+    flex-wrap: wrap;
+    border-top: 1px solid var(--hairline);
+  }
+  .player-card-mine {
+    flex: 1 1 15rem;
+    border-top: 0;
+  }
+  .player-card-row {
+    flex: none;
+    width: auto;
+    border-top: 0;
+    border-left: 1px solid var(--hairline);
+  }
+  .player-card-rows > .player-card-alert {
+    flex: 1 0 100%;
+    padding-top: 0.5rem;
+  }
+}
+
+/* Beside the buttons a tablet has room for four in a row, and none to spare. */
+@container (min-width: 40rem) and (max-width: 60rem) {
+  .player-card-top:has(> .player-card-ask) > .next-who > .next-who-faces {
+    grid-template-columns: repeat(auto-fit, minmax(4.25rem, 1fr));
+  }
+}
+
+/* ---------- The calendar sheet ---------- */
+.calendar-entry {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  padding: 0.25rem 0 0.875rem;
+}
+.calendar-entry > div {
+  display: grid;
+  gap: 0.125rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.calendar-entry b {
+  font: 600 var(--fs-20)/1.25 var(--font-title);
+}
+.calendar-entry small {
+  color: var(--app-muted);
+  font-size: var(--fs-body);
+}
+.calendar-way {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  width: 100%;
+  min-height: 4.125rem;
+  padding-block: 0.5rem;
+  border-top: 1px solid var(--hairline);
+  color: inherit;
+  line-height: 1.3;
+  text-decoration: none;
+}
+.calendar-way > svg {
+  flex: none;
+  color: var(--app-muted);
+}
+.calendar-way > span {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.calendar-way small {
+  color: var(--app-muted);
+  font-size: var(--fs-meta);
+}
+.calendar-way:focus-visible {
+  outline-offset: -3px;
+}
+@media (hover: hover) {
+  .calendar-way:hover {
+    background: color-mix(in srgb, var(--rule) 12%, transparent);
+  }
+}

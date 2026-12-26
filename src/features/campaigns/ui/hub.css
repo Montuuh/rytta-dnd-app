@@ -1,7 +1,9 @@
-/* Campaign covers sit above the full name and personal visit details. */
+/* My campaigns: each one a page under its cover, which reaches the edges. */
 .hub-card {
+  position: relative;
   display: flex;
   flex-direction: column;
+  height: 100%;
   overflow: hidden;
   padding: 0;
 }
@@ -11,16 +13,8 @@
   aspect-ratio: 16 / 8;
   max-height: 220px;
   width: 100%;
-  background: #140f0b;
+  background: var(--app-raised);
   overflow: hidden;
-}
-
-.hub-cover img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
 }
 
 .hub-card-identity {
@@ -51,6 +45,36 @@
   margin-top: auto;
 }
 
+/* The open link covers the card. It must not become the box its ::after is measured from: neither
+   positioned nor, while pressed, transformed (the release would land outside the link). */
+.hub-card .hub-card-open {
+  position: static;
+}
+
+.hub-card .hub-card-open:active {
+  transform: none;
+}
+
+.hub-card-open::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+/* Above the stretched link: the words stay selectable, the menu keeps its own clicks. */
+.hub-card .hub-card-words,
+.hub-card .hub-card-more {
+  position: relative;
+  z-index: 1;
+}
+
+.hub-card-words {
+  display: grid;
+  gap: var(--mantine-spacing-sm);
+  cursor: pointer;
+}
+
 .hub-empty {
   display: flex;
   align-items: center;
@@ -68,6 +92,11 @@
   display: flex;
   align-items: center;
   gap: 16px;
+}
+
+.invitation-card {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .invitations-heading {
@@ -110,13 +139,7 @@
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  color: var(--app-muted);
-  font-size: 0.875rem;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.hub-contact:hover {
-  color: var(--app-text);
+  font-size: var(--fs-meta);
 }
 
 .hub-email-address {
@@ -130,4 +153,11 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 12px;
+}
+
+/* The two answers share the line on a phone too. */
+@media (max-width: 47.99em) {
+  .invite-actions > .mantine-Button-root {
+    flex: 1 1 10rem;
+  }
 }

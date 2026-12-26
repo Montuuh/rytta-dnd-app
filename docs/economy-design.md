@@ -222,7 +222,7 @@ reference fields: category, rarity, value, basic key, pack price, the properties
 open and closed shops with mode, visibility, resale and image-free fields; listings with price,
 stock and visibility; per-character modifiers; gold flows since a date, aggregated per character
 and kind (purchase, sale, revert, trade, manual adjustment) from orders, trades and resource
-events; quest statuses; and the acknowledgements. Bounded: when a campaign exceeds the limits
+events (a starting kit's gold, kind `starting`, is left out); quest statuses; and the acknowledgements. Bounded: when a campaign exceeds the limits
 (for example 2,000 definitions), the snapshot says so and the panel shows "partial analysis".
 
 The rules run in the browser because they are pure, testable, translated and cheap to change; the
@@ -318,6 +318,9 @@ Undo, which re-applies the previous values with a revision check. Fixes that tou
 6. **Forge proposals.** Stock and loot drafted by the Forge are checked before the DM accepts
    them ("this loot gives three rare items at level 4").
 
+7. **The stash (RYT-265).** The Treasury has a row for it: the gold in the purse and what its things are worth.
+   Gold that goes in or out of it is neither income nor expense.
+
 Players see nothing new in phase 1.
 
 ## 9. Reward suggestion
@@ -353,7 +356,8 @@ The analysis is only as good as the gold history. Phase 2 closes the gap:
 - **Gold journal.** `gold_movements` (campaign, character, delta, balance after, kind, reason,
   reference to an order, trade, quest, encounter or loot batch, actor, time). `private.move_gold`
   gains a kind and a reference; `set_character_resources` writes a "manual adjustment" when gold
-  changes. Existing history is reconstructed once from orders, trades and resource events and
+  changes. The kind `starting` (ADR 071) records the gold of a starting kit; it stays out of the
+  flows and the river, `undo_gold` refuses it, and the kit's own undo reverses it. Existing history is reconstructed once from orders, trades and resource events and
   marked as reconstructed.
 - **Give gold.** `award_gold` (DM): an amount split evenly or per character among active
   characters, with a reason and an optional quest or encounter, idempotent and undoable by the
@@ -377,6 +381,12 @@ The analysis is only as good as the gold history. Phase 2 closes the gap:
 - Phase 2 tables: `gold_movements`, `reward_promises`. Gold moves only inside transactional RPCs.
 - Players never receive the snapshot, the charter, findings or reference prices. Denial tests for
   anon, outsider, Player and a DM of another campaign on every RPC.
+- Gold reasons are visible to the recipient (RYT-254, ADR 072): from the release on, the Player whose
+  purse changes reads the amount, the reason and the balance of each `award`, `charge`, `loot` and
+  `manual` movement on their own character, through Player news; an `undo` strikes that row. Reasons
+  typed before the release are never shown, and no Player reads another character's movements. "Give
+  gold", "Charge gold", the loot gold line and the sheet's gold field say under the reason who will
+  read it.
 - PRE and PROD as usual: tables in `pre`/`pre_private` through the ETL; production migration
   reviewed and applied within the delivery.
 - Tests: one fixture campaign per rule (finding present and absent), the pricing parity test

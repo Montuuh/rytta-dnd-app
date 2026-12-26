@@ -1,0 +1,396 @@
+/* The item form (RYT-032, RYT-206): a wide window in three steps, with the live card in a column beside
+   it; on a phone the whole screen, with the card as one row over the steps. */
+.forge-modal-body {
+  padding-bottom: 0;
+  container: forge-body / inline-size;
+}
+.forge-layout {
+  display: grid;
+  gap: 24px;
+  align-items: start;
+  /* A reason that appears under a field never moves the form under a press. */
+  overflow-anchor: none;
+}
+.forge-layout[data-aside] {
+  grid-template-columns: minmax(12rem, 15rem) minmax(0, 1fr);
+}
+.forge-main {
+  min-width: 0;
+  container: forge-main / inline-size;
+}
+/* The card beside the form needs room: below about 52em of window the card becomes one row above
+   the steps, as on phones. Em units follow the text size. */
+.forge-compact-preview:not([data-phone]) {
+  display: none;
+}
+@container forge-body (max-width: 52em) {
+  .forge-layout[data-aside] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .forge-aside {
+    display: none;
+  }
+  .forge-compact-preview:not([data-phone]) {
+    display: block;
+  }
+}
+.forge-aside {
+  position: sticky;
+  top: 0;
+  padding: 1px 1px 16px;
+}
+
+/* The live card */
+.forge-preview {
+  --thing-size: 72px;
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  padding: 10px 14px 10px 10px;
+}
+.forge-preview-art {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 80px;
+  height: 80px;
+  border-radius: var(--r-2);
+}
+.forge-preview-body {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.forge-preview-name {
+  font-family: var(--font-title);
+  font-size: var(--fs-h3);
+  font-weight: 600;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.forge-preview-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  font-size: var(--fs-meta);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.forge-preview-text {
+  display: none;
+  overflow: hidden;
+  color: var(--app-muted);
+  font-size: var(--fs-meta);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 6;
+}
+.forge-preview[data-large] {
+  --thing-size: 12rem;
+  flex-direction: column;
+  align-items: stretch;
+  padding: 12px;
+}
+.forge-preview[data-large] .forge-preview-art {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+}
+.forge-preview[data-large] .forge-preview-text {
+  display: -webkit-box;
+}
+
+/* The steps: numbered because they are a sequence, over a rule with the metal under the one in force,
+   as the tabs. */
+.forge-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  box-shadow: inset 0 -1px 0 var(--rule);
+  list-style: none;
+}
+.forge-step {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 48px;
+  padding: 4px 6px 7px;
+  color: var(--app-muted);
+  font-size: var(--fs-meta);
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: start;
+}
+@media (hover: hover) {
+  .forge-step:not(:disabled):hover {
+    color: var(--app-text);
+  }
+}
+.forge-step:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.forge-step[aria-current='step'] {
+  color: var(--app-text);
+}
+.forge-step[aria-current='step']::after {
+  content: '';
+  position: absolute;
+  inset: auto 6px 0;
+  height: 5px;
+  border-radius: var(--r-1) var(--r-1) 0 0;
+  background: var(--metal-body);
+  box-shadow: var(--marker-shadow);
+}
+.forge-step-mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  font-family: var(--font-title);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.forge-step-name {
+  min-width: 0;
+  overflow-wrap: break-word;
+  hyphens: auto;
+}
+/* Narrow: the three numbers stay, and only the current step says its name. */
+@container forge-main (max-width: 30em) {
+  .forge-step:not([aria-current='step']) .forge-step-name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .forge-steps {
+    display: flex;
+  }
+  .forge-steps > li {
+    flex: none;
+  }
+  .forge-steps > li:has([aria-current='step']) {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .forge-step:not([aria-current='step']) {
+    justify-content: center;
+    min-width: 44px;
+  }
+}
+.forge-step-body {
+  padding-top: 4px;
+}
+/* One height for every step: the fields scroll and the footer stays put, so a second tap on Next
+   never lands on the next step's fields or outside the window. */
+.forge-form {
+  display: flex;
+  flex-direction: column;
+  height: min(46rem, calc(90dvh - 6.5rem));
+}
+.forge-modal[data-full-screen] .forge-form {
+  height: calc(100dvh - 5.5rem);
+}
+.forge-form > .forge-layout {
+  /* Holds the hidden step names, so they never spill past the dialog and scroll the page. */
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-inline: 2px;
+}
+
+/* Both languages side by side, each under its own name. */
+.forge-languages {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+@container forge-main (max-width: 34em) {
+  .forge-languages {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.forge-language > legend {
+  margin-bottom: 8px;
+  font-family: var(--font-title);
+  font-size: var(--fs-h3);
+  font-weight: 600;
+}
+.forge-language-tabs .mantine-Tabs-tab {
+  min-height: 44px;
+}
+
+/* The footer: why it waits, then Back, Next and the save on the right. */
+.forge-dock {
+  flex: none;
+  margin-top: 12px;
+  padding: 12px 0 16px;
+  border-top: 1px solid var(--rule);
+}
+.forge-dock-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+}
+.forge-dock-reason {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+@media (max-width: 47.99em) {
+  .forge-dock-reason:empty {
+    display: none;
+  }
+  .forge-dock-row > .mantine-Button-root {
+    flex: 1 1 auto;
+  }
+}
+
+/* Category, rarity, icon and who gets it: keys (choice-key.css). */
+.forge-radio,
+.forge-file {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+.forge-category-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(max(96px, 6.5em), 1fr));
+  gap: 10px 8px;
+}
+.forge-rarity-row {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 10px 8px;
+}
+/* Six rarities in one row need room; a narrow form (or large text) takes them in two rows. */
+@container forge-main (max-width: 36em) {
+  .forge-rarity-row {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.forge-icons {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(46px, 1fr));
+  gap: 8px 6px;
+}
+.forge-icons > .choice-key {
+  min-height: 46px;
+  padding: 0;
+}
+.give-roster {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 6px;
+}
+.give-target {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 4px 16px 4px 6px;
+}
+
+/* Start from an existing item: the results grow in the form's own scroll. */
+.forge-template-options {
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  max-height: 16rem;
+  margin-top: 6px;
+  border: 1px solid var(--hollow-edge);
+  border-radius: var(--r-2);
+  background: var(--app-surface);
+}
+.start-option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 4px 12px;
+  border-radius: 0;
+}
+.start-option + .start-option {
+  border-top: 1px solid var(--hairline);
+}
+.start-option-name {
+  flex: 1;
+  min-width: 0;
+}
+.start-option-kind {
+  color: var(--app-muted);
+  font-size: var(--fs-meta);
+}
+/* RYT-192: "Describe" above a new item's form; the draft fills the form below it. */
+.forge-describe {
+  margin-bottom: 16px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--hairline);
+}
+
+/* The picture: a hollow to drop a file in. */
+.forge-drop {
+  display: grid;
+  gap: 6px;
+}
+.forge-drop-target {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 88px;
+  padding: 10px 14px;
+  border: 1.5px dashed var(--hollow-edge);
+  border-radius: var(--r-3);
+  background: var(--hollow);
+  cursor: pointer;
+}
+.forge-drop-target:hover,
+.forge-drop[data-dragging] .forge-drop-target {
+  border-color: var(--mark);
+}
+.forge-drop-target:has(.forge-file:focus-visible) {
+  outline: 3px solid var(--app-focus);
+  outline-offset: 2px;
+}
+.forge-drop-thumb {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  overflow: hidden;
+  border-radius: var(--r-2);
+}
+.forge-drop-thumb > img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.forge-drop-copy {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.forge-drop-title {
+  font-weight: 600;
+}
+.forge-drop-help {
+  color: var(--app-muted);
+  font-size: var(--fs-meta);
+}
+.forge-drop-remove {
+  justify-self: start;
+  min-height: 44px;
+}

@@ -4,9 +4,11 @@ import { Drawer, Modal } from '@/shared/ui/overlays'
 import { usePhone } from '@/shared/ui/use-viewport'
 import { X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { ItemIcon, Stepper, type CatalogueItem } from '@/features/inventory'
+import { ItemNote, ItemThing, Stepper, type CatalogueItem } from '@/features/inventory'
 import { localizedDescription, localizedName } from '@/shared/lib/translations'
 import { tradeSlots, type OfferLine, type TradeItem } from '../domain/trade'
+import { lookOf } from './item-details'
+import '@/shared/ui/rows.css'
 
 /** Chooses one free stack and an amount for the own offer. Bottom sheet on phones. */
 export function ItemPicker({
@@ -62,7 +64,7 @@ export function ItemPicker({
         <>
           <ul
             ref={list}
-            className="trade-picker-list"
+            className="rows trade-picker-list"
             role="listbox"
             aria-label={t('trade.picker.title')}
             onKeyDown={roam}
@@ -70,28 +72,25 @@ export function ItemPicker({
             {items.map((item) => {
               const inOffer = offered.get(item.item_id)
               return (
-                <li key={item.item_id} role="presentation">
+                <li key={item.item_id} role="presentation" className="rows-line">
                   <UnstyledButton
                     role="option"
                     aria-selected={item.item_id === selected}
                     tabIndex={item.item_id === selected ? 0 : -1}
                     data-option={item.item_id}
-                    className={`trade-picker-row rarity-${item.rarity}`}
+                    className="rows-press"
                     onClick={() => choose(item)}
                   >
-                    <span className="trade-picker-icon" aria-hidden="true">
-                      <ItemIcon
-                        icon={item.icon}
-                        imagePath={details?.get(item.definition_id)?.image_path}
-                        size={24}
+                    <ItemThing item={lookOf(item, details)} size={48} />
+                    <span className="rows-words">
+                      <span className="rows-name user-copy">{nameOf(item)}</span>
+                      <ItemNote
+                        rarity={item.rarity}
+                        parts={[
+                          t('trade.picker.have', { quantity: item.quantity }),
+                          inOffer ? t('trade.picker.inOffer', { quantity: inOffer }) : null,
+                        ]}
                       />
-                    </span>
-                    <span className="trade-picker-text">
-                      <span className="trade-picker-name user-copy">{nameOf(item)}</span>
-                      <span className="trade-picker-meta">
-                        {t('trade.picker.have', { quantity: item.quantity })}
-                        {inOffer ? ` · ${t('trade.picker.inOffer', { quantity: inOffer })}` : ''}
-                      </span>
                     </span>
                   </UnstyledButton>
                 </li>

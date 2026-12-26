@@ -1,10 +1,9 @@
 /** RYT-130: the party level the DM sets and the guided level-up of each Player. */
 export const levelupEn = {
-  'partyLevel.unset': 'Not set',
+  'partyLevel.none': 'No party level',
+  'partyLevel.current': 'Party level {{level}}',
   'partyLevel.below_one': '{{below}} of {{count}} character is below',
   'partyLevel.below_other': '{{below}} of {{count}} characters are below',
-  'partyLevel.allUp': 'Everyone is at the party level',
-  'partyLevel.statusUnset': 'No party level set',
   'partyLevel.decrease': 'Lower the party level',
   'partyLevel.increase': 'Raise the party level',
   'partyLevel.valueName': 'Party level, new value',

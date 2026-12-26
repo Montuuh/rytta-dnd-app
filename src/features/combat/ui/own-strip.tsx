@@ -1,8 +1,8 @@
-import { Hourglass } from 'lucide-react'
 import { Text } from '@mantine/core'
 import { useTranslation } from 'react-i18next'
 import type { Combatant, Effect } from '../domain/combat'
 import { ConditionBadges, HpMeter } from './parts'
+import { HourglassGlyph } from '@/shared/ui/glyphs/drawings/hourglass'
 
 /**
  * RYT-126 J4-08 / J4-09: the Player's own character pinned in the turn banner, so hit points, armor
@@ -28,7 +28,7 @@ export function OwnStrip({ combatant, effects }: { combatant: Combatant; effects
         <ul className="combat-own-effects" aria-label={t('combat.own.effects')}>
           {timed.map((effect) => (
             <li key={effect.id}>
-              <Hourglass size={14} aria-hidden="true" />
+              <HourglassGlyph size={16} aria-hidden="true" />
               {effect.remaining_rounds === null || effect.remaining_rounds === undefined
                 ? effect.label
                 : t('combat.effect.line', {

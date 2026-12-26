@@ -31,6 +31,7 @@ import { aiForgeEs } from './ai-forge-es'
 import { aiOracleEs } from './ai-oracle-es'
 import { questsEs } from './quests-es'
 import { chroniclesEs } from './chronicles-es'
+import { coverEs } from './cover-es'
 import { threadsEs } from './threads-es'
 import { bookEs } from './book-es'
 import { liveEs } from './live-es'
@@ -46,13 +47,39 @@ import { switcherEs } from './switcher-es'
 import { levelupEs } from './levelup-es'
 import { castEs } from './cast-es'
 import { tarotEs } from './tarot-es'
+import { joinEs } from './join-es'
+import { inviteEs } from './invite-es'
 import { activationEs } from './activation-es'
+import { startEs } from './start-es'
+import { distanceEs } from './distance-es'
+import { centreEs } from './centre-es'
+import { newsEs } from './news-es'
+import { searchEs } from './search-es'
+import { nextSessionEs } from './next-session-es'
+import { noticesEs } from './notices-es'
+import { stashEs } from './stash-es'
+import { showingEs } from './showing-es'
+import { cheatEs } from './cheat-es'
+import { cheatPartyEs } from './cheat-party-es'
+import { cheatMineEs } from './cheat-mine-es'
 
 import { sessionEs } from './session-es'
 
 export const es = {
   ...sessionEs,
   ...activationEs,
+  ...startEs,
+  ...distanceEs,
+  ...centreEs,
+  ...newsEs,
+  ...searchEs,
+  ...nextSessionEs,
+  ...noticesEs,
+  ...stashEs,
+  ...showingEs,
+  ...cheatEs,
+  ...cheatPartyEs,
+  ...cheatMineEs,
   ...legalEs,
   ...adminEs,
   ...adminAiEs,
@@ -62,6 +89,7 @@ export const es = {
   ...aiOracleEs,
   ...questsEs,
   ...chroniclesEs,
+  ...coverEs,
   ...threadsEs,
   ...bookEs,
   ...liveEs,
@@ -77,6 +105,8 @@ export const es = {
   ...levelupEs,
   ...castEs,
   ...tarotEs,
+  ...joinEs,
+  ...inviteEs,
   ...identityEs,
   ...charactersEs,
   ...sheetEs,
@@ -137,13 +167,18 @@ export const es = {
   'art.prompt.failed': 'No se pudo copiar el prompt.',
   'art.prompt.manual': 'No se pudo copiar. Selecciónalo y cópialo a mano:',
   'common.retry': 'Reintentar',
+  'common.moveUp': 'Subir',
+  'common.moveDown': 'Bajar',
+  'common.moveTop': 'Al principio',
+  'common.moveBottom': 'Al final',
+  'common.movedTo': '«{{name}}», {{position}} de {{count}}',
   'common.storageQuota':
     'El almacenamiento rechazó la subida. Puede que esta campaña haya llenado su espacio: quita imágenes o archivos que ya no necesite y vuelve a intentarlo.',
   'page.notFound': 'Página no encontrada',
   'page.notFoundHelp': 'Esta dirección no existe o ya no está disponible.',
   'page.goCampaign': 'Ir a la campaña',
   'page.goHome': 'Ir al inicio',
-  'nav.campaignHome': 'Inicio de {{name}}',
+  'nav.campaignHome': 'RYTTA {{name}} · Inicio',
   'campaigns.title': 'Tus campañas',
   'campaigns.next': 'La creación de campañas y las invitaciones llegarán con RYT-002.',
   'campaigns.empty': 'No hay campañas disponibles para esta cuenta.',
@@ -155,6 +190,8 @@ export const es = {
   'error.help': 'Recarga la página. Si sigue fallando, vuelve al inicio e inténtalo de nuevo.',
   'error.home': 'Ir al inicio',
   'error.reload': 'Recargar',
+  'part.error': 'No se ha podido abrir esta parte.',
+  'part.errorNamed': 'No se ha podido abrir {{name}}.',
   'preferences.language': 'Idioma',
   'preferences.saved': 'Tus preferencias se guardan en este dispositivo.',
   'settings.demo': 'Modo demo',

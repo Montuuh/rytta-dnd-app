@@ -17,7 +17,10 @@ import { useAuth } from '@/features/auth'
 import { useCampaign } from '@/features/campaigns'
 import { useAiTools } from '@/shared/ui/ai-tools-context'
 import { usePromiseTools } from '@/shared/ui/promise-context'
+import { moveBefore } from '@/shared/lib/reorder'
 import { Modal } from '@/shared/ui/overlays'
+import { ReorderGrip } from '@/shared/ui/reorder-grip'
+import { useDragReorder } from '@/shared/ui/use-drag-reorder'
 import { useDeleteQuest, useSaveQuest } from '../api'
 import {
   draftOf,
@@ -37,12 +40,15 @@ export function QuestEditor({
   quest,
   onSaved,
   onDeleted,
+  onCancel,
   onStateChange,
 }: {
   id: string
   quest: Quest | null
   onSaved: (id: string) => void
   onDeleted: () => void
+  /** The way out of a quest not saved yet, where no sheet around it has one. */
+  onCancel?: () => void
   /** Unsaved changes and an open dialog, so the page can guard leaving and Escape. */
   onStateChange: (state: { dirty: boolean; dialog: boolean }) => void
 }) {
@@ -60,13 +66,16 @@ export function QuestEditor({
   const [draft, setDraft] = useState<QuestDraft>(() => unsavedDraft(account, id) ?? base)
   const [notice, setNotice] = useState<string | null>(null)
   const [confirming, setConfirming] = useState(false)
+  // An objective's grip menu takes Escape before the sheet does (RYT-243).
+  const [gripMenu, setGripMenu] = useState(false)
+  const [moved, setMoved] = useState('')
   const dirty = !same(draft, base)
   const form = useRef<HTMLFormElement>(null)
   const title = useRef<HTMLInputElement>(null)
   // Reported before paint, so a key press right after typing already finds the page guarded.
   useLayoutEffect(() => {
-    onStateChange({ dirty, dialog: confirming || promiseDialog })
-  }, [dirty, confirming, promiseDialog, onStateChange])
+    onStateChange({ dirty, dialog: confirming || promiseDialog || gripMenu })
+  }, [dirty, confirming, promiseDialog, gripMenu, onStateChange])
   useEffect(() => {
     keepUnsaved(account, id, dirty ? draft : null)
   }, [account, id, dirty, draft])
@@ -105,6 +114,27 @@ export function QuestEditor({
       ),
     })
 
+  const label = (body: string) => body.trim() || t('quests.objective.untitled')
+  // RYT-243: objectives move inside the draft; Save keeps their order.
+  const objectiveList = useRef<HTMLUListElement>(null)
+  const moveObjective = (objectiveId: string, before: number) => {
+    const order = moveBefore(
+      draft.objectives.map((objective) => objective.id),
+      objectiveId,
+      before,
+    )
+    const byId = new Map(draft.objectives.map((objective) => [objective.id, objective]))
+    update({ objectives: order.map((key) => byId.get(key)!) })
+    setMoved(
+      t('common.movedTo', {
+        name: label(byId.get(objectiveId)?.body ?? ''),
+        position: order.indexOf(objectiveId) + 1,
+        count: order.length,
+      }),
+    )
+  }
+  const objectiveDrag = useDragReorder(objectiveList, moveObjective)
+
   const submit = (publish: boolean) => {
     const next: QuestDraft = {
       ...draft,
@@ -134,13 +164,12 @@ export function QuestEditor({
   }
 
   const saveError = save.error?.message
-  const label = (body: string) => body.trim() || t('quests.objective.untitled')
 
   return (
     <form
       ref={form}
       tabIndex={-1}
-      className="quest-panel quest-editor"
+      className="page-card quest-panel quest-editor"
       aria-label={quest ? quest.title : t('quests.new')}
       onSubmit={(event) => {
         event.preventDefault()
@@ -182,7 +211,7 @@ export function QuestEditor({
             fullWidth
             mt={6}
             aria-labelledby={`${id}-status`}
-            className="quest-status ink-seg"
+            className="quest-status"
             value={draft.status}
             onChange={(value) => update({ status: value as QuestDraft['status'] })}
             data={questStatuses.map((status) => ({
@@ -213,9 +242,22 @@ export function QuestEditor({
           <Title order={3} id={`${id}-objectives`} className="quest-subhead">
             {t('quests.objectives')}
           </Title>
-          <ul className="quest-objectives is-editing">
+          <ul className="quest-objectives is-editing" ref={objectiveList}>
             {draft.objectives.map((objective, index) => (
-              <li key={objective.id} data-done={objective.done || undefined}>
+              <li
+                key={objective.id}
+                data-done={objective.done || undefined}
+                {...objectiveDrag.rowState(objective.id, index, draft.objectives.length)}
+              >
+                <ReorderGrip
+                  className="quest-grip"
+                  label={t('quests.objective.move', { body: label(objective.body) })}
+                  index={index}
+                  count={draft.objectives.length}
+                  onDragStart={objectiveDrag.start(objective.id)}
+                  onMove={(before) => moveObjective(objective.id, before)}
+                  onOpenChange={setGripMenu}
+                />
                 <button
                   type="button"
                   role="checkbox"
@@ -268,6 +310,9 @@ export function QuestEditor({
               </li>
             ))}
           </ul>
+          <p className="visually-hidden" role="status">
+            {moved}
+          </p>
           {draft.objectives.length < questLimits.objectives ? (
             <Button
               variant="subtle"
@@ -369,6 +414,11 @@ export function QuestEditor({
               </Button>
             </>
           )}
+          {!quest && onCancel && (
+            <Button variant="subtle" disabled={save.isPending} onClick={onCancel}>
+              {t('common.cancel')}
+            </Button>
+          )}
           {dirty && quest && (
             <Button variant="subtle" onClick={() => setDraft(base)}>
               {t('quests.discard')}
@@ -404,7 +454,7 @@ export function QuestEditor({
             )}
             <Group justify="flex-end" gap="sm">
               <Button
-                variant="default"
+                variant="subtle"
                 onClick={() => setConfirming(false)}
                 disabled={remove.isPending}
               >

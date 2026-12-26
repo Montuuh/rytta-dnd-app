@@ -1,6 +1,9 @@
 import { Button, Text } from '@mantine/core'
-import { ArrowUp, Swords } from 'lucide-react'
+import { ArrowUp } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { CrossedSwordsGlyph } from '@/shared/ui/glyphs/drawings/crossed-swords'
+import '@/shared/ui/page-card.css'
+import '../figure-medal.css'
 import './level-up.css'
 
 /**
@@ -24,9 +27,10 @@ export function LevelUpPrompt({
   const toLevel = level + 1
   const left = party - level
   return (
-    <section className="levelup-prompt" aria-labelledby="levelup-prompt-title">
+    <section className="levelup-prompt page-card" aria-labelledby="levelup-prompt-title">
       <div
-        className="levelup-prompt-seal"
+        className="levelup-prompt-seal figure-medal"
+        data-shape="shield"
         role="img"
         aria-label={t('levelUp.fromTo', { from: level, to: toLevel })}
       >
@@ -55,7 +59,7 @@ export function LevelUpPrompt({
         </Button>
         {locked && (
           <Text size="sm" c="dimmed" id="levelup-prompt-locked" className="levelup-prompt-locked">
-            <Swords size={16} aria-hidden="true" />
+            <CrossedSwordsGlyph size={18} aria-hidden="true" />
             {t('levelUp.promptLocked')}
           </Text>
         )}

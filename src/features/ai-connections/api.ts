@@ -11,6 +11,7 @@ import {
   deny,
   myConnections,
   myPending,
+  pendingPictureUrl,
   readAuthorization,
   revokeConnection,
   safeRedirect,
@@ -73,6 +74,20 @@ export const pendingQuery = (userId: string, campaignId: string | null) =>
     // Expiry is time-based; a slow poll keeps the count honest without a signal.
     refetchInterval: 120_000,
     refetchIntervalInBackground: false,
+  })
+
+/** RYT-242: the signed link of a picture in a waiting change's preview. */
+export const pendingPictureQuery = (
+  userId: string,
+  bucket: 'item-images' | 'creature-images',
+  path: string,
+) =>
+  queryOptions({
+    queryKey: [...pendingScope(userId), 'picture', bucket, path],
+    queryFn: () => pendingPictureUrl(bucket, path),
+    staleTime: 240_000,
+    gcTime: 240_000,
+    retry: 1,
   })
 
 export const serverAddressQuery = queryOptions({

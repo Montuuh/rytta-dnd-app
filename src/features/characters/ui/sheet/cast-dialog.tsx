@@ -12,6 +12,7 @@ import {
   type CastMode,
   type CastPlan,
 } from '../../domain/casting'
+import '../picks.css'
 import type { Build, Spell, Vitals } from '../../domain/sheet'
 import { useSubmitGuard } from '../use-submit-guard'
 
@@ -211,48 +212,50 @@ export function CastDialog({
             <legend className="cast-legend">
               {t(ritual ? 'cast.howHeading' : 'cast.slotHeading')}
             </legend>
-            {slots.map((slot, index) => (
-              <label
-                key={slot.level}
-                className="cast-option"
-                data-checked={choice === String(slot.level) || undefined}
-              >
-                <input
-                  type="radio"
-                  name="cast-slot"
-                  className="cast-option-input"
-                  checked={choice === String(slot.level)}
-                  data-autofocus={index === 0 || undefined}
-                  onChange={() => choose(String(slot.level))}
-                />
-                <span className="cast-option-copy">
-                  <span className="cast-option-label">
-                    {t(slot.pact ? 'cast.slotPact' : 'cast.slotLevel', { level: slot.level })}
+            <div className="pick-lines">
+              {slots.map((slot, index) => (
+                <label
+                  key={slot.level}
+                  className="pick-line"
+                  data-checked={choice === String(slot.level) || undefined}
+                >
+                  <input
+                    type="radio"
+                    name="cast-slot"
+                    className="pick-input"
+                    checked={choice === String(slot.level)}
+                    data-autofocus={index === 0 || undefined}
+                    onChange={() => choose(String(slot.level))}
+                  />
+                  <span className="pick-mark" aria-hidden="true" />
+                  <span className="pick-words">
+                    <span className="pick-name">
+                      {t(slot.pact ? 'cast.slotPact' : 'cast.slotLevel', { level: slot.level })}
+                    </span>
+                    <span className="pick-note">
+                      {t('cast.slotLeft', { left: slot.left, max: slot.max })}
+                    </span>
                   </span>
-                  <span className="cast-option-detail">
-                    {t('cast.slotLeft', { left: slot.left, max: slot.max })}
+                </label>
+              ))}
+              {ritual && (
+                <label className="pick-line" data-checked={choice === ritualValue || undefined}>
+                  <input
+                    type="radio"
+                    name="cast-slot"
+                    className="pick-input"
+                    checked={choice === ritualValue}
+                    data-autofocus={slots.length === 0 || undefined}
+                    onChange={() => choose(ritualValue)}
+                  />
+                  <span className="pick-mark" aria-hidden="true" />
+                  <span className="pick-words">
+                    <span className="pick-name">{t('cast.ritual')}</span>
+                    <span className="pick-note">{t('cast.ritualHint')}</span>
                   </span>
-                </span>
-                <Check size={18} className="cast-option-check" aria-hidden="true" />
-              </label>
-            ))}
-            {ritual && (
-              <label className="cast-option" data-checked={choice === ritualValue || undefined}>
-                <input
-                  type="radio"
-                  name="cast-slot"
-                  className="cast-option-input"
-                  checked={choice === ritualValue}
-                  data-autofocus={slots.length === 0 || undefined}
-                  onChange={() => choose(ritualValue)}
-                />
-                <span className="cast-option-copy">
-                  <span className="cast-option-label">{t('cast.ritual')}</span>
-                  <span className="cast-option-detail">{t('cast.ritualHint')}</span>
-                </span>
-                <Check size={18} className="cast-option-check" aria-hidden="true" />
-              </label>
-            )}
+                </label>
+              )}
+            </div>
           </fieldset>
         )}
         {spell.concentration && (

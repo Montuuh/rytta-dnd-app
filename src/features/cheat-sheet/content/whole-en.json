@@ -1,0 +1,1076 @@
+{
+  "action.attack": {
+    "page": 177,
+    "summary": "When you take the Attack action, you can make one attack roll with a weapon or an Unarmed Strike.",
+    "blocks": [
+      {
+        "t": "p",
+        "x": "When you take the Attack action, you can make one attack roll with a weapon or an Unarmed Strike."
+      },
+      {
+        "t": "p",
+        "lead": "Equipping and Unequipping Weapons.",
+        "x": "You can either equip or unequip one weapon when you make an attack as part of this action. You do so either before or after the attack. If you equip a weapon before an attack, you don’t need to use it for that attack. Equipping a weapon includes drawing it from a sheath or picking it up. Unequipping a weapon includes sheathing, stowing, or dropping it."
+      },
+      {
+        "t": "p",
+        "lead": "Moving between Attacks.",
+        "x": "If you move on your turn and have a feature, such as Extra Attack, that gives you more than one attack as part of the Attack action, you can use some or all of that movement to move between those attacks."
+      }
+    ],
+    "facts": [
+      ["action", "Action"],
+      [
+        "effect",
+        "Make one attack roll with a weapon or an Unarmed Strike; equip or unequip one weapon as part of it."
+      ],
+      ["speed", "With Extra Attack you can move between your attacks."]
+    ]
+  },
+  "action.dash": {
+    "page": 180,
+    "summary": "When you take the Dash action, you gain extra movement for the current turn.",
+    "blocks": [
+      {
+        "t": "p",
+        "x": "When you take the Dash action, you gain extra movement for the current turn. The increase equals your Speed after applying any modifiers. With a Speed of 30 feet, for example, you can move up to 60 feet on your turn if you Dash. If your Speed of 30 feet is reduced to 15 feet, you can move up to 30 feet this turn if you Dash."
+      },
+      {
+        "t": "p",
+        "x": "If you have a special speed, such as a Fly Speed or Swim Speed, you can use that speed instead of your Speed when you take this action. You choose which speed to use each time you take it. *See also* “Speed.”"
+      }
+    ],
+    "facts": [
+      ["action", "Action"],
+      ["speed", "Extra movement equal to your Speed (after modifiers) for the rest of the turn."]
+    ]
+  },
+  "action.disengage": {
+    "page": 181,
+    "summary": "If you take the Disengage action, your movement doesn’t provoke Opportunity Attacks for the rest of the current turn.",
+    "blocks": [
+      {
+        "t": "p",
+        "x": "If you take the Disengage action, your movement doesn’t provoke Opportunity Attacks for the rest of the current turn."
+      }
+    ],
+    "facts": [
+      ["action", "Action"],
+      ["effect", "Your movement doesn’t provoke Opportunity Attacks for the rest of the turn."]
+    ]
+  },
+  "action.dodge": {
+    "page": 181,
+    "summary": "If you take the Dodge action, you gain the following benefits: until the start of your next turn, any attack roll made against you has Disadvantage if you can see the attacker, and you make…",
+    "blocks": [
+      {
+        "t": "p",
+        "x": "If you take the Dodge action, you gain the following benefits: until the start of your next turn, any attack roll made against you has Disadvantage if you can see the attacker, and you make Dexterity saving throws with Advantage."
+      },
+      {
+        "t": "p",
+        "x": "You lose these benefits if you have the Incapacitated condition or if your Speed is 0."
+      }
+    ],
+    "facts": [
+      ["action", "Action"],
+      [
+        "attack",
+        "Until the start of your next turn, attacks against you have Disadvantage (if you see the attacker)."
+      ],
+      ["save", "Dexterity saving throws with Advantage."],
+      ["ends", "Lost if you have the Incapacitated condition or your Speed is 0."]
+    ]
+  },
+  "action.help": {
+    "page": 182,
+    "summary": "When you take the Help action, you do one of the following.",
+    "blocks": [
+      { "t": "p", "x": "When you take the Help action, you do one of the following." },
+      {
+        "t": "p",
+        "lead": "Assist an Ability Check.",
+        "x": "Choose one of your skill or tool proficiencies and one ally who is near enough for you to assist verbally or physically when they make an ability check. That ally has Advantage on the next ability check they make with the chosen skill or tool. This benefit expires if the ally doesn’t use it before the start of your next turn. The GM has final say on whether your assistance is possible."
+      },
+      {
+        "t": "p",
+        "lead": "Assist an Attack Roll.",
+        "x": "You momentarily distract an enemy within 5 feet of you, giving Advantage to the next attack roll by one of your allies against that enemy. This benefit expires at the start of your next turn."
+      }
+    ],
+    "facts": [
+      ["action", "Action"],
+      [
+        "check",
+        "Assist an ally’s ability check with one of your skill or tool proficiencies: Advantage on their next check."
+      ],
+      [
+        "attack",
+        "Distract an enemy within 5 feet: the next attack roll by an ally against it has Advantage."
+      ],
+      ["duration", "The benefit expires at the start of your next turn."]
+    ]
+  },
+  "action.hide": {
+    "page": 183,
+    "summary": "With the Hide action, you try to hide yourself.",
+    "blocks": [
+      {
+        "t": "p",
+        "x": "With the Hide action, you try to hide yourself. To do so, you must succeed on a DC 15 Dexterity (Stealth) check while you’re Heavily Obscured or behind Three-Quarters Cover or Total Cover, and you must be out of any enemy’s line of sight; if you can see a creature, you can discern whether it can see you."
+      },
+      {
+        "t": "p",
+        "x": "On a successful check, you have the Invisible condition while hidden. Make note of your check’s total, which is the DC for a creature to find you with a Wisdom (Perception) check."
+      },
+      {
+        "t": "p",
+        "x": "You stop being hidden immediately after any of the following occurs: you make a sound louder than a whisper, an enemy finds you, you make an attack roll, or you cast a spell with a Verbal component."
+      }
+    ],
+    "facts": [
+      ["action", "Action"],
+      [
+        "check",
+        "DC 15 Dexterity (Stealth) while Heavily Obscured or behind Three-Quarters or Total Cover, out of enemies’ sight."
+      ],
+      [
+        "effect",
+        "On a success you have the Invisible condition; your total is the DC to find you with Wisdom (Perception)."
+      ],
+      [
+        "ends",
+        "You make a sound louder than a whisper, are found, make an attack roll or cast a spell with a Verbal component."
+      ]
+    ]
+  },
+  "action.influence": {
+    "page": 184,
+    "summary": "With the Influence action, you urge a monster to do something.",
+    "blocks": [
+      {
+        "t": "p",
+        "x": "With the Influence action, you urge a monster to do something. Describe or roleplay how you’re communicating with the monster. Are you trying to deceive, intimidate, amuse, or gently persuade? The GM then determines whether the monster feels willing, unwilling, or hesitant due to your interaction; this determination establishes whether an ability check is necessary, as explained below."
+      },
+      {
+        "t": "p",
+        "lead": "Willing.",
+        "x": "If your urging aligns with the monster’s desires, no ability check is necessary; the monster fulfills your request in a way it prefers."
+      },
+      {
+        "t": "p",
+        "lead": "Unwilling.",
+        "x": "If your urging is repugnant to the monster or counter to its alignment, no ability check is necessary; it doesn’t comply."
+      },
+      {
+        "t": "p",
+        "lead": "Hesitant.",
+        "x": "If you urge the monster to do something that it is hesitant to do, you must make an ability check, which is affected by the monster’s attitude: Indifferent, Friendly, or Hostile, each of which is defined in this glossary. The Influence Checks table suggests which ability check to make based on how you’re interacting with the monster. The GM chooses the check, which has a default DC equal to 15 or the monster’s Intelligence score, whichever is higher. On a successful check, the monster does as urged. On a failed check, you must wait 24 hours (or a duration set by the GM) before urging it in the same way again."
+      },
+      {
+        "t": "table",
+        "caption": "Influence Checks",
+        "head": ["Ability Check", "Interaction"],
+        "rows": [
+          ["Charisma (Deception)", "Deceiving a monster that understands you"],
+          ["Charisma (Intimidation)", "Intimidating a monster"],
+          ["Charisma (Performance)", "Amusing a monster"],
+          ["Charisma (Persuasion)", "Persuading a monster that understands you"],
+          ["Wisdom (Animal Handling)", "Gently coaxing a Beast or Monstrosity"]
+        ]
+      }
+    ],
+    "facts": [
+      ["action", "Action"],
+      [
+        "check",
+        "Charisma (Deception, Intimidation, Performance or Persuasion) or Wisdom (Animal Handling), chosen by the GM."
+      ],
+      [
+        "effect",
+        "DC 15 or the monster’s Intelligence, whichever is higher. On a failure, wait 24 hours to try the same urging again."
+      ]
+    ]
+  },
+  "action.magic": {
+    "page": 185,
+    "summary": "When you take the Magic action, you cast a spell that has a casting time of an action or use a feature or magic item that requires a Magic action to be activated.",
+    "blocks": [
+      {
+        "t": "p",
+        "x": "When you take the Magic action, you cast a spell that has a casting time of an action or use a feature or magic item that requires a Magic action to be activated."
+      },
+      {
+        "t": "p",
+        "x": "If you cast a spell that has a casting time of 1 minute or longer, you must take the Magic action on each turn of that casting, and you must maintain Concentration while you do so. If your Concentration is broken, the spell fails, but you don’t expend a spell slot. *See also* “Concentration.”"
+      }
+    ],
+    "facts": [
+      ["action", "Action"],
+      [
+        "effect",
+        "Cast a spell with a casting time of an action, or use a feature or magic item that requires the Magic action."
+      ],
+      [
+        "duration",
+        "Spells of 1 minute or longer need the Magic action each turn and Concentration."
+      ]
+    ]
+  },
+  "action.ready": {
+    "page": 186,
+    "summary": "You take the Ready action to wait for a particular circumstance before you act.",
+    "blocks": [
+      {
+        "t": "p",
+        "x": "You take the Ready action to wait for a particular circumstance before you act. To do so, you take this action on your turn, which lets you act by taking a Reaction before the start of your next turn."
+      },
+      {
+        "t": "p",
+        "x": "First, you decide what perceivable circumstance will trigger your Reaction. Then, you choose the action you will take in response to that trigger, or you choose to move up to your Speed in response to it. Examples include “If the cultist steps on the trapdoor, I’ll pull the lever that opens it,” and “If the zombie steps next to me, I move away.”"
+      },
+      {
+        "t": "p",
+        "x": "When the trigger occurs, you can either take your Reaction right after the trigger finishes or ignore the trigger."
+      },
+      {
+        "t": "p",
+        "x": "When you Ready a spell, you cast it as normal (expending any resources used to cast it) but hold its energy, which you release with your Reaction when the trigger occurs. To be readied, a spell must have a casting time of an action, and holding on to the spell’s magic requires Concentration, which you can maintain up to the start of your next turn. If your Concentration is broken, the spell dissipates without taking effect."
+      }
+    ],
+    "facts": [
+      ["action", "Action now, then your Reaction when the trigger happens"],
+      [
+        "trigger",
+        "Choose a perceivable circumstance and the action (or movement) you take in response."
+      ],
+      ["duration", "Until the start of your next turn. A readied spell requires Concentration."]
+    ]
+  },
+  "action.search": {
+    "page": 187,
+    "summary": "When you take the Search action, you make a Wisdom check to discern something that isn’t obvious.",
+    "blocks": [
+      {
+        "t": "p",
+        "x": "When you take the Search action, you make a Wisdom check to discern something that isn’t obvious. The Search table suggests which skills are applicable when you take this action, depending on what you’re trying to detect."
+      },
+      {
+        "t": "table",
+        "caption": "Search",
+        "head": ["Skill", "Thing to Detect"],
+        "rows": [
+          ["Insight", "Creature’s state of mind"],
+          ["Medicine", "Creature’s ailment or cause of death"],
+          ["Perception", "Concealed creature or object"],
+          ["Survival", "Tracks or food"]
+        ]
+      }
+    ],
+    "facts": [
+      ["action", "Action"],
+      ["check", "Wisdom (Insight, Medicine, Perception or Survival)."]
+    ]
+  },
+  "action.study": {
+    "page": 189,
+    "summary": "When you take the Study action, you make an Intelligence check to study your memory, a book, a clue, or another source of knowledge and call to mind an important piece of information about…",
+    "blocks": [
+      {
+        "t": "p",
+        "x": "When you take the Study action, you make an Intelligence check to study your memory, a book, a clue, or another source of knowledge and call to mind an important piece of information about it."
+      },
+      {
+        "t": "p",
+        "x": "The Areas of Knowledge table suggests which skills are applicable to various areas of knowledge."
+      },
+      {
+        "t": "table",
+        "caption": "Areas of Knowledge",
+        "head": ["Skill", "Areas"],
+        "rows": [
+          [
+            "Arcana",
+            "Spells, magic items, eldritch symbols, magical traditions, planes of existence, and certain creatures (Aberrations, Constructs, Elementals, Fey, and Monstrosities)"
+          ],
+          [
+            "History",
+            "Historic events and people, ancient civilizations, wars, and certain creatures (Giants and Humanoids)"
+          ],
+          ["Investigation", "Traps, ciphers, riddles, and gadgetry"],
+          [
+            "Nature",
+            "Terrain, flora, weather, and certain creatures (Beasts, Dragons, Oozes, and Plants)"
+          ],
+          [
+            "Religion",
+            "Deities, religious hierarchies and rites, holy symbols, cults, and certain creatures (Celestials, Fiends, and Undead)"
+          ]
+        ]
+      }
+    ],
+    "facts": [
+      ["action", "Action"],
+      ["check", "Intelligence (Arcana, History, Investigation, Nature or Religion)."]
+    ]
+  },
+  "action.utilize": {
+    "page": 191,
+    "summary": "You normally interact with an object while doing something else, such as when you draw a sword as part of the Attack action.",
+    "blocks": [
+      {
+        "t": "p",
+        "x": "You normally interact with an object while doing something else, such as when you draw a sword as part of the Attack action. When an object requires an action for its use, you take the Utilize action."
+      }
+    ],
+    "facts": [
+      ["action", "Action"],
+      ["effect", "Use a nonmagical object, such as opening a door or pulling a lever."]
+    ]
+  },
+  "condition.blinded": {
+    "page": 177,
+    "summary": "You can’t see; attacks against you have Advantage and yours have Disadvantage.",
+    "blocks": [
+      {
+        "t": "p",
+        "x": "While you have the Blinded condition, you experience the following effects."
+      },
+      {
+        "t": "p",
+        "lead": "Can’t See.",
+        "x": "You can’t see and automatically fail any ability check that requires sight."
+      },
+      {
+        "t": "p",
+        "lead": "Attacks Affected.",
+        "x": "Attack rolls against you have Advantage, and your attack rolls have Disadvantage."
+      }
+    ],
+    "facts": [
+      ["effect", "Can’t see; automatically fail any ability check that requires sight."],
+      ["attack", "Attacks against you have Advantage; your attacks have Disadvantage."]
+    ]
+  },
+  "condition.charmed": {
+    "page": 178,
+    "summary": "You can’t harm the charmer, who has Advantage on social checks against you.",
+    "blocks": [
+      {
+        "t": "p",
+        "x": "While you have the Charmed condition, you experience the following effects."
+      },
+      {
+        "t": "p",
+        "lead": "Can’t Harm the Charmer.",
+        "x": "You can’t attack the charmer or target the charmer with damaging abilities or magical effects."
+      },
+      {
+        "t": "p",
+        "lead": "Social Advantage.",
+        "x": "The charmer has Advantage on any ability check to interact with you socially."
+      }
+    ],
+    "facts": [
+      [
+        "effect",
+        "You can’t attack the charmer or target it with damaging abilities or magical effects."
+      ],
+      ["check", "The charmer has Advantage on ability checks to interact with you socially."]
+    ]
+  },
+  "condition.deafened": {
+    "page": 181,
+    "summary": "You can’t hear and automatically fail checks that require hearing.",
+    "blocks": [
+      {
+        "t": "p",
+        "x": "While you have the Deafened condition, you experience the following effect."
+      },
+      {
+        "t": "p",
+        "lead": "Can’t Hear.",
+        "x": "You can’t hear and automatically fail any ability check that requires hearing."
+      }
+    ],
+    "facts": [["effect", "Can’t hear; automatically fail any ability check that requires hearing."]]
+  },
+  "condition.exhaustion": {
+    "page": 181,
+    "summary": "Cumulative levels: −2 per level on every D20 Test and slower Speed; level 6 is death.",
+    "blocks": [
+      {
+        "t": "p",
+        "x": "While you have the Exhaustion condition, you experience the following effects."
+      },
+      {
+        "t": "p",
+        "lead": "Exhaustion Levels.",
+        "x": "This condition is cumulative. Each time you receive it, you gain 1 Exhaustion level. You die if your Exhaustion level is 6."
+      },
+      {
+        "t": "p",
+        "lead": "D20 Tests Affected.",
+        "x": "When you make a D20 Test, the roll is reduced by 2 times your Exhaustion level."
+      },
+      {
+        "t": "p",
+        "lead": "Speed Reduced.",
+        "x": "Your Speed is reduced by a number of feet equal to 5 times your Exhaustion level."
+      },
+      {
+        "t": "p",
+        "lead": "Removing Exhaustion Levels.",
+        "x": "Finishing a Long Rest removes 1 of your Exhaustion levels. When your Exhaustion level reaches 0, the condition ends."
+      }
+    ],
+    "facts": [
+      ["effect", "Cumulative: each time you gain it, +1 Exhaustion level. Level 6 = death."],
+      ["check", "Every D20 Test is reduced by 2 × your Exhaustion level."],
+      ["speed", "Speed reduced by 5 feet × your Exhaustion level."],
+      ["ends", "Each Long Rest removes 1 level; the condition ends at level 0."]
+    ]
+  },
+  "condition.frightened": {
+    "page": 182,
+    "summary": "Disadvantage while you can see the source of fear, and you can’t approach it.",
+    "blocks": [
+      {
+        "t": "p",
+        "x": "While you have the Frightened condition, you experience the following effects."
+      },
+      {
+        "t": "p",
+        "lead": "Ability Checks and Attacks Affected.",
+        "x": "You have Disadvantage on ability checks and attack rolls while the source of fear is within line of sight."
+      },
+      {
+        "t": "p",
+        "lead": "Can’t Approach.",
+        "x": "You can’t willingly move closer to the source of fear."
+      }
+    ],
+    "facts": [
+      [
+        "check",
+        "Disadvantage on ability checks and attack rolls while the source of fear is in line of sight."
+      ],
+      ["effect", "You can’t willingly move closer to the source of fear."]
+    ]
+  },
+  "condition.grappled": {
+    "page": 182,
+    "summary": "Speed 0, Disadvantage against anyone but the grappler, and you can be dragged.",
+    "blocks": [
+      {
+        "t": "p",
+        "x": "While you have the Grappled condition, you experience the following effects."
+      },
+      { "t": "p", "lead": "Speed 0.", "x": "Your Speed is 0 and can’t increase." },
+      {
+        "t": "p",
+        "lead": "Attacks Affected.",
+        "x": "You have Disadvantage on attack rolls against any target other than the grappler."
+      },
+      {
+        "t": "p",
+        "lead": "Movable.",
+        "x": "The grappler can drag or carry you when it moves, but every foot of movement costs it 1 extra foot unless you are Tiny or two or more sizes smaller than it."
+      }
+    ],
+    "facts": [
+      [
+        "cause",
+        "Usually an Unarmed Strike (Grapple): the target makes a Str or Dex save (its choice) against DC 8 + the grappler’s Str modifier + Proficiency Bonus."
+      ],
+      [
+        "speed",
+        "Speed 0 and can’t increase. The grappler can drag or carry you (each foot costs it 1 extra foot)."
+      ],
+      ["attack", "Disadvantage on attack rolls against any target other than the grappler."],
+      ["escape", "Action: Str (Athletics) or Dex (Acrobatics) check against the escape DC."],
+      [
+        "ends",
+        "Also ends if the grappler is Incapacitated, you end up out of its range, or it lets you go (no action)."
+      ]
+    ]
+  },
+  "condition.incapacitated": {
+    "page": 184,
+    "summary": "No actions, Bonus Actions or Reactions; you can’t speak and lose Concentration.",
+    "blocks": [
+      {
+        "t": "p",
+        "x": "While you have the Incapacitated condition, you experience the following effects."
+      },
+      {
+        "t": "p",
+        "lead": "Inactive.",
+        "x": "You can’t take any action, Bonus Action, or Reaction."
+      },
+      { "t": "p", "lead": "No Concentration.", "x": "Your Concentration is broken." },
+      { "t": "p", "lead": "Speechless.", "x": "You can’t speak." },
+      {
+        "t": "p",
+        "lead": "Surprised.",
+        "x": "If you’re Incapacitated when you roll Initiative, you have Disadvantage on the roll."
+      }
+    ],
+    "facts": [
+      ["effect", "You can’t take any action, Bonus Action or Reaction, and you can’t speak."],
+      ["ends", "Your Concentration is broken."],
+      ["check", "Disadvantage on Initiative if you are Incapacitated when you roll it."]
+    ]
+  },
+  "condition.invisible": {
+    "page": 184,
+    "summary": "Can’t be seen: attacks against you have Disadvantage and yours have Advantage.",
+    "blocks": [
+      {
+        "t": "p",
+        "x": "While you have the Invisible condition, you experience the following effects."
+      },
+      {
+        "t": "p",
+        "lead": "Surprise.",
+        "x": "If you’re Invisible when you roll Initiative, you have Advantage on the roll."
+      },
+      {
+        "t": "p",
+        "lead": "Concealed.",
+        "x": "You aren’t affected by any effect that requires its target to be seen unless the effect’s creator can somehow see you. Any equipment you are wearing or carrying is also concealed."
+      },
+      {
+        "t": "p",
+        "lead": "Attacks Affected.",
+        "x": "Attack rolls against you have Disadvantage, and your attack rolls have Advantage. If a creature can somehow see you, you don’t gain this benefit against that creature."
+      }
+    ],
+    "facts": [
+      [
+        "effect",
+        "You aren’t affected by effects that require seeing the target; your gear is concealed too."
+      ],
+      [
+        "attack",
+        "Attacks against you have Disadvantage; yours have Advantage (not against creatures that can see you)."
+      ],
+      ["check", "Advantage on Initiative if you are Invisible when you roll it."]
+    ]
+  },
+  "condition.paralyzed": {
+    "page": 186,
+    "summary": "Incapacitated with Speed 0; you fail Str/Dex saves and nearby hits are critical.",
+    "blocks": [
+      {
+        "t": "p",
+        "x": "While you have the Paralyzed condition, you experience the following effects."
+      },
+      { "t": "p", "lead": "Incapacitated.", "x": "You have the Incapacitated condition." },
+      { "t": "p", "lead": "Speed 0.", "x": "Your Speed is 0 and can’t increase." },
+      {
+        "t": "p",
+        "lead": "Saving Throws Affected.",
+        "x": "You automatically fail Strength and Dexterity saving throws."
+      },
+      { "t": "p", "lead": "Attacks Affected.", "x": "Attack rolls against you have Advantage." },
+      {
+        "t": "p",
+        "lead": "Automatic Critical Hits.",
+        "x": "Any attack roll that hits you is a Critical Hit if the attacker is within 5 feet of you."
+      }
+    ],
+    "facts": [
+      ["effect", "Incapacitated; Speed 0 and can’t increase."],
+      ["save", "Automatically fail Strength and Dexterity saving throws."],
+      ["attack", "Attacks against you have Advantage; a hit from within 5 feet is a Critical Hit."]
+    ]
+  },
+  "condition.petrified": {
+    "page": 186,
+    "summary": "Turned to stone: Incapacitated, Speed 0, resistant to all damage.",
+    "blocks": [
+      {
+        "t": "p",
+        "x": "While you have the Petrified condition, you experience the following effects."
+      },
+      {
+        "t": "p",
+        "lead": "Turned to Inanimate Substance.",
+        "x": "You are transformed, along with any nonmagical objects you are wearing and carrying, into a solid inanimate substance (usually stone). Your weight increases by a factor of ten, and you cease aging."
+      },
+      { "t": "p", "lead": "Incapacitated.", "x": "You have the Incapacitated condition." },
+      { "t": "p", "lead": "Speed 0.", "x": "Your Speed is 0 and can’t increase." },
+      { "t": "p", "lead": "Attacks Affected.", "x": "Attack rolls against you have Advantage." },
+      {
+        "t": "p",
+        "lead": "Saving Throws Affected.",
+        "x": "You automatically fail Strength and Dexterity saving throws."
+      },
+      { "t": "p", "lead": "Resist Damage.", "x": "You have Resistance to all damage." },
+      { "t": "p", "lead": "Poison Immunity.", "x": "You have Immunity to the Poisoned condition." }
+    ],
+    "facts": [
+      [
+        "effect",
+        "Turned into inanimate substance with your nonmagical gear; weight ×10, you stop aging. Incapacitated, Speed 0."
+      ],
+      ["save", "Automatically fail Strength and Dexterity saving throws."],
+      ["attack", "Attacks against you have Advantage."],
+      ["damage", "Resistance to all damage; Immunity to the Poisoned condition."]
+    ]
+  },
+  "condition.poisoned": {
+    "page": 186,
+    "summary": "Disadvantage on attack rolls and ability checks.",
+    "blocks": [
+      {
+        "t": "p",
+        "x": "While you have the Poisoned condition, you experience the following effect."
+      },
+      {
+        "t": "p",
+        "lead": "Ability Checks and Attacks Affected.",
+        "x": "You have Disadvantage on attack rolls and ability checks."
+      }
+    ],
+    "facts": [["check", "Disadvantage on attack rolls and ability checks."]]
+  },
+  "condition.prone": {
+    "page": 186,
+    "summary": "You crawl or spend half your Speed to stand; close attacks against you have Advantage.",
+    "blocks": [
+      {
+        "t": "p",
+        "x": "While you have the Prone condition, you experience the following effects."
+      },
+      {
+        "t": "p",
+        "lead": "Restricted Movement.",
+        "x": "Your only movement options are to crawl or to spend an amount of movement equal to half your Speed (round down) to right yourself and thereby end the condition. If your Speed is 0, you can’t right yourself."
+      },
+      {
+        "t": "p",
+        "lead": "Attacks Affected.",
+        "x": "You have Disadvantage on attack rolls. An attack roll against you has Advantage if the attacker is within 5 feet of you. Otherwise, that attack roll has Disadvantage."
+      }
+    ],
+    "facts": [
+      [
+        "speed",
+        "You can only crawl, or spend half your Speed to stand up and end the condition (not with Speed 0)."
+      ],
+      [
+        "attack",
+        "Your attacks have Disadvantage. Attacks against you have Advantage within 5 feet, Disadvantage from farther away."
+      ]
+    ]
+  },
+  "condition.restrained": {
+    "page": 187,
+    "summary": "Speed 0; attacks against you have Advantage, yours and Dex saves have Disadvantage.",
+    "blocks": [
+      {
+        "t": "p",
+        "x": "While you have the Restrained condition, you experience the following effects."
+      },
+      { "t": "p", "lead": "Speed 0.", "x": "Your Speed is 0 and can’t increase." },
+      {
+        "t": "p",
+        "lead": "Attacks Affected.",
+        "x": "Attack rolls against you have Advantage, and your attack rolls have Disadvantage."
+      },
+      {
+        "t": "p",
+        "lead": "Saving Throws Affected.",
+        "x": "You have Disadvantage on Dexterity saving throws."
+      }
+    ],
+    "facts": [
+      ["speed", "Speed 0 and can’t increase."],
+      ["attack", "Attacks against you have Advantage; your attacks have Disadvantage."],
+      ["save", "Disadvantage on Dexterity saving throws."]
+    ]
+  },
+  "condition.stunned": {
+    "page": 189,
+    "summary": "Incapacitated; you fail Str/Dex saves and attacks against you have Advantage.",
+    "blocks": [
+      {
+        "t": "p",
+        "x": "While you have the Stunned condition, you experience the following effects."
+      },
+      { "t": "p", "lead": "Incapacitated.", "x": "You have the Incapacitated condition." },
+      {
+        "t": "p",
+        "lead": "Saving Throws Affected.",
+        "x": "You automatically fail Strength and Dexterity saving throws."
+      },
+      { "t": "p", "lead": "Attacks Affected.", "x": "Attack rolls against you have Advantage." }
+    ],
+    "facts": [
+      ["effect", "Incapacitated."],
+      ["save", "Automatically fail Strength and Dexterity saving throws."],
+      ["attack", "Attacks against you have Advantage."]
+    ]
+  },
+  "condition.unconscious": {
+    "page": 191,
+    "summary": "Incapacitated and Prone, unaware; nearby hits against you are critical.",
+    "blocks": [
+      {
+        "t": "p",
+        "x": "While you have the Unconscious condition, you experience the following effects."
+      },
+      {
+        "t": "p",
+        "lead": "Inert.",
+        "x": "You have the Incapacitated and Prone conditions, and you drop whatever you’re holding. When this condition ends, you remain Prone."
+      },
+      { "t": "p", "lead": "Speed 0.", "x": "Your Speed is 0 and can’t increase." },
+      { "t": "p", "lead": "Attacks Affected.", "x": "Attack rolls against you have Advantage." },
+      {
+        "t": "p",
+        "lead": "Saving Throws Affected.",
+        "x": "You automatically fail Strength and Dexterity saving throws."
+      },
+      {
+        "t": "p",
+        "lead": "Automatic Critical Hits.",
+        "x": "Any attack roll that hits you is a Critical Hit if the attacker is within 5 feet of you."
+      },
+      { "t": "p", "lead": "Unaware.", "x": "You’re unaware of your surroundings." }
+    ],
+    "facts": [
+      [
+        "effect",
+        "Incapacitated and Prone, Speed 0; you drop what you hold and are unaware of your surroundings."
+      ],
+      ["save", "Automatically fail Strength and Dexterity saving throws."],
+      ["attack", "Attacks against you have Advantage; a hit from within 5 feet is a Critical Hit."],
+      ["ends", "You remain Prone when the condition ends."]
+    ]
+  },
+  "hazard.falling": {
+    "page": 182,
+    "summary": "A creature that falls takes 1d6 Bludgeoning damage at the end of the fall for every 10 feet it fell, to a maximum of 20d6.",
+    "blocks": [
+      {
+        "t": "p",
+        "x": "A creature that falls takes 1d6 Bludgeoning damage at the end of the fall for every 10 feet it fell, to a maximum of 20d6. When the creature lands, it has the Prone condition unless it avoids taking any damage from the fall."
+      },
+      {
+        "t": "p",
+        "x": "A creature that falls into water or another liquid can use its Reaction to make a DC 15 Strength (Athletics) or Dexterity (Acrobatics) check to hit the surface head or feet first. On a successful check, any damage resulting from the fall is halved."
+      }
+    ],
+    "facts": [
+      [
+        "damage",
+        "1d6 Bludgeoning per 10 feet fallen, up to 20d6; you land Prone unless you take no damage."
+      ],
+      [
+        "check",
+        "Into water: Reaction, DC 15 Str (Athletics) or Dex (Acrobatics) to halve the damage."
+      ]
+    ]
+  },
+  "hazard.suffocation": {
+    "page": 189,
+    "summary": "A creature can hold its breath for a number of minutes equal to 1 plus its Constitution modifier (minimum of 30 seconds) before suffocation begins.",
+    "blocks": [
+      {
+        "t": "p",
+        "x": "A creature can hold its breath for a number of minutes equal to 1 plus its Constitution modifier (minimum of 30 seconds) before suffocation begins. When a creature runs out of breath or is choking, it gains 1 Exhaustion level at the end of each of its turns. When a creature can breathe again, it removes all levels of Exhaustion it gained from suffocating."
+      }
+    ],
+    "facts": [
+      ["duration", "Hold your breath for 1 + Con modifier minutes (minimum 30 seconds)."],
+      ["effect", "Out of breath: +1 Exhaustion level at the end of each of your turns."],
+      ["ends", "Breathing again removes the Exhaustion gained this way."]
+    ]
+  },
+  "rule.breaking-objects": {
+    "page": 177,
+    "summary": "Objects can be harmed by attacks and by some spells, using the rules below.",
+    "blocks": [
+      {
+        "t": "p",
+        "x": "Objects can be harmed by attacks and by some spells, using the rules below. If an object is exceedingly fragile, the GM may allow a creature to break it automatically with the Attack or Utilize action."
+      },
+      {
+        "t": "p",
+        "lead": "Armor Class.",
+        "x": "The Object Armor Class table suggests ACs for various substances."
+      },
+      {
+        "t": "table",
+        "caption": "Object Armor Class",
+        "head": ["AC", "Substance", "AC", "Substance"],
+        "rows": [
+          ["11", "Cloth, paper, rope", "19", "Iron, steel"],
+          ["13", "Crystal, glass, ice", "21", "Mithral"],
+          ["15", "Wood", "23", "Adamantine"],
+          ["17", "Stone"]
+        ]
+      },
+      {
+        "t": "p",
+        "lead": "Hit Points.",
+        "x": "An object is destroyed when it has 0 Hit Points. The Object Hit Points table suggests Hit Points for fragile and resilient objects that are Large or smaller. To track Hit Points for a Huge or Gargantuan object, divide it into Large or smaller sections, and track each section’s Hit Points separately. The GM determines whether destroying part of an object causes the whole thing to collapse."
+      },
+      {
+        "t": "table",
+        "caption": "Object Hit Points",
+        "head": ["Size", "Fragile", "Resilient"],
+        "rows": [
+          ["Tiny (bottle, lock)", "2 (1d4)", "5 (2d4)"],
+          ["Small (chest, lute)", "3 (1d6)", "10 (3d6)"],
+          ["Medium (barrel, chandelier)", "4 (1d8)", "18 (4d8)"],
+          ["Large (cart, dining table)", "5 (1d10)", "27 (5d10)"]
+        ]
+      },
+      {
+        "t": "p",
+        "lead": "Damage Types and Objects.",
+        "x": "Objects have Immunity to Poison and Psychic damage. The GM might decide that some damage types are more or less effective against an object. For example, Bludgeoning damage works well for smashing things but not for cutting. Paper or cloth objects might have Vulnerability to Fire damage."
+      },
+      {
+        "t": "p",
+        "lead": "Damage Threshold.",
+        "x": "Big objects, such as castle walls, often have extra resilience represented by a damage threshold. *See also* “Damage Threshold.”"
+      },
+      {
+        "t": "p",
+        "lead": "No Ability Scores.",
+        "x": "An object lacks ability scores unless a rule assigns scores to the object. Without ability scores, an object can’t make ability checks, and it fails all saving throws."
+      }
+    ]
+  },
+  "rule.concentration": {
+    "page": 179,
+    "summary": "Some spells and other effects require Concentration to remain active, as specified in their descriptions.",
+    "blocks": [
+      {
+        "t": "p",
+        "x": "Some spells and other effects require Concentration to remain active, as specified in their descriptions. If the effect’s creator loses Concentration, the effect ends. If the effect has a maximum duration, the effect’s description specifies how long the creator can concentrate on it: up to 1 minute, 1 hour, or some other duration. The creator can end Concentration at any time (no action required). The following factors break Concentration."
+      },
+      {
+        "t": "p",
+        "lead": "Another Concentration Effect.",
+        "x": "You lose Concentration on an effect the moment you start casting a spell that requires Concentration or activate another effect that requires Concentration."
+      },
+      {
+        "t": "p",
+        "lead": "Damage.",
+        "x": "If you take damage, you must succeed on a Constitution saving throw to maintain Concentration. The DC equals 10 or half the damage taken (round down), whichever number is higher, up to a maximum DC of 30."
+      },
+      {
+        "t": "p",
+        "lead": "Incapacitated or Dead.",
+        "x": "Your Concentration ends if you have the Incapacitated condition or you die."
+      }
+    ],
+    "facts": [
+      [
+        "save",
+        "When you take damage: Constitution save, DC 10 or half the damage (round down), whichever is higher, max 30."
+      ],
+      ["ends", "Casting another Concentration spell, being Incapacitated or dying."]
+    ]
+  },
+  "rule.cover": {
+    "page": 179,
+    "summary": "Cover provides a degree of protection to a target behind it.",
+    "blocks": [
+      {
+        "t": "p",
+        "x": "Cover provides a degree of protection to a target behind it. There are three degrees of cover, each of which provides a different benefit to a target: Half Cover (+2 bonus to AC and Dexterity saving throws), Three-Quarters Cover (+5 bonus to AC and Dexterity saving throws), and Total Cover (can’t be targeted directly). If behind more than one degree of cover, a target benefits only from the most protective degree. *See also* “Playing the Game” (“Combat”)."
+      }
+    ],
+    "facts": [
+      [
+        "effect",
+        "Half Cover: +2 to AC and Dex saves. Three-Quarters: +5. Total: can’t be targeted directly."
+      ]
+    ]
+  },
+  "rule.death-saving-throw": {
+    "page": 181,
+    "summary": "A player character must make a Death Saving Throw (also called a Death Save) if they start their turn with 0 Hit Points.",
+    "blocks": [
+      {
+        "t": "p",
+        "x": "A player character must make a Death Saving Throw (also called a Death Save) if they start their turn with 0 Hit Points. *See also* “Playing the Game” (“Damage and Healing”)."
+      }
+    ],
+    "facts": [
+      ["trigger", "Start your turn with 0 Hit Points."],
+      [
+        "check",
+        "Roll a d20: 10 or higher succeeds. Three successes: Stable. Three failures: dead."
+      ],
+      ["effect", "A 1 counts as two failures; a 20 means you regain 1 Hit Point."]
+    ]
+  },
+  "rule.grappling": {
+    "page": 182,
+    "summary": "A creature can grapple another creature.",
+    "blocks": [
+      {
+        "t": "p",
+        "x": "A creature can grapple another creature. Characters typically grapple by using an Unarmed Strike. Many monsters have special attacks that allow them to quickly grapple prey. However a grapple is initiated, it follows these rules. *See also* “Unarmed Strike” and “Grappled.”"
+      },
+      {
+        "t": "p",
+        "lead": "Grappled Condition.",
+        "x": "Successfully grappling a creature gives it the Grappled condition."
+      },
+      {
+        "t": "p",
+        "lead": "One Grapple per Hand.",
+        "x": "A creature must have a hand free to grapple another creature. Some stat blocks and game effects allow a creature to grapple using a tentacle, a maw, or another body part. Whatever part a grappler uses, it can grapple only one creature at a time with that part, and the grappler can’t use that part to target another creature unless it ends the grapple."
+      },
+      {
+        "t": "p",
+        "lead": "Ending a Grapple.",
+        "x": "A Grappled creature can use its action to make a Strength (Athletics) or Dexterity (Acrobatics) check against the grapple’s escape DC, ending the condition on itself on a success. The condition also ends if the grappler has the Incapacitated condition or if the distance between the Grappled target and the grappler exceeds the grapple’s range. In addition, the grappler can release the target at any time (no action required)."
+      }
+    ],
+    "facts": [
+      [
+        "cause",
+        "Unarmed Strike (Grapple): Str or Dex save (target’s choice) against DC 8 + Str modifier + Proficiency Bonus."
+      ],
+      ["effect", "Needs a free hand; one creature per hand or body part."],
+      ["escape", "Action: Str (Athletics) or Dex (Acrobatics) check against the escape DC."]
+    ]
+  },
+  "rule.heavily-obscured": {
+    "page": 182,
+    "summary": "You have the Blinded condition while trying to see something in a Heavily Obscured space.",
+    "blocks": [
+      {
+        "t": "p",
+        "x": "You have the Blinded condition while trying to see something in a Heavily Obscured space. *See also* “Blinded,” “Darkness,” and “Playing the Game” (“Exploration”)."
+      }
+    ]
+  },
+  "rule.high-jump": {
+    "page": 183,
+    "summary": "When you make a High Jump, you leap into the air a number of feet equal to 3 plus your Strength modifier (minimum of 0 feet) if you move at least 10 feet on foot immediately before the jump.",
+    "blocks": [
+      {
+        "t": "p",
+        "x": "When you make a High Jump, you leap into the air a number of feet equal to 3 plus your Strength modifier (minimum of 0 feet) if you move at least 10 feet on foot immediately before the jump. When you make a standing High Jump, you can jump only half that distance. Either way, each foot of the jump costs a foot of movement."
+      },
+      {
+        "t": "p",
+        "x": "You can extend your arms half your height above yourself during the jump. Thus, you can reach a distance equal to the height of the jump plus 11/2 times your height."
+      }
+    ]
+  },
+  "rule.lightly-obscured": {
+    "page": 184,
+    "summary": "You have Disadvantage on Wisdom (Perception) checks to see something in a Lightly Obscured space.",
+    "blocks": [
+      {
+        "t": "p",
+        "x": "You have Disadvantage on Wisdom (Perception) checks to see something in a Lightly Obscured space. *See also* “Dim Light” and “Playing the Game” (“Exploration”)."
+      }
+    ]
+  },
+  "rule.long-jump": {
+    "page": 184,
+    "summary": "When you make a Long Jump, you leap horizontally a number of feet up to your Strength score if you move at least 10 feet immediately before the jump.",
+    "blocks": [
+      {
+        "t": "p",
+        "x": "When you make a Long Jump, you leap horizontally a number of feet up to your Strength score if you move at least 10 feet immediately before the jump. When you make a standing Long Jump, you can leap only half that distance. Either way, each foot you jump costs a foot of movement."
+      },
+      {
+        "t": "p",
+        "x": "If you land in Difficult Terrain, you must succeed on a DC 10 Dexterity (Acrobatics) check or have the Prone condition."
+      },
+      {
+        "t": "p",
+        "x": "This Long Jump rule assumes that the height of the jump doesn’t matter, such as a jump across a stream or chasm. At your GM’s option, you must succeed on a DC 10 Strength (Athletics) check to clear a low obstacle (no taller than a quarter of the jump’s distance), such as a hedge or low wall. Otherwise, you hit the obstacle."
+      }
+    ]
+  },
+  "rule.opportunity-attacks": {
+    "page": 185,
+    "summary": "You can make an Opportunity Attack when a creature that you can see leaves your reach using its action, its Bonus Action, its Reaction, or one of its speeds.",
+    "blocks": [
+      {
+        "t": "p",
+        "x": "You can make an Opportunity Attack when a creature that you can see leaves your reach using its action, its Bonus Action, its Reaction, or one of its speeds. To make the Opportunity Attack, take a Reaction to make one melee attack with a weapon or an Unarmed Strike against the provoking creature. The attack occurs right before the creature leaves your reach. *See also* “Playing the Game” (“Combat”)."
+      }
+    ],
+    "facts": [
+      [
+        "trigger",
+        "A creature you can see leaves your reach using its action, Bonus Action, Reaction or a speed."
+      ],
+      ["action", "Reaction"],
+      [
+        "attack",
+        "One melee attack with a weapon or an Unarmed Strike, right before it leaves your reach."
+      ]
+    ]
+  },
+  "rule.surprise": {
+    "page": 189,
+    "summary": "If a creature is caught unawares by the start of combat, that creature is surprised, which causes it to have Disadvantage on its Initiative roll.",
+    "blocks": [
+      {
+        "t": "p",
+        "x": "If a creature is caught unawares by the start of combat, that creature is surprised, which causes it to have Disadvantage on its Initiative roll. *See also* “Playing the Game” (“Combat”)."
+      }
+    ],
+    "facts": [["check", "Disadvantage on your Initiative roll."]]
+  },
+  "rule.unarmed-strike": {
+    "page": 190,
+    "summary": "Instead of using a weapon to make a melee attack, you can use a punch, kick, headbutt, or similar forceful blow.",
+    "blocks": [
+      {
+        "t": "p",
+        "x": "Instead of using a weapon to make a melee attack, you can use a punch, kick, headbutt, or similar forceful blow. In game terms, this is an Unarmed Strike—a melee attack that involves you using your body to damage, grapple, or shove a target within 5 feet of you."
+      },
+      {
+        "t": "p",
+        "x": "Whenever you use your Unarmed Strike, choose one of the following options for its effect."
+      },
+      {
+        "t": "p",
+        "lead": "Damage.",
+        "x": "You make an attack roll against the target. Your bonus to the roll equals your Strength modifier plus your Proficiency Bonus. On a hit, the target takes Bludgeoning damage equal to 1 plus your Strength modifier."
+      },
+      {
+        "t": "p",
+        "lead": "Grapple.",
+        "x": "The target must succeed on a Strength or Dexterity saving throw (it chooses which), or it has the Grappled condition. The DC for the saving throw and any escape attempts equals 8 plus your Strength modifier and Proficiency Bonus. This grapple is possible only if the target is no more than one size larger than you and if you have a hand free to grab it. *See also* “Grappling.”"
+      },
+      {
+        "t": "p",
+        "lead": "Shove.",
+        "x": "The target must succeed on a Strength or Dexterity saving throw (it chooses which), or you either push it 5 feet away or cause it to have the Prone condition. The DC for the saving throw equals 8 plus your Strength modifier and Proficiency Bonus. This shove is possible only if the target is no more than one size larger than you."
+      }
+    ],
+    "facts": [
+      [
+        "attack",
+        "Damage: attack roll with Str modifier + Proficiency Bonus; 1 + Str modifier Bludgeoning damage."
+      ],
+      [
+        "save",
+        "Grapple or Shove: Str or Dex save (target’s choice) against DC 8 + Str modifier + Proficiency Bonus."
+      ],
+      [
+        "effect",
+        "Shove: push the target 5 feet away or knock it Prone. The target can be at most one size larger."
+      ]
+    ]
+  }
+}

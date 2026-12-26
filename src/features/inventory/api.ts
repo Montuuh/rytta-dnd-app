@@ -1,5 +1,7 @@
+import { useRef, useState } from 'react'
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '@/features/auth'
+import { firstRead } from '@/shared/lib/first-read'
 import {
   archiveDefinition,
   changeInventory,
@@ -13,6 +15,7 @@ import {
   deleteLootBatch,
   distributeLoot,
   type LootRequest,
+  listLootPeople,
   listRoster,
   loadInventory,
   portraitUrl,
@@ -44,6 +47,8 @@ import {
   type Resolution,
   loadItemPack,
   loadItemPacks,
+  undoStartingKit,
+  loadStartingKitStatus,
 } from './data/repository'
 import { buildItemCatalogue } from './domain/pack-items'
 import { chunks } from './domain/pack-choice'
@@ -51,6 +56,8 @@ import { packImageBlob } from '@/shared/api/pack-images'
 import { toItemImage } from './ui/item-image'
 import type { ImportItem } from './domain/catalogue'
 import type { InventoryAction } from './domain/item'
+import { knownAfter, lootFailure } from './domain/loot-lines'
+import { newRequestId } from '@/shared/lib/request-id'
 
 export const inventoryQuery = (userId: string, campaignId: string, characterId: string) =>
   queryOptions({
@@ -64,20 +71,29 @@ export const rosterQuery = (userId: string, campaignId: string) =>
     queryFn: ({ signal }) => listRoster(campaignId, signal),
     refetchInterval: 20_000,
   })
+/** RYT-265: everyone the DM can give things to, who has not come included. */
+export const lootPeopleQuery = (userId: string, campaignId: string) =>
+  queryOptions({
+    queryKey: ['private', userId, 'campaign', campaignId, 'inventory', 'loot-people'],
+    queryFn: ({ signal }) => listLootPeople(campaignId, signal),
+    refetchInterval: 20_000,
+  })
 export const campaignPortraitsQuery = (userId: string, campaignId: string) =>
   queryOptions({
     queryKey: ['private', userId, 'campaign', campaignId, 'portraits'],
     queryFn: ({ signal }) => listCampaignPortraits(campaignId, signal),
     refetchInterval: 60_000,
   })
-/** Map of character id → portrait path for every face this viewer may see in a campaign. */
+/** The portrait path of every face this viewer may see in a campaign, by character id: null for who
+ * has none, undefined while that is not known. */
 export function useCampaignPortraits(campaignId: string) {
   const { state } = useAuth()
   const query = useQuery({
     ...campaignPortraitsQuery(state.user?.id ?? 'anon', campaignId),
     enabled: Boolean(state.user),
   })
-  return query.data ?? new Map<string, string>()
+  const none = firstRead(query) ? undefined : null
+  return { get: (characterId: string) => query.data?.get(characterId) ?? none }
 }
 export const portraitQuery = (userId: string, path: string | null) =>
   queryOptions({
@@ -536,8 +552,76 @@ export const lootBatchesQuery = (userId: string, campaignId: string, after: stri
     queryKey: ['private', userId, 'campaign', campaignId, 'loot-batches', after],
     queryFn: ({ signal }) => listLootBatches(campaignId, after, signal),
   })
-export function useDistributeLoot(campaignId: string) {
-  return useCatalogueMutation(campaignId, (input: LootRequest) => distributeLoot(campaignId, input))
+type Sent<Screen> = { request: LootRequest; screen: Screen }
+// What left and has no answer yet, by who sent it and from where. It outlives the screen: closed and
+// opened again, the same place goes on from there instead of delivering it a second time.
+const unanswered = new Map<string, Sent<unknown>>()
+
+/**
+ * Hands loot out, once. A second press while it is on its way does nothing. A delivery without an
+ * answer (`lost`) may be done: until the server says, that same request is the only one that can be
+ * sent, whoever shows it does not let it be edited, and `screen` brings back what was on it.
+ */
+export function useLootDelivery<Screen>(campaignId: string, place: string) {
+  const { userId, current } = useGuard()
+  const cache = useQueryClient()
+  const key = `${userId}:${campaignId}:${place}`
+  const [held, setHeld] = useState(() => (unanswered.get(key) as Sent<Screen> | undefined) ?? null)
+  const sending = useRef(false)
+  // The same delivery after a refusal keeps its id.
+  const last = useRef<{ draft: string; id: string } | null>(null)
+  const grant = useMutation({
+    retry: false,
+    networkMode: 'always',
+    mutationFn: async ({ request, again }: { request: LootRequest; again: boolean }) => {
+      try {
+        if (!navigator.onLine) throw new Error('offline')
+        if (!current()) throw new Error('forbidden')
+        return await distributeLoot(campaignId, request)
+      } catch (error) {
+        throw new Error(knownAfter(again, lootFailure((error as Error).message)), { cause: error })
+      }
+    },
+    onSettled: async () => {
+      if (current())
+        await cache.invalidateQueries({ queryKey: ['private', userId, 'campaign', campaignId] })
+    },
+  })
+  const failure = grant.error ? lootFailure(grant.error.message) : held ? ('lost' as const) : null
+  return {
+    /** Whether it was delivered. */
+    send: async (draft: Omit<LootRequest, 'requestId'>, screen: Screen) => {
+      if (sending.current) return false
+      const text = JSON.stringify(draft)
+      if (last.current?.draft !== text) last.current = { draft: text, id: newRequestId() }
+      const sent = held ?? { request: { ...draft, requestId: last.current.id }, screen }
+      sending.current = true
+      unanswered.set(key, sent)
+      let lost = false
+      try {
+        await grant.mutateAsync({ request: sent.request, again: held !== null })
+        last.current = null
+        return true
+      } catch (error) {
+        lost = lootFailure((error as Error).message) === 'lost'
+        return false
+      } finally {
+        if (!lost) unanswered.delete(key)
+        setHeld(lost ? sent : null)
+        sending.current = false
+      }
+    },
+    /** What was on the screen when what has no answer was sent. */
+    held: held?.screen ?? null,
+    busy: () => sending.current,
+    pending: grant.isPending,
+    failure,
+    failedAt: grant.isError ? grant.submittedAt : 0,
+    /** Something changed since: the last failure no longer applies. What has no answer stays. */
+    edited: () => {
+      if (grant.isError && !held) grant.reset()
+    },
+  }
 }
 
 export function useDeleteLootBatch(campaignId: string) {
@@ -545,3 +629,39 @@ export function useDeleteLootBatch(campaignId: string) {
     deleteLootBatch(campaignId, input.id, input.requestId),
   )
 }
+
+/** RYT-247: the DM takes back a starting kit. Items, gold and the sheet's armour class move, so
+ * the campaign is read again; a refusal that cannot change (already undone) refreshes it too. */
+export function useStartingKitUndo(campaignId: string) {
+  const { userId, current } = useGuard()
+  const cache = useQueryClient()
+  return useMutation({
+    retry: false,
+    networkMode: 'always',
+    mutationFn: async (input: { characterId: string; requestId: string }) => {
+      if (!current()) throw new Error('unavailable')
+      return undoStartingKit(campaignId, input.characterId, input.requestId)
+    },
+    onSettled: async (_data, error, input) => {
+      if (!current() || (error && error.message === 'unavailable')) return
+      // The character's items and kit status are read again even where no screen shows them yet.
+      await Promise.all(
+        [
+          inventoryQuery(userId!, campaignId, input.characterId).queryKey,
+          startingKitStatusQuery(userId!, campaignId, input.characterId).queryKey,
+        ].map((queryKey) => cache.invalidateQueries({ queryKey, refetchType: 'all' })),
+      )
+      await cache.invalidateQueries({ queryKey: ['private', userId, 'campaign', campaignId] })
+    },
+  })
+}
+
+/** RYT-247: a character's starting kit as the server sees it. Claims and undos refresh it with
+ * the rest of the campaign. */
+export const startingKitStatusQuery = (userId: string, campaignId: string, characterId: string) =>
+  queryOptions({
+    queryKey: ['private', userId, 'campaign', campaignId, 'starting-kit-status', characterId],
+    queryFn: ({ signal }) => loadStartingKitStatus(campaignId, characterId, signal),
+    staleTime: 30_000,
+    retry: (count, error) => error.message === 'unavailable' && count < 1,
+  })

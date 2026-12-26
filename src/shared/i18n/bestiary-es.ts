@@ -1,7 +1,6 @@
 // ADR 028: bestiario del DM (catálogo SRD 5.2.1, criaturas de campaña, editor y combate).
 export const bestiaryEs = {
   'dm.panelBestiary': 'Bestiario',
-  'bestiary.title': 'Bestiario',
   'bestiary.context.back': 'Volver al encuentro',
   'bestiary.context.backList': 'Ver encuentros',
   'bestiary.context.unavailable': 'El encuentro ya no admite nuevas criaturas.',
@@ -143,7 +142,6 @@ export const bestiaryEs = {
   'bestiary.origin.own': 'Propia de la campaña',
   'bestiary.backToList': 'Volver a la lista',
   'bestiary.crShort': 'VD\u00a0{{cr}}',
-  'bestiary.rowNumbersInit': 'CA {{ac}} · PG {{hp}} · Inic. {{initiative}}',
   'bestiary.rowNumbers': 'CA\u00a0{{ac}} · PG\u00a0{{hp}}',
   'bestiary.badge.version': 'Modificada',
   // RYT-089: the campaign's official bestiary.
@@ -415,6 +413,10 @@ export const bestiaryEs = {
   'bestiary.add.noUndo': 'Para quitarlas, abre el encuentro.',
   'bestiary.add.another': 'Otro encuentro o uno nuevo',
   'bestiary.headMenu': 'Más acciones del bestiario',
+  'bestiary.addMenu': 'Añadir una criatura',
+  'bestiary.newHint': 'Rápida, desde el SRD o por arquetipo',
+  'bestiary.import': 'Importar',
+  'bestiary.importHint': 'De un texto, una web, una foto o un PDF',
   'bestiary.picture.title': 'Imagen',
   'bestiary.picture.unnamed': 'Nueva criatura',
   'bestiary.picture.add': 'Elegir una imagen',

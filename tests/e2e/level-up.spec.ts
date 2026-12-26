@@ -5,7 +5,7 @@ import { expectTouchTargets, capture } from './fixtures/audit.ts'
 
 const sheetUrl = `./campaign/${campaignId}/party/${characterId}`
 const membersUrl = `./campaign/${campaignId}/members`
-// RYT-232: the party level is a strip at the top of the DM's Party view.
+// RYT-232, RYT-262: the party level is one quiet line at the top of the DM's Party view.
 const levelUrl = `./campaign/${campaignId}/party`
 
 async function audit(page: Page, path: string) {
@@ -95,10 +95,10 @@ test('RYT-180 the DM raises the party level in one tap, undoes it, and sees who 
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto(levelUrl)
   const section = page.getByRole('region', { name: /Nivel del grupo/ })
-  await expect(section.getByRole('heading', { name: /Nivel del grupo\s*Sin fijar/ })).toBeVisible()
-  await expect(section.getByText('Aún no hay nivel del grupo')).toBeVisible()
-  // One filled action, and the panel's first control is high on a phone.
-  expect(await filledControls(page)).toEqual(['Fijar nivel 5'])
+  await expect(section.getByRole('heading', { name: 'Grupo sin nivel' })).toBeVisible()
+  // RYT-262: a quiet line, one text action high on a phone and nothing filled.
+  expect(await filledControls(page)).toEqual([])
+  expect((await section.boundingBox())!.height).toBeLessThanOrEqual(48)
   const first = (await section.getByRole('button', { name: 'Fijar nivel 5' }).boundingBox())!
   if (info.project.name === 'identity-mobile') expect(first.y).toBeLessThan(280)
   await audit(page, info.outputPath('party-level-unset.png'))
@@ -115,11 +115,10 @@ test('RYT-180 the DM raises the party level in one tap, undoes it, and sees who 
     target_campaign: campaignId,
     new_level: 5,
   })
-  await expect(section.getByRole('heading', { name: /Nivel del grupo\s*5/ })).toBeVisible()
+  await expect(section.getByRole('heading', { name: 'Grupo de nivel 5' })).toBeVisible()
   // Focus stays on the control that was pressed, which now raises to the next level.
   const raise = section.getByRole('button', { name: 'Subir a nivel 6' })
   await expect(raise).toBeFocused()
-  expect(await filledControls(page)).toEqual(['Subir a nivel 6'])
 
   // The common case: one tap raises the party, one tap undoes it.
   await raise.click()
@@ -138,12 +137,13 @@ test('RYT-180 the DM raises the party level in one tap, undoes it, and sees who 
   expect(requests).toHaveLength(3)
   expect(requests[2]!.body).toMatchObject({ new_level: 5 })
   expect(new Set(requests.map((call) => call.body.request_id)).size).toBe(3)
-  await expect(section.getByText('Todos están en el nivel del grupo')).toBeVisible()
+  await expect(section.getByText(/por debajo/)).toHaveCount(0)
 
-  // RYT-232: every plate below the level says so beside its name.
+  // RYT-232: the line of every character below the level says so.
   await raise.click()
-  await expect(page.locator('.party-dm-levelup')).toHaveCount(3)
-  await expect(page.locator('.party-dm-levelup').first()).toHaveText('Puede subir a nivel 6')
+  const marks = page.locator('.party-line-mark[data-kind="levelup"]')
+  await expect(marks).toHaveCount(3)
+  await expect(marks.first()).toContainText('Puede subir a nivel 6')
   await audit(page, info.outputPath('party-level-below.png'))
 })
 
@@ -160,7 +160,7 @@ test('RYT-180 a failed change shows the reason inline and Retry repeats the same
   await expect(alert).toContainText('No se guardó el nivel del grupo')
   // The reason has the focus, nothing changed, and the retry is the next stop.
   await expect(alert).toBeFocused()
-  await expect(section.getByRole('heading', { name: /Nivel del grupo\s*6/ })).toBeVisible()
+  await expect(section.getByRole('heading', { name: 'Grupo de nivel 6' })).toBeVisible()
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await evidence(page, 'dm-party-level-error')
   await audit(page, info.outputPath('party-level-error.png'))
@@ -184,24 +184,23 @@ test('RYT-180 Another level opens the stepper: any level, clearing, and Undo bac
   const section = page.getByRole('region', { name: /Nivel del grupo/ })
   const another = section.getByRole('button', { name: 'Otro nivel' })
   await expect(another).toHaveAttribute('aria-expanded', 'false')
-  await expect(section.locator('output')).toHaveCount(0)
+  await expect(section.locator('.amount-value')).toHaveCount(0)
   await another.click()
   await expect(another).toHaveAttribute('aria-expanded', 'true')
-  await expect(section.locator('output')).toHaveText('6')
+  await expect(section.locator('.amount-value')).toHaveText('6')
   const outlined = section.getByRole('button', { name: 'Fijar nivel 6' })
   await expect(outlined).toBeDisabled()
   await expect(outlined).toHaveAttribute('data-variant', 'outline')
-  expect(await filledControls(page)).toEqual(['Subir a nivel 7'])
   await section.getByRole('button', { name: 'Bajar el nivel del grupo' }).click()
   await section.getByRole('button', { name: 'Bajar el nivel del grupo' }).click()
   await section.getByRole('button', { name: 'Fijar nivel 4' }).click()
   await expect(section.locator('[role="status"]')).toHaveText('Nivel 4 fijado')
   expect(setPartyLevelCalls(fixture.calls)[0]!.body).toMatchObject({ new_level: 4 })
   // Lowering saves at once too, and the stepper follows the saved level.
-  await expect(section.locator('output')).toHaveText('4')
+  await expect(section.locator('.amount-value')).toHaveText('4')
   await section.getByRole('button', { name: 'Quitar el nivel del grupo' }).click()
   await expect(section.locator('[role="status"]')).toHaveText('Nivel del grupo quitado')
-  await expect(section.getByRole('heading', { name: /Nivel del grupo\s*Sin fijar/ })).toBeVisible()
+  await expect(section.getByRole('heading', { name: 'Grupo sin nivel' })).toBeVisible()
   expect(setPartyLevelCalls(fixture.calls)[1]!.body).toMatchObject({ new_level: null })
   await section.getByRole('button', { name: 'Deshacer' }).click()
   await expect(section.locator('[role="status"]')).toHaveText('De vuelta al nivel 4')
@@ -230,7 +229,7 @@ test('RYT-180 a second tap on the raise action right after a save does not raise
     })
     expect(landed).toBe(true)
   }
-  await expect(section.getByRole('heading', { name: /Nivel del grupo\s*7/ })).toBeVisible()
+  await expect(section.getByRole('heading', { name: 'Grupo de nivel 7' })).toBeVisible()
   expect(setPartyLevelCalls(fixture.calls)).toHaveLength(1)
   // Undo still returns to where the DM started, and a deliberate raise works once it rests.
   await expect(next).not.toHaveAttribute('aria-disabled', 'true')
@@ -250,7 +249,7 @@ test('RYT-180 at level 20 there is nothing to raise and the heading takes the fo
   await expect(section.locator('[role="status"]')).toHaveText('Nivel 20 fijado')
   await expect(section.getByRole('button', { name: /^Subir a nivel/ })).toHaveCount(0)
   // No action button is left: the heading takes the focus.
-  await expect(section.getByRole('heading', { name: /Nivel del grupo/ })).toBeFocused()
+  await expect(section.getByRole('heading', { name: 'Grupo de nivel 20' })).toBeFocused()
 })
 
 test('RYT-180 the one-time set action opens the stepper and focuses it, once', async ({ page }) => {
@@ -281,7 +280,8 @@ test('RYT-232 the strip still raises the level when the party overview cannot be
   await page.goto(levelUrl)
   const section = page.getByRole('region', { name: /Nivel del grupo/ })
   await expect(section.getByRole('button', { name: 'Subir a nivel 7' })).toBeVisible()
-  await expect(page.locator('.party-dm-levelup')).toHaveCount(0)
+  await expect(page.locator('.party-line')).toHaveCount(3)
+  await expect(page.locator('.party-line-mark[data-kind="levelup"]')).toHaveCount(0)
 })
 
 test('RYT-130 a Player cannot set the party level and has no control for it', async ({ page }) => {
@@ -303,8 +303,12 @@ test('RYT-130 the Player below the party level levels up through the guided shee
   })
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto(sheetUrl)
-  const prompt = page.getByRole('region', { name: 'El grupo es de nivel 5' })
-  await expect(prompt).toContainText('Arin sigue en el nivel 4.')
+  // RYT-247: this bard keeps fewer spells than its class prepares at level 4, so "Te falta" holds
+  // the level up with them; the prompt stays alone only when the level up is all that is left.
+  const prompt = page
+    .getByRole('region', { name: 'Te falta' })
+    .getByRole('button', { name: 'Subir a nivel 5' })
+  await expect(prompt).toBeVisible()
   await audit(page, info.outputPath('prompt.png'))
   await evidence(page, 'player-prompt', true)
 
@@ -369,6 +373,10 @@ test('RYT-130 the Player below the party level levels up through the guided shee
   // 4. One confirm: one request, the new level, maximum and build; then what changed.
   await confirm.click()
   await expect(dialog.getByRole('heading', { name: 'Ahora eres de nivel 5' })).toBeFocused()
+  // RYT-269: the emblem of the class ends it, and what changed starts in the same screen.
+  await expect(dialog.locator('.levelup-emblem img')).toHaveAttribute('src', /classes\/bard\.webp$/)
+  await expect(dialog.getByRole('heading', { name: 'Ahora eres de nivel 5' })).toBeInViewport()
+  await expect(dialog.getByText('Puntos de golpe máximos 38 → 45')).toBeInViewport({ ratio: 1 })
   const sent = levelUpCalls(fixture.calls)
   expect(sent).toHaveLength(1)
   expect(sent[0]!.body).toMatchObject({
@@ -430,7 +438,9 @@ test('RYT-130 a failed level-up leaves the character as it was and the retry rep
   await expectSeenAndFocused(dialog.getByRole('alert'))
   // RYT-135: at 820px the summary row ("Arin 4 → 5") is whole under the header with the alert.
   if (page.viewportSize()!.width >= 768) {
-    const header = (await dialog.locator('header').boundingBox())!
+    const header = (await dialog
+      .locator('.mantine-Modal-header, .mantine-Drawer-header')
+      .boundingBox())!
     const who = (await dialog.locator('.levelup-who').boundingBox())!
     expect(who.y).toBeGreaterThanOrEqual(header.y + header.height - 1)
   }
@@ -1018,7 +1028,9 @@ for (const wide of [false, true])
         const target = active.closest('label') ?? active
         const box = target.getBoundingClientRect()
         const footerBox = document.querySelector('.levelup-footer')!.getBoundingClientRect()
-        const headerBox = document.querySelector('[role="dialog"] header')!.getBoundingClientRect()
+        const headerBox = document
+          .querySelector('[role="dialog"] :is(.mantine-Modal-header, .mantine-Drawer-header)')!
+          .getBoundingClientRect()
         return {
           name: (active.getAttribute('aria-label') ?? target.textContent ?? '').slice(0, 30),
           top: box.top,

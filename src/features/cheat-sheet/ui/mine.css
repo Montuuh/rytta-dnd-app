@@ -1,0 +1,355 @@
+/* RYT-268: the DM's own leaf (D8, D9): names, a slip of paper tucked into the leaf, and the pins as
+ * lines with what each thing is in the margin. */
+
+/* ---- names to improvise ---- */
+.chs-names-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+}
+.chs-names-head .chs-section-title {
+  padding-block: 0;
+}
+.chs-names .mantine-Button-root,
+.chs-pin-more {
+  flex: none;
+  height: auto;
+  min-height: 44px;
+  padding-inline: 10px;
+}
+.chs-names-head .mantine-Button-root {
+  margin-right: calc(var(--chs-pad) - 10px);
+}
+.chs-names .mantine-Button-label,
+.chs-pin-set .mantine-Button-label {
+  overflow: visible;
+}
+.chs-places {
+  display: flex;
+  flex-wrap: wrap;
+  padding-inline: calc(var(--chs-pad) - 8px);
+}
+.chs-place {
+  flex: 1 1 auto;
+  min-height: 44px;
+  padding: 4px 5px;
+  font-family: inherit;
+  line-height: 1.2;
+  cursor: pointer;
+}
+.chs-people,
+.chs-pins ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.chs-people {
+  padding-inline: var(--chs-pad) calc(var(--chs-pad) - 10px);
+}
+.chs-people li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-height: 45px;
+}
+.chs-people li + li {
+  border-top: 1px solid var(--hairline);
+}
+.chs-person {
+  min-width: 0;
+  padding-block: 4px;
+  color: var(--chs-ink);
+  line-height: 1.3;
+  overflow-wrap: break-word;
+}
+.chs-person b,
+.chs-pin-text b {
+  color: var(--app-text);
+  font-family: var(--font-title);
+  font-size: var(--fs-17);
+  font-weight: 700;
+}
+.chs-person b {
+  margin-right: 3px;
+}
+/* Done, not unavailable: it keeps its ink. */
+.chs-people .mantine-Button-root[data-written]:not(:disabled) {
+  color: var(--success);
+  opacity: 1;
+  cursor: default;
+}
+.chs-people .mantine-Button-root[data-written]:hover {
+  background: none;
+}
+.chs-away {
+  margin: 0;
+  padding: 12px var(--chs-pad);
+  color: var(--app-muted);
+  line-height: 1.4;
+}
+.chs-away[data-trouble] {
+  padding-top: 4px;
+  color: var(--danger);
+}
+.chs-names + .chs-away {
+  border-top: 1px solid var(--rule);
+}
+
+/* ---- the paper ----
+ * The same slip in both themes: it is paper, not a panel. It comes out of a slit in the leaf, a
+ * little crooked, with a corner turned up. */
+.chs-slip {
+  --chs-slit: linear-gradient(#0b0705, #2b1f15);
+  --chs-slit-fall: rgb(0 0 0 / 55%);
+  --chs-cast: rgb(0 0 0 / 50%);
+  /* What is written on the paper, and its own shades. */
+  --paper-ink: #2a1a10;
+  --paper-soft: #5c4527;
+  --paper-hint: #6b5334;
+  --paper-red: #8f241c;
+  --paper-link: #6e3410;
+  --paper-caret: #974d13;
+  --paper-line: rgb(110 70 25 / 30%);
+  --paper-shade: rgb(120 80 30 / 20%);
+  --paper-ground: #e9e0c9;
+  --paper-picked: rgb(200 130 40 / 35%);
+  position: relative;
+  overflow: hidden;
+  padding: 0 calc(var(--chs-pad) + 4px);
+  border-top: 1px solid var(--rule);
+}
+html[data-mantine-color-scheme='light'] .chs-slip {
+  --chs-slit: linear-gradient(#6d5436, #a88c63);
+  --chs-slit-fall: rgb(80 50 20 / 40%);
+  --chs-cast: rgb(80 50 20 / 32%);
+}
+.chs-slip::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset: 0 calc(var(--chs-pad) - 6px) auto;
+  height: 9px;
+  border-radius: 0 0 var(--r-1) var(--r-1);
+  background: var(--chs-slit);
+  box-shadow: 0 4px 6px var(--chs-slit-fall); /* style-ok: the shade of the slit */
+  pointer-events: none;
+}
+.chs-paper {
+  --chs-corner: 24px;
+  position: relative;
+  min-height: 116px;
+  margin-bottom: 20px;
+  padding: 20px 18px 8px;
+  rotate: -0.7deg;
+  background:
+    linear-gradient(
+      90deg,
+      var(--paper-shade),
+      transparent 16px calc(100% - 16px),
+      var(--paper-shade)
+    ),
+    url('/art/papers/card.webp') var(--paper-ground);
+  color: var(--paper-ink);
+  /* style-ok: a slip of paper lies lower than any panel */
+  box-shadow:
+    inset 0 0 0 1px var(--paper-line),
+    0 2px 2px var(--chs-cast),
+    0 8px 14px var(--chs-cast);
+}
+.chs-paper::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: var(--chs-corner);
+  height: var(--chs-corner);
+  /* style-ok: the back of the paper */
+  background: linear-gradient(135deg, #cdb98d 0 48%, #a58d5f 50%, var(--app-surface) 51%);
+  box-shadow: -2px -2px 5px var(--paper-line); /* style-ok: the fold of the corner */
+  pointer-events: none;
+}
+.chs-paper:has(textarea:focus-visible) {
+  outline: 3px solid var(--app-focus);
+  outline-offset: 2px;
+}
+.chs-slip .chs-paper textarea.mantine-Input-input:not(:disabled) {
+  display: block;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: none;
+  color: inherit;
+  caret-color: var(--paper-caret);
+  font-family: var(--font-book);
+  font-size: var(--fs-18);
+  font-weight: 500;
+  line-height: 1.4;
+  scrollbar-width: thin;
+  scrollbar-color: var(--paper-line) transparent;
+}
+.chs-slip .chs-paper textarea.mantine-Input-input::placeholder {
+  color: var(--paper-hint);
+  opacity: 1;
+}
+.chs-paper textarea::selection {
+  background: var(--paper-picked);
+}
+/* What the paper has to say of itself goes in its lower margin, clear of the corner. */
+.chs-paper-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 10px;
+  min-height: 26px;
+  padding-right: 16px;
+  font-size: var(--fs-meta);
+  line-height: 1.3;
+}
+.chs-unsaved,
+.chs-count[data-over] {
+  color: var(--paper-red);
+  font-weight: 600;
+}
+.chs-unsaved .mantine-Button-root {
+  height: 44px;
+  padding-inline: 10px;
+  --btn-ink: var(--paper-link);
+  --btn-line: currentColor;
+  color: var(--paper-link);
+}
+.chs-count {
+  margin-left: auto;
+  color: var(--paper-soft);
+  font-variant-numeric: tabular-nums;
+}
+.chs-paper [data-slot='skeleton'] {
+  height: 0.9em;
+  margin-top: 8px;
+  background: var(--paper-shade);
+}
+.chs-paper [data-slot='skeleton'] + [data-slot='skeleton'] {
+  width: 60%;
+}
+
+/* ---- the pins ---- */
+.chs-pins {
+  border-top: 1px solid var(--rule);
+}
+.chs-pin {
+  position: relative;
+}
+.chs-pin + .chs-pin,
+.chs-pin + .chs-pin-more {
+  border-top: 1px solid var(--hairline);
+}
+.chs-pin-main.chs-line {
+  --chs-margin: 5.2rem;
+  align-items: start;
+  align-content: start;
+  min-height: 58px;
+  padding: 9px 52px 10px 8px;
+  text-decoration: none;
+}
+.chs-pin:has(> .chs-pin-set:not([data-pinned])) .chs-pin-main {
+  padding-right: 108px;
+}
+.chs-pin[data-off] .chs-pin-main b {
+  color: var(--app-muted);
+}
+a.chs-pin-main:focus-visible {
+  outline: 3px solid var(--app-focus);
+  outline-offset: -3px;
+}
+@media (hover: hover) {
+  a.chs-pin-main:hover {
+    background: var(--app-select-tint);
+  }
+}
+.chs-kind {
+  padding-top: 0.15em;
+  color: var(--app-muted);
+  font-family: var(--font-title);
+  font-style: italic;
+  text-align: right;
+  overflow-wrap: break-word;
+}
+.chs-pin-text {
+  display: grid;
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+.chs-pin-text b {
+  line-height: 1.25;
+}
+.chs-pin-text > span {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  line-clamp: 4;
+}
+.chs-pin-waiting {
+  width: 80%;
+  height: 0.8em;
+  margin: 0.3em 0;
+}
+.chs-pin-set {
+  position: absolute;
+  top: 0;
+  right: 4px;
+  min-width: 44px;
+  height: auto;
+  min-height: 44px;
+  padding-inline: 8px;
+}
+.chs-pin-set[data-pinned] {
+  padding-inline: 0;
+}
+.chs-pin-set[data-pinned] svg {
+  fill: currentColor;
+  color: var(--mark);
+}
+/* On the page side of the ruled line, which goes on down to it. */
+.chs-pin-more {
+  display: block;
+  margin-left: calc(5.2rem + 19px);
+  padding-block: 2px;
+}
+.chs-pins:has(ul:empty) .chs-pin-more {
+  margin-left: calc(var(--chs-pad) - 10px);
+}
+
+@container (max-width: 20rem) {
+  .chs-pin-main.chs-line {
+    padding-left: var(--chs-pad);
+  }
+  .chs-kind {
+    text-align: left;
+  }
+  .chs-pin-more {
+    margin-left: calc(var(--chs-pad) - 10px);
+  }
+  .chs-people li {
+    flex-wrap: wrap;
+    padding-block: 4px;
+  }
+  .chs-people .mantine-Button-root {
+    margin-left: -10px;
+  }
+}
+
+@media (forced-colors: active) {
+  .chs-paper {
+    border: 2px solid CanvasText;
+    background: Canvas;
+    color: CanvasText;
+    rotate: none;
+  }
+  .chs-paper::after,
+  .chs-slip::before {
+    display: none;
+  }
+}

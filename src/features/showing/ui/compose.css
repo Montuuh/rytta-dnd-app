@@ -1,0 +1,163 @@
+/* RYT-266 (M4): "Escribir algo". On a phone the fields; from a tablet up, the paper beside them as it
+   will be read. */
+.show-compose {
+  display: flex;
+  flex-direction: column;
+  border: 0;
+  background: var(--app-bg);
+}
+.show-compose-head {
+  background: var(--app-bg);
+  padding-top: max(8px, env(safe-area-inset-top));
+}
+.show-compose-body {
+  display: grid;
+  flex: 1 0 auto;
+  grid-template-columns: minmax(0, 1fr);
+  padding-bottom: 0;
+}
+.show-form {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  max-width: 44rem;
+  margin-inline: auto;
+}
+.show-form-fields {
+  display: grid;
+  align-content: start;
+  gap: 14px;
+}
+.show-form .mantine-InputWrapper-label,
+.show-label {
+  margin-bottom: 4px;
+  font-size: var(--fs-15);
+  font-weight: 700;
+}
+.show-form :is(.mantine-TextInput-input, .mantine-Textarea-input) {
+  min-height: 48px;
+  font-size: max(1rem, 16px); /* style-ok: under 16px a phone zooms into the field */
+}
+.show-form .mantine-Textarea-input {
+  line-height: 1.45;
+}
+.show-form .mantine-InputWrapper-description {
+  margin-top: 4px;
+  color: var(--app-muted);
+  font-size: var(--fs-meta);
+  font-variant-numeric: tabular-nums;
+}
+.show-form .mantine-InputWrapper-error {
+  margin-top: 4px;
+  color: var(--danger);
+  font-size: var(--fs-meta);
+  font-weight: 600;
+}
+
+/* The three papers: the one chosen has a tick and the line under it. */
+.show-pick {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  justify-items: center;
+  gap: 8px;
+  padding-top: 4px;
+  border-radius: var(--r-2) var(--r-2) 0 0;
+  box-shadow: inset 0 -1px 0 var(--hairline);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.show-pick:has(:checked) {
+  box-shadow: var(--select-underline);
+}
+.show-pick:has(:focus-visible) {
+  outline: 3px solid var(--app-focus);
+  outline-offset: 2px;
+}
+.show-pick:not(:has(:checked)) .show-paper-art {
+  opacity: 0.62;
+}
+.show-pick-name {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 34px;
+  font-family: var(--font-title);
+  font-weight: 650;
+  line-height: 1.2;
+}
+.show-pick:not(:has(:checked)) .show-pick-name {
+  color: var(--app-muted);
+}
+
+.show-poster-picture {
+  display: grid;
+  gap: 8px;
+}
+.show-poster-picture > .show-label {
+  margin: 0;
+}
+.show-poster-chosen {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.show-poster-missing {
+  display: grid;
+  place-items: center;
+  background: var(--app-raised);
+  color: var(--app-muted);
+}
+.show-poster-chosen > img {
+  display: block;
+  object-fit: cover;
+}
+.show-poster-chosen > :is(img, .show-poster-missing) {
+  width: 88px;
+  height: 88px;
+  border-radius: var(--r-2);
+}
+.show-compose .mantine-Button-root {
+  padding-inline: 10px;
+}
+.show-compose-dock {
+  grid-template-columns: repeat(auto-fit, minmax(min(9.5rem, 100%), 1fr));
+  margin-top: auto;
+  border-top: 1px solid var(--rule);
+  margin-inline: calc(var(--mb-padding, 16px) * -1);
+  padding-inline: var(--mb-padding, 16px);
+  background: var(--app-bg);
+}
+.show-form-fields {
+  padding-bottom: 20px;
+}
+
+/* Room for both, counted in letters (`useRoomy`). */
+.show-compose-body.is-roomy {
+  grid-template-columns: minmax(20rem, 5fr) minmax(0, 6fr);
+  gap: 24px;
+  min-height: 0;
+}
+.show-seen-as {
+  position: sticky;
+  top: 60px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  overflow-y: auto;
+  height: calc(100dvh - 76px);
+  padding: 24px;
+  border-radius: var(--r-3);
+  /* style-ok: the light of a candle, as the paper is read */
+  background: radial-gradient(120% 70% at 50% 44%, #3a2817, #100a06 78%);
+}
+.show-seen-as::before,
+.show-seen-as::after {
+  content: '';
+  flex: 1 0 0;
+}
+.show-seen-as > .paper {
+  flex: none;
+}

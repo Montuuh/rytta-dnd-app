@@ -15,16 +15,11 @@ import { Drawer } from '@/shared/ui/overlays'
 import {
   ArrowDownAZ,
   ArrowDownUp,
-  Heart,
   LayoutGrid,
   List,
-  Package,
   Search,
   Shapes,
-  Shield,
   SlidersHorizontal,
-  Swords,
-  Zap,
   type LucideIcon,
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -39,6 +34,9 @@ import { FilterLine } from '@/shared/ui/rail-line'
 import { usePhone } from '@/shared/ui/use-viewport'
 import { directionIcon, directionKey, type BestiaryOrder } from './bestiary-order'
 import { SizeScale, TileGroup, TypeTiles } from './bestiary-widgets'
+import { ChestGlyph } from '@/shared/ui/glyphs/drawings/chest'
+import { CrossedSwordsGlyph } from '@/shared/ui/glyphs/drawings/crossed-swords'
+import { resourceGlyphs } from '@/shared/ui/glyphs/resources'
 
 const crCount = challengeRatings.length - 1
 const crAt = (cr: string) => challengeRatings.indexOf(cr as (typeof challengeRatings)[number])
@@ -56,10 +54,10 @@ export type BestiaryView = 'list' | 'cards'
 
 const sortIcons: Record<CreatureSort, LucideIcon> = {
   name: ArrowDownAZ,
-  cr: Swords,
-  ac: Shield,
-  hp: Heart,
-  initiative: Zap,
+  cr: CrossedSwordsGlyph,
+  ac: resourceGlyphs.armorClass,
+  hp: resourceGlyphs.hitPoints,
+  initiative: resourceGlyphs.initiative,
   type: Shapes,
 }
 
@@ -72,7 +70,7 @@ export function Toolbar({
   activeFilters,
   count,
   total,
-  menu,
+  add,
   order,
   setOrder,
   onFirst,
@@ -88,8 +86,8 @@ export function Toolbar({
   count: number
   /** How many creatures the whole bestiary has: the search says so, whatever the source. */
   total: number
-  /** The phone's `···` menu, at the end of the search row. */
-  menu?: ReactNode
+  /** RYT-262: the "+" that makes or imports a creature, beside the field. */
+  add?: ReactNode
   /** RYT-205: the order, set from the Sort button beside Filters; it is not a filter. */
   order: BestiaryOrder
   setOrder: (order: BestiaryOrder) => void
@@ -191,7 +189,7 @@ export function Toolbar({
             value: pack.id,
             content: (
               <span className="bst-choice">
-                <Package size={18} aria-hidden="true" />
+                <ChestGlyph size={20} aria-hidden="true" />
                 <span className="bst-pack-text">
                   <span className="bst-choice-title">{pack.title}</span>
                   <span className="bst-pack-count tabular">
@@ -252,17 +250,17 @@ export function Toolbar({
           })}
         </div>
       </div>
-      <TypeTiles
-        legend={t('bestiary.filter.types')}
-        multiple
-        value={filters.types}
-        onChange={(types) => set({ types })}
-      />
       <SizeScale
         legend={t('bestiary.filter.sizes')}
         multiple
         value={filters.sizes}
         onChange={(sizes) => set({ sizes })}
+      />
+      <TypeTiles
+        legend={t('bestiary.filter.types')}
+        multiple
+        value={filters.types}
+        onChange={(types) => set({ types })}
       />
       <Group justify="space-between" className="bst-filter-actions">
         <Button
@@ -387,9 +385,11 @@ export function Toolbar({
             ) : undefined
           }
         />
+        {/* Beside the field at every width: when the tools take a row of their own, it stays. */}
+        {!phone && add}
         <div className="bst-toolbar-tools">
           <SegmentedControl
-            className="bst-view ink-seg"
+            className="bst-view"
             aria-label={t('bestiary.view.label')}
             value={view}
             onChange={(next) => setView(next as BestiaryView)}
@@ -416,14 +416,14 @@ export function Toolbar({
           />
           {!phone && sortControl}
           {!phone && filterControl}
-          {menu}
+          {phone && add}
         </div>
       </div>
       <div className="bst-toolbar">
         <div className="bst-toolbar-row" ref={rowRef}>
           {roomy ? (
             <SegmentedControl
-              className="bst-source ink-seg"
+              className="bst-source"
               aria-label={t('bestiary.source.label')}
               value={filters.source}
               onChange={(v) => set({ source: v as CreatureFilters['source'] })}
@@ -514,7 +514,7 @@ function SortControl({
         <SegmentedControl
           mt={6}
           fullWidth
-          className="bst-sort-direction ink-seg"
+          className="bst-sort-direction"
           aria-labelledby={directionId}
           value={order.descending ? 'desc' : 'asc'}
           onChange={(value) => setOrder({ ...order, descending: value === 'desc' })}

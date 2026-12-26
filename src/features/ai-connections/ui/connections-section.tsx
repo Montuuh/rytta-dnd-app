@@ -19,6 +19,7 @@ import {
 import { AppSeal } from './app-seal'
 import { CampaignList, ToolsetPicker } from './consent-page'
 import { useAgo } from './use-ago'
+import '@/shared/ui/rows.css'
 import './ai-connections.css'
 
 export const connectGuidePath = '/connect-ai'
@@ -56,7 +57,10 @@ export function AiConnectionsSection({
       {connections.isError ? (
         <Text role="alert" className="ai-consent-help">
           {t('aiConnections.loadError')}{' '}
-          <UnstyledButton className="ai-inline-retry" onClick={() => void connections.refetch()}>
+          <UnstyledButton
+            className="quiet-word ai-inline-retry"
+            onClick={() => void connections.refetch()}
+          >
             {t('common.retry')}
           </UnstyledButton>
         </Text>
@@ -65,14 +69,14 @@ export function AiConnectionsSection({
       ) : connections.data.length === 0 ? (
         <Text className="ai-consent-help">{t('aiConnections.empty')}</Text>
       ) : (
-        <ul className="ai-connection-list">
+        <ul className="rows">
           {connections.data.map((connection) => {
             const where =
               connection.campaigns.map((c) => c.name).join(', ') || t('aiConnections.noCampaigns')
             return (
-              <li key={connection.id}>
+              <li key={connection.id} className="rows-line">
                 <UnstyledButton
-                  className="ai-connection-row"
+                  className="rows-press"
                   onClick={() => {
                     setKept(connection)
                     setOpenId(connection.id)
@@ -80,19 +84,19 @@ export function AiConnectionsSection({
                   aria-label={t('aiConnections.open', { app: connection.client_name })}
                 >
                   <AppSeal name={connection.client_name} size="md" />
-                  <span className="ai-connection-text">
-                    <span className="ai-connection-name user-copy">{connection.client_name}</span>
-                    <span className="ai-connection-meta">
+                  <span className="rows-words">
+                    <span className="rows-name user-copy">{connection.client_name}</span>
+                    <span className="rows-note">
                       {hostOf(connection.redirect_origin)} ·{' '}
                       <span className="user-copy">{where}</span>
                     </span>
-                    <span className="ai-connection-meta">
+                    <span className="rows-note">
                       {connection.last_used_at
                         ? t('aiConnections.usedAgo', { time: ago(connection.last_used_at) })
                         : t('aiConnections.neverUsed')}
                     </span>
                   </span>
-                  <ChevronRight size={18} aria-hidden="true" className="ai-connection-chevron" />
+                  <ChevronRight size={18} aria-hidden="true" />
                 </UnstyledButton>
               </li>
             )
@@ -102,7 +106,7 @@ export function AiConnectionsSection({
       <Link
         ref={connectLink}
         to={connectGuidePath}
-        className="ai-connect-link"
+        className="quiet-word ai-connect-link"
         onClick={onNavigate}
       >
         <Plus size={18} aria-hidden="true" />
@@ -196,7 +200,7 @@ function ConnectionModal({
             </Text>
           )}
           <div className="ai-consent-actions">
-            <Button variant="default" onClick={() => setConfirming(false)} disabled={busy}>
+            <Button variant="subtle" onClick={() => setConfirming(false)} disabled={busy}>
               {t('common.cancel')}
             </Button>
             <Button
@@ -225,7 +229,10 @@ function ConnectionModal({
           ) : choices.isError ? (
             <Text role="alert" className="ai-consent-help">
               {t('aiConnections.loadError')}{' '}
-              <UnstyledButton className="ai-inline-retry" onClick={() => void choices.refetch()}>
+              <UnstyledButton
+                className="quiet-word ai-inline-retry"
+                onClick={() => void choices.refetch()}
+              >
                 {t('common.retry')}
               </UnstyledButton>
             </Text>

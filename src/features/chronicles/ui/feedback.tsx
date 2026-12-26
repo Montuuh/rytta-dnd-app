@@ -15,6 +15,8 @@ const codes: ChronicleErrorCode[] = [
   'inUse',
   'episodeTaken',
   'pen',
+  'factionInUse',
+  'overlaps',
 ]
 
 /** A refused or failed write, said in words. */

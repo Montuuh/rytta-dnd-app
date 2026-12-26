@@ -69,10 +69,10 @@ import { useUndoNotice } from './feedback'
 import { InlineField } from './inline-field'
 import type { MapActions } from './map-actions'
 import { PictureImage } from './picture-thumb'
-import { monogramSize, useMapView, type PanelTarget } from './thread-context'
+import { inheritedAt, monogramSize, useMapView, type PanelTarget } from './thread-context'
 import { KindMark, LineSample } from './thread-look'
 import { kindIconOf, paletteNames, threadName, useMapSaveFailed } from './thread-words'
-import { ThreadRow } from './thread-list'
+import { InheritedRow, ThreadRow } from './thread-list'
 import { RedactButton } from './redact-button'
 import { authorName, isRedacted, when } from './words'
 
@@ -378,6 +378,8 @@ export function PersonLead({
   const threads = threadsOf(view.map, person.id, view.episode).filter(
     (thread) => threadMoment(thread, view.episode) !== 'later',
   )
+  // RYT-240: and what reaches them through their factions, marked with the faction.
+  const received = inheritedAt(view, person.id)
   // M2: the plots and notes about them are part of what the map knows of a person.
   const plots = view.map.plots.filter(
     (plot) =>
@@ -391,7 +393,7 @@ export function PersonLead({
       <h3 id={`thr-lead-${person.id}`} className="chr-section-title">
         <span>{t('threads.person.threads')}</span>
       </h3>
-      {threads.length === 0 ? (
+      {threads.length === 0 && received.length === 0 ? (
         <Text c="dimmed">{t('threads.person.noThreads')}</Text>
       ) : (
         <ul className="thr-lead-list">
@@ -403,6 +405,11 @@ export function PersonLead({
               </li>
             )
           })}
+          {received.map((piece) => (
+            <li key={piece.key}>
+              <InheritedRow piece={piece} />
+            </li>
+          ))}
         </ul>
       )}
       <Group gap="sm">
@@ -1226,7 +1233,7 @@ export function NewElementEditor({
             <Text size="sm" role="status" className="thr-new-waiting">
               {waiting ? t('threads.new.waiting') : null}
             </Text>
-            <Button variant="default" onClick={onClose}>
+            <Button variant="subtle" onClick={onClose}>
               {t('common.cancel')}
             </Button>
             <Button type="submit" loading={busy} disabled={!text.trim()}>

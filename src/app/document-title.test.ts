@@ -22,6 +22,11 @@ describe('documentTitleKey', () => {
     expect(live('/campaign/c1/members')).toBe('campaign.manage')
   })
 
+  it('titles the page of the next session (RYT-263)', () => {
+    expect(live('/campaign/c1/next-session')).toBe('next.title')
+    expect(live('/campaign/c1/session')).toBe('session.journal')
+  })
+
   it('uses the sign-in heading, the hub, the library and Administration', () => {
     expect(live('/campaign/c1/party', false)).toBe('auth.title')
     expect(live('/')).toBe('hub.title')

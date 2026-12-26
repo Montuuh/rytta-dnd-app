@@ -4,6 +4,7 @@ import {
   type DrawerProps,
   type DrawerRootProps,
   type ModalProps,
+  type ModalRootProps,
 } from '@mantine/core'
 import { useBackToClose } from './use-back-to-close'
 
@@ -27,4 +28,10 @@ export function Drawer(props: DrawerProps) {
 export function DrawerRoot(props: DrawerRootProps) {
   useBackToClose(props.opened, props.onClose)
   return <MantineDrawer.Root {...props} />
+}
+
+/** `Modal.Root` with Back wired in, for a dialog that composes its own title (Modal.Title). */
+export function ModalRoot(props: ModalRootProps) {
+  useBackToClose(props.opened, props.onClose)
+  return <MantineModal.Root {...props} />
 }

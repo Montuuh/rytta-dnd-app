@@ -1,4 +1,4 @@
-import { abilityModifier, averageDice, diceKey, parseDice } from './stats'
+import { abilityModifier, averageDice, diceKey, parseDice, signed } from './stats'
 import { usageFromName } from './trackers'
 import {
   abilityKeys,
@@ -392,13 +392,12 @@ export function statBlockToText(block: StatBlock, language: 'en' | 'es'): string
     language === 'es'
       ? { str: 'Fue', dex: 'Des', con: 'Con', int: 'Int', wis: 'Sab', cha: 'Car' }
       : { str: 'Str', dex: 'Dex', con: 'Con', int: 'Int', wis: 'Wis', cha: 'Cha' }
-  const sign = (n: number) => (n >= 0 ? `+${n}` : `−${-n}`)
   const row = (keys: AbilityKey[]) =>
     keys
       .filter((k) => block.abilities[k])
       .map(
         (k) =>
-          `${names[k]} ${block.abilities[k]!.score} ${sign(block.abilities[k]!.mod)} ${sign(block.abilities[k]!.save)}`,
+          `${names[k]} ${block.abilities[k]!.score} ${signed(block.abilities[k]!.mod)} ${signed(block.abilities[k]!.save)}`,
       )
       .join(' ')
   lines.push(row(['str', 'dex', 'con']), row(['int', 'wis', 'cha']))

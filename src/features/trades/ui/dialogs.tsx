@@ -2,9 +2,9 @@ import { formatGp } from '@/shared/lib/money'
 import { localizedName } from '@/shared/lib/translations'
 import { Alert, Button, Text } from '@mantine/core'
 import { Modal } from '@/shared/ui/overlays'
-import { Check, Coins, Handshake } from 'lucide-react'
+import { Handshake } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { ItemIcon } from '@/features/inventory'
+import { ItemIcon, useCampaignPortraits } from '@/features/inventory'
 import {
   formatCountdown,
   remainingMs,
@@ -13,11 +13,15 @@ import {
   type TradeErrorCode,
   type TradeSummarySide,
 } from '../domain/trade'
+import type { PartnerFace } from './trade-window'
+import { CoinsGlyph } from '@/shared/ui/glyphs/drawings/coins'
 
 const inviteWindowMs = 120_000
 
 /** Centered invitation. Escape or the close button only postpones; Decline answers. */
 export function InvitePopup({
+  Face,
+  campaignId,
   trade,
   now,
   pending,
@@ -26,6 +30,8 @@ export function InvitePopup({
   onDecline,
   onLater,
 }: {
+  Face: PartnerFace
+  campaignId: string
   trade: Trade
   now: number
   pending: 'accept' | 'decline' | null
@@ -38,6 +44,7 @@ export function InvitePopup({
   const left = remainingMs(trade.expires_at, now)
   const ratio = Math.min(1, left / inviteWindowMs)
   const name = trade.partner.name
+  const portraits = useCampaignPortraits(campaignId)
   return (
     <Modal
       opened
@@ -57,7 +64,13 @@ export function InvitePopup({
           style={{ ['--clock' as string]: `${Math.round(ratio * 360)}deg` }}
         >
           <span className="trade-invite-clock-face" aria-hidden="true">
-            <Handshake size={34} strokeWidth={1.6} />
+            <Face
+              campaignId={campaignId}
+              characterId={trade.partner.character_id}
+              name={name}
+              path={portraits.get(trade.partner.character_id)}
+              size={84}
+            />
           </span>
         </div>
         <Text id="trade-invite-body" c="dimmed" ta="center">
@@ -84,7 +97,7 @@ export function InvitePopup({
             {t('trade.invite.accept')}
           </Button>
           <Button
-            variant="subtle"
+            variant="default"
             size="md"
             fullWidth
             loading={pending === 'decline'}
@@ -110,10 +123,8 @@ function SummaryList({ side }: { side: TradeSummarySide | undefined }) {
   return (
     <ul className="trade-summary-list">
       {side.items.map((item, index) => (
-        <li key={`${item.name}-${index}`} className={`rarity-${item.rarity}`}>
-          <span className="trade-summary-icon" aria-hidden="true">
-            <ItemIcon icon={item.icon} size={20} />
-          </span>
+        <li key={`${item.name}-${index}`}>
+          <ItemIcon icon={item.icon} size={22} />
           <span className="user-copy">
             {item.quantity} × {localizedName(item, i18n.language)}
           </span>
@@ -121,10 +132,10 @@ function SummaryList({ side }: { side: TradeSummarySide | undefined }) {
       ))}
       {side.gold > 0 && (
         <li>
-          <span className="trade-summary-icon gold" aria-hidden="true">
-            <Coins size={20} />
+          <CoinsGlyph size={22} aria-hidden="true" />
+          <span className="tabular">
+            {t('trade.window.gp', { gold: formatGp(side.gold, i18n.language) })}
           </span>
-          <span>{t('trade.window.gp', { gold: formatGp(side.gold, i18n.language) })}</span>
         </li>
       )}
     </ul>
@@ -148,7 +159,7 @@ export function TradeDone({ trade, onClose }: { trade: RecentTrade; onClose: () 
       classNames={{ content: 'trade-done' }}
     >
       <div className="trade-done-stamp" aria-hidden="true">
-        <Check size={40} strokeWidth={2.4} />
+        <Handshake size={44} strokeWidth={1.8} />
       </div>
       <Text ta="center" mb="md">
         {t('trade.done.body')}

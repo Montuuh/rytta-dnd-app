@@ -1,12 +1,16 @@
-import { useState } from 'react'
-import { Alert, Button, Text } from '@mantine/core'
-import { Backpack, Eye, Map as MapIcon, Store, Swords, UserPlus, Users } from 'lucide-react'
+import { useId, useState } from 'react'
+import { Alert, Anchor, Button, Text } from '@mantine/core'
+import { KeyRound, UserPlus, Users } from 'lucide-react'
+import { matchPath, useLocation } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { AccountDeletedNotice, EmailSignIn, useAccountNotice, useAuth } from '@/features/auth'
-import { ArtPlate } from '@/shared/ui/art'
 import { artUrl } from '@/shared/ui/art-url'
 import { ExampleTurn } from '@/shared/ui/example-turn'
 import { LegalLinks } from './legal-page'
+import { BackpackGlyph } from '@/shared/ui/glyphs/drawings/backpack'
+import { CrossedSwordsGlyph } from '@/shared/ui/glyphs/drawings/crossed-swords'
+import { MapGlyph } from '@/shared/ui/glyphs/drawings/map'
+import { ShopGlyph } from '@/shared/ui/glyphs/drawings/shop'
 import './sign-in-page.css'
 
 /** Google's multicolour "G" mark (brand colours), drawn inline so it needs no request. */
@@ -35,13 +39,13 @@ function GoogleMark() {
 
 const forDm = [
   ['auth.dm1', UserPlus],
-  ['auth.dm2', Store],
-  ['auth.dm3', MapIcon],
+  ['auth.dm2', ShopGlyph],
+  ['auth.dm3', MapGlyph],
 ] as const
 const forPlayers = [
   ['auth.pl1', Users],
-  ['auth.pl2', Backpack],
-  ['auth.pl3', Swords],
+  ['auth.pl2', BackpackGlyph],
+  ['auth.pl3', CrossedSwordsGlyph],
 ] as const
 
 /** RYT-112: the landing for visitors who are not signed in. */
@@ -51,6 +55,10 @@ export function SignInPage() {
   const deletedNotice = useAccountNotice()
   const [busy, setBusy] = useState(false)
   const [exampleOpen, setExampleOpen] = useState(false)
+  const googleHelp = useId()
+  // RYT-245: a table link keeps its address through sign-in; say why the visitor is here.
+  const { pathname } = useLocation()
+  const joining = matchPath({ path: '/unirse/:code?' }, pathname) !== null
   const signIn = async () => {
     setBusy(true)
     await controller?.signIn()
@@ -61,6 +69,10 @@ export function SignInPage() {
       <section className="landing-hero">
         <picture className="landing-art" aria-hidden="true">
           <source media="(min-width: 48em)" srcSet={artUrl('brand/hero-wide')} />
+          <source
+            media="(max-height: 480px) and (orientation: landscape)"
+            srcSet={artUrl('brand/hero-wide')}
+          />
           <img
             src={artUrl('brand/hero-tall')}
             alt=""
@@ -69,10 +81,15 @@ export function SignInPage() {
             draggable={false}
           />
         </picture>
-        <div className="landing-copy">
-          <ArtPlate name="brand/emblem" size={56} round className="landing-emblem" />
-          <h1>{t('auth.title')}</h1>
+        <div className="landing-plate">
+          <h1 className="visually-hidden">{t('auth.title')}</h1>
           <p className="landing-lede">{t('auth.intro')}</p>
+          {joining && (
+            <p className="landing-join">
+              <KeyRound size={20} aria-hidden="true" />
+              <span>{t('join.signIn')}</span>
+            </p>
+          )}
           <AccountDeletedNotice />
           {state.issue && !deletedNotice && (
             <Alert color="red" role="alert" title={t('auth.problem')} className="landing-alert">
@@ -82,39 +99,37 @@ export function SignInPage() {
                   {t('auth.signOut')}
                 </Button>
               )}
+              {state.issue === 'connection' && (
+                <Button mt="sm" variant="light" onClick={() => void controller?.retry()}>
+                  {t('common.retry')}
+                </Button>
+              )}
             </Alert>
           )}
-          <div className="landing-actions">
-            <Button
-              className="sign-in-google"
-              size="md"
-              leftSection={<GoogleMark />}
-              onClick={() => void signIn()}
-              loading={busy}
-            >
-              {t('auth.google')}
-            </Button>
-            <EmailSignIn />
-            <Button
-              className="landing-example"
-              variant="outline"
-              leftSection={<Eye size={18} aria-hidden="true" />}
-              onClick={() => setExampleOpen(true)}
-              aria-haspopup="dialog"
-            >
-              {t('activation.example.open')}
-            </Button>
-          </div>
-          {state.issue === 'connection' && (
-            <Button
-              className="landing-retry"
-              variant="default"
-              onClick={() => void controller?.retry()}
-            >
-              {t('common.retry')}
-            </Button>
-          )}
-          <p className="landing-note">{t('auth.open')}</p>
+          <Button
+            className="sign-in-google"
+            size="md"
+            fullWidth
+            leftSection={<GoogleMark />}
+            onClick={() => void signIn()}
+            loading={busy}
+            aria-describedby={googleHelp}
+          >
+            {t('auth.google')}
+          </Button>
+          <p id={googleHelp} className="landing-help">
+            {t('auth.open')}
+          </p>
+          <EmailSignIn />
+          <Anchor
+            component="button"
+            type="button"
+            className="quiet-word landing-example"
+            onClick={() => setExampleOpen(true)}
+            aria-haspopup="dialog"
+          >
+            {t('activation.example.open')}
+          </Anchor>
         </div>
       </section>
       <div className="landing-uses">

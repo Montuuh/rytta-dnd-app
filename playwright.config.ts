@@ -37,6 +37,8 @@ export default defineConfig({
   // A cold page boot under a full parallel run can pass the 5s default; waiting longer never
   // weakens an assertion.
   expect: { timeout: 10_000 },
+  // The long journeys take 10 s alone and up to 45 s in a full run on this machine.
+  timeout: 60_000,
   reporter: [['list'], ['html', { open: 'never' }]],
   // RYT-128: the offline shell worker is off for every spec except the one that tests it, so caching
   // never changes what another spec sees.
@@ -94,19 +96,19 @@ export default defineConfig({
     {
       name: 'desktop',
       testIgnore:
-        '**/{session-journal,identity,characters,character-sheet,inventory,shops,campaign-items,item-proposals,trades,combat,glossary,roster,bestiary,bestiary-official,encounter-builder,tabletop,username,rest,library,account,network-budget,list-scroll,overlay-back,level-up,table-screen,phone-map,dice,casting,security-headers,email-auth,offline-shell,account-help,admin,admin-ai,quests,chronicles-cast,chronicles-album,chronicles-map,chronicles-book,chronicles-blocks,chronicles-live-notes,chronicles-edit,treasury,market,reward,fixes,gold,campaign-content,pack-rules,pack-items,pack-classes,tarot-hand,spell-library,glossary-demo,content-choice,pack-origins,pack-images,magic-items,quick-switcher,ai-import,ai-forge,media-fallback,ai-connections}.spec.ts',
+        '**/{session-journal,identity,characters,character-sheet,inventory,shops,campaign-items,item-proposals,trades,combat,glossary,roster,bestiary,bestiary-official,encounter-builder,tabletop,username,rest,library,account,network-budget,list-scroll,overlay-back,level-up,table-screen,phone-map,dice,casting,security-headers,email-auth,offline-shell,account-help,admin,admin-ai,quests,chronicles-cover,chronicles-cast,chronicles-album,chronicles-map,chronicles-factions,chronicles-book,chronicles-blocks,chronicles-live-notes,chronicles-edit,treasury,market,reward,fixes,gold,campaign-content,pack-rules,pack-items,pack-classes,tarot-hand,spell-library,glossary-demo,content-choice,campaign-ready,pack-origins,pack-images,magic-items,quick-switcher,ai-import,ai-forge,media-fallback,ai-connections,table-join,starting-kit,dm-command-centre,news,table-search,chronicles-summary,chronicles-close,next-session-dm,next-session,notices,stash,stash-loot,stash-news,showing-player,showing-dm,top-notices,cheat-sheet,cheat-sheet-beside,cheat-sheet-mine,cheat-sheet-party,live-first-reading,empty-pages,materials}.spec.ts',
       use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 1000 } },
     },
     {
       name: 'tablet',
       testIgnore:
-        '**/{session-journal,identity,characters,character-sheet,inventory,shops,campaign-items,item-proposals,trades,combat,glossary,roster,bestiary,bestiary-official,encounter-builder,tabletop,username,rest,library,account,network-budget,list-scroll,overlay-back,level-up,table-screen,phone-map,dice,casting,security-headers,email-auth,offline-shell,account-help,admin,admin-ai,quests,chronicles-cast,chronicles-album,chronicles-map,chronicles-book,chronicles-blocks,chronicles-live-notes,chronicles-edit,treasury,market,reward,fixes,gold,campaign-content,pack-rules,pack-items,pack-classes,tarot-hand,spell-library,glossary-demo,content-choice,pack-origins,pack-images,magic-items,quick-switcher,ai-import,ai-forge,media-fallback,ai-connections}.spec.ts',
+        '**/{session-journal,identity,characters,character-sheet,inventory,shops,campaign-items,item-proposals,trades,combat,glossary,roster,bestiary,bestiary-official,encounter-builder,tabletop,username,rest,library,account,network-budget,list-scroll,overlay-back,level-up,table-screen,phone-map,dice,casting,security-headers,email-auth,offline-shell,account-help,admin,admin-ai,quests,chronicles-cover,chronicles-cast,chronicles-album,chronicles-map,chronicles-factions,chronicles-book,chronicles-blocks,chronicles-live-notes,chronicles-edit,treasury,market,reward,fixes,gold,campaign-content,pack-rules,pack-items,pack-classes,tarot-hand,spell-library,glossary-demo,content-choice,campaign-ready,pack-origins,pack-images,magic-items,quick-switcher,ai-import,ai-forge,media-fallback,ai-connections,table-join,starting-kit,dm-command-centre,news,table-search,chronicles-summary,chronicles-close,next-session-dm,next-session,notices,stash,stash-loot,stash-news,showing-player,showing-dm,top-notices,cheat-sheet,cheat-sheet-beside,cheat-sheet-mine,cheat-sheet-party,live-first-reading,empty-pages,materials}.spec.ts',
       use: { ...devices['Desktop Chrome'], viewport: { width: 820, height: 1180 }, hasTouch: true },
     },
     {
       name: 'mobile',
       testIgnore:
-        '**/{session-journal,identity,characters,character-sheet,inventory,shops,campaign-items,item-proposals,trades,combat,glossary,roster,bestiary,bestiary-official,encounter-builder,tabletop,username,rest,library,account,network-budget,list-scroll,overlay-back,level-up,table-screen,phone-map,dice,casting,security-headers,email-auth,offline-shell,account-help,admin,admin-ai,quests,chronicles-cast,chronicles-album,chronicles-map,chronicles-book,chronicles-blocks,chronicles-live-notes,chronicles-edit,treasury,market,reward,fixes,gold,campaign-content,pack-rules,pack-items,pack-classes,tarot-hand,spell-library,glossary-demo,content-choice,pack-origins,pack-images,magic-items,quick-switcher,ai-import,ai-forge,media-fallback,ai-connections}.spec.ts',
+        '**/{session-journal,identity,characters,character-sheet,inventory,shops,campaign-items,item-proposals,trades,combat,glossary,roster,bestiary,bestiary-official,encounter-builder,tabletop,username,rest,library,account,network-budget,list-scroll,overlay-back,level-up,table-screen,phone-map,dice,casting,security-headers,email-auth,offline-shell,account-help,admin,admin-ai,quests,chronicles-cover,chronicles-cast,chronicles-album,chronicles-map,chronicles-factions,chronicles-book,chronicles-blocks,chronicles-live-notes,chronicles-edit,treasury,market,reward,fixes,gold,campaign-content,pack-rules,pack-items,pack-classes,tarot-hand,spell-library,glossary-demo,content-choice,campaign-ready,pack-origins,pack-images,magic-items,quick-switcher,ai-import,ai-forge,media-fallback,ai-connections,table-join,starting-kit,dm-command-centre,news,table-search,chronicles-summary,chronicles-close,next-session-dm,next-session,notices,stash,stash-loot,stash-news,showing-player,showing-dm,top-notices,cheat-sheet,cheat-sheet-beside,cheat-sheet-mine,cheat-sheet-party,live-first-reading,empty-pages,materials}.spec.ts',
       use: { ...devices['Pixel 7'], viewport: { width: 390, height: 844 } },
     },
     // Rytta targets phones and tablets. Signed-in journeys run at 820px and 390px; the desktop
@@ -118,19 +120,19 @@ export default defineConfig({
         // Wide layouts (>= 992px, also landscape tablets): glossary side-by-side reader and the
         // full-width tabletop library and editor; the table screen sets its own 820/1280/1920 sizes.
         specs:
-          'identity,combat,bestiary,encounter-builder,glossary,tabletop,library,table-screen,quick-switcher,chronicles-map',
+          'identity,combat,bestiary,encounter-builder,glossary,tabletop,library,table-screen,quick-switcher,chronicles-map,chronicles-cover,dm-command-centre,next-session-dm,top-notices,cheat-sheet-beside,cheat-sheet-party',
       },
       {
         name: 'identity-tablet',
         viewport: { width: 820, height: 1180 },
         specs:
-          'session-journal,identity,characters,character-sheet,inventory,shops,campaign-items,item-proposals,trades,combat,glossary,roster,bestiary,bestiary-official,encounter-builder,tabletop,username,rest,library,legal,account,network-budget,list-scroll,overlay-back,level-up,phone-map,dice,casting,email-auth,offline-shell,account-help,admin,admin-ai,quests,chronicles-cast,chronicles-album,chronicles-map,chronicles-book,chronicles-blocks,chronicles-live-notes,chronicles-edit,treasury,market,reward,fixes,gold,campaign-content,pack-rules,pack-items,pack-classes,tarot-hand,glossary-demo,content-choice,pack-origins,pack-images,magic-items,quick-switcher,ai-import,ai-forge,media-fallback,ai-connections',
+          'session-journal,identity,characters,character-sheet,inventory,shops,campaign-items,item-proposals,trades,combat,glossary,roster,bestiary,bestiary-official,encounter-builder,tabletop,username,rest,library,legal,account,network-budget,list-scroll,overlay-back,level-up,phone-map,dice,casting,email-auth,offline-shell,account-help,admin,admin-ai,quests,chronicles-cover,chronicles-cast,chronicles-album,chronicles-map,chronicles-factions,chronicles-book,chronicles-blocks,chronicles-live-notes,chronicles-edit,treasury,market,reward,fixes,gold,campaign-content,pack-rules,pack-items,pack-classes,tarot-hand,glossary-demo,content-choice,campaign-ready,pack-origins,pack-images,magic-items,quick-switcher,ai-import,ai-forge,media-fallback,ai-connections,table-join,starting-kit,dm-command-centre,news,table-search,chronicles-summary,chronicles-close,next-session-dm,next-session,notices,stash,stash-loot,stash-news,showing-player,showing-dm,top-notices,cheat-sheet,cheat-sheet-beside,cheat-sheet-mine,cheat-sheet-party,live-first-reading,empty-pages,materials',
       },
       {
         name: 'identity-mobile',
         viewport: { width: 390, height: 844 },
         specs:
-          'session-journal,identity,characters,character-sheet,inventory,shops,campaign-items,item-proposals,trades,combat,glossary,roster,bestiary,bestiary-official,encounter-builder,tabletop,username,rest,library,legal,account,network-budget,list-scroll,overlay-back,level-up,phone-map,dice,casting,email-auth,offline-shell,account-help,admin,admin-ai,quests,chronicles-cast,chronicles-album,chronicles-map,chronicles-book,chronicles-blocks,chronicles-live-notes,chronicles-edit,treasury,market,reward,fixes,gold,campaign-content,pack-rules,pack-items,pack-classes,tarot-hand,spell-library,glossary-demo,content-choice,pack-origins,pack-images,magic-items,quick-switcher,ai-import,ai-forge,media-fallback,ai-connections',
+          'session-journal,identity,characters,character-sheet,inventory,shops,campaign-items,item-proposals,trades,combat,glossary,roster,bestiary,bestiary-official,encounter-builder,tabletop,username,rest,library,legal,account,network-budget,list-scroll,overlay-back,level-up,phone-map,dice,casting,email-auth,offline-shell,account-help,admin,admin-ai,quests,chronicles-cover,chronicles-cast,chronicles-album,chronicles-map,chronicles-factions,chronicles-book,chronicles-blocks,chronicles-live-notes,chronicles-edit,treasury,market,reward,fixes,gold,campaign-content,pack-rules,pack-items,pack-classes,tarot-hand,spell-library,glossary-demo,content-choice,campaign-ready,pack-origins,pack-images,magic-items,quick-switcher,ai-import,ai-forge,media-fallback,ai-connections,table-join,starting-kit,dm-command-centre,news,table-search,chronicles-summary,chronicles-close,next-session-dm,next-session,notices,stash,stash-loot,stash-news,showing-player,showing-dm,top-notices,cheat-sheet,cheat-sheet-mine,cheat-sheet-party,empty-pages,materials',
       },
     ].map(({ name, viewport, specs }) => ({
       name,
@@ -148,7 +150,10 @@ export default defineConfig({
           { name: 'webkit-mobile', viewport: { width: 390, height: 844 } },
         ].map(({ name, viewport }) => ({
           name,
-          testMatch: '**/list-scroll.spec.ts',
+          testMatch: '**/{list-scroll,offline-shell}.spec.ts',
+          // Of the offline shell only the parts that fail to load (RYT-259): WebKit remembers a
+          // failed preload where Chromium asks again.
+          grepInvert: /offline-shell\.spec\.ts (?!RYT-259 a part of the app)/,
           use: {
             ...devices['Desktop Safari'],
             viewport,

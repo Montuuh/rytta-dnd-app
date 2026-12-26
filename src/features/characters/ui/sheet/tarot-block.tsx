@@ -1,5 +1,5 @@
 import { Button, Group, Stack, Text, Title, UnstyledButton } from '@mantine/core'
-import { Check, Coins, Sparkles, Sword, Wand, Wine, type LucideIcon } from 'lucide-react'
+import { Check, Sparkles, type LucideIcon } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { RollPoint } from '@/features/dice'
@@ -32,13 +32,18 @@ import {
 } from '../../domain/tarot'
 import type { PanelProps } from './panel-types'
 import { Pips } from './pips'
+import { CoinsGlyph } from '@/shared/ui/glyphs/drawings/coins'
+import { GobletGlyph } from '@/shared/ui/glyphs/drawings/goblet'
+import { SwordGlyph } from '@/shared/ui/glyphs/drawings/sword'
+import { WandGlyph } from '@/shared/ui/glyphs/drawings/wand'
+import '../picks.css'
 import './tarot.css'
 
 const suitIcons: Record<TarotSuit, LucideIcon> = {
-  strength: Sword,
-  intelligence: Wand,
-  wisdom: Wine,
-  charisma: Coins,
+  strength: SwordGlyph,
+  intelligence: WandGlyph,
+  wisdom: GobletGlyph,
+  charisma: CoinsGlyph,
 }
 type Selection = { kind: 'minor'; card: TarotCard } | { kind: 'major'; major: MajorArcana } | null
 type Mode = 'hand' | 'adding' | 'burning'
@@ -513,13 +518,13 @@ export function TarotBlock(props: PanelProps) {
             <Title order={4} id="tarot-add-title" className="tarot-reading-title" tabIndex={-1}>
               {t('tarot.addTitle')}
             </Title>
-            <div className="tarot-suits" role="group" aria-label={t('tarot.suitPick')}>
+            <div className="tarot-suits pick-keys" role="group" aria-label={t('tarot.suitPick')}>
               {tarotSuits.map((item) => {
                 const Icon = suitIcons[item]
                 return (
                   <UnstyledButton
                     key={item}
-                    className="tarot-suit"
+                    className="tarot-suit pick-key"
                     data-suit={item}
                     aria-pressed={pickSuit === item}
                     onClick={() => setPickSuit(item)}
@@ -538,7 +543,7 @@ export function TarotBlock(props: PanelProps) {
                     return (
                       <UnstyledButton
                         key={rank}
-                        className="tarot-rank"
+                        className="tarot-rank pick-key"
                         data-suit={pickSuit}
                         data-held={held || undefined}
                         aria-pressed={pickRank === rank}

@@ -1,15 +1,18 @@
 import { useRef, useState } from 'react'
-import { Alert, Button, Text, Title, UnstyledButton } from '@mantine/core'
+import { Alert, Button, Text, Title } from '@mantine/core'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/features/auth'
 import { showsData } from '@/features/campaigns'
 import { newRequestId } from '@/shared/lib/request-id'
 import { localizedName } from '@/shared/lib/translations'
+import { LoadError } from '@/shared/ui/load-error'
 import { proposalsQuery, useCancelProposal } from '../api'
 import { sortProposals, type ItemProposal } from '../domain/catalogue'
 import { statusGlyphs } from './item-visuals'
-import { ItemIcon } from './item-icon'
+import { ItemThing } from './item-thing'
+import { proposalItem } from './proposal-item'
+import '@/shared/ui/rows.css'
 import './catalogue.css'
 
 /** How many resolved proposals stay in view; older ones leave the shelf. */
@@ -39,12 +42,11 @@ export function ProposalShelf({
   // RYT-161: a failed refresh keeps the shelf; the inventory page's line says it.
   if (!showsData(query) || !query.data)
     return (
-      <Alert color="red" role="alert">
-        {t('items.proposals.loadError')}{' '}
-        <Button variant="subtle" onClick={() => void query.refetch()}>
-          {t('common.retry')}
-        </Button>
-      </Alert>
+      <LoadError
+        look="line"
+        title={t('items.proposals.loadError')}
+        onRetry={() => void query.refetch()}
+      />
     )
   const sorted = sortProposals(query.data.filter((p) => p.status !== 'cancelled'))
   const pending = sorted.filter((p) => p.status === 'pending')
@@ -84,17 +86,17 @@ export function ProposalShelf({
           {t(failed === 'closed' ? 'items.proposals.alreadyClosed' : 'items.proposals.cancelError')}
         </Alert>
       )}
-      <ul className="proposal-list">
+      <ul className="rows proposal-list">
         {shown.map((proposal) => {
           const Glyph = statusGlyphs[proposal.status]
           const name = localizedName(proposal.draft, i18n.language)
           return (
-            <li key={proposal.id} className="proposal-row" data-status={proposal.status}>
-              <span className={`store-glyph rarity-${proposal.draft.rarity}`} aria-hidden="true">
-                <ItemIcon icon={proposal.draft.icon} size={22} imagePath={proposal.image_path} />
+            <li key={proposal.id} className="rows-line proposal-row" data-status={proposal.status}>
+              <span className="rows-face" aria-hidden="true">
+                <ItemThing item={proposalItem(proposal)} size={48} />
               </span>
-              <span className="proposal-body">
-                <span className="proposal-name user-copy">
+              <span className="rows-words">
+                <span className="rows-name user-copy">
                   {name}{' '}
                   <span className="proposal-qty">
                     {proposal.kind === 'change'
@@ -119,14 +121,16 @@ export function ProposalShelf({
                 )}
               </span>
               {canCancel && proposal.status === 'pending' && proposal.proposed_by_you && (
-                <UnstyledButton
-                  className="quiet-link danger"
+                <Button
+                  variant="subtle"
+                  color="red"
+                  className="proposal-withdraw"
                   aria-disabled={cancel.isPending || undefined}
                   aria-label={t('items.proposals.cancelNamed', { name })}
                   onClick={() => withdraw(proposal)}
                 >
                   {t('items.proposals.cancel')}
-                </UnstyledButton>
+                </Button>
               )}
             </li>
           )

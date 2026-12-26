@@ -1,9 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
-import { Group, Slider, Stack, Text, Title } from '@mantine/core'
+import { Group, Slider, Text, Title } from '@mantine/core'
 import { useTranslation } from 'react-i18next'
+import { signedChange } from '@/shared/lib/signed'
 import { useTreasury } from '@/shared/ui/treasury-context'
 import { modifiedPrice, type AdminShop, type ShopAdmin } from '../domain/shops'
+import { useCampaign } from '@/features/campaigns'
+import { PartyFace } from '@/features/characters'
+import { useCampaignPortraits } from '@/features/inventory'
 import { useGp } from './use-gp'
+import '@/shared/ui/rows.css'
+import './admin.css'
 
 function ModifierSlider({
   shop,
@@ -18,6 +24,8 @@ function ModifierSlider({
 }) {
   const { t } = useTranslation()
   const gp = useGp()
+  const campaign = useCampaign()
+  const portraits = useCampaignPortraits(campaign.id)
   // RYT-209: whether this modifier, with the shop's resale, lets the character gain by reselling.
   const ModifierHint = useTreasury()?.ModifierHint
   const current = shop.modifiers.find((m) => m.character_id === character.id)?.percent ?? 0
@@ -54,20 +62,28 @@ function ModifierSlider({
         ? t('admin.modifier.discount', { value: -v })
         : t('admin.modifier.markup', { value: v })
   return (
-    <div className="modifier-row">
-      <Group justify="space-between" mb={6} wrap="wrap" gap={4}>
+    <li className="modifier-row">
+      <Group mb={6} wrap="wrap" gap="4px 12px">
+        <PartyFace
+          campaignId={campaign.id}
+          characterId={character.id}
+          name={character.name}
+          path={portraits.get(character.id)}
+          size={36}
+        />
         <Text fw={600} className="user-copy">
           {character.name}
         </Text>
         <Text
           size="sm"
           fw={600}
-          className={value < 0 ? 'modifier-text-discount' : value > 0 ? 'modifier-text-markup' : ''}
+          className="modifier-value"
+          data-tone={value < 0 ? 'discount' : value > 0 ? 'markup' : undefined}
           aria-hidden="true"
         >
           {describe(value)}
           {sample !== null && value !== 0 && (
-            <Text span size="xs" c="dimmed" ml={6}>
+            <Text span size="sm" c="dimmed" ml={8} className="tabular">
               {t('admin.modifier.sample', {
                 from: gp(sample),
                 to: gp(modifiedPrice(sample, value)),
@@ -83,9 +99,9 @@ function ModifierSlider({
         max={50}
         step={5}
         value={value}
-        label={(v) => t('admin.modifier.mark', { value: v > 0 ? `+${v}` : `${v}` })}
+        label={(v) => t('admin.modifier.mark', { value: signedChange(v) })}
         // Bare numbers keep the end marks inside a 390px screen at 150% text.
-        marks={[-50, -25, 0, 25, 50].map((v) => ({ value: v, label: v > 0 ? `+${v}` : `${v}` }))}
+        marks={[-50, -25, 0, 25, 50].map((v) => ({ value: v, label: signedChange(v) }))}
         onChange={(v) => {
           setChosen(v)
           queue.current.latest = v
@@ -93,10 +109,10 @@ function ModifierSlider({
           queue.current.timer = window.setTimeout(flush, 500)
         }}
         thumbSize={32}
-        className="touch-slider"
+        className="shop-slider"
       />
       {ModifierHint && <ModifierHint shopId={shop.id} characterId={character.id} percent={value} />}
-    </div>
+    </li>
   )
 }
 
@@ -118,10 +134,10 @@ export function PriceModifiers({
       <Title order={3} mt="xl" mb={4} id={`modifiers-${shop.id}`}>
         {t('admin.modifier.title')}
       </Title>
-      <Text size="sm" c="dimmed" mb="md">
+      <Text size="sm" c="dimmed" mb="sm">
         {t('admin.modifier.help')}
       </Text>
-      <Stack gap="xl">
+      <ul className="rows">
         {characters.map((c) => (
           <ModifierSlider
             key={c.id}
@@ -131,7 +147,7 @@ export function PriceModifiers({
             save={(percent) => save(c.id, c.name, percent)}
           />
         ))}
-      </Stack>
+      </ul>
     </section>
   )
 }

@@ -113,7 +113,10 @@ test('a newer published build shows a quiet notice; Not now dismisses it and Rel
   await page.evaluate(() => ((window as unknown as { marker: number }).marker = 1))
   await notice.getByRole('button', { name: 'Reload' }).click()
   await expect
-    .poll(() => page.evaluate(() => (window as unknown as { marker?: number }).marker))
+    .poll(() =>
+      // Asked in the middle of the reload, the page that answers is gone.
+      page.evaluate(() => (window as unknown as { marker?: number }).marker).catch(() => 'leaving'),
+    )
     .toBeUndefined()
 })
 

@@ -4,6 +4,8 @@ import { Drawer, Modal } from '@/shared/ui/overlays'
 import { usePhone } from '@/shared/ui/use-viewport'
 import { rarities } from '../domain/item'
 import { filterCount, noFilter, type StoreFilter, type StorePrice } from '../domain/store-order'
+import { RarityMark } from '@/shared/ui/rarity-mark'
+import '@/shared/ui/choice-key.css'
 import './store-filters.css'
 
 /**
@@ -43,7 +45,7 @@ export function StoreFilters({
                 <button
                   type="button"
                   key={rarity}
-                  className={`store-filter-option rarity-${rarity}`}
+                  className="choice-key store-filter-option"
                   aria-pressed={on}
                   onClick={() =>
                     set({
@@ -53,8 +55,7 @@ export function StoreFilters({
                     })
                   }
                 >
-                  <span className="store-filter-gem" aria-hidden="true" />
-                  <span className="store-filter-name">{t(`inventory.rarity.${rarity}`)}</span>
+                  <RarityMark rarity={rarity} />
                   <span className="store-filter-count">{rarityCounts.get(rarity) ?? 0}</span>
                 </button>
               )
@@ -67,7 +68,7 @@ export function StoreFilters({
         </p>
         <SegmentedControl
           fullWidth
-          className="ink-seg wrap-segments"
+          className="wrap-segments"
           aria-labelledby="store-filter-price"
           value={filter.price}
           onChange={(price) => set({ price: price as StorePrice })}

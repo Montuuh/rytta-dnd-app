@@ -1,0 +1,49 @@
+/* RYT-270, from the stash (RYT-265, RYT-269): the planks things lie on. Dark in every theme, since
+   the paintings have a dark ground: its inks are its own, and the theme's tokens are set again inside
+   it so a focus ring, a rarity or a dashed edge reads there too. The planks repeat every 384px, one
+   plank to 96px; until they arrive, or without them, the wood is its plain brown. */
+.wood {
+  --wood-ink: #f8eedb; /* style-ok: the wood is the same in every theme */
+  --wood-ink-soft: #e6d3b1; /* style-ok: the wood is the same in every theme */
+  --wood-gold: #f8c878; /* style-ok: the wood is the same in every theme */
+  --wood-line: #c6a67f; /* style-ok: the wood is the same in every theme */
+  --wood-ground: #23160d; /* style-ok: the wood is the same in every theme */
+  --wood-lamp: rgb(255 170 80 / 0.17); /* style-ok: the lamp over it */
+  --wood-shade: rgb(12 7 4 / 0.24); /* style-ok: the shade at its foot */
+  --wood-light: rgb(255 205 140 / 0.13); /* style-ok: the light on its edge */
+  --wood-letter: 0 1px 3px #000, 0 0 2px #000; /* style-ok: words over the planks */
+  --wood-edge: #5a412c; /* style-ok: the wood is the same in every theme */
+
+  --app-text: var(--wood-ink);
+  --app-muted: var(--wood-ink-soft);
+  --app-focus: #f6c478; /* style-ok: the wood is the same in every theme */
+  --app-accent: #eda145; /* style-ok: the wood is the same in every theme */
+  --danger: #eb7b6e; /* style-ok: the inks of a notice in a dark theme */
+  --danger-soft: rgba(235, 123, 110, 0.14); /* style-ok: the same */
+  --success: #82cc85; /* style-ok: the same */
+  --success-soft: rgba(130, 204, 133, 0.14); /* style-ok: the same */
+  --warn: #f6c478; /* style-ok: the same */
+  --warn-soft: rgba(246, 196, 120, 0.14); /* style-ok: the same */
+  --info: #7ec8e8; /* style-ok: the same */
+  --info-soft: rgba(126, 200, 232, 0.14); /* style-ok: the same */
+  --rarity-common: #b8a68c; /* style-ok: the rarities of a dark theme */
+  --rarity-uncommon: #82cc85; /* style-ok: the rarities of a dark theme */
+  --rarity-rare: #7ec8e8; /* style-ok: the rarities of a dark theme */
+  --rarity-very_rare: #c39bf0; /* style-ok: the rarities of a dark theme */
+  --rarity-legendary: #f6c478; /* style-ok: the rarities of a dark theme */
+  --rarity-artifact: #eb7b6e; /* style-ok: the rarities of a dark theme */
+
+  position: relative;
+  /* The paintings blend with this ground and with nothing under it. */
+  isolation: isolate;
+  border-radius: var(--r-3);
+  color: var(--wood-ink);
+  background:
+    radial-gradient(110% 26rem at 62% 0, var(--wood-lamp), transparent 72%),
+    linear-gradient(transparent, var(--wood-shade)),
+    url('/art/stash/planks.webp') 0 0 / 384px,
+    var(--wood-ground);
+  box-shadow:
+    inset 0 0 0 1px var(--wood-edge),
+    inset 0 2px 0 var(--wood-light);
+}

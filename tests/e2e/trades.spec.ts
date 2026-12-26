@@ -230,6 +230,9 @@ test('RYT-034 declined invitations and phone bottom-sheet picker', async ({ brow
   await expect(arinWindow.getByRole('button', { name: 'Aceptar el trato' })).toBeDisabled()
   await expect(arinWindow.getByText('Añade un objeto u oro para poder aceptar.')).toBeVisible()
   await evidence(arin, info.project.name, 'window-empty')
+  // RYT-271: the two seals between the offers are the only padlocks, and her side is named once.
+  await expect(arinWindow.locator('.lucide-lock, .lucide-lock-open')).toHaveCount(2)
+  await expect(arinWindow.locator('.trade-peek')).toBeHidden()
   // Escape minimizes the window to the dock; the dock brings it back.
   await arin.keyboard.press('Escape')
   await expect(arinWindow).toBeHidden()

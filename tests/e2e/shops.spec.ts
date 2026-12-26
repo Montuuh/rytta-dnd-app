@@ -68,6 +68,11 @@ test('a Player buys a cart in an auto shop and finds it in the RYT-004 inventory
   await expect(page.locator('.listing-card', { hasText: 'Anillo de la marea' })).toContainText(
     'Solo para ti',
   )
+  // RYT-271: a product is one short line (about 90px on a phone), and what is seen as "Tienes 4" keeps
+  // the reach of a finger.
+  expect((await potion.boundingBox())!.height).toBeLessThanOrEqual(100)
+  const owned = potion.getByRole('link', { name: /^Tienes 4/ })
+  expect((await owned.boundingBox())!.height).toBeGreaterThanOrEqual(44)
   await audit(page, info.outputPath('storefront.png'))
 
   await page.getByRole('button', { name: 'Añadir Poción de curación al carrito' }).click()
@@ -84,6 +89,7 @@ test('a Player buys a cart in an auto shop and finds it in the RYT-004 inventory
   const cart = page.getByRole('dialog', { name: 'Carrito' })
   await expect(cart.locator('.balance-change').first()).toContainText('120 po')
   await expect(cart.locator('.balance-change').first()).toContainText('35 po')
+  await expect(cart).not.toContainText(/\d (pies|ft)\b/)
   await audit(page, info.outputPath('cart.png'))
   await cart.getByRole('button', { name: 'Comprar por 85 po' }).click()
   await expect(
@@ -130,8 +136,11 @@ test('one cart spans merchants and retries only the outstanding order', async ({
     cart.getByRole('status').filter({ hasText: 'Compra completada por 40 po.' }),
   ).toBeVisible()
   await expect(cart.getByText('Poción de curación', { exact: true })).toHaveCount(0)
+  // RYT-265: without an answer nobody knows if it was done, so it waits as it was sent.
+  await expect(cart.getByRole('alert')).toContainText('no se sabe si se hizo')
   await expect(cart.getByRole('textbox', { name: 'Tu oferta por unidad' })).toHaveValue('12')
-  await cart.getByRole('button', { name: 'Enviar petición al DM' }).click()
+  await expect(cart.getByRole('textbox', { name: 'Tu oferta por unidad' })).toBeDisabled()
+  await cart.getByRole('button', { name: 'Reintentar', exact: true }).click()
   await expect(cart).toBeHidden()
   expect(market.gold()).toBe(80)
   expect(attempts.map((a) => a.target_shop)).toEqual([shopIds.market, shopIds.smith, shopIds.smith])
@@ -217,10 +226,13 @@ test('RYT-098 a listing picture opens the viewer; the rest of the card keeps ope
   await expect(page.locator('.art-window')).toHaveCount(0)
   await expect(detail).toBeVisible()
   await expect(inside).toBeFocused()
-  // Items without a picture keep their glyph inside the card's button.
+  // A painting is not a picture to open: a tap on it opens the item, as anywhere else on the line.
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.mantine-Drawer-content')).toHaveCount(0)
   const potion = page.locator('.listing-card', { hasText: 'Poción de curación' })
-  await expect(potion.locator('.listing-main .shop-glyph')).toHaveCount(1)
   await expect(potion.getByRole('button', { name: /Ver la imagen/ })).toHaveCount(0)
+  await potion.locator('.thing').click({ force: true })
+  await expect(page.getByRole('dialog', { name: 'Poción de curación' })).toBeVisible()
 })
 
 test('RYT-098 the DM stock row keeps its picture beside the button that opens the editor', async ({
@@ -244,6 +256,11 @@ test('RYT-098 the DM stock row keeps its picture beside the button that opens th
   await expect(main).toHaveAttribute('aria-expanded', 'false')
   await main.click()
   await expect(main).toHaveAttribute('aria-expanded', 'true')
+  // RYT-271: a painting of the application is not a button: pressing it is pressing its line.
+  const potion = page.locator('.stock-row', { hasText: 'Poción de curación' })
+  const art = (await potion.locator('.stock-row-art').boundingBox())!
+  await page.mouse.click(art.x + art.width / 2, art.y + art.height / 2)
+  await expect(potion.locator('.stock-row-main')).toHaveAttribute('aria-expanded', 'true')
 })
 
 test('a Player without the shops module sees why', async ({ page }) => {
@@ -288,6 +305,21 @@ test('the DM runs shops inline: create, visibility, stock, prices, ledger and re
     'Oculta',
   )
   await expect(page.getByRole('button', { name: /Anillo de la marea/ })).toContainText('Solo Arin')
+  // RYT-271: no shop's name breaks inside a word to make room for "New shop".
+  const broken = await list.locator('.rows-name').evaluateAll((names) =>
+    names.flatMap((name) => {
+      const text = name.firstChild as Text
+      return [...text.data.matchAll(/\S+/g)]
+        .filter((word) => {
+          const range = document.createRange()
+          range.setStart(text, word.index)
+          range.setEnd(text, word.index + word[0].length)
+          return range.getClientRects().length > 1
+        })
+        .map((word) => word[0])
+    }),
+  )
+  expect(broken).toEqual([])
   await audit(page, info.outputPath('admin-shops.png'))
 
   await page.getByText('Ajustes de tienda', { exact: true }).click()
@@ -302,7 +334,7 @@ test('the DM runs shops inline: create, visibility, stock, prices, ledger and re
   await page.locator('.shop-controls').getByText('Oculta', { exact: true }).click()
   await page.locator('.shop-controls').getByText('Con aprobación del DM', { exact: true }).click()
   await expect(saved).toBeVisible()
-  await expect(page.locator('.admin-shop-item.is-active')).toContainText('Oculta')
+  await expect(list.locator('[aria-current="true"]')).toContainText('Oculta')
   await page.getByRole('tab', { name: /Bitácora/ }).click()
   await page.getByRole('tab', { name: 'Tiendas' }).click()
   await page.getByText('Ajustes de tienda', { exact: true }).click()
@@ -726,9 +758,9 @@ test('RYT-106 the cart shows each item picture, which opens the viewer over the 
   const line = page.locator('.cart-line', { hasText: 'Flecha' })
   const picture = line.getByRole('button', { name: 'Ver la imagen de Flecha' })
   await expect(picture).toBeVisible()
-  // The picture sits inside the rarity frame; without one, the category painting stands in.
+  // Without a picture of its own, a painting stands in.
   const potion = page.locator('.cart-line', { hasText: 'Poción de curación' })
-  await expect(potion.locator('.shop-glyph')).toHaveCount(1)
+  await expect(potion.locator('.thing img')).toHaveCount(1)
   await expect(potion.getByRole('button', { name: /Ver la imagen/ })).toHaveCount(0)
   await audit(page, info.outputPath('cart-pictures.png'))
   await picture.click()
@@ -753,4 +785,130 @@ test('RYT-170 the shelf and the cart show the painting of an SRD item', async ({
   await cartButton(page, '1').click()
   const cart = page.getByRole('dialog', { name: 'Carrito' })
   await expect(cart.locator('img').first()).toHaveAttribute('src', painting)
+})
+
+/** The ground each one is drawn with, as the system's colours leave it. */
+const grounds = (page: Page, selector: string) =>
+  page
+    .locator(selector)
+    .evaluateAll((all) => all.map((one) => getComputedStyle(one).backgroundColor))
+
+test('RYT-270 with forced colours what is chosen is not drawn as the rest', async ({ page }) => {
+  const fixture = await identityFixture(page, { inventory: true })
+  await shopsFixture(page, fixture)
+  await page.emulateMedia({ reducedMotion: 'reduce', forcedColors: 'active' })
+  await page.goto(shops)
+  await expect(page.locator('.stock-row').first()).toBeVisible()
+  const highlight = await page.evaluate(() => {
+    const probe = document.body.appendChild(document.createElement('i'))
+    probe.style.cssText = 'forced-color-adjust: none; background: Highlight'
+    const colour = getComputedStyle(probe).backgroundColor
+    probe.remove()
+    return colour
+  })
+  const only = async (chosen: string, rest: string) => {
+    expect(await grounds(page, chosen), chosen).toEqual([highlight])
+    const others = await grounds(page, rest)
+    expect(others.length, rest).toBeGreaterThan(0)
+    expect(others, rest).not.toContain(highlight)
+  }
+  // The marker of the open tab, of Mantine and of a row of links or buttons.
+  for (const open of ['.mantine-Tabs-tab[data-active]', '.ink-segments > [aria-current="true"]'])
+    expect(
+      await page
+        .locator(open)
+        .first()
+        .evaluate((tab) => getComputedStyle(tab, '::after').backgroundColor),
+      open,
+    ).toBe(highlight)
+  await page.getByText('Ajustes de tienda', { exact: true }).click()
+  const seen = page.getByRole('radiogroup', { name: 'Quién ve la tienda' })
+  await seen.getByText('Algunos personajes', { exact: true }).click()
+  // A segmented control.
+  await expect(seen.locator('label[data-active]')).toHaveCSS('background-color', highlight)
+  for (const label of await seen.locator('label:not([data-active])').all())
+    await expect(label).not.toHaveCSS('background-color', highlight)
+  // Chips one by one.
+  const chips = page.locator('.shop-controls .mantine-Chip-label')
+  await expect(chips.first()).not.toHaveCSS('background-color', highlight)
+  await chips.first().click()
+  await expect(chips.first()).toHaveCSS('background-color', highlight)
+  // The kinds of a new shop.
+  await page.getByRole('button', { name: 'Nueva tienda' }).click()
+  await page.getByRole('radio', { name: /Taberna y posada/ }).check()
+  await only('.type-tile:has(:checked)', '.type-tile:not(:has(:checked))')
+  // A strip of chips.
+  await page.goto(`${shops}?tab=ledger`)
+  await expect(page.locator('.key-strip .mantine-Chip-label').first()).toBeVisible()
+  await only(
+    '.key-strip .mantine-Chip-label[data-checked]',
+    '.key-strip .mantine-Chip-label:not([data-checked])',
+  )
+})
+
+test('RYT-271 tabs that do not fit stay in one row and the open one is in sight', async ({
+  page,
+}, info) => {
+  const fixture = await identityFixture(page, {
+    player: true,
+    sheet: 'complete',
+    inventory: true,
+    modules,
+  })
+  await shopsFixture(page, fixture)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto(`${shops}?tab=orders`)
+  const row = page.getByRole('tablist').first()
+  const tabs = row.getByRole('tab')
+  await expect(tabs).toHaveCount(3)
+  await page.addStyleTag({ content: 'html { font-size: 150%; }' })
+  const tops = await tabs.evaluateAll((all) => all.map((tab) => tab.getBoundingClientRect().top))
+  expect(new Set(tops).size).toBe(1)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  const inside = (name: RegExp) =>
+    row.getByRole('tab', { name }).evaluate((tab) => {
+      const [box, place] = [tab.getBoundingClientRect(), tab.parentElement!.getBoundingClientRect()]
+      return box.left >= place.left - 1 && box.right <= place.right + 1
+    })
+  await expect.poll(() => inside(/pedidos/i)).toBe(true)
+  if (!info.project.name.endsWith('mobile')) return
+  // More waits at the start: the row fades there and not at its end.
+  await expect(row).toHaveAttribute('data-moved')
+  await expect(row).not.toHaveAttribute('data-more')
+  await page.getByRole('tab', { name: 'Comprar' }).focus()
+  await page.keyboard.press('Enter')
+  await expect.poll(() => inside(/^Comprar/)).toBe(true)
+  await expect(row).toHaveAttribute('data-more')
+})
+
+test('RYT-271 what could not be loaded says so in one way, and Retry brings it', async ({
+  page,
+}) => {
+  const fixture = await identityFixture(page, {
+    player: true,
+    sheet: 'complete',
+    inventory: true,
+    modules,
+  })
+  await shopsFixture(page, fixture)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  let broken = true
+  const refuse = (route: import('@playwright/test').Route) =>
+    broken ? route.fulfill({ status: 500, json: { message: 'x' } }) : route.fallback()
+  await page.route(/\/rpc\/[a-z_]*(storefront|shops?)[a-z_]*/, refuse)
+  await page.route('**/rest/v1/inventory_items**', refuse)
+  for (const url of [shops, `./campaign/${campaignId}/inventory`]) {
+    broken = true
+    await page.goto(url)
+    const failure = page.locator('.load-error')
+    await expect(failure).toHaveRole('alert', { timeout: 30_000 })
+    await expect(failure).toHaveCount(1)
+    await expect(failure).toContainText('No se pudo cargar esta información.')
+    await expect(failure).toContainText('Comprueba la conexión y vuelve a intentarlo.')
+    await expect(page.locator('main .mantine-Alert-root')).toHaveCount(0)
+    await audit(page, `load-error-${url.split('/').pop()}.png`)
+    broken = false
+    await failure.getByRole('button', { name: 'Reintentar' }).click()
+    await expect(failure).toHaveCount(0)
+  }
 })

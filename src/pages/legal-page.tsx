@@ -7,11 +7,14 @@ import {
   LEGAL_DRAFT,
   LEGAL_EFFECTIVE_DATE,
   legalDocuments,
-  legalSegments,
+  legalGlyphAuthors,
+  legalNames,
+  legalParts,
   legalWhoKey,
   type LegalBlock,
   type LegalKey,
   type LegalKind,
+  type LegalPart,
 } from './legal-content'
 import './legal-page.css'
 
@@ -32,6 +35,17 @@ export function LegalLinks({ className = '' }: { className?: string }) {
   )
 }
 
+function Part({ part: { text, href } }: { part: LegalPart }) {
+  if (!href) return text
+  // Mail opens in its own program; a page opens beside the one being read.
+  const away = href.startsWith('mailto:') ? {} : { target: '_blank', rel: 'noopener noreferrer' }
+  return (
+    <a href={href} {...away}>
+      {text}
+    </a>
+  )
+}
+
 /** RYT-115: the privacy policy and the terms of use. Public: reachable signed out and signed in. */
 export function LegalPage({ kind }: { kind: LegalKind }) {
   const { t, i18n } = useTranslation()
@@ -45,15 +59,9 @@ export function LegalPage({ kind }: { kind: LegalKind }) {
   const contact = email ?? t('legal.contactPending')
   // The address is selectable text and a mail link; the pending wording stays plain text.
   const text = (key: LegalKey) =>
-    legalSegments(t(key, { contact, owner }), email).map((segment, index) =>
-      segment.mailto ? (
-        <a key={index} href={`mailto:${segment.mailto}`}>
-          {segment.text}
-        </a>
-      ) : (
-        segment.text
-      ),
-    )
+    legalParts(t(key, { contact, owner, ...legalNames }), email).map((part, index) => (
+      <Part key={index} part={part} />
+    ))
   const date = new Intl.DateTimeFormat(i18n.resolvedLanguage === 'en' ? 'en' : 'es', {
     dateStyle: 'long',
     timeZone: 'UTC',
@@ -73,6 +81,16 @@ export function LegalPage({ kind }: { kind: LegalKind }) {
   const renderBlock = (block: LegalBlock, index: number) => {
     if (block.type === 'who') return <p key={index}>{text(legalWhoKey(owner))}</p>
     if (block.type === 'p') return <p key={index}>{text(block.key)}</p>
+    if (block.type === 'glyph-authors')
+      return (
+        <ul key={index}>
+          {legalGlyphAuthors.map((author) => (
+            <li key={author.text}>
+              <Part part={author} />
+            </li>
+          ))}
+        </ul>
+      )
     if (block.type === 'quote') return <blockquote key={index}>{t(block.key)}</blockquote>
     return (
       <ul key={index}>

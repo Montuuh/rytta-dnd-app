@@ -46,3 +46,33 @@ ships, since both apps change these menus often.
   servers with full support, write actions included, are stated for Business and Enterprise/Edu on
   the web; on Business only admins and owners create them. Plus and Pro are not mentioned, so the
   guide says they are not listed rather than claiming either way.
+
+## Checked in the apps themselves (17 December 2026, evening)
+
+The owner asked for the guide to be redone from what the apps show today, with captures. Checked
+signed in to the owner's own accounts in Chrome; captures are cropped so no name, e-mail or
+conversation shows.
+
+- ChatGPT (Plus account): Settings › Integrations is now called Plugins. chatgpt.com/plugins ›
+  "Add" › "Add custom MCP server" opens a form with icon, name, description, Connection (Server URL
+  or Tunnel), Authentication (OAuth by default, advanced OAuth settings), a risk notice and the box
+  "I understand and want to continue", then "Create as a plugin". Developer mode is not needed and
+  the option is offered on Plus, so the guide lists Plus, Pro, Business, Enterprise and Edu, and
+  tells members without the option that their plan or workspace does not have it. In a chat the
+  "+" menu lists connected plugins, Rytta among them.
+- Claude: the browser automation used for the captures may not open claude.ai Settings or
+  Customize, so the add dialog was not captured; the steps follow the help page above (Customize › Connectors › "+ Add" › "Add
+  custom connector"; organizations under Organization settings › Connectors). In a chat, "+" ›
+  Plugins › Connectors lists the connectors with a switch each (captured).
+- Gemini (Pro account in Spain): gemini.google.com/customize has Discover, Connectors and Skills;
+  Connectors lists Google's and partners' connectors with no "+ Custom". Google's help page
+  ([Connect & manage custom apps](https://support.google.com/gemini/answer/17209137)) limits custom
+  apps to people 18 or over in the US, personal accounts, English, with history on; they are added
+  on the web with the MCP server URL (client ID and secret only when the server lacks dynamic
+  registration) and used in a chat with @. Google's
+  [OAuth guide for Connected Apps](https://developers.google.com/connected-apps/mcp/oauth) asks
+  servers to allow six redirect URIs (`oauth-redirect`, `-sandbox` and `-test` hosts on
+  googleusercontent.com, paths `/r/*` and `/a/*`), registered together by dynamic registration.
+  None was allowed, so Gemini would have been refused at consent:
+  `20270208120000_mcp_gemini_redirects.sql` adds one anchored pattern for the six (label Gemini).
+  Not tried end to end: the owner's account is outside the US.

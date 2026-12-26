@@ -4,6 +4,8 @@ import { useTranslation } from 'react-i18next'
 import { usePromiseTools } from '@/shared/ui/promise-context'
 import { isOwed, type RewardPromise } from '../../domain/gold'
 import { formatGold } from '../format'
+import '@/shared/ui/rows.css'
+import '../sheet.css'
 import './promises.css'
 
 /**
@@ -33,7 +35,7 @@ export function PromiseRows({
   const tools = usePromiseTools()
   const gp = (value: number) => t('economy.gp', { value: formatGold(value, i18n.language) })
   return (
-    <ul className="pm-list">
+    <ul className="rows">
       {promises.map((promise) => {
         const owed = isOwed(promise)
         const open = promise.status === 'open'
@@ -128,7 +130,7 @@ export function PromiseRows({
                 </Button>
               )}
               {promise.status === 'paid' && promise.paid_group && (
-                <p className="pm-paid">{t('promises.paidIn')}</p>
+                <p className="eco-quiet">{t('promises.paidIn')}</p>
               )}
             </div>
           </li>

@@ -56,7 +56,7 @@ export function FindingSlip({
   const survivor = () =>
     document.querySelector<HTMLElement>('.tr-groups .tr-slip-actions button') ??
     document.getElementById(`tr-group-${finding.class}`) ??
-    document.querySelector<HTMLElement>('.tr-groups .tr-h') ??
+    document.querySelector<HTMLElement>('.tr-groups .eco-h') ??
     document.getElementById('dm-treasury-title')
   // Whatever took the slip away (a fix, a paid promise), a keyboard that was on it, or on the sheet
   // it opened, is brought back to the panel and kept in view. A fold closed by a tap is not.

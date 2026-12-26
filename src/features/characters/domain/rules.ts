@@ -1,4 +1,5 @@
 import { encumbrance, type EquipmentSlot, type Equipped } from '@/features/inventory'
+import { signed, signedWith } from '@/shared/lib/signed'
 import type { Abilities, Build, Vitals } from './sheet'
 import {
   abilityKeys,
@@ -20,7 +21,7 @@ import {
 
 export const modifier = (score: number) => Math.floor((score - 10) / 2)
 export const proficiencyBonus = (level: number) => 2 + Math.floor((Math.max(1, level) - 1) / 4)
-export const signed = (value: number) => (value >= 0 ? `+${value}` : `${value}`)
+export { signed }
 
 export type ModifierPart = {
   key: string
@@ -85,8 +86,6 @@ function hasFightingStyleDefense(build: Build) {
   })
 }
 
-const formatTerm = (value: number) => (value >= 0 ? `+${value}` : `−${Math.abs(value)}`)
-
 export function finalAbilities(build: Pick<Build, 'baseAbilities' | 'bonuses'>): Abilities {
   return Object.fromEntries(
     abilityKeys.map((key) => [key, Math.min(30, build.baseAbilities[key] + build.bonuses[key])]),
@@ -95,7 +94,11 @@ export function finalAbilities(build: Pick<Build, 'baseAbilities' | 'bonuses'>):
 export const saveBonus = (build: Build, level: number, ability: Ability) =>
   modifier(finalAbilities(build)[ability]) +
   (build.saves.includes(ability) ? proficiencyBonus(level) : 0)
-export function skillBonus(build: Build, level: number, skill: Skill) {
+export function skillBonus(
+  build: Pick<Build, 'baseAbilities' | 'bonuses' | 'skills'>,
+  level: number,
+  skill: Skill,
+) {
   const proficiency = build.skills[skill]
   const multiplier = proficiency === 'expertise' ? 2 : proficiency === 'proficient' ? 1 : 0
   return (
@@ -116,7 +119,7 @@ export function initiativeBreakdown(build: Build, level = 1): StatBreakdown {
   const formula = modified
     ? `${signed(dex)}${parts
         .slice(1)
-        .map((p) => formatTerm(p.value))
+        .map((p) => signed(p.value))
         .join('')}`
     : ''
   return { total, base: dex, formula, modified, parts }
@@ -318,7 +321,7 @@ export function acBreakdown(
   )
   const terms = [...formulaHeadExtras, ...extraParts]
   const modified = hasExternal && terms.length > 0
-  const formula = modified ? `${formulaHead}${terms.map((p) => formatTerm(p.value)).join('')}` : ''
+  const formula = modified ? `${formulaHead}${terms.map((p) => signed(p.value)).join('')}` : ''
 
   if (build.acOverride !== null) {
     return {
@@ -348,6 +351,12 @@ export const defaultArmorClass = (
   equipped?: Map<EquipmentSlot, Equipped>,
   level = 1,
 ) => acBreakdown(build, equipped, level).total
+
+/** The sum behind a changed speed, "30+10−10": parts in feet, each written by `write`. */
+export const speedFormula = (parts: ModifierPart[], write: (feet: number) => string = String) =>
+  parts
+    .map((part, index) => (index === 0 ? write(part.value) : signedWith(part.value, write)))
+    .join('')
 
 export function speedBreakdown(
   build: Build,
@@ -421,15 +430,13 @@ export function speedBreakdown(
     parts.reduce((sum, part) => sum + part.value, 0),
   )
   const modified = parts.length > 1
-  const formula = modified
-    ? `${base}${parts
-        .slice(1)
-        .map((p) => formatTerm(p.value))
-        .join('')}`
-    : ''
+  const formula = modified ? speedFormula(parts) : ''
   return { total, base, formula, modified, parts }
 }
-export function spellcasting(build: Build, level: number) {
+export function spellcasting(
+  build: Pick<Build, 'baseAbilities' | 'bonuses' | 'casterKind' | 'spellAbility'>,
+  level: number,
+) {
   if (build.casterKind === 'none' || !build.spellAbility) return null
   const mod = modifier(finalAbilities(build)[build.spellAbility])
   const prof = proficiencyBonus(level)

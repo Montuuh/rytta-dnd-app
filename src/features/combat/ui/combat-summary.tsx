@@ -1,12 +1,17 @@
 import { useId } from 'react'
 import { Text, Title } from '@mantine/core'
-import { HeartCrack, ShieldCheck, Skull, Swords } from 'lucide-react'
+import { ShieldCheck } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import type { Combatant, Encounter, SummaryRow } from '../domain/combat'
 import { CombatantToken, Token } from './token'
+import { BrokenHeartGlyph } from '@/shared/ui/glyphs/drawings/broken-heart'
+import { CrossedSwordsGlyph } from '@/shared/ui/glyphs/drawings/crossed-swords'
+import { SkullGlyph } from '@/shared/ui/glyphs/drawings/skull'
+import { LedgerFrame } from '@/shared/ui/ledger-frame'
 
 const sides = ['party', 'ally', 'enemy'] as const
 const stats = ['dealt', 'taken', 'healed'] as const
+const amounts = { dealt: 'damage_dealt', taken: 'damage_taken', healed: 'healing' } as const
 type Fate = 'standing' | 'downed' | 'defeated' | 'dead'
 
 const fateOf = (row: SummaryRow): Fate =>
@@ -19,7 +24,7 @@ const fateOf = (row: SummaryRow): Fate =>
       : 'standing'
 
 const FateIcon = ({ fate }: { fate: Fate }) => {
-  const Icon = fate === 'standing' ? ShieldCheck : fate === 'downed' ? HeartCrack : Skull
+  const Icon = fate === 'standing' ? ShieldCheck : fate === 'downed' ? BrokenHeartGlyph : SkullGlyph
   return <Icon size={18} aria-hidden="true" />
 }
 
@@ -68,79 +73,80 @@ export function CombatSummary({
       </header>
       {top && (
         <p className="combat-recap-top">
-          <Swords size={20} aria-hidden="true" />
+          <CrossedSwordsGlyph size={22} aria-hidden="true" />
           <span>{t('combat.summary.top', { name: top.name, amount: top.damage_dealt })}</span>
         </p>
       )}
       {sides.map((side) => {
         const group = rows.filter((row) => row.side === side)
         if (group.length === 0) return null
-        const titleId = `${baseId}-${side}`
+        const label = t(`combat.summary.side.${side}`)
         return (
-          <section key={side} className="combat-recap-side" aria-labelledby={titleId}>
-            <Title order={3} id={titleId} className="combat-recap-side-title">
-              {t(`combat.summary.side.${side}`)}
+          <div key={side}>
+            <Title order={3} className="combat-section-title">
+              {label}
             </Title>
-            {/* From 40em the rows form a ledger with one header per side; each row keeps its own
-                (visually hidden there) labels for assistive tech. */}
-            <div className="combat-recap-cols" aria-hidden="true">
-              <span />
-              <span className="combat-recap-cols-stats">
-                {stats.map((stat) => (
-                  <span key={stat}>{t(`combat.summary.${stat}`)}</span>
-                ))}
-              </span>
-            </div>
-            <ul className="combat-recap-list">
-              {group.map((row) => {
-                const fate = fateOf(row)
-                const combatant = byId.get(row.combatant_id)
-                return (
-                  <li key={row.combatant_id} className={`combat-recap-row is-${fate}`}>
-                    <div className="combat-recap-who">
-                      {/* RYT-126 J4-28: the same token as the order (image, emblem, shape). */}
-                      {combatant ? (
-                        <CombatantToken combatant={combatant} showActive={false} viewable />
-                      ) : (
-                        <Token
-                          name={row.name}
-                          side={side}
-                          imageKind={row.kind === 'character' ? 'character' : 'creature'}
-                          path={undefined}
-                          defeated={fate === 'dead' || fate === 'defeated'}
-                        />
-                      )}
-                      <div className="combat-recap-id">
-                        <Text component="span" className="combat-recap-name">
-                          {row.name}
-                        </Text>
-                        <span className="combat-recap-fate">
-                          <FateIcon fate={fate} />
-                          {t(`combat.summary.fate.${fate}`)}
-                        </span>
-                      </div>
-                    </div>
-                    <dl className="combat-recap-stats">
-                      {stats.map((stat) => {
-                        const amount =
-                          stat === 'dealt'
-                            ? row.damage_dealt
-                            : stat === 'taken'
-                              ? row.damage_taken
-                              : row.healing
-                        return (
-                          <div key={stat} className={amount === 0 ? 'is-zero' : undefined}>
-                            <dt>{t(`combat.summary.${stat}`)}</dt>
-                            <dd>{amount}</dd>
-                          </div>
-                        )
-                      })}
-                    </dl>
-                  </li>
-                )
-              })}
-            </ul>
-          </section>
+            <LedgerFrame label={label}>
+              <table className="ledger">
+                <thead>
+                  <tr>
+                    <th scope="col">
+                      <span className="visually-hidden">{t('combat.add.name')}</span>
+                    </th>
+                    {stats.map((stat) => (
+                      <th key={stat} scope="col" className="ledger-num">
+                        {t(`combat.summary.${stat}`)}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {group.map((row) => {
+                    const fate = fateOf(row)
+                    const combatant = byId.get(row.combatant_id)
+                    return (
+                      <tr key={row.combatant_id} className={`is-${fate}`}>
+                        <th scope="row" className="ledger-name">
+                          <span className="combat-recap-who">
+                            {/* RYT-126 J4-28: the same token as the order (image, emblem, shape). */}
+                            {combatant ? (
+                              <CombatantToken combatant={combatant} showActive={false} viewable />
+                            ) : (
+                              <Token
+                                name={row.name}
+                                side={side}
+                                imageKind={row.kind === 'character' ? 'character' : 'creature'}
+                                path={undefined}
+                                defeated={fate === 'dead' || fate === 'defeated'}
+                              />
+                            )}
+                            <span className="combat-recap-id">
+                              <span className="combat-recap-name">{row.name}</span>{' '}
+                              <span className="combat-recap-fate">
+                                <FateIcon fate={fate} />
+                                {t(`combat.summary.fate.${fate}`)}
+                              </span>
+                            </span>
+                          </span>
+                        </th>
+                        {stats.map((stat) => {
+                          const amount = row[amounts[stat]]
+                          return (
+                            <td
+                              key={stat}
+                              className={amount === 0 ? 'ledger-num' : 'ledger-num ledger-strong'}
+                            >
+                              {amount}
+                            </td>
+                          )
+                        })}
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+            </LedgerFrame>
+          </div>
         )
       })}
       <Text size="sm" c="dimmed">

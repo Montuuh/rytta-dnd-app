@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Button, Group, Modal, Skeleton, Text } from '@mantine/core'
 import { Check, LoaderCircle } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { inUse } from '@/shared/ui/in-use'
 import { useBackToClose } from '@/shared/ui/use-back-to-close'
 import { useAuth } from '../auth-context'
 import { suggestUsername } from '../domain/username'
@@ -10,12 +11,15 @@ import { UsernameForm } from './username-form'
 import { laterKey, readLater } from '../domain/username-later'
 
 const promptDelayMs = 2500
+const quietMs = 1500
 
 /**
  * RYT-078: on every sign-in, a dialog asks for a username while the account has none. "Later"
  * (or Escape) closes it until the next sign-in; an account with a username changes it only in
  * Settings. After saving, the dialog confirms the name and takes focus until it is closed.
- * RYT-112: it waits a moment after the page opens, so the first screen is seen before it asks.
+ * RYT-112: it waits a moment after the page opens, so the first screen is seen before it asks, and
+ * for as long as anything else is in use: it would cover it, or take the words being written. After
+ * that it lets a quiet moment pass, in which whoever closed something may have begun the next thing.
  */
 export function UsernameDialog({
   suspended = false,
@@ -31,10 +35,18 @@ export function UsernameDialog({
   const username = useUsername()
   const [later, setLater] = useState(() => (user ? readLater(user.id) : false))
   const [waited, setWaited] = useState(false)
+  const [since] = useState(() => performance.now())
+  const missing = username.data === null
   useEffect(() => {
-    const timer = window.setTimeout(() => setWaited(true), promptDelayMs)
-    return () => window.clearTimeout(timer)
-  }, [])
+    if (!missing || waited) return
+    let used = performance.now()
+    const timer = window.setInterval(() => {
+      const now = performance.now()
+      if (inUse()) used = now
+      if (now - used >= quietMs && now - since >= promptDelayMs) setWaited(true)
+    }, 250)
+    return () => window.clearInterval(timer)
+  }, [missing, since, waited])
   // Once the dialog asked, the name arriving in the cache means it was just saved here.
   const [asked, setAsked] = useState(false)
   if (username.data === null && !asked && !later && !suspended && waited) setAsked(true)
@@ -66,9 +78,7 @@ export function UsernameDialog({
       <Modal.Content>
         {/* A div, not a second banner landmark. */}
         <Modal.Header component="div">
-          <Modal.Title className="username-dialog-title">
-            {saved ? t('username.doneTitle') : t('username.promptTitle')}
-          </Modal.Title>
+          <Modal.Title>{saved ? t('username.doneTitle') : t('username.promptTitle')}</Modal.Title>
         </Modal.Header>
         <div className="username-dialog-body">
           {saved ? (

@@ -25,6 +25,8 @@ type Chapter = {
   created_at: string
   updated_at: string
   updated_by: Author
+  /** RYT-258: when the summary was saved for the table; the DM's answer says only whether it was. */
+  shared_at: string | null
 }
 type Part = { id: string; title: string; position: number; revision: number; updated_at: string }
 type Version = {
@@ -73,8 +75,22 @@ type Note = {
 }
 const at = '2026-11-28T23:30:00Z'
 
-const p = (id: string, ...content: Json[]): Json => ({ type: 'paragraph', attrs: { id }, content })
-const text = (value: string, marks?: string[]): Json =>
+/** RYT-258: whether a body has something to read, as the server keeps it. */
+const isWritten = (body: Doc) =>
+  body.content.some(
+    (block) =>
+      block.type !== 'paragraph' ||
+      ((block.content as Json[] | undefined) ?? []).some(
+        (x) => x.type === 'mention' || String(x.text ?? '').trim() !== '',
+      ),
+  )
+
+export const p = (id: string, ...content: Json[]): Json => ({
+  type: 'paragraph',
+  attrs: { id },
+  content,
+})
+export const text = (value: string, marks?: string[]): Json =>
   marks
     ? { type: 'text', text: value, marks: marks.map((type) => ({ type })) }
     : { type: 'text', text: value }
@@ -151,15 +167,34 @@ export function bookServer(
     pictures?: () => Json[]
     /** RYT-217: the tower chapter with special blocks and notes. */
     blocks?: boolean
+    /** RYT-258: another book instead of the sample. */
+    book?: { chapters: (Partial<Chapter> & { id: string })[]; parts?: Partial<Part>[] }
+    /** RYT-258: the journal's recap; `newer` when it was written after the last told episode. */
+    recap?: { text: string; newer?: boolean }
+    /** RYT-258: Crónicas is off for this reader: only a shared summary, with no id or picture. */
+    outside?: boolean
+    /** RYT-258: tells the cast that a chapter names an episode (`nameEpisode`), and its dates. */
+    onEpisode?: (number: number, title: string, playedOn: string | null) => void
+    playedOn?: (episode: number | null) => string | null
   } = {},
 ) {
   const isDm = options.dm ?? false
   const me = isDm ? dm : player
   const calls: { method: string; body: Json }[] = []
   let orderRevision = 1
-  let parts: Part[] = options.empty
-    ? []
-    : [{ id: partId, title: 'La torre', position: 2, revision: 1, updated_at: at }]
+  const custom = options.book
+  let parts: Part[] = custom
+    ? (custom.parts ?? []).map((x, i) => ({
+        id: `76000000-0000-4000-8000-${String(i + 1).padStart(12, '0')}`,
+        title: '',
+        position: 0,
+        revision: 1,
+        updated_at: at,
+        ...x,
+      }))
+    : options.empty
+      ? []
+      : [{ id: partId, title: 'La torre', position: 2, revision: 1, updated_at: at }]
   const chapter = (id: string, over: Partial<Chapter>): Chapter => ({
     id,
     position: 1,
@@ -177,39 +212,42 @@ export function bookServer(
     created_at: at,
     updated_at: at,
     updated_by: player,
+    shared_at: null,
     ...over,
   })
   let removed: { chapter: Chapter; at: string }[] = []
-  let chapters: Chapter[] = options.empty
-    ? []
-    : [
-        chapter(firstChapterId, {
-          position: 1,
-          episode: 7,
-          title: 'El puerto gris',
-          body: { type: 'doc', content: [p('port0001', text('Llegamos con la marea baja.'))] },
-        }),
-        chapter(secondChapterId, {
-          position: 3,
-          episode: 8,
-          title: 'El Leviatán',
-          summary: 'Cruzamos el mar y algo nos siguió.',
-          body: { type: 'doc', content: [p('levi0001', text('El agua estaba negra.'))] },
-        }),
-        chapter(thirdChapterId, {
-          position: 4,
-          episode: 9,
-          title: 'La torre de Varn',
-          summary: 'Subimos a la torre y encontramos el trono vacío.',
-          cover_id: towerId,
-          body: towerBody(options.blocks),
-          revision: 3,
-          authors: [player, dm],
-          writer: options.writer ?? null,
-          writer_since: options.writer ? new Date().toISOString() : null,
-          writer_seen_at: options.writer ? new Date().toISOString() : null,
-        }),
-      ]
+  let chapters: Chapter[] = custom
+    ? custom.chapters.map((x) => chapter(x.id, x))
+    : options.empty
+      ? []
+      : [
+          chapter(firstChapterId, {
+            position: 1,
+            episode: 7,
+            title: 'El puerto gris',
+            body: { type: 'doc', content: [p('port0001', text('Llegamos con la marea baja.'))] },
+          }),
+          chapter(secondChapterId, {
+            position: 3,
+            episode: 8,
+            title: 'El Leviatán',
+            summary: 'Cruzamos el mar y algo nos siguió.',
+            body: { type: 'doc', content: [p('levi0001', text('El agua estaba negra.'))] },
+          }),
+          chapter(thirdChapterId, {
+            position: 4,
+            episode: 9,
+            title: 'La torre de Varn',
+            summary: 'Subimos a la torre y encontramos el trono vacío.',
+            cover_id: towerId,
+            body: towerBody(options.blocks),
+            revision: 3,
+            authors: [player, dm],
+            writer: options.writer ?? null,
+            writer_since: options.writer ? new Date().toISOString() : null,
+            writer_seen_at: options.writer ? new Date().toISOString() : null,
+          }),
+        ]
   const note = (id: string, over: Partial<Note>): Note => ({
     id,
     chapter_id: thirdChapterId,
@@ -275,7 +313,7 @@ export function bookServer(
     })
     versions.set(c.id, list)
   }
-  if (!options.empty) {
+  if (!options.empty && !custom) {
     const third = chapters.find((c) => c.id === thirdChapterId)!
     const older = {
       ...third,
@@ -299,8 +337,50 @@ export function bookServer(
       block.type === 'picture' ? ((block.attrs as { pictures: string[] }).pictures ?? []) : [],
     )
   const chapterJson = (c: Chapter, pictures: Json[]) => {
-    const { cover_id, body: _body, ...rest } = c
-    return { ...rest, cover: (pictures.find((x) => x.id === cover_id) as Json | undefined) ?? null }
+    const { cover_id, body, shared_at, ...rest } = c
+    const cover = pictures.find((x) => x.id === cover_id && !x.removed_at)
+    return {
+      ...rest,
+      cover: (cover as Json | undefined) ?? null,
+      written: isWritten(body),
+      ...(isDm ? { shared: shared_at !== null } : {}),
+    }
+  }
+  /** RYT-258: "La última vez", as private.chronicle_last_told and get_last_summary answer it. */
+  const lastSummary = (pictures: Json[]) => {
+    const [last] = chapters
+      .filter((c) => c.summary !== '' && (!options.outside || c.shared_at !== null))
+      .sort((a, b) => (b.episode ?? -1) - (a.episode ?? -1) || b.position - a.position)
+    const { recap } = options
+    if (!last && !recap) return null
+    const answer =
+      !last || recap?.newer
+        ? {
+            source: 'recap',
+            episode: null,
+            title: '',
+            summary: recap!.text,
+            played_on: null,
+            at: null,
+            author: null,
+          }
+        : {
+            source: 'episode',
+            episode: last.episode,
+            title: last.title,
+            summary: last.summary,
+            played_on: options.playedOn?.(last.episode) ?? null,
+            at: last.shared_at ?? last.created_at,
+            author: last.authors[0] ?? null,
+          }
+    if (options.outside) return answer
+    const told = answer.source === 'episode'
+    return {
+      ...answer,
+      chapter_id: told ? last!.id : null,
+      cover: told ? chapterJson(last!, pictures).cover : null,
+      recap: told ? (recap?.text ?? null) : null,
+    }
   }
   const book = (pictures: Json[]) => ({
     dm: isDm,
@@ -313,6 +393,35 @@ export function bookServer(
   return {
     calls,
     chapters: () => chapters,
+    /** RYT-258: what the shelf counts (`chronicleServer`'s `book`). */
+    told: () =>
+      chapters.map((c) => ({
+        id: c.id,
+        episode: c.episode,
+        summary: c.summary,
+        written: isWritten(c.body),
+        author: c.authors[0] ?? null,
+        created_at: c.created_at,
+      })),
+    /** RYT-258: someone else's save, made while this page has the chapter open. */
+    saveAs(author: Author, id: string, over: Partial<Chapter>) {
+      const current = chapters.find((c) => c.id === id)
+      const saved = chapter(id, {
+        position: Math.max(0, ...chapters.map((c) => c.position)) + 1,
+        authors: [author],
+        ...current,
+        ...over,
+        revision: (current?.revision ?? 0) + 1,
+        updated_at: new Date().toISOString(),
+        updated_by: author,
+      })
+      if (current && !current.authors.some((a) => a?.id === author?.id))
+        saved.authors = [...current.authors, author]
+      chapters = [...chapters.filter((c) => c.id !== id), saved]
+      version(saved, 'write', null, author)
+      if (saved.episode !== null) options.onEpisode?.(saved.episode, saved.title, null)
+      return saved
+    },
     /** RYT-218: a draft the session close made, with its author holding no pen. */
     addChapter(id: string, over: Partial<Chapter>) {
       const created = chapter(id, {
@@ -326,11 +435,16 @@ export function bookServer(
       orderRevision += 1
       return chapterJson(created, options.pictures?.() ?? [])
     },
+    /** RYT-258: one chapter as the RPCs answer it, for the close that fills it. */
+    read(id: string) {
+      const found = chapters.find((c) => c.id === id)
+      return found ? chapterJson(found, options.pictures?.() ?? []) : null
+    },
     parts: () => parts,
     notes: () => notes,
     async install(page: Page) {
       await page.route(
-        /\/rest\/v1\/rpc\/(get_chronicle_book|get_chronicle_chapter|create_chronicle_chapter|save_chronicle_chapter|set_chronicle_pen|save_chronicle_part|delete_chronicle_part|delete_chronicle_chapter|list_chronicle_removed_chapters|restore_chronicle_chapter|order_chronicle_book|list_chronicle_chapter_versions|get_chronicle_chapter_version|restore_chronicle_chapter_version|save_chronicle_book_note|delete_chronicle_book_note)$/,
+        /\/rest\/v1\/rpc\/(get_chronicle_book|get_last_summary|write_chronicle_summary|get_chronicle_chapter|create_chronicle_chapter|save_chronicle_chapter|set_chronicle_pen|save_chronicle_part|delete_chronicle_part|delete_chronicle_chapter|list_chronicle_removed_chapters|restore_chronicle_chapter|order_chronicle_book|list_chronicle_chapter_versions|get_chronicle_chapter_version|restore_chronicle_chapter_version|save_chronicle_book_note|delete_chronicle_book_note)$/,
         async (route) => {
           const method = new URL(route.request().url()).pathname.split('/').at(-1)!
           const body = (route.request().postDataJSON() ?? {}) as Json
@@ -342,6 +456,82 @@ export function bookServer(
           const pick = (id: unknown) => chapters.find((c) => c.id === id)
           const now = () => new Date().toISOString()
           if (method === 'get_chronicle_book') return respond(book(pictures))
+          if (method === 'get_last_summary') return respond(lastSummary(pictures))
+          // RYT-258: the header of a chapter without its body; the pen is taken and released.
+          if (method === 'write_chronicle_summary') {
+            const payload = body.payload as Json
+            if (options.outside && !isDm) return refuse('Forbidden')
+            if (payload.share != null && !isDm) return refuse('Forbidden')
+            const c = pick(body.target_chapter)
+            const revision = body.expected_revision as number | null
+            if (revision !== null && !c) return refuse('Unavailable')
+            const next = {
+              episode: ('episode' in payload ? payload.episode : (c?.episode ?? null)) as
+                number | null,
+              title: 'title' in payload ? String(payload.title) : (c?.title ?? ''),
+              summary: 'summary' in payload ? String(payload.summary) : (c?.summary ?? ''),
+              cover_id: ('cover_id' in payload ? payload.cover_id : (c?.cover_id ?? null)) as
+                string | null,
+            }
+            if (next.summary.length > 600 || next.title.length > 160)
+              return refuse('Invalid request')
+            const same =
+              c?.updated_by?.id === me?.id &&
+              (Object.keys(next) as (keyof typeof next)[]).every((key) => c?.[key] === next[key])
+            // The answer of the first try was lost.
+            if (c && same && (revision === null || c.revision === revision + 1))
+              return respond(chapterJson(c, pictures))
+            if (
+              (revision === null && c) ||
+              (next.episode !== null &&
+                next.episode !== c?.episode &&
+                chapters.some((x) => x.episode === next.episode && x.id !== c?.id))
+            )
+              return refuse('Stale revision')
+            const seen = c?.writer_seen_at ? Date.parse(c.writer_seen_at) : 0
+            if (c?.writer && c.writer.id !== me?.id && !isDm && Date.now() - seen < 120_000)
+              return refuse('Pen taken')
+            if (c && c.revision !== revision) return refuse('Stale revision')
+            // Left out, share follows the module: on, the table reads it; off, nothing changes.
+            const shares = payload.share ?? !options.outside
+            const saved: Chapter = {
+              ...(c ??
+                chapter(String(body.target_chapter), {
+                  position:
+                    Math.max(
+                      0,
+                      ...chapters.map((x) => x.position),
+                      ...parts.map((x) => x.position),
+                    ) + 1,
+                  authors: [],
+                  created_at: now(),
+                })),
+              ...next,
+              revision: (c?.revision ?? 1) + 1,
+              writer: null,
+              writer_since: null,
+              writer_seen_at: null,
+              request: null,
+              updated_at: now(),
+              updated_by: me,
+              shared_at:
+                next.summary === '' || payload.share === false
+                  ? null
+                  : shares
+                    ? now()
+                    : (c?.shared_at ?? null),
+            }
+            if (!saved.authors.some((a) => a?.id === me?.id)) saved.authors = [...saved.authors, me]
+            chapters = c ? chapters.map((x) => (x.id === c.id ? saved : x)) : [...chapters, saved]
+            version(saved, 'write', null)
+            if (next.episode !== null)
+              options.onEpisode?.(
+                next.episode,
+                next.title,
+                (payload.played_on as string | null | undefined) ?? null,
+              )
+            return respond(chapterJson(saved, pictures))
+          }
           if (method === 'get_chronicle_chapter') {
             const c = pick(body.target_chapter)
             if (!c) return refuse('Unavailable')

@@ -76,7 +76,8 @@ export const importEntrySchema = z.union([
   family(['item'], packItemIndexSchema, itemBodySchema),
   family(glossaryImportKinds as unknown as [string, ...string[]], indexRowSchema, entryBodySchema),
   family(['feat'], featIndexSchema, entryBodySchema),
-  family(['background'], backgroundIndexSchema, entryBodySchema),
+  // RYT-247: starting kits belong to the base pack; an imported background carries none.
+  family(['background'], backgroundIndexSchema.omit({ start: true }), entryBodySchema),
   family(['species'], speciesIndexSchema, entryBodySchema),
   family(['subclass'], subclassIndexSchema, entryBodySchema),
 ])

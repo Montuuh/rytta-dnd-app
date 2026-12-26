@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { clamp, measurePath, type Point } from '../domain/geometry'
+import { useRouteText } from './distance'
 import { MeasureTape } from './overlays'
 import { U } from './palette'
 
@@ -19,6 +20,7 @@ export function TableMeasure({
   onClose: () => void
 }) {
   const { t } = useTranslation()
+  const routeText = useRouteText()
   const surface = useRef<SVGSVGElement>(null)
   const press = useRef<{ id: number; at: Point } | null>(null)
   const [points, setPoints] = useState<Point[]>([])
@@ -38,7 +40,7 @@ export function TableMeasure({
   }
   const add = (at: Point) => setPoints((p) => [...p, at].slice(-16))
   const shown = preview ?? points
-  const feet = t('tabletop.measure.feet', { count: measurePath(shown).feet })
+  const feet = routeText(measurePath(shown)).primary
   return (
     <>
       <svg

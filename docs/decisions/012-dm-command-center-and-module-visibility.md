@@ -37,3 +37,15 @@ In-person homebrew D&D sessions have asymmetric device and information requireme
 
 - DMs get a dedicated laptop-ready command center and contextual mode switching without leaking private drafts or unactivated modules to Players.
 - Both SQL actor-matrix tests (`tests/database/characters.test.ts`) and Playwright E2E tests (`tests/e2e/identity.spec.ts`) verify the visibility boundaries and responsive layouts.
+
+## Addendum: modules chosen at creation (RYT-246, 2026-12-21)
+
+[ADR 070](070-a-new-campaign-is-ready-to-play.md) changes how a campaign starts, not what Players
+see. Decision 4 holds: Players, and a DM in Player preview, see only Basecamp and the modules in
+`campaigns.player_modules`, and only a DM can change that list.
+
+- A campaign is now created with a preset applied by `create_campaign_with_content`: full table
+  (the eight modules), essential (party, inventory and combat) or custom. Settings › Active modules
+  shows the same presets over the switches.
+- The column default stays `party` only. It is the floor for any path that does not choose
+  modules. Existing campaigns keep the modules they have.

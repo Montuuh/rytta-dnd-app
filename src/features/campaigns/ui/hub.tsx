@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react'
 import {
   ActionIcon,
   Alert,
@@ -7,7 +7,6 @@ import {
   Group,
   Menu,
   Modal,
-  Paper,
   SimpleGrid,
   Stack,
   Text,
@@ -22,18 +21,20 @@ import type { TFunction } from 'i18next'
 import { PageHead } from '@/shared/ui/page-head'
 import { RefreshControl } from '@/shared/ui/refresh-control'
 import { ArtPlate } from '@/shared/ui/art'
-import { artUrl, pickByKey } from '@/shared/ui/art-url'
+import { CampaignGaps } from '@/shared/ui/page-frame'
 import { focusWhenReady } from '@/shared/ui/focus-when-ready'
 import { useBackToClose } from '@/shared/ui/use-back-to-close'
 import { useAuth, useSignOut } from '@/features/auth'
 import { SupervisedCampaigns, useAdminStatus } from '@/features/admin'
 import { config } from '@/shared/lib/config'
 import { campaignsQuery, invitationsQuery, membersQuery, useCampaignAction } from '../api'
+import { myJoinRequestsQuery } from '../join-api'
 import {
   leaveBlock,
   leftCampaignState,
   MembershipError,
   type Campaign,
+  type CampaignCover,
   type Invitation,
 } from '../domain/campaign'
 import { readCampaignVisit } from '../domain/recent-campaign'
@@ -42,33 +43,15 @@ import { showsData } from './load-cause'
 import { StaleLine } from './stale-line'
 import { LeaveCampaignDialog, LeaveCampaignItem } from './leave'
 import { CreateCampaignDialog } from './create-campaign'
+import { JoinCodeRow } from './join/join-code-sheet'
+import { WaitingRequests } from './join/waiting-card'
+import { CampaignCoverArt } from './campaign-cover'
+import { hubPaintings } from './campaign-painting'
+import '@/shared/ui/page-card.css'
 import './hub.css'
 
-const covers = [
-  'forest',
-  'mountains',
-  'coast',
-  'desert',
-  'underdark',
-  'frost',
-  'swamp',
-  'city',
-] as const
-
-/** A cover per campaign, stable for a given id; neighbours in the grid never share one. */
-function coversFor(campaigns: readonly Campaign[]) {
-  const picked: number[] = []
-  for (const [position, campaign] of campaigns.entries()) {
-    let index = pickByKey(
-      campaign.id,
-      covers.map((_, at) => at),
-    )
-    // A two-column grid puts the previous two entries next to this one.
-    while (picked.slice(-2).includes(index)) index = (index + 1) % covers.length
-    picked[position] = index
-  }
-  return picked.map((index) => covers[index]!)
-}
+/** How long the cards wait for what may stand above them, once they are here. */
+const aboveWaitMs = 1000
 
 /** "Expires today" or tomorrow when it is near, the date otherwise. */
 function expiryText(iso: string, t: TFunction, language: string) {
@@ -81,8 +64,7 @@ function expiryText(iso: string, t: TFunction, language: string) {
   return t('hub.expires', { date: expires.toLocaleDateString(language) })
 }
 
-type Notice =
-  { kind: 'left' | 'declined'; name: string } | { kind: 'joined'; name: string; id: string }
+type Notice = { kind: 'left' | 'declined'; name: string }
 
 /** The account's email with a copy button: it is what a DM needs to send an invitation. */
 function EmailCopy({ email }: { email: string }) {
@@ -161,7 +143,7 @@ function SignedInAccount({
         {clipboard.copied ? t('hub.copiedEmail') : ''}
       </span>
       {contact && (
-        <a className="hub-contact" href={`mailto:${contact}`}>
+        <a className="quiet-word hub-contact" href={`mailto:${contact}`}>
           {t('hub.contact')}
         </a>
       )}
@@ -192,7 +174,10 @@ function RespondError({ error, retry }: { error: Error | null; retry: () => void
   )
 }
 
-export function CampaignHub() {
+/** A line under a campaign's name, given by the app (RYT-254: the Player's news mark). */
+export type CampaignMark = (campaign: Campaign) => ReactNode
+
+export function CampaignHub({ campaignMark }: { campaignMark?: CampaignMark } = {}) {
   const { t, i18n } = useTranslation()
   const { state } = useAuth()
   const signOut = useSignOut()
@@ -206,6 +191,21 @@ export function CampaignHub() {
     data: campaignsQueryResult.data?.filter((campaign) => !adminIds.has(campaign.id)),
   }
   const invitations = useQuery(invitationsQuery(user.id))
+  // Invitations and my own requests stand above the cards: all come in together, so none pushes the
+  // others down. A slow or failing one does not hold the campaigns for long.
+  const requests = useQuery(myJoinRequestsQuery(user.id))
+  const listed = !campaigns.isPending
+  const [late, setLate] = useState(false)
+  useEffect(() => {
+    if (!listed) return
+    const timer = window.setTimeout(() => setLate(true), aboveWaitMs)
+    return () => window.clearTimeout(timer)
+  }, [listed])
+  const waitsFor = (query: { isPending: boolean; fetchStatus: string; failureCount: number }) =>
+    query.isPending && query.fetchStatus !== 'paused' && query.failureCount === 0
+  const waiting =
+    campaigns.isPending ||
+    (!campaigns.isError && !late && (waitsFor(invitations) || waitsFor(requests)))
   const respond = useCampaignAction()
   const [opened, setOpened] = useState(false)
   const [decline, setDecline] = useState<Invitation | null>(null)
@@ -256,11 +256,9 @@ export function CampaignHub() {
       {
         onSuccess: () => {
           setDecline(null)
-          setNotice(
-            accept
-              ? { kind: 'joined', name: invite.campaign_name, id: invite.campaign_id }
-              : { kind: 'declined', name: invite.campaign_name },
-          )
+          // RYT-246 (F-005): an accepted invitation lands inside the campaign, on what is pending.
+          if (accept) void navigate(`/campaign/${invite.campaign_id}`)
+          else setNotice({ kind: 'declined', name: invite.campaign_name })
         },
         onError: (error) => {
           // The invitation is gone: drop its card and say so where the card was.
@@ -283,9 +281,9 @@ export function CampaignHub() {
     !campaigns.isError && campaigns.data?.length === 0 && invitations.isSuccess && !invitesPending
   // A pending invitation is the first thing to do; creating a campaign steps back.
   const createVariant = invitesPending ? 'default' : 'filled'
-  const coverList = coversFor(campaigns.data ?? [])
+  const paintings = hubPaintings(campaigns.data ?? [])
   const invitationsPanel = (
-    <Paper component="section" aria-labelledby="invitations-heading" p={{ base: 'md', sm: 'xl' }}>
+    <section aria-labelledby="invitations-heading" className="page-card">
       <Stack gap="lg">
         <Group justify="space-between" align="flex-start" wrap="nowrap" gap="sm">
           <div className="invitations-heading">
@@ -331,11 +329,16 @@ export function CampaignHub() {
                 respond.variables?.kind === 'respond' &&
                 respond.variables.invitationId === invite.id
               return (
-                <Paper key={invite.id} p="lg" className="invitation-card">
-                  <Stack>
+                <div key={invite.id} className="page-card-part invitation-card">
+                  <Stack gap="xs">
                     <Title order={3} className="user-copy">
                       {invite.campaign_name}
                     </Title>
+                    {invite.inviter_username && (
+                      <Text className="user-copy">
+                        {t('join.invitedBy', { dm: invite.inviter_username })}
+                      </Text>
+                    )}
                     <Text>
                       {invite.character_name
                         ? t('hub.invitationCharacter', { name: invite.character_name })
@@ -367,7 +370,7 @@ export function CampaignHub() {
                       </Button>
                     </Group>
                   </Stack>
-                </Paper>
+                </div>
               )
             })
           ) : (
@@ -383,7 +386,7 @@ export function CampaignHub() {
             </div>
           ))}
       </Stack>
-    </Paper>
+    </section>
   )
   return (
     <Stack gap="xl">
@@ -402,6 +405,8 @@ export function CampaignHub() {
           )
         }
       />
+      {/* RYT-245 (I4 A): a code from the DM, right under the header. */}
+      <JoinCodeRow />
       {notice && (
         <Alert
           ref={noticeRef}
@@ -418,43 +423,37 @@ export function CampaignHub() {
         >
           <div className="campaign-left-line">
             <span>{t(`hub.${notice.kind}`, { name: notice.name })}</span>
-            {notice.kind === 'joined' && (
-              <Button
-                component={Link}
-                to={`/campaign/${notice.id}`}
-                variant="default"
-                rightSection={<ArrowRight size={18} aria-hidden="true" />}
-              >
-                {t('hub.open')}
-              </Button>
-            )}
           </div>
         </Alert>
       )}
       <StaleLine queries={[campaigns, invitations]} />
-      {invitesPending && invitationsPanel}
+      {!waiting && invitesPending && invitationsPanel}
+      {/* RYT-245: my requests to join a table, until its DM answers. */}
+      {!waiting && <WaitingRequests userId={user.id} />}
       <QueryFeedback
-        pending={campaigns.isPending}
+        pending={waiting}
+        shape={<CampaignGaps />}
         error={!showsData(campaigns)}
         retry={refresh}
         cause={campaigns.error}
       />
-      {showsData(campaigns) && campaigns.data && campaigns.data.length > 0 && (
+      {!waiting && showsData(campaigns) && campaigns.data && campaigns.data.length > 0 && (
         <SimpleGrid cols={{ base: 1, sm: 2 }}>
           {campaigns.data.map((campaign, position) => (
             <CampaignCard
               key={campaign.id}
               campaign={campaign}
-              cover={coverList[position]!}
+              cover={paintings[position]!}
               userId={user.id}
+              mark={campaignMark?.(campaign)}
               onLeave={(trigger) => setLeaving({ campaign, trigger })}
             />
           ))}
         </SimpleGrid>
       )}
       <SupervisedCampaigns />
-      {showEmpty && (
-        <Paper p={{ base: 'lg', sm: 'xl' }} className="hub-empty">
+      {!waiting && showEmpty && (
+        <div className="page-card hub-empty">
           <ArtPlate name="empty/campaigns" size={144} />
           <Stack gap="xs" align="flex-start">
             <Title order={2}>{t('hub.empty')}</Title>
@@ -470,9 +469,9 @@ export function CampaignHub() {
               {t('hub.create')}
             </Button>
           </Stack>
-        </Paper>
+        </div>
       )}
-      {!invitesPending && !showEmpty && invitationsPanel}
+      {!waiting && !invitesPending && !showEmpty && invitationsPanel}
       <CreateCampaignDialog opened={opened} onClose={() => setOpened(false)} />
       <Modal
         opened={!!decline}
@@ -528,22 +527,55 @@ export function CampaignHub() {
   )
 }
 
-/** One campaign: a cover with its role and name, the description, Open, and a ⋯ menu with Open and Leave. A DM's
- * member list loads when the menu opens, to tell the only DM why they cannot leave yet. */
+/** How long a click on a card's words waits for a second one. */
+const doubleClickMs = 250
+
+/**
+ * One campaign: a cover with its role and name, the description, Open, and a ⋯ menu with Open and
+ * Leave. The whole card opens the campaign through the one link: it stretches over the card, under
+ * the ⋯ button and under the words, which stay selectable and hand their click to the link. A DM's
+ * member list loads when the menu opens, to tell the only DM why they cannot leave yet.
+ */
 function CampaignCard({
   campaign,
   cover,
   userId,
+  mark,
   onLeave,
 }: {
   campaign: Campaign
-  cover: (typeof covers)[number]
+  cover: CampaignCover
   userId: string
+  mark?: ReactNode
   onLeave: (trigger: HTMLElement) => void
 }) {
   const { t, i18n } = useTranslation()
   const [menuOpened, setMenuOpened] = useState(false)
   const trigger = useRef<HTMLButtonElement>(null)
+  const link = useRef<HTMLAnchorElement>(null)
+  const waiting = useRef<number | undefined>(undefined)
+  useEffect(() => () => window.clearTimeout(waiting.current), [])
+  const openFromWords = (event: MouseEvent) => {
+    window.clearTimeout(waiting.current)
+    // The click that ends a selection is not a request to open.
+    if (window.getSelection()?.isCollapsed === false) return
+    const { ctrlKey, metaKey, shiftKey, altKey } = event
+    const { pointerType } = event.nativeEvent as PointerEvent
+    const open = () =>
+      link.current?.dispatchEvent(
+        new window.MouseEvent('click', {
+          bubbles: true,
+          cancelable: true,
+          ctrlKey,
+          metaKey,
+          shiftKey,
+          altKey,
+        }),
+      )
+    // A mouse may be about to select a word with a second click; a finger never is.
+    if (pointerType === 'mouse') waiting.current = window.setTimeout(open, doubleClickMs)
+    else open()
+  }
   const members = useQuery({
     ...membersQuery(userId, campaign.id),
     enabled: menuOpened && campaign.role === 'dm',
@@ -556,39 +588,37 @@ function CampaignCard({
       )
     : null
   return (
-    <Paper className="campaign-card hub-card">
+    <div className="page-card campaign-card hub-card">
       <div className="hub-cover">
-        <img
-          src={artUrl(`covers/${cover}`)}
-          alt=""
-          aria-hidden="true"
-          loading="lazy"
-          decoding="async"
-          draggable={false}
-        />
+        <CampaignCoverArt cover={cover} lazy />
       </div>
       <Stack className="hub-card-body" gap="sm">
-        <div className="hub-card-identity">
-          <Title order={2} className="user-copy">
-            {campaign.name}
-          </Title>
-          <Text component="span" fw={600} size="sm">
-            {t(`campaign.role.${campaign.role}`)}
-          </Text>
-          <Text size="sm" c="dimmed">
-            {date
-              ? t('activation.campaign.lastOpened', { date })
-              : t('activation.campaign.noVisit')}
-          </Text>
+        <div className="hub-card-words" onClick={openFromWords}>
+          <div className="hub-card-identity">
+            <Title order={2} className="user-copy">
+              {campaign.name}
+            </Title>
+            {mark}
+            <Text component="span" fw={600} size="sm">
+              {t(`campaign.role.${campaign.role}`)}
+            </Text>
+            <Text size="sm" c="dimmed">
+              {date
+                ? t('activation.campaign.lastOpened', { date })
+                : t('activation.campaign.noVisit')}
+            </Text>
+          </div>
+          {campaign.description && (
+            <Text c="dimmed" className="user-copy hub-card-description">
+              {campaign.description}
+            </Text>
+          )}
         </div>
-        {campaign.description && (
-          <Text c="dimmed" className="user-copy hub-card-description">
-            {campaign.description}
-          </Text>
-        )}
         <Group gap="xs" wrap="nowrap" className="hub-card-actions">
           <Button
             component={Link}
+            ref={link}
+            className="hub-card-open"
             to={`/campaign/${campaign.id}`}
             rightSection={<ArrowRight size={18} aria-hidden="true" />}
             variant="default"
@@ -605,7 +635,14 @@ function CampaignCard({
             withInitialFocusPlaceholder={false}
           >
             <Menu.Target>
-              <ActionIcon ref={trigger} variant="subtle" size={44} aria-label={more} title={more}>
+              <ActionIcon
+                ref={trigger}
+                className="hub-card-more"
+                variant="subtle"
+                size={44}
+                aria-label={more}
+                title={more}
+              >
                 <Ellipsis size={20} aria-hidden="true" />
               </ActionIcon>
             </Menu.Target>
@@ -626,6 +663,6 @@ function CampaignCard({
           </Menu>
         </Group>
       </Stack>
-    </Paper>
+    </div>
   )
 }

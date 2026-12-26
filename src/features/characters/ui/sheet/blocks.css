@@ -1,0 +1,517 @@
+/* What the blocks of the sheet open: skills, features, spells and casting, conditions, resources,
+   history, the pad of hit points and the library. Ruled lists, one level. */
+
+/* Switches, checkboxes and radios keep a 44px row (sheets are portalled out of the page); the label
+   grows to the full row so a tap anywhere on it toggles. */
+.panel-sheet .mantine-Checkbox-label,
+.block-sheet :is(.mantine-Checkbox-label, .mantine-Radio-label, .mantine-Switch-label) {
+  padding-block: 12px;
+  cursor: pointer;
+}
+.panel-sheet :is(.mantine-Switch-body, .mantine-Checkbox-body),
+.block-sheet :is(.mantine-Switch-body, .mantine-Checkbox-body, .mantine-Radio-body) {
+  align-items: center;
+  min-height: 44px;
+}
+.panel-radios .mantine-Radio-root {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+}
+.feature-list,
+.library-list,
+.history-list,
+.history-lines,
+.skill-list,
+.resource-options,
+.turn-mark-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.feature-list,
+.library-list,
+.history-list,
+.skill-list {
+  border-top: 1px solid var(--rule);
+}
+.feature-row,
+.library-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 52px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--hairline);
+}
+.feature-main {
+  display: grid;
+  flex: 1 1 auto;
+  gap: 2px;
+  min-width: 0;
+}
+.panel-inline-form {
+  padding-top: 12px;
+  border-top: 1px solid var(--rule);
+}
+.panel-link {
+  align-self: flex-start;
+}
+
+/* Skills: the mark of proficiency is a shape and a letter; the bonus keeps the right edge. */
+.skill-row {
+  display: grid;
+  grid-template-columns: 1.5rem minmax(0, 1fr) auto minmax(4ch, auto);
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding-block: 2px;
+  border-bottom: 1px solid var(--hairline);
+}
+.skill-marker {
+  display: grid;
+  place-items: center;
+  width: 1.375rem;
+  height: 1.375rem;
+  border: 1px solid var(--hairline);
+  border-radius: 50%;
+  font-size: var(--fs-tag);
+  font-weight: 700;
+}
+.skill-row[data-level='proficient'] .skill-marker {
+  border: 2px solid var(--mark);
+}
+.skill-row[data-level='expertise'] .skill-marker {
+  border-color: var(--metal-edge);
+  background: var(--metal-body);
+  color: var(--metal-ink);
+}
+.skill-row[data-level] .skill-name {
+  font-weight: 600;
+}
+.skill-name {
+  overflow-wrap: anywhere;
+}
+.skill-ability {
+  color: var(--app-muted);
+  font-size: var(--fs-13);
+}
+.skill-bonus {
+  font-variant-numeric: lining-nums tabular-nums;
+  font-weight: 700;
+  text-align: right;
+}
+.skill-bonus.roll-point {
+  justify-content: flex-end;
+  white-space: nowrap;
+}
+.skill-cycle {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: -10px;
+  border-radius: 50%;
+}
+.skill-cycle:focus-visible {
+  outline: 3px solid var(--app-focus);
+}
+.attack-lines .roll-point {
+  min-width: 44px;
+  vertical-align: middle;
+}
+
+/* Spells: the three figures of a caster in one ruled line, then the levels. */
+.sheet-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0;
+  border-block: 1px solid var(--rule);
+}
+.sheet-stat {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  gap: 2px;
+  min-width: 0;
+  padding: 10px 4px;
+  text-align: center;
+}
+.sheet-stat + .sheet-stat {
+  box-shadow: inset 1px 0 0 var(--hairline);
+}
+.sheet-stat dt {
+  color: var(--app-muted);
+  font-size: var(--fs-meta);
+  line-height: 1.25;
+  overflow-wrap: break-word;
+  hyphens: auto;
+}
+.sheet-stat dd {
+  margin: 0;
+  font-family: var(--font-title);
+  font-size: var(--fs-stat);
+  font-variant-numeric: lining-nums tabular-nums;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.spell-level-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 12px;
+  padding-bottom: 6px;
+  font-size: var(--fs-body);
+  font-weight: 600;
+}
+.spell-level-left {
+  color: var(--app-muted);
+  font-size: var(--fs-meta);
+  font-weight: 400;
+}
+.feature-row.spell-row {
+  flex-wrap: wrap;
+}
+.spell-row .feature-main {
+  flex: 1 1 11rem;
+}
+.spell-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 2px 12px;
+  max-width: 100%;
+  margin-inline-start: auto;
+}
+/* With "Preparado" the two share a line of their own under the name. */
+.spell-actions:has(.mantine-Checkbox-root) {
+  flex: 1 1 14rem;
+}
+.spell-actions > .mantine-Checkbox-root {
+  margin-inline-end: auto;
+}
+.cast-trigger.mantine-Button-root {
+  min-height: 44px;
+  padding-inline: 8px;
+}
+.cast-why {
+  max-width: 16rem;
+  text-align: end;
+}
+.cast-note {
+  flex: 1 0 100%;
+  margin-top: 4px;
+  padding: 8px 12px;
+  background: var(--app-select-tint);
+  box-shadow: var(--select-rail);
+  scroll-margin-bottom: 16px;
+}
+.cast-note:focus-visible {
+  outline: 3px solid var(--app-focus);
+  outline-offset: 2px;
+}
+.cast-manual {
+  display: grid;
+  gap: 8px;
+  padding-top: 4px;
+}
+.cast-manual-toggle.mantine-Button-root {
+  justify-self: start;
+  min-height: 44px;
+}
+.cast-manual-body {
+  display: grid;
+  gap: 10px;
+  padding-block: 12px;
+  border-block: 1px solid var(--hairline);
+}
+.cast-manual-current {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 10px;
+  min-width: 0;
+}
+.cast-manual-end.mantine-Button-root {
+  flex: none;
+  margin-inline-start: auto;
+}
+.cast-manual-name {
+  flex: 1 1 10rem;
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+.cast-manual-form {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+}
+.cast-manual-form > * {
+  max-width: 100%;
+}
+.cast-manual-form .mantine-TextInput-root {
+  width: 100%;
+}
+.cast-form {
+  display: grid;
+  gap: 14px;
+}
+.cast-choices {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.cast-legend {
+  margin-bottom: 8px;
+  padding: 0;
+  font-weight: 600;
+}
+/* Mantine marks the disabled label itself; it keeps the muted colour of its description. */
+.metamagic-option .mantine-Checkbox-label[data-disabled] {
+  color: var(--app-muted);
+}
+/* RYT-110 F8: at large text the mode labels wrap instead of being cut. */
+.font-of-magic-mode .mantine-SegmentedControl-label {
+  line-height: 1.25;
+  white-space: normal;
+}
+.cast-concentrates {
+  margin: 0;
+}
+/* The alert takes the page: its title keeps the error token and its text the text token. */
+.cast-alert.mantine-Alert-root {
+  --alert-bg: var(--app-surface);
+  --alert-color: var(--danger);
+  border: 1px solid var(--danger);
+  background-color: var(--app-surface);
+}
+.cast-alert .mantine-Alert-title {
+  color: var(--danger);
+}
+.cast-alert .mantine-Alert-message {
+  color: var(--app-text);
+}
+.cast-alert:focus-visible {
+  outline: 3px solid var(--app-focus);
+  outline-offset: 2px;
+}
+.cast-footer .mantine-Button-root {
+  min-height: 44px;
+}
+
+/* Conditions (RYT-112): keys that stay down. A column always fits the longest name. */
+.condition-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 10rem), 1fr));
+}
+.condition-toggle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px;
+}
+.condition-toggle svg {
+  flex: none;
+}
+.condition-toggle-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-weight: 600;
+  line-height: 1.2;
+  overflow-wrap: normal;
+  hyphens: manual;
+}
+
+/* Resources (RYT-102): pools with their studs, then what is paid from them. */
+.resource-row {
+  display: grid;
+  gap: 2px;
+}
+.resource-row + .resource-row {
+  padding-top: 14px;
+  border-top: 1px solid var(--hairline);
+}
+.resource-missing {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--hairline);
+}
+.resource-missing-add {
+  min-height: 44px;
+}
+.resource-choices {
+  display: grid;
+  gap: 8px;
+}
+.resource-die {
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.resource-choice {
+  margin-top: -2px;
+}
+.resource-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+  padding: 4px 0 6px 14px;
+  border-top: 1px solid var(--hairline);
+}
+.resource-option-name {
+  min-width: 0;
+}
+.resource-spend {
+  flex: 0 0 auto;
+  padding-inline: 8px;
+  font-variant-numeric: lining-nums tabular-nums;
+  font-weight: 700;
+}
+/* Unavailable reads in shape too: a key without a body and a lighter cost, not only another colour. */
+.resource-spend[aria-disabled] {
+  font-weight: 500;
+}
+.resource-name:focus {
+  outline: none;
+}
+.resource-name:focus-visible {
+  border-radius: var(--r-1);
+  outline: 3px solid var(--app-focus);
+  outline-offset: 2px;
+}
+.resource-meter {
+  border-radius: var(--r-3);
+}
+/* A refused option outlines the resource it needs; the reason shows below the options. */
+.resource-meter[data-refused] {
+  outline: 2px dashed var(--mark);
+  outline-offset: 2px;
+  animation: resource-refused 600ms ease-out 2;
+}
+@keyframes resource-refused {
+  50% {
+    outline-offset: 6px;
+  }
+}
+.resource-refused {
+  margin: 0;
+  color: var(--app-text);
+}
+.resource-refused:not(:empty) {
+  margin-top: 4px;
+}
+.counter-row {
+  flex: 1 1 auto;
+}
+.counter-meter {
+  flex: 1 1 60px;
+  align-self: center;
+  height: 12px;
+  margin-inline: 10px;
+}
+.counter-value {
+  font-variant-numeric: lining-nums tabular-nums;
+  white-space: nowrap;
+}
+.turn-marks-head,
+.turn-marks-clear {
+  min-height: 44px;
+}
+.turn-mark-list {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 16px;
+}
+.turn-mark-row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 44px;
+}
+.turn-mark {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-left: -10px;
+  border-radius: var(--r-2);
+}
+.turn-mark:focus-visible {
+  outline: 3px solid var(--app-focus);
+  outline-offset: -4px;
+}
+.turn-mark:disabled {
+  cursor: default;
+}
+/* A box to tick: open while the feature is still there this turn, ticked once it is used. Square and
+   smaller than a stud, so pools stay first. */
+.turn-mark-box {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 1px solid var(--hollow-edge);
+  border-radius: var(--r-1);
+  background: var(--hollow);
+  box-shadow: var(--hollow-shadow);
+}
+.turn-mark[aria-pressed='true'] .turn-mark-box {
+  border-color: var(--app-muted);
+  background: var(--app-muted);
+  box-shadow: none;
+  color: var(--app-bg);
+}
+.turn-mark-name[data-used] {
+  color: var(--app-muted);
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .resource-meter[data-refused] {
+    animation: none;
+  }
+}
+
+/* History. */
+.history-item {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--hairline);
+}
+.history-glyph {
+  color: var(--app-muted);
+}
+.history-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+}
+.history-lines {
+  display: grid;
+  gap: 2px;
+  margin-top: 2px;
+  font-size: var(--fs-meta);
+}
+
+/* The pad of hit points: what will be left, before it is applied. */
+.hp-preview {
+  display: grid;
+  gap: 8px;
+}
+.notes-save,
+.library-empty {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+}

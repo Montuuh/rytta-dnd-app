@@ -8,7 +8,13 @@ import { openInApp } from './fixtures/navigate.ts'
 import { test, expect, type Locator, type Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 import { identityFixture, campaignId, characterId } from './fixtures/identity.ts'
-import { clippedLabels, expectTouchTargets, capture, limitMatrix } from './fixtures/audit.ts'
+import {
+  clippedLabels,
+  expectTouchTargets,
+  capture,
+  limitMatrix,
+  handOff,
+} from './fixtures/audit.ts'
 import { shopsFixture } from './fixtures/shops.ts'
 import {
   editItem,
@@ -20,6 +26,7 @@ import {
   storeAction,
   storeMenu,
 } from './fixtures/storeroom.ts'
+import { enterPlayerView } from './fixtures/player-view.ts'
 // RYT-027: /items redirects into the DM Command Center storeroom tab.
 const url = `./campaign/${campaignId}/items`
 
@@ -38,6 +45,8 @@ test('RYT-181 the loot view picks alphabetically, toggles recipients, delivers i
   const dialog = page.getByRole('dialog', { name: 'Repartir botín' })
   // With no line yet the view opens on the picker, its search focused.
   await expect(dialog.getByRole('searchbox', { name: 'Buscar objeto para añadir' })).toBeFocused()
+  // Back stands on a phone where the key that opened the view was.
+  await handOff(page)
   // Back leaves a view with nothing to deliver: the fixed action says so and waits.
   await dialog.getByRole('button', { name: 'Volver', exact: true }).click()
   await expect(dialog.getByRole('button', { name: /^Entregar/ })).toBeDisabled()
@@ -54,30 +63,31 @@ test('RYT-181 the loot view picks alphabetically, toggles recipients, delivers i
   await expect(picker.getByRole('button')).toHaveCount(1)
   await picker.getByRole('button', { name: /Poción de curación/ }).click()
   await expect(dialog.getByRole('button', { name: 'Añadir objeto', exact: true })).toBeFocused()
+  await handOff(page)
   const potion = dialog.getByRole('group', { name: 'Poción de curación', exact: true })
   const who = (line: typeof potion, name: string) => line.getByRole('button', { name, exact: true })
-  // The action waits and one muted line above it names the item that still needs a recipient.
-  await expect(dialog.getByRole('button', { name: /^Entregar/ })).toBeDisabled()
-  await expect(dialog.locator('.loot-reason')).toHaveText('Elige quién recibe Poción de curación.')
-  // "All" turns every recipient on; turning one off turns "All" off again.
-  await who(potion, 'Todos').click()
-  await expect(dialog.locator('.loot-reason')).toHaveCount(0)
-  for (const name of ['Todos', 'Arin', 'Bea', 'Cato'])
+  // RYT-265: a new line is for the stash, so the action is ready; a face takes its place.
+  await expect(who(potion, 'Al alijo')).toHaveAttribute('aria-pressed', 'true')
+  await expect(dialog.getByRole('button', { name: 'Entregar 1 objeto', exact: true })).toBeEnabled()
+  await expect(dialog.locator('.loot-summary')).toHaveText('Al alijo: todo')
+  // "All" is for groups of four or more.
+  await expect(who(potion, 'Todos')).toHaveCount(0)
+  for (const name of ['Arin', 'Bea']) {
+    await who(potion, name).click()
     await expect(who(potion, name)).toHaveAttribute('aria-pressed', 'true')
-  await who(potion, 'Cato').click()
-  await expect(who(potion, 'Todos')).toHaveAttribute('aria-pressed', 'false')
+  }
+  await expect(who(potion, 'Al alijo')).toHaveAttribute('aria-pressed', 'false')
   await dialog.getByRole('button', { name: 'Añadir objeto', exact: true }).click()
   await dialog.getByRole('searchbox', { name: 'Buscar objeto para añadir' }).fill('espada')
   await page.keyboard.press('Enter')
   const sword = dialog.getByRole('group', { name: 'Espada larga', exact: true })
-  await expect(dialog.locator('.loot-reason')).toHaveText('Elige quién recibe Espada larga.')
   await who(sword, 'Cato').click()
   await expect(
     potion.getByRole('button', { name: 'Cantidad por destinatario: uno más', exact: true }),
   ).toBeVisible()
-  // What each character receives, in one muted line above the fixed action.
+  // Where everything goes, in one line above the action; Arin has no Player, so he goes last.
   await expect(dialog.locator('.loot-summary')).toHaveText(
-    'Arin: 1 Poción de curación · Bea: 1 Poción de curación · Cato: 1 Espada larga',
+    'Bea y Arin, cada uno: Poción de curación. Cato: Espada larga',
   )
   await dialog.getByLabel('Guardar este reparto como lote reutilizable').check()
   await dialog.getByLabel('Nombre del lote').fill('Tesoro del puente')
@@ -101,7 +111,7 @@ test('RYT-181 the loot view picks alphabetically, toggles recipients, delivers i
   // One action delivers, closes the view and says so on the page.
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await expect(page.getByRole('status').filter({ hasText: 'Botín entregado' })).toContainText(
-    'Cato: 1 Espada larga',
+    'Cato: Espada larga',
   )
   await expect(open).toBeFocused()
   expect(calls).toHaveLength(1)
@@ -137,10 +147,11 @@ test('RYT-181 a failed delivery keeps the loot view open and Retry repeats the s
   await page.goto(`./campaign/${campaignId}/members?panel=items&do=loot`)
   const dialog = page.getByRole('dialog', { name: 'Repartir botín' })
   await dialog.getByRole('button', { name: /Poción de curación/ }).click()
-  await dialog
-    .getByRole('group', { name: 'Poción de curación', exact: true })
-    .getByRole('button', { name: 'Todos', exact: true })
-    .click()
+  for (const name of ['Arin', 'Bea', 'Cato'])
+    await dialog
+      .getByRole('group', { name: 'Poción de curación', exact: true })
+      .getByRole('button', { name, exact: true })
+      .click()
   await dialog.getByRole('button', { name: 'Entregar 3 objetos' }).click()
   await expect(dialog.getByRole('alert')).toContainText('No se pudo confirmar la entrega')
   await expect(dialog).toBeVisible()
@@ -210,7 +221,7 @@ for (const language of ['es', 'en'] as const)
       expect(fixture.inventory.definitions).toHaveLength(1)
       expect(fixture.inventory.stacks).toHaveLength(0)
       expect(fixture.inventory.definitions[0]!.image_path).toMatch(/^pre\//)
-      await expect(page.locator('main img')).toBeVisible()
+      await expect(page.locator('.store-row img')).toBeVisible()
       await audit(page, info.outputPath('catalogue.png'))
       await page.reload()
       await expect(page.locator('.store-row').filter({ hasText: 'Moonstone' })).toBeVisible()
@@ -261,6 +272,8 @@ test('direct gold accepts zero, Escape cancels and stale edits cannot overwrite 
 }, info) => {
   const f = await identityFixture(page)
   await page.goto(`./campaign/${campaignId}/party`)
+  // RYT-262: the counters unfold from the character's line.
+  await page.getByRole('button', { name: 'Arin', exact: true }).click()
   const gold = page.getByRole('button', { name: /Editar oro de Arin/ })
   await gold.click()
   await page.getByRole('textbox', { name: 'Oro', exact: true }).fill('12345')
@@ -285,8 +298,7 @@ test('the DM in Player view can equip and unequip the previewed Player character
 }) => {
   await identityFixture(page, { linkedPlayer: true, inventory: true, sheet: 'complete' })
   await page.goto(`./campaign/${campaignId}/inventory?character=${characterId}&view=equipment`)
-  await page.getByRole('switch', { name: 'Vista jugador', exact: true }).click()
-  await expect(page.getByText('Viendo como jugador · Arin')).toBeVisible()
+  await enterPlayerView(page)
   const torso = page.getByRole('button', { name: 'Torso: Armadura de cuero', exact: true })
   await expect(torso).toBeEnabled()
   await torso.click()
@@ -492,6 +504,9 @@ test('RYT-206 categories are tabs, Sort and the view sit beside Filters, and Fil
   const rows = page.locator('.store-list .store-row')
   await expect(rows).toHaveCount(6)
   await expect(page.locator('.store-filter-line')).toHaveCount(0)
+  // Nothing asked for: the first key says how many there are, and the line is only heard.
+  await expect(page.locator('.store-count')).toHaveClass(/visually-hidden/)
+  await expect(page.locator('.store-count')).toHaveText('6 objetos')
   // A category is one tap on its tab, with its count as a numeral.
   const tabs = page.getByRole('group', { name: 'Categorías' })
   const weapons = tabs.getByRole('button', { name: /^Armas/ })
@@ -500,6 +515,7 @@ test('RYT-206 categories are tabs, Sort and the view sit beside Filters, and Fil
   await expect(weapons).toHaveAttribute('aria-pressed', 'true')
   await expect(rows).toHaveCount(1)
   await expect(page.locator('.store-count')).toHaveText('1 de 6 objetos')
+  await expect(page.locator('.store-count')).not.toHaveClass(/visually-hidden/)
   await tabs.getByRole('button', { name: /^Todo/ }).click()
   await expect(rows).toHaveCount(6)
   // Sort names the order in force and is not a filter.
@@ -557,6 +573,59 @@ test('RYT-206 categories are tabs, Sort and the view sit beside Filters, and Fil
   await expect(page.locator('.store-card').first()).toContainText('Poción de curación')
 })
 
+test('RYT-271 the storeroom table is on every screen: it sorts, its head stays under the toolbar and a phone keeps the name', async ({
+  page,
+}, info) => {
+  const fixture = await identityFixture(page, { inventory: true, sheet: 'complete' })
+  const source = fixture.inventory.definitions[0]!
+  for (let at = 0; at < 30; at++)
+    fixture.inventory.definitions.push({
+      ...source,
+      id: `80000000-0000-4000-8000-${String(700 + at).padStart(12, '0')}`,
+      name: `Copia ${String(at).padStart(2, '0')}`,
+      value_gp: 1000 + at,
+      weight_lb: 1234.5,
+      weight_tenths: 12345,
+      rarity: 'legendary',
+    })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto(url)
+  await page.getByRole('group', { name: 'Vista' }).getByRole('button', { name: 'Tabla' }).click()
+  const table = page.getByRole('table', { name: 'Almacén de objetos' })
+  await expect(table.locator('tbody tr')).toHaveCount(36)
+  await expect(table.getByRole('row', { name: /Escudo/ }).locator('img')).toHaveAttribute(
+    'src',
+    /items\//,
+  )
+  await audit(page, info.outputPath('storeroom-table.png'))
+  const price = table.getByRole('columnheader', { name: 'Precio' })
+  await price.getByRole('button').click()
+  await expect(price).toHaveAttribute('aria-sort', 'ascending')
+  await price.getByRole('button').click()
+  await expect(price).toHaveAttribute('aria-sort', 'descending')
+  await expect(table.locator('tbody tr').first()).toContainText('Copia 29')
+  // Far down the page the head is right under the toolbar, with no row between them.
+  await page.evaluate(() => window.scrollBy(0, 1100))
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const box = (name: string) => document.querySelector(name)!.getBoundingClientRect()
+        return Math.abs(box('.ledger thead th').top - box('.store-sticky').bottom)
+      }),
+    )
+    .toBeLessThan(2)
+  if (page.viewportSize()!.width > 500) return
+  // The rest slides; the name does not move. Pressing "Precio" had already brought it in.
+  const slide = page.locator('.ledger-slide')
+  await slide.evaluate((el) => (el.scrollLeft = 0))
+  const name = table.locator('tbody tr').nth(20).locator('td').first()
+  const last = table.locator('tbody tr').nth(20).locator('td').last()
+  const before = [(await name.boundingBox())!.x, (await last.boundingBox())!.x]
+  await slide.evaluate((el) => (el.scrollLeft = 200))
+  expect((await name.boundingBox())!.x).toBe(before[0])
+  expect((await last.boundingBox())!.x).toBeLessThan(before[1]! - 40)
+})
+
 test('RYT-181 search ranks starts before word starts, ignores accents, Enter opens the first and / focuses it', async ({
   page,
 }) => {
@@ -564,7 +633,7 @@ test('RYT-181 search ranks starts before word starts, ignores accents, Enter ope
   await page.goto(`./campaign/${campaignId}/members?panel=items`)
   await expect(page.locator('.store-row').first()).toBeVisible()
   const search = page.getByRole('searchbox', { name: 'Buscar objetos' })
-  // "/" outside a field goes to the item search, not to the quick switcher.
+  // "/" outside a field goes to the item search, not to the campaign search.
   await page.locator('main').click({ position: { x: 5, y: 5 } })
   await page.keyboard.press('/')
   await expect(search).toBeFocused()
@@ -1519,23 +1588,24 @@ test('RYT-181 giving one item is four taps and a status line; "Share among sever
   await page.goto(url)
   const sheet = await openItem(page, 'Espada larga')
   await sheet.getByRole('button', { name: 'Dar', exact: true }).click()
+  await handOff(page)
   await expect(page.getByRole('dialog', { name: 'Dar Espada larga', exact: true })).toBeVisible()
   // With three characters none is chosen yet: the action says so and waits.
-  const confirm = sheet.getByRole('button', { name: 'Elige un personaje', exact: true })
+  const confirm = sheet.getByRole('button', { name: 'Elige a quién', exact: true })
   await expect(confirm).toBeDisabled()
-  await expectTouchTargets(sheet, '.give-char:visible', { height: 48 })
+  await expectTouchTargets(sheet, '.dest:visible', { height: 48, width: 44 })
   await audit(page, info.outputPath('give-step.png'), false)
-  // The whole row is the label: a tap at its far edge, away from the radio and the name, chooses.
-  const bea = sheet.locator('.give-char').filter({ hasText: 'Bea' })
-  const row = (await bea.boundingBox())!
-  expect(row.width).toBeGreaterThan(200)
-  await page.mouse.click(row.x + row.width - 6, row.y + row.height / 2)
+  // The face, its name and the room around them are one label: a tap at its edge chooses.
+  const bea = sheet.locator('.dest').filter({ hasText: 'Bea' })
+  const box = (await bea.boundingBox())!
+  await page.mouse.click(box.x + box.width - 3, box.y + box.height / 2)
   await expect(sheet.getByRole('radio', { name: 'Bea', exact: true })).toBeChecked()
   // A way back to the item, as in the loot picker.
   await sheet.getByRole('button', { name: 'Volver', exact: true }).click()
   await expect(sheet.getByRole('button', { name: 'Dar', exact: true })).toBeFocused()
   await sheet.getByRole('button', { name: 'Dar', exact: true }).click()
-  await sheet.getByRole('radio', { name: 'Bea', exact: true }).check()
+  await handOff(page)
+  await sheet.locator('.dest').filter({ hasText: 'Bea' }).click()
   await sheet.getByRole('button', { name: 'Dar a Bea', exact: true }).click()
   // No review and no closing screen: the sheet is gone and the page says it.
   await expect(page.getByRole('dialog')).toHaveCount(0)
@@ -1551,6 +1621,7 @@ test('RYT-181 giving one item is four taps and a status line; "Share among sever
   // "Share among several" hands the item to the loot view.
   const potion = await openItem(page, 'Poción de curación')
   await potion.getByRole('button', { name: 'Dar', exact: true }).click()
+  await handOff(page)
   await potion.getByRole('button', { name: 'Repartir entre varios', exact: true }).click()
   const loot = page.getByRole('dialog', { name: 'Repartir botín' })
   await expect(loot.getByRole('group', { name: 'Poción de curación', exact: true })).toBeVisible()
@@ -1769,36 +1840,40 @@ test('RYT-181 Parchment paints the segmented control track and the off switch wi
   await page.addInitScript(() => localStorage.setItem('rytta-color-scheme', 'light'))
   await identityFixture(page, { inventory: true, party: true, sheet: 'complete' })
   await page.emulateMedia({ reducedMotion: 'reduce' })
-  await page.goto(url)
-  const raised = await painted(page, '--app-raised')
-  const toggle = page.getByRole('switch', { name: 'Vista jugador', exact: true })
-  await expect(toggle).not.toBeChecked()
+  await page.goto(`./campaign/${campaignId}/members?panel=modules`)
+  const toggle = page.getByRole('switch', { name: /: visible para jugadores$/, checked: false })
+  await expect(toggle.first()).toBeVisible()
   expect(
-    await toggle.evaluate((input) => getComputedStyle(input.nextElementSibling!).backgroundColor),
-  ).toBe(raised)
+    await toggle
+      .first()
+      .evaluate((input) => getComputedStyle(input.nextElementSibling!).backgroundColor),
+  ).toBe(await painted(page, '--hollow'))
+  await page.goto(url)
   await page.getByRole('button', { name: 'Filtros', exact: true }).click()
   const track = page
     .getByRole('dialog', { name: 'Filtros', exact: true })
-    .locator('.ink-seg')
+    .locator('.mantine-SegmentedControl-root')
     .first()
-  expect(await track.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(raised)
-  // Inactive labels take the theme's muted ink, not Mantine's cool grey.
-  const muted = await painted(page, '--app-muted')
+  expect(await track.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(
+    await painted(page, '--leather-2'),
+  )
+  // The keys that are not down take the theme's ink, not Mantine's cool grey.
   expect(
     await track
       .locator('.mantine-SegmentedControl-label:not([data-active])')
       .first()
       .evaluate((el) => getComputedStyle(el).color),
-  ).toBe(muted)
+  ).toBe(await painted(page, '--app-text'))
+  const muted = await painted(page, '--app-muted')
   await page.keyboard.press('Escape')
   await expect(page.getByRole('dialog')).toHaveCount(0)
-  // The unchosen rings of the give step (3:1 non-text contrast) use it too.
+  // The names of the give step that are not chosen use it too.
   const sheet = await openItem(page, 'Espada larga')
   await sheet.getByRole('button', { name: 'Dar', exact: true }).click()
-  const rings = sheet.locator('.give-char input[type="radio"]:not(:checked)')
-  await expect(rings).toHaveCount(3)
-  for (const ring of await rings.all())
-    expect(await ring.evaluate((el) => getComputedStyle(el).borderTopColor)).toBe(muted)
+  const names = sheet.locator('.dest:not([data-on]) .dest-name')
+  await expect(names).toHaveCount(4)
+  for (const name of await names.all())
+    expect(await name.evaluate((el) => getComputedStyle(el).color)).toBe(muted)
 })
 
 test('RYT-181 with one character each new loot line starts with them, and the same status said twice is new again', async ({
@@ -1811,6 +1886,7 @@ test('RYT-181 with one character each new loot line starts with them, and the sa
   await open.click()
   const dialog = page.getByRole('dialog', { name: 'Repartir botín' })
   await dialog.getByRole('button', { name: /Poción de curación/ }).click()
+  await handOff(page)
   const potion = dialog.getByRole('group', { name: 'Poción de curación', exact: true })
   // Nobody to choose: the only character is already on, so the action is ready and says no reason.
   await expect(potion.getByRole('button', { name: 'Arin', exact: true })).toHaveAttribute(
@@ -1838,6 +1914,7 @@ test('RYT-181 with one character each new loot line starts with them, and the sa
   })
   await open.click()
   await dialog.getByRole('button', { name: /Poción de curación/ }).click()
+  await handOff(page)
   await dialog.getByRole('button', { name: 'Entregar 1 objeto', exact: true }).click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
   const kept = await status.evaluate((node) => ({
@@ -2167,7 +2244,8 @@ test('RYT-181 a failed give moves focus to the alert and Retry is the next stop'
   await page.goto(url)
   const sheet = await openItem(page, 'Espada larga')
   await sheet.getByRole('button', { name: 'Dar', exact: true }).click()
-  await sheet.locator('.give-char').filter({ hasText: 'Bea' }).click()
+  await handOff(page)
+  await sheet.locator('.dest').filter({ hasText: 'Bea' }).click()
   await sheet.getByRole('button', { name: 'Dar a Bea', exact: true }).click()
   const alert = sheet.getByRole('alert')
   await expect(alert).toBeVisible()
@@ -2337,4 +2415,184 @@ test('RYT-184 an unreachable library shows the group error with a retry', async 
   } finally {
     resetItemPacks()
   }
+})
+
+test('RYT-182 Escape in the storeroom search clears it first, then closes the open pane', async ({
+  page,
+}, info) => {
+  test.skip(
+    info.project.name.endsWith('mobile'),
+    'A phone opens an item in a sheet, not beside the search',
+  )
+  await identityFixture(page, { inventory: true, party: true })
+  await page.setViewportSize({ width: 1280, height: 900 })
+  await page.goto(url)
+  await page.locator('.store-row-main').first().click()
+  const pane = page.locator('.store-work[data-pane="open"]')
+  await expect(pane).toBeVisible()
+  const search = page.getByRole('searchbox')
+  await search.fill('e')
+  await search.press('Escape')
+  await expect(search).toHaveValue('')
+  await expect(pane).toBeVisible()
+  await search.press('Escape')
+  await expect(pane).toHaveCount(0)
+  await expect(search).toBeFocused()
+})
+
+test('RYT-262 an item’s speed bonus steps by a square in metres and refuses part of a foot', async ({
+  page,
+}) => {
+  await identityFixture(page, { inventory: true, catalogue: true })
+  await page.goto(url)
+  await storeAction(page, 'new')
+  const editor = page.getByRole('dialog')
+  await editor.getByRole('textbox', { name: 'Nombre', exact: true }).fill('Botas ligeras')
+  await forgeStep(editor, 'Tipo y reglas')
+  await editor.getByRole('combobox', { name: 'Dónde se lleva' }).selectOption('feet')
+  const name = 'Bonificador al movimiento (m)'
+  const bonus = editor.getByRole('textbox', { name, exact: true })
+  await editor.getByRole('button', { name: `${name}: uno más`, exact: true }).click()
+  await expect(bonus).toHaveValue('1,5')
+  // The empty reason keeps the gap it will need, so the form does not grow by it when it speaks.
+  const empty = editor.locator('.amount-reason:empty').first()
+  expect(await empty.evaluate((line) => line.getBoundingClientRect().height)).toBe(4)
+  await bonus.fill('2')
+  await bonus.blur()
+  await expect(editor.getByText('2 m no se puede guardar. Prueba con 1,5 m o 3 m.')).toBeVisible()
+  await expect(bonus).toHaveValue('1,5')
+  // The start of a refused number is a distance by itself ("3"): it does not stay as the bonus.
+  await bonus.click()
+  await bonus.pressSequentially('3,1')
+  await expect(bonus).toHaveValue('3,1')
+  await bonus.blur()
+  await expect(editor.getByText('3,1 m no se puede guardar. Prueba con 3 m o 4,5 m.')).toBeVisible()
+  await expect(bonus).toHaveValue('1,5')
+  // It is the last field of its step: the reason comes into sight, and the press that left the
+  // field does not take the step with it. Enter says it as well.
+  const heading = editor.getByRole('list', { name: 'Pasos' }).locator('[aria-current="step"]')
+  await bonus.fill('10')
+  await editor.locator('.forge-modal-body, .forge-main').evaluateAll((all) => {
+    for (const area of all) area.scrollTop = area.scrollHeight
+  })
+  await editor.getByRole('button', { name: 'Siguiente', exact: true }).click()
+  const reason = editor.getByText('10 m no se puede guardar. Prueba con 9 m o 10,5 m.')
+  await expect(reason).toBeInViewport({ ratio: 0.95 })
+  await expect(heading).toContainText('Tipo y reglas')
+  // Whole inside the area that scrolls: the bar under it starts some pixels lower.
+  const [line, area] = [
+    await reason.boundingBox(),
+    await editor.locator('.forge-layout').boundingBox(),
+  ]
+  // Half a pixel is rounding; what was lost was one or two.
+  expect(line!.y + line!.height).toBeLessThanOrEqual(area!.y + area!.height + 0.5)
+  // "+" pressed right after a refused number is a press like any other.
+  await bonus.fill('2')
+  await editor.locator('.forge-modal-body, .forge-main').evaluateAll((all) => {
+    for (const area of all) area.scrollTop = area.scrollHeight
+  })
+  await editor.getByRole('button', { name: `${name}: uno más`, exact: true }).click()
+  await expect(bonus).toHaveValue('3')
+  await editor.getByRole('button', { name: `${name}: uno menos`, exact: true }).click()
+  await expect(bonus).toHaveValue('1,5')
+  await bonus.fill('2')
+  await bonus.press('Enter')
+  await expect(editor.getByText('2 m no se puede guardar. Prueba con 1,5 m o 3 m.')).toBeVisible()
+  await expect(heading).toContainText('Tipo y reglas')
+  await expect(bonus).toHaveValue('1,5')
+  await bonus.fill('3')
+  await expect(editor.getByRole('region', { name: 'Vista previa del objeto' })).toContainText(
+    '+3 m',
+  )
+  await forgeToEnd(editor)
+  const saved = page.waitForRequest((request) => /"speedBonus":/.test(request.postData() ?? ''))
+  await editor.getByRole('button', { name: 'Forjar objeto', exact: true }).click()
+  expect((await saved).postData()).toContain('"speedBonus":10')
+  await expect(await openItem(page, 'Botas ligeras')).toContainText('+3 m')
+})
+
+test('RYT-271 a phone shows five things of the storeroom before the key that hands them out', async ({
+  page,
+}, info) => {
+  test.skip(!info.project.name.endsWith('mobile'), 'The phone is the one with a docked key')
+  await identityFixture(page, { inventory: true, sheet: 'complete' })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto(url)
+  const rows = page.locator('.store-list .store-row')
+  await expect(rows).toHaveCount(6)
+  const dock = page.locator('.store-loot-dock')
+  const key = (await dock.getByRole('button', { name: 'Repartir botín' }).boundingBox())!
+  const fifth = (await rows.nth(4).boundingBox())!
+  expect(fifth.y + fifth.height).toBeLessThanOrEqual(key.y)
+  // Each with its rarity in words, also here (D15).
+  await expect(rows.first().locator('.rarity-mark > span')).not.toHaveCSS('position', 'absolute')
+  // Large text leaves the list its room: the key ends it.
+  await expect(dock).toHaveCSS('position', 'sticky')
+  await page.addStyleTag({ content: 'html { font-size: 150%; }' })
+  await expect(dock).toHaveCSS('position', 'static')
+})
+
+test('RYT-271 the cards of the storeroom say what kind of thing each one is', async ({ page }) => {
+  await identityFixture(page, { inventory: true, sheet: 'complete' })
+  await page.addInitScript(() => localStorage.setItem('rytta-store-view', 'cards'))
+  await page.goto(url)
+  await expect(page.locator('.store-card', { hasText: 'Espada larga' })).toContainText('Armas')
+})
+
+test('RYT-271 every sheet that rises from the foot of a phone is the same one', async ({
+  page,
+}, info) => {
+  test.skip(!info.project.name.endsWith('mobile'), 'From a tablet up they stand at the side')
+  await identityFixture(page, { inventory: true, sheet: 'complete' })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto(url)
+  const surface = await page.evaluate(() => {
+    const probe = document.body.appendChild(document.createElement('i'))
+    probe.style.background = 'var(--app-surface)'
+    const colour = getComputedStyle(probe).backgroundColor
+    probe.remove()
+    return colour
+  })
+  const same = async (open: () => Promise<unknown>) => {
+    await open()
+    const sheet = page.locator('.mantine-Drawer-content')
+    await expect(sheet).toBeVisible()
+    await expect(sheet).toHaveCSS('background-color', surface)
+    await expect(sheet).toHaveCSS('border-top-left-radius', '14px')
+    await expect(sheet.locator('.mantine-Drawer-header')).toHaveCSS('background-color', surface)
+    // It never covers the whole screen.
+    await expect.poll(async () => (await sheet.boundingBox())!.y).toBeGreaterThan(40)
+    await page.keyboard.press('Escape')
+    await expect(sheet).toHaveCount(0)
+  }
+  await same(() => itemRow(page, 'Espada larga').getByRole('button').click())
+  await same(() => page.getByRole('button', { name: /^Filtros/ }).click())
+  await same(() => page.getByRole('button', { name: 'Repartir botín', exact: true }).click())
+})
+
+test('RYT-270 with forced colours the keys and choices in force are not drawn as the rest', async ({
+  page,
+}) => {
+  await identityFixture(page, { inventory: true, sheet: 'complete' })
+  await page.emulateMedia({ reducedMotion: 'reduce', forcedColors: 'active' })
+  await page.goto(url)
+  const apart = async (keys: Locator, chosen: Locator) => {
+    const ground = (one: Locator) => one.evaluate((el) => getComputedStyle(el).backgroundColor)
+    await expect(chosen).toHaveCount(1)
+    const mark = await ground(chosen)
+    const all = await keys.evaluateAll((els) =>
+      els.map((el) => getComputedStyle(el).backgroundColor),
+    )
+    expect(all.length).toBeGreaterThan(1)
+    expect(all.filter((one) => one === mark)).toHaveLength(1)
+  }
+  for (const name of ['Categorías', 'Vista']) {
+    const keys = page.getByRole('group', { name, exact: true }).getByRole('button')
+    await expect(keys.first()).toBeVisible()
+    await apart(keys, keys.and(page.locator('[aria-pressed="true"]')))
+  }
+  await page.getByRole('button', { name: /^Filtros/ }).click()
+  const cuts = page.getByRole('dialog').locator('.choice-key')
+  await cuts.first().click()
+  await apart(cuts, cuts.and(page.locator('[aria-pressed="true"]')))
 })

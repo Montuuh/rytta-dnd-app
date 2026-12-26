@@ -1,0 +1,606 @@
+/* RYT-262 (B1): the DM's party, one line per character that unfolds in place. The line is a
+   container: from 44rem of its own width (a tablet at normal text) it becomes table-like columns
+   shared by every line and adds water, rations and gold; under 20rem (enlarged text) it stacks. */
+.party-lines {
+  /* Close to the level line over it: together they are the head of the list. */
+  margin-top: -12px;
+  container: party-lines / inline-size;
+  max-width: 80rem;
+  min-width: 0;
+}
+.party-dm-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  border-block: 1px solid var(--rule);
+}
+.party-line {
+  min-width: 0;
+  scroll-margin-block: 5rem 0.75rem;
+}
+.party-line + .party-line {
+  border-top: 1px solid var(--hairline);
+}
+.party-line[data-open] {
+  margin-inline: -12px;
+  padding-inline: 12px;
+  background: var(--page-1);
+  box-shadow: var(--select-rail);
+}
+.party-line-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) auto auto 18px 44px;
+  grid-template-areas:
+    'face name name ac chevron more'
+    'face role role ac chevron more'
+    'face bar hp ac chevron more'
+    'face marks marks marks marks marks';
+  align-items: center;
+  column-gap: 10px;
+  padding-block: 8px;
+}
+
+/* The name is the button; its press area and its focus ring are the whole line. The menu, the
+   draft's action and the portrait of an open line sit above that area. */
+.party-line-name.mantine-Title-root {
+  grid-area: name;
+  min-width: 0;
+  margin: 0;
+  /* A name in a row, not a title, and the line to itself on a phone: ten letters are never cut. */
+  font-family: var(--mantine-font-family);
+  font-size: var(--fs-body);
+  font-weight: 600;
+  line-height: 1.2;
+}
+/* The padding makes the button itself 44px tall; the margin gives that room back to the line. */
+.party-line-toggle {
+  display: block;
+  min-width: 44px;
+  max-width: 100%;
+  margin-block: -13px;
+  padding: 13px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  overflow-wrap: break-word;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.party-line-toggle::after {
+  content: '';
+  position: absolute;
+  inset: 0 -4px;
+  border-radius: var(--r-2);
+}
+.party-line-toggle:focus-visible {
+  outline: none;
+}
+.party-line-toggle:focus-visible::after {
+  outline: 3px solid var(--app-focus);
+  outline-offset: -3px;
+}
+@media (hover: hover) {
+  .party-line-toggle:hover::after {
+    background: color-mix(in srgb, var(--rule) 12%, transparent);
+  }
+}
+.party-line-more.mantine-ActionIcon-root,
+.party-line-draft .mantine-Button-root {
+  position: relative;
+  z-index: 1;
+}
+.party-line-more.mantine-ActionIcon-root {
+  grid-area: more;
+  margin-inline-start: -4px;
+}
+
+.party-line-face {
+  grid-area: face;
+  position: relative;
+  pointer-events: none;
+}
+.party-line-face .portrait-plate {
+  --plate-ratio: 100%;
+  margin: 3px;
+  border-radius: 50%;
+  overflow: hidden;
+  /* The bezel: metal between two edges. */
+  box-shadow:
+    0 0 0 1px var(--leather-lip),
+    0 0 0 2.5px var(--metal-2),
+    0 0 0 3px var(--metal-edge);
+}
+.party-line-face .portrait-plate-content > * {
+  pointer-events: none;
+}
+.party-line-face .portrait-plate-open img {
+  object-position: 50% 50%;
+}
+.party-line-face .portrait-plate-empty {
+  background: var(--app-raised);
+}
+.party-line-face .portrait-plate-blank {
+  padding: 0;
+}
+/* The initials take the whole square. In px, as the square is: enlarged text keeps two initials inside. */
+.party-line-face .portrait-plate-monogram {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  font-size: 18px; /* style-ok: in px, as the box around it */
+}
+.party-line-zoom {
+  display: none;
+}
+.party-line[data-open] .party-line-face:has(.portrait-plate-open) {
+  z-index: 1;
+  pointer-events: auto;
+}
+.party-line[data-open] .portrait-plate:not([data-empty]) + .party-line-zoom {
+  position: absolute;
+  inset: auto -3px -3px auto;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 1px solid var(--leather-edge);
+  border-radius: 50%;
+  background: var(--leather-2);
+  color: var(--leather-ink);
+  pointer-events: none;
+}
+
+.party-line-role {
+  grid-area: role;
+  min-width: 0;
+  margin: 0;
+  font-size: var(--fs-meta);
+  line-height: 1.3;
+  color: var(--app-muted);
+  overflow-wrap: anywhere;
+}
+
+/* The life: the bar and its number, under the name and the class. */
+.party-line-life {
+  display: contents;
+}
+.party-line-hp {
+  grid-area: hp;
+  /* Room for "30/38 +5": the tubes of every line end at the same place and can be compared. */
+  min-width: 4.75rem;
+  font-size: var(--fs-meta);
+  white-space: nowrap;
+  color: var(--app-muted);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.party-line-now {
+  font-family: var(--font-title);
+  font-size: var(--fs-20);
+  font-weight: 600;
+  line-height: 1;
+  color: var(--app-text);
+}
+.party-line-temp {
+  margin-inline-start: 4px;
+  font-weight: 600;
+  color: var(--info);
+}
+.party-line-meter.health-tube {
+  grid-area: bar;
+  height: 0.625rem;
+  margin-block: 5px 2px;
+}
+.party-line-draft {
+  grid-area: bar;
+  min-width: 0;
+}
+.party-line-row:has(.party-line-draft) {
+  grid-template-areas:
+    'face name name name chevron more'
+    'face bar bar bar bar bar';
+}
+.party-line-draft .party-draft {
+  gap: 0 8px;
+}
+.party-line-draft .mantine-Button-root {
+  padding-inline: 10px;
+}
+
+.party-line-ac {
+  grid-area: ac;
+  position: relative;
+  /* Positioned, so it paints over the press area: taps go through it. */
+  pointer-events: none;
+}
+.party-line-ac.figure-medal {
+  width: 2.25rem;
+  height: 2.375rem;
+  font-size: var(--fs-body);
+}
+
+.party-line-marks,
+.party-line-conditions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  min-width: 0;
+}
+.party-line-marks {
+  grid-area: marks;
+  margin-top: 3px;
+}
+.party-line-conditions {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.party-line-mark {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 5px;
+  min-width: 0;
+  margin: 0;
+  font-size: var(--fs-meta);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.party-line-mark-short {
+  display: none;
+}
+.party-line-mark svg {
+  flex: none;
+  /* On the first line of its words, whatever the size of the text. */
+  margin-block: calc((1.35em - 20px) / 2);
+}
+.party-line-mark[data-kind='levelup'] {
+  font-weight: 600;
+}
+.party-line-mark:is([data-kind='condition'], [data-kind='exhaustion']) svg {
+  color: var(--danger);
+}
+
+.party-line-values {
+  display: none;
+  margin: 0;
+}
+.party-line-chevron {
+  grid-area: chevron;
+  color: var(--app-muted);
+}
+.party-line[data-open] .party-line-chevron {
+  rotate: 180deg;
+  color: var(--app-text);
+}
+
+/* --- What unfolds. --- */
+.party-line-panel {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+}
+.party-line-panel[hidden] {
+  display: none;
+}
+.party-line-unfolded {
+  min-width: 0;
+  min-height: 0;
+  border-top: 1px solid var(--hairline);
+}
+.party-counters {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 16px;
+  margin: 0;
+  padding-block: 10px 6px;
+}
+.party-counter {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  min-width: 0;
+}
+.party-counter dt {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--fs-meta);
+  color: var(--app-muted);
+}
+.party-counter dt svg {
+  flex: none;
+}
+.party-counter dd {
+  min-width: 0;
+  margin: 0;
+}
+.party-counter-of {
+  font-variant-numeric: lining-nums tabular-nums;
+  color: var(--app-text);
+}
+.party-counter-steps.amount-row {
+  display: flex;
+  max-width: 11rem;
+}
+.party-counter-gold {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+}
+.party-counter-value {
+  min-width: 0;
+  font-family: var(--font-title);
+  font-size: var(--fs-20);
+  font-weight: 600;
+  line-height: 1.1;
+  color: var(--app-text);
+  font-variant-numeric: lining-nums tabular-nums;
+  overflow-wrap: anywhere;
+}
+.party-counter-gold {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-2);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.party-counter-key.btn {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+}
+.exhaustion-pips {
+  display: grid;
+  grid-template-columns: repeat(3, 44px);
+  gap: 6px;
+}
+.exhaustion-pip {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--hollow-edge);
+  border-radius: 50%;
+  box-shadow: var(--hollow-shadow);
+  background: var(--hollow);
+  color: var(--app-muted);
+  font: inherit;
+  font-weight: 700;
+  font-size: var(--fs-meta);
+  font-variant-numeric: lining-nums tabular-nums;
+  cursor: pointer;
+}
+.exhaustion-pip[data-filled] {
+  border: 2px solid var(--exhaustion-accent);
+  background: var(--exhaustion-soft);
+  box-shadow: none;
+  color: var(--exhaustion-accent);
+}
+.exhaustion-pip:focus-visible {
+  outline: 3px solid var(--app-focus);
+  outline-offset: 1px;
+}
+@media (hover: hover) {
+  .exhaustion-pip:hover:not([data-filled]) {
+    border-color: var(--exhaustion-accent);
+  }
+}
+
+.party-line-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 12px;
+  padding-bottom: 6px;
+}
+.party-line-foot > .party-quiet-link {
+  padding-inline: 0;
+  margin-inline-start: auto;
+}
+/* On a phone the switch and the sheet share the row and whose character it is goes under them. */
+.party-line-owner {
+  flex: 1 0 100%;
+  order: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+  font-size: var(--fs-meta);
+  overflow-wrap: anywhere;
+}
+.party-line-owner svg {
+  flex: none;
+  color: var(--app-muted);
+}
+.party-line-owner[data-free] {
+  color: var(--app-muted);
+}
+.live-share-toggle .mantine-Switch-body {
+  align-items: center;
+  min-height: 44px;
+}
+.live-share-toggle .mantine-Switch-labelWrapper {
+  display: flex;
+  align-items: center;
+}
+.live-share-toggle .mantine-Switch-label {
+  font-size: var(--fs-meta);
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--app-text);
+  cursor: pointer;
+}
+.live-share-toggle:not([data-on]) .mantine-Switch-label {
+  color: var(--app-muted);
+}
+
+/* Enlarged text or a very narrow phone: the life under the name, the counters as rows. */
+@container party-lines (max-width: 20rem) {
+  .party-line-row {
+    grid-template-columns: 48px auto minmax(0, 1fr) auto 18px 44px;
+    grid-template-areas:
+      'face name name ac chevron more'
+      'face role role ac chevron more'
+      'face hp hp ac chevron more'
+      'face bar bar ac chevron more'
+      'face marks marks marks marks marks';
+    column-gap: 8px;
+  }
+  .party-line-row:has(.party-line-draft) {
+    grid-template-areas:
+      'face name name name chevron more'
+      'face bar bar bar bar bar';
+  }
+  .party-counters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .party-counter {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+  }
+  .party-counter dt {
+    flex-wrap: wrap;
+  }
+}
+
+@container party-lines (min-width: 44rem) {
+  .party-dm-grid {
+    grid-template-columns:
+      52px minmax(0, 1.15fr) minmax(0, 1.25fr) auto minmax(0, 1.15fr) auto auto auto
+      18px 44px;
+    column-gap: 14px;
+  }
+  .party-line {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: subgrid;
+  }
+  .party-line-row,
+  .party-line-row:has(.party-line-draft) {
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+    grid-template-areas:
+      'face name life ac marks water rations gold chevron more'
+      'face role life ac marks water rations gold chevron more';
+    column-gap: 14px;
+    padding-block: 7px;
+  }
+  .party-line-name.mantine-Title-root {
+    align-self: end;
+  }
+  .party-line-name.mantine-Title-root:not(:has(+ .party-line-role)) {
+    grid-row: 1 / -1;
+    align-self: center;
+  }
+  .party-line-role {
+    align-self: start;
+  }
+  .party-line-life {
+    grid-area: life;
+    display: grid;
+    gap: 5px;
+    min-width: 0;
+  }
+  .party-line-life > .party-line-hp,
+  .party-line-life > .party-line-meter {
+    grid-area: auto;
+    margin: 0;
+  }
+  .party-line-draft {
+    grid-row: 1 / -1;
+    grid-column: life-start / marks-end;
+  }
+  .party-line-draft .party-draft {
+    justify-content: flex-start;
+  }
+  .party-line-marks {
+    margin: 0;
+  }
+  /* The column is narrow: the level alone, under an arrow that says the rest; readers get it whole. */
+  .party-line-mark-short {
+    display: inline;
+  }
+  .party-line-mark-full {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  .party-line-values {
+    grid-row: 1 / -1;
+    grid-column: water-start / gold-end;
+    display: grid;
+    grid-template-columns: subgrid;
+    align-items: center;
+  }
+  .party-line-values > div {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .party-line-values dt {
+    display: flex;
+    color: var(--app-muted);
+  }
+  .party-line-values dd {
+    margin: 0;
+    font-size: var(--fs-meta);
+    font-weight: 600;
+    font-variant-numeric: lining-nums tabular-nums;
+  }
+  .party-line-panel {
+    grid-column: 1 / -1;
+  }
+  .party-line-owner {
+    flex: 0 1 auto;
+    order: 0;
+  }
+  .party-line-foot > .party-quiet-link {
+    order: 1;
+  }
+  .party-counters {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+    gap: 18px 24px;
+  }
+  .party-counter-gold {
+    justify-content: flex-start;
+  }
+  .party-counter[data-kind='exhaustion'] .exhaustion-pips {
+    grid-template-columns: repeat(6, 44px);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .party-line-chevron {
+    transition: rotate 180ms ease-out;
+  }
+  .party-line-panel:not([hidden]) {
+    animation: party-line-unfold 180ms ease-out;
+  }
+  .party-line-panel:not([hidden]) > .party-line-unfolded {
+    animation: party-line-clip 180ms;
+  }
+}
+@keyframes party-line-unfold {
+  from {
+    grid-template-rows: minmax(0, 0fr);
+  }
+}
+@keyframes party-line-clip {
+  from,
+  to {
+    overflow: hidden;
+  }
+}

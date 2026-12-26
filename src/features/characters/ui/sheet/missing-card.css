@@ -1,0 +1,185 @@
+/* RYT-247: "Te falta" under the hero, the quiet line after creating and the kit claim sheet. */
+
+.missing-card.page-card {
+  padding-block: 14px 4px;
+}
+.missing-card-head {
+  padding-bottom: 10px;
+}
+.missing-card-title {
+  margin: 0;
+  font-family: var(--font-title);
+  font-size: var(--fs-h3);
+  font-weight: 600;
+  line-height: 1.2;
+}
+.missing-lines.missing-lines {
+  gap: 0;
+}
+.missing-line-item.missing-line-item {
+  padding: 0;
+  border: 0;
+  border-top: 1px solid var(--hairline);
+  border-radius: 0;
+}
+.missing-line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 2px;
+  border: 0;
+  background: none;
+  color: var(--app-text);
+  font: inherit;
+  font-weight: 600;
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+}
+@media (hover: hover) {
+  .missing-line:not([data-waiting], [aria-disabled='true']):hover {
+    background: color-mix(in srgb, var(--rule) 12%, transparent);
+  }
+}
+.missing-line:focus-visible {
+  outline: 3px solid var(--app-focus);
+  outline-offset: 2px;
+  border-radius: var(--r-2);
+}
+.missing-line[data-waiting],
+.missing-line[aria-disabled='true'] {
+  cursor: default;
+  color: var(--app-muted);
+}
+.missing-line-mark {
+  flex: none;
+  color: var(--app-muted);
+}
+.missing-line-text {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.missing-line-go {
+  flex: none;
+  color: var(--app-muted);
+}
+.missing-card-note {
+  margin: 0;
+  padding: 4px 0 8px;
+  color: var(--app-muted);
+  font-size: var(--fs-meta);
+}
+
+/* The line's place: the line shown now and invisible copies of the lines that may replace it
+   share one grid cell, so the cell keeps the tallest one's height at any text size. */
+.quiet-slot {
+  padding-top: 6px;
+}
+.quiet-slot:not([data-reserve]):has(.quiet-now:empty) {
+  display: none;
+}
+.quiet-slot[data-reserve] {
+  display: grid;
+  align-items: start;
+}
+.quiet-slot[data-reserve] > * {
+  grid-area: 1 / 1;
+  min-width: 0;
+}
+.quiet-ghost {
+  visibility: hidden;
+}
+.quiet-slot .quiet-line {
+  margin: 0;
+}
+/* The trouble text keeps a readable measure: when the row lacks room the button moves under it. */
+.quiet-line[data-tone='warn'] {
+  flex-wrap: wrap;
+  align-items: center;
+}
+.quiet-line[data-tone='warn'] .quiet-line-text {
+  flex: 1 1 14em;
+}
+.quiet-line[data-tone='warn'] .quiet-line-action {
+  flex: none;
+}
+/* S7: one quiet line under the name, on the portrait plate (whose text ignores the pointer). */
+.quiet-line {
+  min-height: 44px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin: 6px 0 0;
+  font-size: var(--fs-meta);
+  line-height: 1.35;
+  color: var(--app-text);
+  pointer-events: auto;
+}
+.quiet-line-icon {
+  flex: none;
+}
+.quiet-line[data-tone='ok'] .quiet-line-icon {
+  color: var(--success);
+}
+.quiet-line[data-tone='warn'] .quiet-line-icon {
+  color: var(--warn);
+}
+.quiet-line-text {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+.quiet-line-action.quiet-line-action {
+  min-height: 44px;
+}
+/* "Te faltan 2 cosas" leads to the card: a text button, 44px tall, underlined as a link. */
+.quiet-line-link {
+  min-height: 44px;
+  padding: 0 4px;
+  margin-inline-start: -4px;
+  border: 0;
+  background: none;
+  color: var(--app-text);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline 1px var(--quiet-line);
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.quiet-line-burden {
+  color: var(--app-text);
+  font-weight: 600;
+}
+a.quiet-line-burden {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  text-decoration: underline 1px var(--quiet-line);
+  text-underline-offset: 3px;
+}
+.quiet-line:focus-visible,
+.quiet-line-link:focus-visible,
+a.quiet-line-burden:focus-visible {
+  outline: 3px solid var(--app-focus);
+  outline-offset: 2px;
+  border-radius: var(--r-2);
+}
+
+.kit-claim {
+  display: grid;
+  gap: 16px;
+}
+.kit-claim-actions .mantine-Button-root {
+  min-height: 44px;
+}
+@media (max-width: 599px) {
+  .kit-claim-actions {
+    flex-wrap: nowrap;
+  }
+  .kit-claim-actions .mantine-Button-root:last-child {
+    flex: 1;
+  }
+}

@@ -1,5 +1,5 @@
-/* RYT-133 dice on the sheet. A rollable number is the number itself with a solid accent underline
-   (the glossary keeps its dotted one); the result and the recent rolls are plain surfaces. */
+/* RYT-133 dice on the sheet. A rollable number is the number itself over a fine solid line (the glossary
+   keeps its dotted one); the result is one lit page and the recent rolls are ruled lines. */
 .roll-point {
   appearance: none;
   display: inline-flex;
@@ -10,7 +10,7 @@
   margin: 0;
   padding: 0 4px;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--r-2);
   background: transparent;
   color: inherit;
   font: inherit;
@@ -31,15 +31,17 @@
   display: block;
   /* The underline is a border, so it takes room and can never run into what sits under it. */
   padding-bottom: 2px;
-  border-bottom: 2px solid color-mix(in srgb, var(--app-accent) 75%, transparent);
+  border-bottom: 1.5px solid var(--quiet-line);
 }
 
-.roll-point:hover {
-  background: var(--app-hover);
+@media (hover: hover) {
+  .roll-point:hover {
+    background: var(--lit);
+  }
 }
 
 .roll-point:active {
-  background: color-mix(in srgb, var(--app-accent) 20%, transparent);
+  background: color-mix(in srgb, var(--rule) 30%, transparent);
 }
 
 .roll-point:focus-visible {
@@ -62,10 +64,12 @@
   position: relative;
   display: grid;
   gap: 8px;
-  padding: 10px 52px 10px 12px;
-  border: 1px solid var(--app-accent);
-  border-radius: 14px;
-  background: color-mix(in srgb, var(--app-accent) 9%, var(--app-surface));
+  padding: 12px 52px 12px 18px;
+  border-radius: var(--r-3);
+  background: linear-gradient(90deg, var(--app-select-tint), transparent 80%), var(--page-body);
+  box-shadow:
+    inset 4px 0 0 var(--mark),
+    var(--page-lift);
 }
 
 .roll-result[data-where='sheet'] {
@@ -73,6 +77,8 @@
   bottom: 0;
   z-index: 2;
   margin-top: 12px;
+  padding-block: 10px;
+  padding-inline-start: 14px;
   /* At large text a failed roll (reason and retry) would cover most of the sheet: the card is never
      taller than a third of the screen and scrolls inside itself past that (RYT-135). */
   max-height: 33dvh;
@@ -80,8 +86,15 @@
   overscroll-behavior: contain;
 }
 
+.roll-result[data-where='sheet'] .roll-result-total {
+  font-size: var(--fs-32);
+}
+
 .roll-result[data-phase='failed'] {
-  border-color: var(--danger);
+  background: var(--page-body);
+  box-shadow:
+    inset 4px 0 0 var(--danger),
+    var(--page-lift);
 }
 
 .roll-result-main {
@@ -97,11 +110,11 @@
   flex: none;
   min-width: 2.6ch;
   min-height: 2.6rem;
-  font-family: Georgia, Cambria, serif;
-  font-size: 2.25rem;
+  font-family: var(--font-title);
+  font-size: var(--fs-40);
   line-height: 1;
-  font-variant-numeric: tabular-nums;
-  color: var(--app-accent);
+  font-variant-numeric: lining-nums tabular-nums;
+  font-weight: 700;
 }
 
 .roll-result-body {
@@ -126,7 +139,7 @@
   align-items: center;
   gap: 4px 6px;
   margin: 0;
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: lining-nums tabular-nums;
 }
 
 .roll-die {
@@ -134,9 +147,8 @@
   place-items: center;
   min-width: 2ch;
   padding: 0 6px;
-  border: 1px solid var(--app-border);
-  border-radius: 8px;
-  background: var(--app-raised);
+  border: 1px solid var(--leather-edge);
+  border-radius: var(--r-1);
   font-weight: 700;
 }
 
@@ -238,10 +250,7 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  border: 1px solid var(--app-border);
-  border-radius: 12px;
-  background: var(--app-surface);
-  overflow: hidden;
+  border-block: 1px solid var(--rule);
 }
 
 .roll-entry {
@@ -249,8 +258,8 @@
   grid-template-columns: 3rem minmax(0, 1fr);
   align-items: center;
   gap: 10px;
-  padding: 8px 12px;
-  border-top: 1px solid var(--app-border);
+  padding: 8px 4px;
+  border-top: 1px solid var(--hairline);
 }
 
 .roll-entry:first-child {
@@ -258,15 +267,16 @@
 }
 
 .roll-entry[data-own] {
-  box-shadow: inset 3px 0 0 var(--app-accent);
+  box-shadow: var(--select-rail);
 }
 
 .roll-entry-total {
-  font-family: Georgia, Cambria, serif;
-  font-size: 1.5rem;
+  font-family: var(--font-title);
+  font-size: var(--fs-24);
+  font-weight: 700;
   line-height: 1;
   text-align: center;
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: lining-nums tabular-nums;
 }
 
 .roll-entry-body {
@@ -291,7 +301,7 @@
 .roll-entry-maths {
   font-size: var(--fs-meta);
   color: var(--app-muted);
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: lining-nums tabular-nums;
 }
 
 .roll-drawer .roll-list {
@@ -312,7 +322,7 @@
 .roll-record-sum {
   margin: 0;
   font-weight: 600;
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: lining-nums tabular-nums;
 }
 
 .roll-record-sum:empty {
@@ -324,13 +334,6 @@
   gap: 6px;
 }
 
-.dice-choice .mantine-SegmentedControl-label {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 44px;
-}
-
 .dice-choice-hint {
   margin: 0;
   font-size: var(--fs-meta);
@@ -339,7 +342,7 @@
 
 .roll-point-formula {
   display: block;
-  margin-top: 5px;
+  margin-top: 4px;
   font-size: var(--fs-tag);
   font-weight: 500;
   line-height: 1.1;
@@ -354,19 +357,4 @@
 .dice-choice-label {
   font-weight: 600;
   font-size: var(--fs-meta);
-}
-
-/* The track and the selected segment take the theme's surfaces, in both schemes. */
-.dice-choice .mantine-SegmentedControl-root {
-  background: var(--app-raised);
-}
-
-.dice-choice .mantine-SegmentedControl-indicator {
-  background: var(--app-surface);
-  border: 1px solid var(--app-accent);
-  box-shadow: none;
-}
-
-.dice-choice .mantine-SegmentedControl-label {
-  color: var(--app-text);
 }

@@ -18,6 +18,14 @@ import type { GlossaryEntriesTable, GlossaryFunctions } from './glossary-functio
 import type { ContentFunctions } from './content-functions'
 import type { AiFunctions } from './ai-functions'
 import type { McpFunctions } from './mcp-functions'
+import type { JoinFunctions } from './join-functions'
+import type { DmHomeFunctions } from './dm-home-functions'
+import type { NewsFunctions } from './news-functions'
+import type { NextSessionFunctions } from './next-session-functions'
+import type { PushFunctions } from './push-functions'
+import type { ShowFunctions } from './show-functions'
+import type { CheatFunctions } from './cheat-functions'
+import type { StashFunctions } from './stash-functions'
 import type {
   CampaignRollSignalsTable,
   CampaignRollsTable,
@@ -198,11 +206,21 @@ type PublicDatabase = Omit<GeneratedDatabase, 'public'> & {
       ContentFunctions &
       AiFunctions &
       McpFunctions &
+      JoinFunctions &
+      DmHomeFunctions &
+      NewsFunctions &
+      NextSessionFunctions &
+      PushFunctions &
+      ShowFunctions &
+      CheatFunctions &
+      StashFunctions &
       CampaignSettingsFunctions & {
         list_my_invitations: Omit<Functions['list_my_invitations'], 'Returns'> & {
           Returns: (Functions['list_my_invitations']['Returns'][number] & {
             character_id: string
             character_name: string
+            /** 20270224120000: Rytta username of the sender while they are a DM of the campaign. */
+            inviter_username: string | null
           })[]
         }
         change_campaign_member: Omit<Functions['change_campaign_member'], 'Args'> & {

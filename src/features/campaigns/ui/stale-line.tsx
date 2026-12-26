@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { useConnectionPhase } from '@/shared/lib/connection-context'
 import { relativeTime } from '@/shared/lib/relative-time'
 import { causeOf, keepsStaleData } from './load-cause'
+import './feedback.css'
 
 /** The part of a TanStack query result the line reads. */
 export interface LoadedQuery {

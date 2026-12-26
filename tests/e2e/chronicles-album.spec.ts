@@ -1,7 +1,8 @@
 import { test, expect, type Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
-import { campaignId, identityFixture } from './fixtures/identity.ts'
+import { campaignId, identityFixture, peerId, playerId } from './fixtures/identity.ts'
 import { capture, expectTouchTargets, limitMatrix } from './fixtures/audit.ts'
+import { coverCampaign } from './fixtures/chronicles-cover.ts'
 import {
   andyId,
   andyPictureId,
@@ -11,6 +12,9 @@ import {
   dungeonId,
   towerId,
 } from './fixtures/chronicles.ts'
+
+import { enterPlayerView } from './fixtures/player-view.ts'
+import { showingFixture, type ShowServer } from './fixtures/showing.ts'
 
 /** Evidence of an overlay waits for its opening transition; plain runs skip the wait. */
 const settled = (page: Page) =>
@@ -219,6 +223,32 @@ test('RYT-009 removing a portrait warns first; Undo and Removed bring it back', 
   await expect(page.getByRole('button', { name: /^Quitadas/ })).toHaveCount(0)
 })
 
+test('RYT-260 Back right after removing a picture still removes it, and never leaves it on screen', async ({
+  page,
+}, info) => {
+  await identityFixture(page, player)
+  const server = chronicleServer({ album: true })
+  await server.install(page)
+  for (const wait of [0, 15, 60, 150]) {
+    await page.goto(`${album}?picture=${andyPictureId}`)
+    const viewer = page.getByRole('dialog', { name: 'Andy before the duel' })
+    await expect(viewer).toBeVisible()
+    if (phone(info.project.name)) await viewer.getByRole('button', { name: 'Detalles' }).click()
+    const details = phone(info.project.name) ? page.locator('.chr-sheet') : viewer
+    await details.getByRole('button', { name: 'Quitar del álbum' }).click()
+    const confirm = page.getByRole('dialog', { name: '¿Quitar esta foto?' })
+    await confirm.getByRole('button', { name: 'Quitar del álbum' }).evaluate((button, wait) => {
+      ;(button as HTMLElement).click()
+      setTimeout(() => history.back(), wait)
+    }, wait)
+    const removedAt = () => server.pictures().find((p) => p.id === andyPictureId)?.removed_at
+    await expect.poll(removedAt, `Back after ${wait} ms`).not.toBeNull()
+    await expect(viewer).toHaveCount(0)
+    await page.getByRole('button', { name: 'Deshacer' }).click()
+    await expect.poll(removedAt).toBeNull()
+  }
+})
+
 test('RYT-009 named albums: create, refuse a taken name, delete keeping the pictures', async ({
   page,
 }, info) => {
@@ -330,7 +360,7 @@ test('A fresh album is one invitation; the DM keeps the DM only switch for the f
   await server.install(page)
   await page.goto(album)
   // No tabs at zero until the first picture (round ten, A1 A).
-  await expect(page.getByText('Las fotos de la partida, por episodio')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Aún no hay fotos' })).toBeVisible()
   await expect(page.getByRole('tablist')).toHaveCount(0)
   const secret = page.getByRole('switch', { name: 'Subir solo para el DM' })
   // The switch is a 44px row to tap, like every other target (review F1).
@@ -349,4 +379,304 @@ test('A fresh album is one invitation; the DM keeps the DM only switch for the f
   ).toMatchObject({ dm_only: true })
   await sheet.getByRole('button', { name: 'Listo' }).click()
   await expect(page.getByRole('tab', { name: /^Rollos/ })).toBeVisible()
+})
+
+for (const language of ['es', 'en'])
+  test(`RYT-256 the album stays inside the screen at 150% text, whatever a chapter is called (${language})`, async ({
+    page,
+  }) => {
+    await prefer(page, language, 'default')
+    await identityFixture(page, player)
+    await coverCampaign(page)
+    await page.goto(album)
+    await expect(page.locator('.chr-tile').first()).toBeVisible()
+    await page.evaluate(() => (document.documentElement.style.fontSize = '150%'))
+    // Nothing of the album passes its own edge, so the page never scrolls sideways.
+    await expect
+      .poll(() =>
+        page.locator('.chr-album').evaluate((node) => {
+          const edge = node.getBoundingClientRect().right + 1
+          return [...node.querySelectorAll('.chr-album-bar, .chr-roll, .chr-roll-head')].filter(
+            (part) => part.getBoundingClientRect().right > edge,
+          ).length
+        }),
+      )
+      .toBe(0)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  })
+
+// RYT-266 (M6): "Mostrado", what the DM showed and stays. The two Players here are Arin (the one signed
+// in) and Bea; what each may read is decided and tested in the database.
+const day = 24 * 60
+const faro = { number: 9, title: 'El faro sin luz' }
+function hang(server: ShowServer) {
+  return {
+    poster: server.put({
+      kind: 'poster',
+      picture: { width: 900, height: 700 },
+      ended: true,
+      minutesAgo: 9 * day,
+      episode: faro,
+    }),
+    trap: server.put({
+      kind: 'picture',
+      content: { title: '', alt: '' },
+      label: 'Ahogado',
+      people: [peerId],
+      keep: false,
+      ended: true,
+      minutesAgo: 20 * day,
+    }),
+    // Seconds apart, so that a run at midnight keeps them on one day.
+    note: server.put({ kind: 'note', people: [playerId], ended: true, minutesAgo: 0.03 }),
+    letter: server.put({ kind: 'letter', ended: true, minutesAgo: 0.02 }),
+    picture: server.put({ picture: { width: 1024, height: 1365 }, ended: true, minutesAgo: 0.01 }),
+  }
+}
+const wallTab = (page: Page) => page.getByRole('tab', { name: /^(Mostrado|Shown)/ })
+const tile = (page: Page, id: string) => page.locator(`[data-shown="${id}"]`)
+const curtain = (page: Page) => page.locator('.shown-viewer').getByRole('dialog')
+const evidence = async (page: Page, name: string) => {
+  if (process.env.RYT_EVIDENCE)
+    await page.screenshot({ path: `${process.env.RYT_EVIDENCE}/s6-${name}.png`, fullPage: true })
+}
+
+for (const [language, theme, text] of [
+  ['es', 'default', 100],
+  ['es', 'parchment', 100],
+  ['en', 'default', 150],
+  ['es', 'parchment', 150],
+] as const)
+  test(`RYT-266 a Player finds in Mostrado what they keep, and only that (${language}, ${theme}, ${text}%)`, async ({
+    page,
+  }, info) => {
+    limitMatrix(info, language === 'es' && theme === 'default')
+    const es = language === 'es'
+    await prefer(page, language, theme)
+    await identityFixture(page, { ...player, party: true })
+    await chronicleServer({ album: true }).install(page)
+    const shown = hang(await showingFixture(page))
+    await page.goto(album)
+    if (text > 100)
+      await page.evaluate((size) => (document.documentElement.style.fontSize = `${size}%`), text)
+    // First, and yet the Album opens on Rollos as always.
+    const tabs = page.locator('.chr-album-tabs').getByRole('tab')
+    await expect(tabs.first()).toHaveText(es ? 'Mostrado4' : 'Shown4')
+    await expect(tabs.nth(1)).toHaveAttribute('aria-selected', 'true')
+    await tabs.first().click()
+    await expect(
+      page.getByRole('heading', {
+        name: es ? 'Lo que os han mostrado' : 'What you have been shown',
+      }),
+    ).toBeVisible()
+    const heads = page.locator('.shown-wall-head')
+    await expect(heads).toHaveText([
+      es ? 'Hoy3' : 'Today3',
+      es ? 'Episodio 9El faro sin luz1' : 'Episode 9El faro sin luz1',
+    ])
+    await expect(tile(page, shown.trap)).toHaveCount(0)
+    await expect(tile(page, shown.note)).toContainText(es ? 'Nota, solo a ti' : 'Note, only to you')
+    await expect(tile(page, shown.picture).locator('img')).toBeVisible()
+    await expect(page.locator('body')).not.toContainText('Ahogado')
+    await expect(page.locator('.shown-wall-who')).toHaveCount(0)
+    await audit(page)
+    await evidence(page, `wall-player-${language}-${theme}-${text}-${info.project.name}`)
+
+    // The viewer says when, not who; the arrows go on; closing comes back to what was open.
+    await tile(page, shown.letter).click()
+    await expect(curtain(page)).toBeVisible()
+    await expect(curtain(page)).not.toHaveAccessibleName(/Olga/)
+    await expect(
+      curtain(page).getByRole('button', { name: /^(Quitar|Remove|Mostrar otra vez|Show again)$/ }),
+    ).toHaveCount(0)
+    await page.keyboard.press('ArrowRight')
+    await expect(curtain(page)).toContainText('No bajéis por la escalera')
+    await settled(page)
+    await evidence(page, `viewer-player-${language}-${theme}-${text}-${info.project.name}`)
+    await page.keyboard.press('Escape')
+    await expect(curtain(page)).toHaveCount(0)
+    await expect(tile(page, shown.note)).toBeFocused()
+  })
+
+test('RYT-266 the DM sees with whom, shows again and takes away for everybody', async ({
+  page,
+}, info) => {
+  await identityFixture(page, { party: true, linkedPlayer: true, modules: ['party', 'chronicles'] })
+  await chronicleServer({ album: true, dm: true }).install(page)
+  const server = await showingFixture(page)
+  const shown = hang(server)
+  await page.goto(`${album}?shown`)
+  await expect(page.getByRole('heading', { name: 'Lo que has mostrado' })).toBeVisible()
+  await expect(wallTab(page)).toHaveText('Mostrado5')
+  await expect(tile(page, shown.letter)).toContainText('A todos')
+  await expect(tile(page, shown.note)).toContainText('Solo a Arin')
+  await expect(tile(page, shown.trap)).toContainText('Ahogado')
+  await expect(tile(page, shown.trap)).toContainText('No se lo quedaron')
+  await audit(page)
+  await evidence(page, `wall-dm-${info.project.name}`)
+
+  await tile(page, shown.picture).click()
+  await settled(page)
+  await audit(page, '.shown-viewer [role="dialog"]')
+  await evidence(page, `viewer-dm-${info.project.name}`)
+  await curtain(page).getByRole('button', { name: 'Mostrar otra vez' }).click()
+  const send = page.getByRole('dialog', { name: 'Mostrar a', exact: true })
+  // A second tap on what opened the sheet is ignored for a moment.
+  await page.waitForTimeout(450)
+  await send.getByRole('button', { name: /^Mostrar/ }).click()
+  await expect
+    .poll(() => server.sent('show_to_table').at(-1)?.body.what)
+    .toEqual({
+      again: shown.picture,
+    })
+  await expect(send).toHaveCount(0)
+
+  // A press right after the sheet goes may be the second of a double tap, and is not heard.
+  await page.waitForTimeout(450)
+  // Escape leaves the question and not what is under it; a failure stays in the question.
+  await curtain(page).getByRole('button', { name: 'Quitar', exact: true }).click()
+  const ask = page.getByRole('dialog', { name: 'Quitar', exact: true })
+  await expect(ask).toContainText('Desaparece también para quien lo tenía.')
+  await settled(page)
+  await evidence(page, `ask-${info.project.name}`)
+  await page.keyboard.press('Escape')
+  await expect(ask).toHaveCount(0)
+  await expect(curtain(page)).toBeVisible()
+  await curtain(page).getByRole('button', { name: 'Quitar', exact: true }).click()
+  server.fail('remove_shown')
+  await ask.getByRole('button', { name: 'Quitar', exact: true }).click()
+  await expect(ask.getByRole('alert')).toHaveText('No se ha podido quitar.')
+  await ask.getByRole('button', { name: 'Reintentar' }).click()
+  await expect(ask).toHaveCount(0)
+  await expect(curtain(page)).toHaveCount(0)
+  await expect(tile(page, shown.picture)).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: 'Lo que has mostrado' })).toBeFocused()
+})
+
+test('RYT-266 a picture without a title is called by when it was, for both', async ({ page }) => {
+  await identityFixture(page, { party: true, linkedPlayer: true, modules: ['party', 'chronicles'] })
+  await chronicleServer({ album: true, dm: true }).install(page)
+  const server = await showingFixture(page)
+  const bare = { kind: 'picture', content: { title: '', alt: '' }, ended: true } as const
+  const photo = server.put({ ...bare, label: 'Foto' })
+  const creature = server.put({ ...bare, label: 'Ahogado', minutesAgo: 20 * day })
+  await page.goto(`${album}?shown`)
+  await expect(tile(page, photo)).toContainText(/^Hoy, \d{1,2}:\d{2}/)
+  // The DM reads their own name for it; a Player, never.
+  await expect(tile(page, creature)).toContainText('Ahogado')
+  await enterPlayerView(page)
+  await expect(tile(page, photo)).toHaveText(/^Hoy, \d{1,2}:\d{2}$/)
+  await expect(tile(page, creature)).toHaveText(/^\d{1,2} \S+, \d{1,2}:\d{2}$/)
+  await expect(page.locator('body')).not.toContainText('Ahogado')
+})
+
+test('RYT-266 with the last one gone, the tab goes too and Rollos has the keyboard', async ({
+  page,
+}) => {
+  await identityFixture(page, { party: true, linkedPlayer: true, modules: ['party', 'chronicles'] })
+  await chronicleServer({ album: true, dm: true }).install(page)
+  const server = await showingFixture(page)
+  const only = server.put({ kind: 'note', ended: true })
+  await page.goto(`${album}?shown`)
+  await tile(page, only).click()
+  await curtain(page).getByRole('button', { name: 'Quitar', exact: true }).click()
+  await page
+    .getByRole('dialog', { name: 'Quitar', exact: true })
+    .getByRole('button', { name: 'Quitar', exact: true })
+    .click()
+  await expect(wallTab(page)).toHaveCount(0)
+  await expect(page.getByRole('tab', { name: /^Rollos/ })).toBeFocused()
+})
+
+test('RYT-266 the Player view is that Player’s, from the list the DM already has', async ({
+  page,
+}) => {
+  await identityFixture(page, { party: true, linkedPlayer: true, modules: ['party', 'chronicles'] })
+  await chronicleServer({ album: true, dm: true }).install(page)
+  const server = await showingFixture(page)
+  const shown = hang(server)
+  await page.goto(`${album}?shown`)
+  await expect(wallTab(page)).toHaveText('Mostrado5')
+  const asked = server.sent('list_shown').length
+  await enterPlayerView(page)
+  await expect(wallTab(page)).toHaveText('Mostrado4')
+  await expect(page.getByRole('heading', { name: 'Lo que os han mostrado' })).toBeVisible()
+  await expect(tile(page, shown.trap)).toHaveCount(0)
+  await tile(page, shown.note).click()
+  await expect(curtain(page).getByRole('button', { name: 'Quitar', exact: true })).toHaveCount(0)
+  expect(server.sent('list_shown').length).toBe(asked)
+})
+
+test('RYT-266 nothing shown draws no tab, and Crónicas closed asks for nothing', async ({
+  page,
+}) => {
+  await identityFixture(page, player)
+  await chronicleServer({ album: true }).install(page)
+  const server = await showingFixture(page)
+  server.put({ kind: 'note', people: [peerId], ended: true })
+  await page.goto(`${album}?shown`)
+  await expect(page.getByRole('tab', { name: /^Rollos/ })).toHaveAttribute('aria-selected', 'true')
+  await expect(wallTab(page)).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Añadir fotos' })).toBeVisible()
+})
+
+test('RYT-266 a Player without Crónicas has nowhere to look, and nothing is asked', async ({
+  page,
+}) => {
+  await identityFixture(page, { player: true, modules: ['party'] })
+  await chronicleServer({ album: true }).install(page)
+  const server = await showingFixture(page)
+  server.put({ kind: 'note', ended: true })
+  await page.goto(album)
+  await expect(page.locator('#main-content')).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+  await expect(wallTab(page)).toHaveCount(0)
+  expect(server.sent('list_shown')).toEqual([])
+})
+
+test('RYT-266 an Album with no pictures keeps its tabs when something was shown', async ({
+  page,
+}) => {
+  await identityFixture(page, player)
+  await chronicleServer({ campaign: {}, shelf: 'existing' }).install(page)
+  const server = await showingFixture(page)
+  server.put({ kind: 'letter', ended: true })
+  await page.goto(album)
+  await expect(page.getByText('Aún no hay fotos.')).toBeVisible()
+  await wallTab(page).click()
+  await expect(page.locator('.shown-wall-tile')).toHaveCount(1)
+})
+
+test('RYT-266 sixty at a time, and what cannot be read says so', async ({ page }) => {
+  await identityFixture(page, player)
+  await chronicleServer({ album: true }).install(page)
+  const server = await showingFixture(page)
+  for (let at = 0; at < 63; at += 1)
+    server.put({ kind: 'note', ended: true, minutesAgo: 10 * day + at })
+  // The Album asks twice, and so does the tab when it opens.
+  server.fail('list_shown', { times: 4 })
+  await page.goto(album)
+  await wallTab(page).click()
+  const failure = page.getByRole('alert').filter({ hasText: 'No se ha podido cargar lo mostrado.' })
+  await failure.getByRole('button', { name: 'Reintentar' }).click()
+  await expect(wallTab(page)).toHaveText('Mostrado60+')
+  await expect(page.locator('.shown-wall-tile')).toHaveCount(60)
+  await page.getByRole('button', { name: 'Ver más' }).click()
+  await expect(page.locator('.shown-wall-tile')).toHaveCount(63)
+  await expect(page.locator('.shown-wall-tile').nth(60)).toBeFocused()
+  await expect(page.getByRole('button', { name: 'Ver más' })).toHaveCount(0)
+})
+
+test('RYT-266 opening a person to the table is called Revelar', async ({ page }) => {
+  await identityFixture(page, { modules: ['party', 'chronicles'] })
+  await chronicleServer({ dm: true }).install(page)
+  await page.goto(`./campaign/${campaignId}/chronicles/cast`)
+  await page
+    .getByRole('navigation', { name: 'Reparto' })
+    .getByRole('button', { name: /^Gobta/ })
+    .click()
+  await page.getByRole('button', { name: 'Más de Gobta' }).click()
+  await page.getByRole('menuitem', { name: 'Revelar' }).click()
+  const ask = page.getByRole('dialog', { name: '¿Revelar a Gobta?' })
+  await expect(ask.getByRole('button', { name: 'Revelar' })).toBeVisible()
 })

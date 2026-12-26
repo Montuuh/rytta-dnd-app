@@ -75,3 +75,13 @@ recommended option.
   rule changes for it.
 - Non-goals: automatic balancing, a supply-and-demand simulation, several currencies or banking,
   player-facing wealth comparisons, and judging content packs themselves.
+
+## Addendum: gold reasons reach the recipient (RYT-254, 2026-12-21)
+
+Decision 8 still holds for the snapshot, the charter, the findings and the reference prices. The gold
+journal is no longer DM-only for one reader: from the release of
+[ADR 072](072-player-news-written-by-observers.md), the Player whose purse changes reads the amount,
+the reason and the balance of the `award`, `charge`, `loot` and `manual` movements on their own
+character, and an `undo` strikes the row it reverses. Nothing written before the release is shown.
+Players never read other characters' movements. "Give gold", "Charge gold", the loot gold line and
+the sheet's gold field say under the reason who will read it.

@@ -1,5 +1,6 @@
 import {
   createElement,
+  Fragment,
   useEffect,
   useId,
   useMemo,
@@ -19,6 +20,7 @@ import {
   type CreatureListItem,
   type CreatureSort,
 } from '@/features/bestiary'
+import { signed } from '@/shared/lib/signed'
 import { usePicture } from '@/shared/ui/use-picture'
 import { centreUntilSettled } from '@/shared/ui/centre-until-settled'
 import { showTopOf } from '@/shared/ui/scroll-parent'
@@ -64,6 +66,24 @@ function groupsOf(
 const chunkSize = 40
 /** Row height before any section was measured; measured sections refine it. */
 const firstRowEstimate = () => 84
+
+const NBSP = '\u00a0'
+const whole = (part: ReactNode) => (typeof part === 'string' ? part.replaceAll(' ', NBSP) : part)
+
+/** One line of facts between dots. The line breaks only before a dot, so a fact that does not fit
+ * leaves whole, with its dot; an empty one leaves no dot. All stay in the text of the row. */
+function DotLine({ className, parts }: { className: string; parts: ReactNode[] }) {
+  return (
+    <span className={`bst-dot-line ${className}`}>
+      {parts.filter(Boolean).map((part, index) => (
+        <Fragment key={index}>
+          {index > 0 && ` ·${NBSP}`}
+          {whole(part)}
+        </Fragment>
+      ))}
+    </span>
+  )
+}
 
 export function CreatureList({
   view = 'list',
@@ -278,7 +298,11 @@ export function CreatureList({
               <span className="bst-card-kind">
                 {item.type ? t(`bestiary.type.${item.type}`) : ''}
               </span>
-              {originOf(item) && <span className="bst-origin">{originOf(item)}</span>}
+              {originOf(item) && (
+                <span key="origin" className="bst-origin">
+                  {originOf(item)}
+                </span>
+              )}
               <span className="bst-card-numbers tabular">
                 <span>
                   <span className="bst-card-label">{t('bestiary.ac')}</span> {item.ac}
@@ -304,7 +328,7 @@ export function CreatureList({
           )}
         </li>
       )
-    const initiative = item.initiative < 0 ? `−${-item.initiative}` : `+${item.initiative}`
+    const initiative = signed(item.initiative)
     return (
       <li
         key={item.key}
@@ -333,31 +357,30 @@ export function CreatureList({
               {item.name}
               {favorites.has(item.key) && <FavouriteMark size={14} />}
             </span>
-            <span className="bst-row-meta">
-              {[
-                item.type ? t(`bestiary.type.${item.type}`) : '',
+            {/* What does not fit gives way from the end: the size before where it comes from. */}
+            <DotLine
+              className="bst-row-meta"
+              parts={[
+                item.type && t(`bestiary.type.${item.type}`),
+                originOf(item) && (
+                  <span key="origin" className="bst-origin">
+                    {originOf(item)}
+                  </span>
+                ),
+                reasons?.get(item.key) === 'used' && t('bestiary.reason.used'),
                 item.size.map((size) => t(`bestiary.size.${size}`)).join(' / '),
-              ]
-                .filter(Boolean)
-                .join(' · ')}
-              {originOf(item) && (
-                <>
-                  {' · '}
-                  <span className="bst-origin">{originOf(item)}</span>
-                </>
-              )}
-              {[
-                reasons?.get(item.key) === 'used' ? t('bestiary.reason.used') : '',
-                item.legendary > 0 ? t('bestiary.legendaryCount', { count: item.legendary }) : '',
-              ]
-                .filter(Boolean)
-                .map((part) => ` · ${part}`)
-                .join('')}
-            </span>
+                item.legendary > 0 && t('bestiary.legendaryCount', { count: item.legendary }),
+              ]}
+            />
             {/* A narrow list (a phone, beside the stat block) puts the numbers under the name. */}
-            <span className="bst-row-numbers tabular">
-              {t('bestiary.rowNumbersInit', { ac: item.ac, hp: item.hp, initiative })}
-            </span>
+            <DotLine
+              className="bst-row-numbers tabular"
+              parts={[
+                `${t('bestiary.sort.short.ac')} ${item.ac}`,
+                `${t('bestiary.sort.short.hp')} ${item.hp}`,
+                `${t('bestiary.sort.short.initiative')} ${initiative}`,
+              ]}
+            />
           </span>
           {/* A wide list sets the numbers in columns under the list's headings. */}
           <span className="bst-row-stats tabular">

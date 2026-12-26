@@ -1,53 +1,49 @@
-/* RYT-180: the settings panels (Party level, Modules, Audit) keep a readable measure from 48em,
-   left aligned in the panel area; Members uses the full width as columns. */
+/* RYT-180: the settings panels keep a readable measure from 48em, left aligned in the panel area;
+   Members uses the full width as columns. */
 :root {
   --settings-measure: 44rem;
 }
-
 @media (min-width: 48em) {
   .dm-settings-panel {
     max-width: var(--settings-measure);
   }
 }
 
-/* Modules: one muted line, then the switches. The row label is full ink when on and muted when
-   off; the switch carries the state, never a fill (RYT-151). */
-.module-switch-list {
-  list-style: none;
+/* RYT-246 (C4 A): the three presets, then the switches grouped by the moment a table uses them. A
+   module that is off is the one that is seen first: its name goes quiet. */
+.module-presets .mantine-SegmentedControl-control {
+  flex: 1 1 auto;
+  min-width: min-content;
+}
+.module-presets .mantine-SegmentedControl-label {
+  padding-inline: 5px;
+  /* The preset names are the create screen's; at large text they wrap, never cut. */
+  white-space: normal;
+  text-align: center;
+  line-height: 1.2;
+  padding-block: 6px;
+}
+.module-group {
+  display: grid;
+  gap: 6px;
+}
+.module-group-title {
   margin: 0;
-  padding: 0;
-  border: 1px solid var(--app-border);
-  border-radius: var(--mantine-radius-md);
-  background: var(--app-surface);
-  overflow: hidden;
+  font-size: var(--fs-17);
 }
-.module-switch-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 56px;
-  padding: 6px 14px;
-  border-bottom: 1px solid var(--app-border);
-}
-.module-switch-row:last-child {
-  border-bottom: 0;
-}
-.module-switch-row .feature-icon {
+.module-switch-row > svg {
   flex: none;
-  color: var(--app-muted);
-}
-.module-switch-row[data-active] .feature-icon {
-  color: var(--app-accent);
+  color: var(--app-text);
 }
 .module-switch-name {
   flex: 1;
   min-width: 0;
   font-weight: 600;
-  color: var(--app-muted);
   overflow-wrap: anywhere;
 }
-.module-switch-row[data-active] .module-switch-name {
-  color: var(--app-text);
+.module-switch-row:not([data-active]) > :is(svg, .module-switch-name) {
+  color: var(--app-muted);
+  font-weight: 400;
 }
 .module-switch-row .mantine-Switch-track {
   cursor: pointer;
@@ -55,4 +51,13 @@
 .module-switch-row .mantine-Switch-body {
   min-height: 44px;
   align-items: center;
+}
+/* It goes on under the last rule of the modules. */
+.rows.module-preview {
+  margin-top: calc(-1 * var(--stack-gap));
+  border-top: 0;
+}
+.module-preview svg {
+  flex: none;
+  color: var(--app-muted);
 }

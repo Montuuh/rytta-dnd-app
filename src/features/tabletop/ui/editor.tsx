@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from 'react'
 import { Button, Menu } from '@mantine/core'
+import { NoteSlot } from '@/shared/ui/note-slot'
 import { Drawer } from '@/shared/ui/overlays'
 import { useMediaQuery } from '@mantine/hooks'
 import { useQuery } from '@tanstack/react-query'
@@ -34,6 +35,9 @@ import {
 } from 'lucide-react'
 import { useAuth } from '@/features/auth'
 import { combatStateQuery, useCombatRealtime, type Combatant } from '@/features/combat'
+import { ShowError } from '@/features/showing'
+import { useShow } from '@/shared/ui/show-context'
+import { useAside, usePageAtLeast } from '@/shared/ui/use-page-at-least'
 import { usePhone } from '@/shared/ui/use-viewport'
 import { libraryQuery, tabletopQuery, useTabletopAction, useTabletopRealtime } from '../api'
 import { TableAudio } from '../audio/engine'
@@ -65,6 +69,7 @@ import { PropIcon } from './prop-art'
 import { decodePictures, pictureCount, pictureUrls, variantOf } from './sprites'
 import { preparedView, savePreparedView } from './prepared-view'
 import { TableProjectionButton } from './projection'
+import { useRouteText } from './distance'
 import { AreaOptions, FogOptions, MeasureReadout, OptionStrip, ToolKit } from './kit'
 import { MeasureTape, PingRipple, TableFrame } from './overlays'
 import { AudioPanel, PropsPanel, ScenePanel, StoryPanel, TokensPanel } from './panels'
@@ -78,7 +83,9 @@ import {
   type FogSettings,
   type Tool,
 } from './tools'
+import { noticesOverBoard } from './notices-over-board'
 import { useBoardView } from './viewport'
+import { tabRow } from '@/shared/ui/tab-row'
 
 /** The words for a failed write (see tabletopErrorCode). */
 const failureKey = (code: string) =>
@@ -203,17 +210,19 @@ function EditorBody({
   onLeave: () => void
 }) {
   const { t } = useTranslation()
+  const routeText = useRouteText()
   const { scene, items, live } = view
   const onTable = live.scene_id === scene.id
   const [tool, setToolState] = useState<Tool>('select')
   const [selectedId, setSelectedId] = useState<string | null>(null)
   // Wide screens open the Tokens panel beside the board; narrower ones keep the board clear.
-  const roomy = useMediaQuery('(min-width: 75em)', undefined, { getInitialValueInEffect: false })
+  const roomy = usePageAtLeast(75)
   // Portrait tablets keep the board full width: tools in a row under it, panels below it.
-  const narrow = useMediaQuery('(max-width: 61.99em)', undefined, {
-    getInitialValueInEffect: false,
-  })
-  const compact = narrow && !phone
+  const compact = !usePageAtLeast(62) && !phone
+  // Beside the DM's cheat sheet a portrait tablet leaves a phone's width: the words of one.
+  const aside = useAside()
+  const tight = !usePageAtLeast(40) && aside
+  const short = phone || tight
   const root = useRef<HTMLDivElement>(null)
   /** The keyboard cursor: a square the arrows move and Enter acts on with the current tool. */
   const [cursor, setCursor] = useState<[number, number] | null>(null)
@@ -221,6 +230,16 @@ function EditorBody({
   const [moving, setMoving] = useState<string | null>(null)
   const [notice, setNotice] = useState<{ message: string; undo?: () => void } | null>(null)
   const [panel, setPanel] = useState<Panel | null>(roomy ? 'tokens' : null)
+  // The panel that opened by itself gives its room to the sheet, and has it back after it.
+  const [asideSeen, setAsideSeen] = useState(aside)
+  const [gave, setGave] = useState(false)
+  if (asideSeen !== aside) {
+    setAsideSeen(aside)
+    const gives = aside && !roomy && panel === 'tokens'
+    if (gives) setPanel(null)
+    else if (!aside && roomy && gave && panel === null) setPanel('tokens')
+    setGave(gives)
+  }
   const [drag, setDrag] = useState<(DragOverride & { ox: number; oy: number }) | null>(null)
   const [measure, setMeasure] = useState<Point[]>([])
   const [measureEnd, setMeasureEnd] = useState<Point | null>(null)
@@ -392,6 +411,46 @@ function EditorBody({
       run({ kind: 'putItems', sceneId: scene.id, items: patch }, message),
     [run, scene.id],
   )
+  const showTools = useShow()
+  /** The story card of an event goes to everybody by itself: if it cannot, the event still stands. */
+  const showEventCard = ({ title, body, image_path }: Card) => {
+    const id = ++attempts.current
+    const attempt = async (retry = false) => {
+      try {
+        await showTools?.showCardToAll({ title, body, image_path }, retry)
+        setFailure((f) => (f?.id === id ? null : f))
+      } catch (error) {
+        const reason = error instanceof ShowError ? error.reason : 'unavailable'
+        // What only changes something first, or somebody else, says what; the rest is tried again.
+        const explained = reason === 'quota' || reason === 'rate' || reason === 'forbidden'
+        // Without an answer nobody knows whether it was shown: it is not said that it was not.
+        const words: string[] =
+          reason === 'lost'
+            ? [t('showing.error.lost')]
+            : [t('tabletop.event.cardFailed', { title })]
+        if (explained) words.push(t(`showing.error.${reason}`))
+        // On a phone the event's sheet covers the board, where this is said.
+        if (phone) setSelectedId(null)
+        setNotice(null)
+        setFailure({
+          id,
+          message: words.join(' '),
+          retry: reason === 'forbidden' ? undefined : () => void attempt(true),
+        })
+      }
+    }
+    void attempt()
+  }
+  const fireEvent = (item: Item, reset: boolean) => {
+    const wanted = item.kind === 'event' ? item.secret?.actions?.card_id : undefined
+    // Without the tools, or before the cards are read, the map shows it as it always did.
+    const card = showTools && !reset ? cards.find(({ id }) => id === wanted) : undefined
+    run(
+      { kind: 'fireEvent', itemId: item.id, reset, withCard: !card },
+      t(reset ? 'tabletop.announce.eventReset' : 'tabletop.announce.eventFired'),
+      card && (() => showEventCard(card)),
+    )
+  }
   const live_ = (patch: TabletopAction & { kind: 'live' }) => run(patch)
   /** Move what the table shows: live when the scene is on the table, prepared otherwise. */
   const moveFrame = (to: Point) => {
@@ -430,8 +489,10 @@ function EditorBody({
   }
 
   // Entering the editor puts focus inside it, where its tool letters work (WCAG 2.1.4).
+  // Not from under the hands of whoever is writing beside the map while it loads (RYT-268).
   useEffect(() => {
-    if (!root.current?.contains(document.activeElement))
+    const at = document.activeElement
+    if (!root.current?.contains(at) && !at?.closest('aside, [role="dialog"]'))
       root.current?.querySelector<HTMLElement>('.tt-title')?.focus({ preventScroll: true })
   }, [])
 
@@ -501,7 +562,7 @@ function EditorBody({
     setMeasure(unique)
     if (unique.length > 1) {
       const result = measurePath(unique)
-      say(t('tabletop.measure.announce', { feet: result.feet, squares: result.squares }))
+      say(routeText(result).spoken)
       if (share)
         live_({ kind: 'live', patch: { measure: { points: unique as [number, number][] } } })
     } else say(t('tabletop.measure.started'))
@@ -1477,12 +1538,7 @@ function EditorBody({
       onDelete={() => removeItem(selected)}
       onMove={() => startMove(selected)}
       onClose={closeInspector}
-      onFire={(reset) =>
-        run(
-          { kind: 'fireEvent', itemId: selected.id, reset },
-          t(reset ? 'tabletop.announce.eventReset' : 'tabletop.announce.eventFired'),
-        )
-      }
+      onFire={(reset) => fireEvent(selected, reset)}
       onCenterTable={() => moveFrame([selected.x + selected.w / 2, selected.y + selected.h / 2])}
     />
   )
@@ -1492,7 +1548,7 @@ function EditorBody({
   return (
     <div
       ref={root}
-      className={`tt-editor ${phone ? 'is-phone' : compact ? 'is-compact' : 'is-wide'}`}
+      className={`tt-editor ${phone ? 'is-phone' : compact ? 'is-compact' : 'is-wide'}${roomy ? ' is-roomy' : ''}`}
     >
       <header className="tt-head">
         <Link to=".." relative="path" className="tt-back" aria-label={t('tabletop.backToLibrary')}>
@@ -1501,6 +1557,9 @@ function EditorBody({
         <h1 className="tt-title" tabIndex={-1}>
           {scene.name}
         </h1>
+        <div className="tt-head-note">
+          <NoteSlot place="head" />
+        </div>
         {onTable ? (
           <span className="tt-seal-line">
             <span className="tt-seal" aria-hidden="true">
@@ -1519,7 +1578,7 @@ function EditorBody({
             }
             loading={action.isPending && action.variables?.kind === 'live'}
           >
-            {phone ? t('tabletop.putOnTableShort') : t('tabletop.putOnTable')}
+            {short ? t('tabletop.putOnTableShort') : t('tabletop.putOnTable')}
           </Button>
         )}
         <div className="tt-head-actions">
@@ -1536,33 +1595,38 @@ function EditorBody({
                 )
               }
             >
-              {phone ? t('tabletop.frame.hereShort') : t('tabletop.frame.here')}
+              {short ? t('tabletop.frame.hereShort') : t('tabletop.frame.here')}
             </Button>
           )}
           {phone ? (
-            <Menu position="bottom-end" withinPortal>
-              <Menu.Target>
-                <Button
-                  variant="default"
-                  leftSection={<LayoutPanelLeft size={18} aria-hidden="true" />}
-                >
-                  {t('tabletop.panels')}
-                </Button>
-              </Menu.Target>
-              <Menu.Dropdown>
-                {panels.map(({ key, icon: Icon }) => (
-                  <Menu.Item
-                    key={key}
-                    leftSection={<Icon size={18} aria-hidden="true" />}
-                    onClick={() => setPanel(key)}
+            // One plate: the screen's key never takes a row of the map for itself.
+            <div className="tt-head-keys btn-split">
+              <Menu position="bottom-end" withinPortal>
+                <Menu.Target>
+                  <Button
+                    variant="default"
+                    leftSection={<LayoutPanelLeft size={18} aria-hidden="true" />}
                   >
-                    {t(`tabletop.panel.${key}`)}
-                  </Menu.Item>
-                ))}
-              </Menu.Dropdown>
-            </Menu>
-          ) : null}
-          <TableProjectionButton campaignId={campaignId} />
+                    {t('tabletop.panels')}
+                  </Button>
+                </Menu.Target>
+                <Menu.Dropdown>
+                  {panels.map(({ key, icon: Icon }) => (
+                    <Menu.Item
+                      key={key}
+                      leftSection={<Icon size={18} aria-hidden="true" />}
+                      onClick={() => setPanel(key)}
+                    >
+                      {t(`tabletop.panel.${key}`)}
+                    </Menu.Item>
+                  ))}
+                </Menu.Dropdown>
+              </Menu>
+              <TableProjectionButton campaignId={campaignId} bare />
+            </div>
+          ) : (
+            <TableProjectionButton campaignId={campaignId} />
+          )}
         </div>
       </header>
       {stale && (
@@ -1586,7 +1650,7 @@ function EditorBody({
               {strip}
             </OptionStrip>
           )}
-          <div className="tt-board-frame">
+          <div className="tt-board-frame" ref={noticesOverBoard}>
             <div
               className={`tt-viewport tool-${tool} ${moving || frameWaiting ? 'is-moving' : ''}`}
               {...board.bind}
@@ -1765,7 +1829,12 @@ function EditorBody({
                 </button>
               </div>
             )}
-            <div className="tt-zoom" role="group" aria-label={t('tabletop.zoom.label')}>
+            <div
+              ref={tabRow}
+              className="tt-zoom key-strip"
+              role="group"
+              aria-label={t('tabletop.zoom.label')}
+            >
               <button
                 type="button"
                 className="tt-icon-button"
@@ -1796,19 +1865,25 @@ function EditorBody({
             {t('tabletop.boardHelp')}
           </p>
           {(phone || compact) && (
-            <ToolKit tool={tool} onChange={setTool} variant={phone ? 'tray' : 'row'} />
+            <ToolKit tool={tool} onChange={setTool} variant={short ? 'tray' : 'row'} />
           )}
         </div>
         {!phone && (
           <aside className="tt-dock" aria-label={t('tabletop.dock')}>
-            <div className="tt-tabs" role="group" aria-label={t('tabletop.panels')}>
+            <div
+              ref={tabRow}
+              className="tt-tabs key-strip"
+              data-grow={compact || undefined}
+              role="group"
+              aria-label={t('tabletop.panels')}
+            >
               {panels.map(({ key, icon: Icon }) => (
                 <button
                   key={key}
                   type="button"
                   aria-expanded={!selected && panel === key}
                   aria-controls="tt-sheet"
-                  className={`tt-tab ${!selected && panel === key ? 'is-active' : ''}`}
+                  className="tt-tab"
                   onClick={() => {
                     setSelectedId(null)
                     setPanel(panel === key && !selected ? null : key)

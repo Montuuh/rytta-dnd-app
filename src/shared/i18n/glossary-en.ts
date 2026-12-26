@@ -1,7 +1,7 @@
 // RYT-008 glossary: interface copy. Rules text itself is bundled SRD content (ADR 025).
 export const glossaryEn = {
   'glossary.searchLabel': 'Search the glossary',
-  'glossary.searchPlaceholder': 'Grappled, Fireball, cover…',
+  'glossary.searchPlaceholder': 'Prone, Light…',
   'glossary.searchShortcut': 'Press / to search',
   'glossary.clearSearch': 'Clear search',
   'glossary.resultCount_one': '{{count}} entry',
@@ -15,7 +15,7 @@ export const glossaryEn = {
   'glossary.tab.rule': 'Rules',
   'glossary.tab.spell': 'Spells',
   'glossary.tab.feature': 'Class features',
-  'glossary.tab.homebrew': 'Homebrew',
+  'glossary.tab.homebrew': 'House rules',
   'glossary.cat.condition': 'Condition',
   'glossary.cat.action': 'Action',
   'glossary.cat.rule': 'Rule',
@@ -106,18 +106,19 @@ export const glossaryEn = {
   'glossary.sourcePack': '{{pack}}, page {{page}}',
   'glossary.sourceChanged': 'SRD 5.2.1, page {{page}} · changed by {{pack}}',
   'glossary.legacySource': 'SRD 5.1, page {{page}}',
+  'glossary.licenseLine': 'SRD 5.2.1 and 5.1 rules · CC BY 4.0',
   'glossary.license':
     'This work includes material from the System Reference Document 5.2.1 (“SRD 5.2.1”) by Wizards of the Coast LLC, available at https://www.dndbeyond.com/srd. The SRD 5.2.1 is licensed under the Creative Commons Attribution 4.0 International License, available at https://creativecommons.org/licenses/by/4.0/legalcode.',
   'glossary.licenseLegacy':
     '2014 rules include material taken from the System Reference Document 5.1 (“SRD 5.1”) by Wizards of the Coast LLC, licensed under the Creative Commons Attribution 4.0 International License. Quick facts and short summaries are Rytta adaptations.',
   'glossary.welcomeTitle': 'Look something up',
-  'glossary.landingTitle': 'Look up a rule',
-  'glossary.landingHint': 'Type a name, in English or Spanish.',
+  'glossary.noRules': 'This campaign has no rules turned on.',
   'glossary.recent': 'Recently viewed',
   'glossary.atTheTable': 'Conditions at the table',
   'glossary.open': 'Open in the glossary',
   'glossary.close': 'Close definition',
   'glossary.backTo': 'Back to {{name}}',
+  'glossary.backToCategories': 'Back to the categories',
   'glossary.backToIndex': 'All entries',
   'glossary.termHint': '{{name}}: show definition',
   'glossary.loading': 'Opening the glossary…',
@@ -127,7 +128,7 @@ export const glossaryEn = {
   'glossary.retry': 'Try again',
   'glossary.notFound': 'This entry doesn’t exist or isn’t available to you.',
   'glossary.hiddenModule':
-    'Your DM hasn’t opened the glossary to Players yet. Underlined rules terms still show their definition.',
+    'Your DM hasn’t opened the glossary to Players yet. The official rules are still in the search, and underlined terms show their definition.',
   'glossary.activeConditions': 'Active:',
   'glossary.definition': 'Definition:',
   'glossary.weaponProperties': 'Properties',
@@ -184,7 +185,7 @@ export const glossaryEn = {
   'glossary.hb.addHouseRuleShort': 'House rule',
   'glossary.hb.close': 'Close',
   'glossary.hb.cancel': 'Cancel',
-  'glossary.hb.emptyTitle': 'No homebrew yet',
+  'glossary.hb.emptyTitle': 'No house rules yet',
   'glossary.hb.emptyBody':
     'Add house rules, lore and custom conditions. Everyone at the table can read and edit them.',
   'glossary.hb.demo': 'Homebrew is saved per campaign. Open a campaign to add entries.',

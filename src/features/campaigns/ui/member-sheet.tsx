@@ -174,12 +174,16 @@ export function InvitationActions({
   )
 }
 
-/** The text of the second line of an invitation row. */
+/** The second line of an invitation row. When it does not fit it breaks after the dot, at any
+ * width: "Invitation ·" and then its date, whole. */
 export function InvitationLine({ expiresAt }: { expiresAt: string }) {
   const { t, i18n } = useTranslation()
+  const line = t('members.sentExpires', {
+    date: new Date(expiresAt).toLocaleDateString(i18n.language),
+  })
   return (
     <span className="member-character">
-      {t('members.sentExpires', { date: new Date(expiresAt).toLocaleDateString(i18n.language) })}
+      {line.replaceAll(' ', '\u00a0').replace('\u00a0·\u00a0', '\u00a0· ')}
     </span>
   )
 }

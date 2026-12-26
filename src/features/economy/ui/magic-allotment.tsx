@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next'
+import { RarityMark } from '@/shared/ui/rarity-mark'
 import type { AllotmentRow } from '../domain/engine'
 
 /**
@@ -18,7 +19,7 @@ export function MagicAllotment({ rows }: { rows: AllotmentRow[] }) {
         const empty = Math.max(0, row.due - row.held)
         return (
           <li key={row.rarity} className="tr-pip-row" data-over={over > 0 || undefined}>
-            <span className="tr-pip-name">{t(`inventory.rarity.${row.rarity}`)}</span>
+            <RarityMark rarity={row.rarity} />
             <span className="tr-pip-marks" aria-hidden="true">
               {Array.from({ length: within }, (_, i) => (
                 <i key={`on${i}`} className="tr-pip" data-kind="held" />

@@ -24,7 +24,6 @@ import {
   Group,
   NativeSelect,
   NumberInput,
-  Paper,
   Radio,
   SegmentedControl,
   SimpleGrid,
@@ -34,7 +33,7 @@ import {
   Textarea,
   Title,
 } from '@mantine/core'
-import { BookOpen, Plus, Trash2 } from 'lucide-react'
+import { Plus, Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import {
   assignStandard,
@@ -43,10 +42,13 @@ import {
   chooseSpecies,
   classChangeLoss,
   classSkillChoices,
+  classSpellTargets,
   normalizeDraft,
   pointBuyCeiling,
   pointBuyStart,
+  spellTally,
   suggestedHpFor,
+  suggestedSpellList,
   type ClassLoss,
   type CreationStep,
   type StepGap,
@@ -84,8 +86,16 @@ import { BuildSummary } from './build-summary'
 import { SpeciesOptions } from './species-options'
 import { ClassPicker } from './class-picker'
 import { SubclassFields } from '../sheet/subclass-fields'
+import { useDistanceFormat } from '@/shared/lib/use-distance'
+import { DistanceInput } from '@/shared/ui/distance-input'
 import { newRequestId } from '@/shared/lib/request-id'
 import { packWhenShared, withPack } from '../../domain/pack-label'
+import { EquipmentStep, type WizardKit } from './equipment-step'
+import { NameLine } from './name-line'
+import { useGapText } from './gap-text'
+import { OpenBookGlyph } from '@/shared/ui/glyphs/drawings/open-book'
+import { abilityGlyphs } from '@/shared/ui/glyphs/abilities'
+import { WordGlyph } from '@/shared/ui/glyphs/word-glyph'
 
 /** What the wizard keeps across steps: ability scores per method, what a class change removed,
  * the name and the choices still open. */
@@ -101,6 +111,11 @@ export type Session = {
   setName: (name: string) => void
   gaps: { step: CreationStep; gap: StepGap }[]
   goTo: (step: CreationStep) => void
+  /** RYT-247: the starting kit of a new character (the equipment step). */
+  kit: WizardKit
+  /** RYT-247: the class's suggested spells were offered once; they are never offered again. */
+  spellsSeeded: boolean
+  seedSpells: () => void
 }
 type StepProps = {
   draft: SheetDraft
@@ -123,6 +138,8 @@ export function CreationStepView({ step, ...props }: StepProps & { step: Creatio
       return <CombatStep {...props} />
     case 'spells':
       return <SpellsStep {...props} />
+    case 'equipment':
+      return <EquipmentStep kit={props.session.kit} />
     case 'details':
       return <DetailsStep {...props} />
   }
@@ -204,7 +221,7 @@ function ClassStep(props: StepProps) {
       <ClassesState loaded={catalog !== null} offered={classOptions.length} />
       {loss && <ClassLossNotice loss={loss} maxHp={draft.maxHp} />}
       {build.classKey === 'custom' && (
-        <Paper p="md" className="sheet-block">
+        <div className="wizard-item">
           <Stack gap="sm">
             <TextInput
               required
@@ -261,7 +278,7 @@ function ClassStep(props: StepProps) {
               />
             )}
           </Stack>
-        </Paper>
+        </div>
       )}
       <SimpleGrid cols={{ base: 1, xs: 2 }} spacing="sm">
         <div>
@@ -293,6 +310,7 @@ function ClassStep(props: StepProps) {
 
 function OriginStep(props: StepProps) {
   const { t } = useTranslation()
+  const { format: distance } = useDistanceFormat()
   const update = useBuild(props)
   const { build } = props.draft
   // RYT-171: species and backgrounds come from the campaign's packs.
@@ -344,7 +362,7 @@ function OriginStep(props: StepProps) {
       {speciesDef && (
         <Text size="sm" c="dimmed">
           {t('wizard.speciesGrants', {
-            speed: speciesDef.speed,
+            speed: distance(speciesDef.speed),
             traits: speciesDef.traits.map((trait) => names.name(trait)).join(', '),
           })}
         </Text>
@@ -507,6 +525,7 @@ function AbilitiesStep(props: StepProps) {
           return (
             <li key={key} className="score-row">
               <div className="score-row-name">
+                <WordGlyph icon={abilityGlyphs[key]} size={20} />
                 <span id={`score-${key}`}>{label}</span>
                 <Text size="xs" c="dimmed">
                   {total}
@@ -673,21 +692,12 @@ function CombatStep(props: StepProps) {
           }
         />
       )}
-      <NumberInput
-        hideControls
+      <DistanceInput
+        required
         label={t('wizard.speed')}
-        min={0}
         max={200}
-        step={5}
-        allowDecimal={false}
-        allowNegative={false}
-        value={draft.build.speed}
-        onChange={(value) =>
-          update((current) => ({
-            ...current,
-            speed: Math.min(200, Math.max(0, asInt(value, current.speed))),
-          }))
-        }
+        feet={draft.build.speed}
+        onChange={(speed) => update((current) => ({ ...current, speed: speed ?? current.speed }))}
       />
     </Stack>
   )
@@ -696,13 +706,53 @@ function CombatStep(props: StepProps) {
 function SpellsStep(props: StepProps) {
   const { t } = useTranslation()
   const update = useBuild(props)
-  const { build } = props.draft
+  const { build, level } = props.draft
+  const { session } = props
   const [picking, setPicking] = useState(false)
   const [tab, setTab] = useState<LibraryTab>('spells')
-  const slots = slotsFor(build.casterKind, props.draft.level)
+  const library = useSrdLibrary()
+  const catalog = useClassCatalog()
+  const def = classDefFor(catalog, build.classKey)
+  const targets = classSpellTargets(build, def, level)
+  const slots = slotsFor(build.casterKind, level)
   const maxSpellLevel = slots.reduce((top, count, index) => (count > 0 ? index + 1 : top), 0)
-  const cantrips = build.spells.filter((spell) => spell.level === 0).length
-  const prepared = build.spells.filter((spell) => spell.level > 0 && spell.prepared).length
+  const { cantrips, spells, prepared } = spellTally(build)
+  // RYT-247: the first visit of a new character with no spells brings the class's suggestions,
+  // once. The draft keeps that it happened, so a list the player emptied stays empty, also after
+  // the draft is saved and opened again.
+  useEffect(() => {
+    if (build.spellsSuggested || session.spellsSeeded || session.editing) return
+    if (build.spells.length > 0) return session.seedSpells()
+    if (!library || !catalog) return
+    session.seedSpells()
+    const suggested = suggestedSpellList(build, def, level, library.spells)
+    update((current) =>
+      current.spells.length > 0
+        ? current
+        : { ...current, spellsSuggested: true, spells: suggested },
+    )
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [library, catalog])
+  const book = (targets?.spellbook ?? 0) > 0
+  const counter = targets
+    ? [
+        targets.cantrips === null
+          ? null
+          : targets.cantrips > 0
+            ? t('creation.kit.counter.cantrips', { count: cantrips, total: targets.cantrips })
+            : null,
+        book
+          ? t('creation.kit.counter.book', { count: spells, total: targets.spellbook })
+          : targets.prepared > 0
+            ? t('creation.kit.counter.spells', { count: spells, total: targets.prepared })
+            : null,
+        book
+          ? t('creation.kit.counter.prepared', { count: prepared, total: targets.prepared })
+          : null,
+      ]
+        .filter(Boolean)
+        .join(' · ')
+    : ''
   const slotText = slots
     .flatMap((count, index) =>
       count > 0 ? [`${t('sheet.slotLevel', { level: index + 1 })}: ${count}`] : [],
@@ -719,17 +769,19 @@ function SpellsStep(props: StepProps) {
         {t('wizard.spellsHint')}
       </Text>
       {slotText && <Text size="sm">{t('wizard.slotsAtLevel', { slots: slotText })}</Text>}
-      {build.spells.length > 0 && (
-        <Text size="sm" fw={600} aria-live="polite">
-          {t('wizard.spellsCount', {
-            cantrips,
-            spells: build.spells.length - cantrips,
-            prepared,
-          })}
+      {counter ? (
+        <Text size="sm" fw={600} aria-live="polite" className="wizard-spell-count">
+          {counter}
         </Text>
+      ) : (
+        build.spells.length > 0 && (
+          <Text size="sm" fw={600} aria-live="polite">
+            {t('wizard.spellsCount', { cantrips, spells, prepared })}
+          </Text>
+        )
       )}
       {build.spells.map((spell) => (
-        <Paper key={spell.id} p="sm" className="sheet-block">
+        <div key={spell.id} className="wizard-item">
           <Stack gap="xs">
             <Group align="flex-end" gap="xs" wrap="nowrap">
               <TextInput
@@ -797,12 +849,12 @@ function SpellsStep(props: StepProps) {
               onChange={(event) => patch(spell.id, { notes: event.currentTarget.value })}
             />
           </Stack>
-        </Paper>
+        </div>
       ))}
       <Group gap="xs">
         <Button
           variant="light"
-          leftSection={<BookOpen size={16} aria-hidden="true" />}
+          leftSection={<OpenBookGlyph size={18} aria-hidden="true" />}
           disabled={build.spells.length >= 100}
           onClick={() => setPicking(true)}
         >
@@ -840,7 +892,7 @@ function SpellsStep(props: StepProps) {
         onTab={setTab}
         props={{
           build,
-          level: props.draft.level,
+          level,
           pending: false,
           change: (apply) => props.setDraft((current) => apply(current)),
         }}
@@ -867,6 +919,7 @@ function DetailsStep(props: StepProps) {
   const library = useSrdLibrary()
   const names = useResourceNames()
   const trackerLabel = useTrackerLabel()
+  const gapText = useGapText()
   // The review shows what finishing will produce: class resources and features included.
   const preview = useMemo(
     () =>
@@ -888,16 +941,11 @@ function DetailsStep(props: StepProps) {
   return (
     <Stack gap="md">
       {!session.editing && (
-        <TextInput
-          required
-          maxLength={100}
-          label={t('creation.name')}
-          value={session.name}
-          error={session.name.trim() ? undefined : t('creation.nameRequired')}
-          onChange={(event) => session.setName(event.currentTarget.value)}
-        />
+        <Group>
+          <NameLine name={session.name} onChange={session.setName} />
+        </Group>
       )}
-      <BuildSummary draft={preview} title={t('wizard.review')} />
+      <BuildSummary draft={preview} title={t('wizard.review')} unarmored={!props.session.editing} />
       <Text size="sm" c="dimmed">
         {t('wizard.reviewLine', {
           class: labels.className(build),
@@ -914,11 +962,7 @@ function DetailsStep(props: StepProps) {
           <ul className="wizard-loss-list">
             {session.gaps.map(({ step, gap }) => (
               <li key={`${step}-${gap.kind}`}>
-                <span>
-                  {gap.kind === 'bonuses'
-                    ? t('wizard.gap.bonuses')
-                    : t('wizard.gap.skills', { count: gap.missing })}
-                </span>{' '}
+                <span>{gapText(gap)}</span>{' '}
                 <Button variant="subtle" size="compact-md" onClick={() => session.goTo(step)}>
                   {t('wizard.gaps.goTo', { step: t(`wizard.step.${step}`) })}
                 </Button>
@@ -940,7 +984,7 @@ function DetailsStep(props: StepProps) {
         </Title>
         <Stack gap="xs">
           {build.features.map((feature) => (
-            <Paper key={feature.id} p="sm" className="sheet-block">
+            <div key={feature.id} className="wizard-item">
               <Stack gap="xs">
                 <Group align="flex-end" gap="xs" wrap="nowrap">
                   <TextInput
@@ -1008,7 +1052,7 @@ function DetailsStep(props: StepProps) {
                   }}
                 />
               </Stack>
-            </Paper>
+            </div>
           ))}
           <Button
             variant="light"
@@ -1045,7 +1089,7 @@ function DetailsStep(props: StepProps) {
                 ),
               }))
             return (
-              <Paper key={tracker.id} p="sm" className="sheet-block">
+              <div key={tracker.id} className="wizard-item">
                 <Group align="flex-end" gap="xs">
                   <TextInput
                     className="grow-input"
@@ -1097,7 +1141,7 @@ function DetailsStep(props: StepProps) {
                     <Trash2 size={18} aria-hidden="true" />
                   </ActionIcon>
                 </Group>
-              </Paper>
+              </div>
             )
           })}
           <Button

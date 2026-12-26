@@ -3,6 +3,7 @@ import AxeBuilder from '@axe-core/playwright'
 import { campaignId, identityFixture, playerId } from './fixtures/identity.ts'
 import { capture, expectTouchTargets, limitMatrix } from './fixtures/audit.ts'
 import { andyId, chronicleServer } from './fixtures/chronicles.ts'
+import { coverCampaign } from './fixtures/chronicles-cover.ts'
 import { bookServer, firstChapterId, thirdChapterId, vera } from './fixtures/chronicles-book.ts'
 
 // RYT-216: the Libro. The latest chapter opens to read with the index beside it; Write takes the
@@ -336,7 +337,7 @@ test('RYT-216 an empty book offers chapter 1, dated today, with the writer in th
 }, info) => {
   const server = await open(page, { empty: true })
   await page.goto(bookUrl)
-  await expect(page.getByText('El libro aún no tiene capítulos.')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'El libro aún no tiene capítulos' })).toBeVisible()
   await audit(page)
   await capture(page, info.outputPath('book-empty.png'))
   await page.getByRole('button', { name: 'Escribir el capítulo 1' }).click()
@@ -380,6 +381,63 @@ test('RYT-216 the index moves chapters and starts a part, with the same moves in
   await index.getByRole('button', { name: 'Recuperar' }).click()
   await expect.poll(() => server.chapters().length).toBe(3)
 })
+
+test('RYT-269 with a part left, the last chapter that goes is found once, in the open index', async ({
+  page,
+}) => {
+  await open(page, {
+    dm: true,
+    book: {
+      chapters: [{ id: firstChapterId, title: 'El puerto gris', position: 2 }],
+      parts: [{ title: 'La torre', position: 1 }],
+    },
+  })
+  await page.goto(bookUrl)
+  const index = await contents(page, true)
+  await index.getByRole('button', { name: 'Opciones de «El puerto gris»' }).click()
+  await page.getByRole('menuitem', { name: 'Borrar el capítulo' }).click()
+  const gone = index.getByRole('button', { name: 'Quitado (1)' })
+  await expect(gone).toBeFocused()
+  await expect(page.locator('.chr-book-removed-toggle')).toHaveCount(1)
+  if (!phone(test.info().project.name)) return
+  // With the index closed it is under the book, which has no other way to it.
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Quitado (1)' })).toBeVisible()
+})
+
+for (const way of ['Deshacer', 'Recuperar'])
+  test(`RYT-269 the last chapter that goes leaves its way back under the empty book (${way})`, async ({
+    page,
+  }) => {
+    await identityFixture(page)
+    const { book } = await coverCampaign(page, {
+      dm: true,
+      campaign: { summaries: 1 },
+      shelf: 'existing',
+    })
+    await page.goto(bookUrl)
+    const index = await contents(page, true)
+    await index.getByRole('button', { name: /^Opciones de/ }).click()
+    await page.getByRole('menuitem', { name: 'Borrar el capítulo' }).click()
+    await expect(
+      page.getByRole('heading', { name: 'El libro aún no tiene capítulos' }),
+    ).toBeVisible()
+    const gone = page.getByRole('button', { name: 'Quitado (1)' })
+    await expect(gone).toBeFocused()
+    await audit(page)
+    if (way === 'Recuperar') await gone.click()
+    await page.getByRole('button', { name: way, exact: true }).click()
+    await expect.poll(() => book.chapters().length).toBe(1)
+    await expect(page.locator('article.chr-book-page')).toBeVisible()
+    // The index does not open by itself; the keyboard is on the chapter, or on what opens its index.
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await expect(
+      phone(test.info().project.name)
+        ? page.getByRole('button', { name: /^Índice, capítulo/ })
+        : index.locator('[data-entry]'),
+    ).toBeFocused()
+  })
 
 const png = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAFElEQVR4nGM8UaHBgA0wYRUdtBIAHicBeAYWg8oAAAAASUVORK5CYII=',

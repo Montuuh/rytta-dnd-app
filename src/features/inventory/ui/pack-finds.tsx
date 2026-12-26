@@ -1,27 +1,21 @@
 import { useContext, useEffect, useMemo, useRef, useState, type RefObject } from 'react'
-import { Alert, Button, Loader, Text, Title } from '@mantine/core'
+import { Button, Loader, Text, Title } from '@mantine/core'
 import { useTranslation } from 'react-i18next'
 import { shortPackName } from '@/shared/api/pack-origins'
-import { cn } from '@/shared/lib/cn'
 import { formatGp, cpToGp } from '@/shared/lib/money'
 import { newRequestId } from '@/shared/lib/request-id'
 import { rankSearch } from '@/shared/lib/search-rank'
-import {
-  Item,
-  ItemActions,
-  ItemContent,
-  ItemDescription,
-  ItemMedia,
-  ItemTitle,
-} from '@/shared/ui/kit/item'
 import { Skeleton } from '@/shared/ui/kit/skeleton'
 import { useBasicImport, useCampaignItemCatalogue, useCopyPackPictures } from '../api'
 import { PackImagesContext } from '@/shared/ui/pack-images-context'
+import { LoadError } from '@/shared/ui/load-error'
 import type { BasicItem } from '../domain/basic-items'
 import { toImportItem } from '../domain/catalogue'
 import type { ItemCategory, ItemDefinition } from '../domain/item'
 import { itemPackTitle } from '../domain/pack-items'
-import { ItemIcon } from './item-icon'
+import { ItemNote } from './item-note'
+import { ItemThing } from './item-thing'
+import '@/shared/ui/rows.css'
 
 /** Longest list of pack finds; the search narrows it from there. */
 const findLimit = 20
@@ -64,7 +58,7 @@ export function PackFinds({
   const copyPictures = useCopyPackPictures(campaignId)
   const [failed, setFailed] = useState<string | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
-  const list = useRef<HTMLDivElement>(null)
+  const list = useRef<HTMLUListElement>(null)
   const requests = useRef(new Map<string, string>())
   // After an add, focus moves once the storeroom has the item and its row has left this list.
   const pendingFocus = useRef<{ key: string; index: number } | null>(null)
@@ -161,12 +155,11 @@ export function PackFinds({
     return (
       <section className="store-packs" aria-labelledby="store-packs-heading">
         {heading}
-        <Alert color="red" role="alert">
-          {t('store.packs.error')}{' '}
-          <Button variant="subtle" onClick={() => void catalogue.refetch()}>
-            {t('common.retry')}
-          </Button>
-        </Alert>
+        <LoadError
+          look="line"
+          title={t('store.packs.error')}
+          onRetry={() => void catalogue.refetch()}
+        />
       </section>
     )
   // With nothing in either group the page shows its one empty state.
@@ -179,12 +172,7 @@ export function PackFinds({
           {t('store.packs.none')}
         </Text>
       ) : (
-        <div
-          ref={list}
-          role="list"
-          aria-labelledby="store-packs-heading"
-          className="tw:flex tw:flex-col"
-        >
+        <ul ref={list} className="rows" aria-labelledby="store-packs-heading">
           {finds.map((item, index) => {
             const pack = several ? packOf(item) : null
             const price =
@@ -192,49 +180,33 @@ export function PackFinds({
                 ? t('store.value', { value: formatGp(cpToGp(item.costCp) ?? 0, i18n.language) })
                 : null
             return (
-              <Item
-                key={item.key}
-                role="listitem"
-                size="sm"
-                className={cn(
-                  'tw:min-h-14 tw:flex-nowrap tw:gap-3 tw:rounded-none tw:border-x-0 tw:border-t-0 tw:border-b-border tw:px-1 tw:py-2',
-                  'tw:last:border-b-0',
-                )}
-              >
-                <ItemMedia>
-                  <span
-                    className={`store-glyph rarity-${item.rarity ?? 'common'}`}
-                    aria-hidden="true"
-                  >
-                    <ItemIcon
-                      icon={item.icon}
-                      size={40}
-                      basicKey={item.key}
-                      category={item.category}
-                    />
-                  </span>
-                </ItemMedia>
-                <ItemContent className="tw:min-w-0 tw:gap-0.5">
-                  <ItemTitle className="user-copy tw:line-clamp-2 tw:w-auto tw:text-base">
-                    {nameOf(item)}
-                  </ItemTitle>
-                  <ItemDescription className="pack-find-meta tw:line-clamp-none tw:text-xs">
-                    <span className="store-meta-part">
-                      {t(`inventory.category.${item.category}`)}
-                    </span>
-                    {price && <span className="store-meta-part">{price}</span>}
-                    {pack && <span className="store-meta-part user-copy">{pack}</span>}
-                  </ItemDescription>
+              <li key={item.key} className="rows-line pack-find">
+                <span className="rows-face" aria-hidden="true">
+                  <ItemThing
+                    item={{
+                      icon: item.icon,
+                      category: item.category,
+                      basic_key: item.key,
+                      image_path: null,
+                    }}
+                    size={44}
+                  />
+                </span>
+                <span className="rows-words">
+                  <span className="rows-name user-copy">{nameOf(item)}</span>
+                  <ItemNote
+                    rarity={item.rarity ?? 'common'}
+                    parts={[t(`inventory.category.${item.category}`), price, pack]}
+                  />
                   {failed === item.key && (
                     <Text size="xs" c="red" role="alert">
                       {t('store.packs.addError')}
                     </Text>
                   )}
-                </ItemContent>
-                <ItemActions className="tw:shrink-0">
+                </span>
+                <span className="rows-act">
                   <Button
                     variant="default"
-                    size="compact-md"
                     mih={44}
                     data-pack-add=""
                     aria-label={t('store.packs.addName', { name: nameOf(item) })}
@@ -246,11 +218,11 @@ export function PackFinds({
                   >
                     {failed === item.key ? t('common.retry') : t('store.packs.add')}
                   </Button>
-                </ItemActions>
-              </Item>
+                </span>
+              </li>
             )
           })}
-        </div>
+        </ul>
       )}
     </section>
   )

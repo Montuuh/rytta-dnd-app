@@ -1,17 +1,19 @@
 import { useRef, useState } from 'react'
-import { Alert, Button } from '@mantine/core'
+import { Button } from '@mantine/core'
 import { useQuery } from '@tanstack/react-query'
-import { ChevronDown, Plus, TriangleAlert } from 'lucide-react'
+import { ChevronDown, Plus } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/features/auth'
 import { Skeleton } from '@/shared/ui/kit/skeleton'
 import { focusWhenReady } from '@/shared/ui/focus-when-ready'
+import { LoadError } from '@/shared/ui/load-error'
 import { economySnapshotQuery } from '../../api'
 import { activeEvents, endedEvents } from '../../domain/market'
 import type { MarketEvent } from '../../domain/market-schema'
 import { EndEventDialog } from './end-event-dialog'
 import { EventRow } from './event-row'
 import { NewEventSheet } from './new-event-sheet'
+import '../sheet.css'
 import './market.css'
 
 /**
@@ -30,7 +32,7 @@ export function MarketSection({ campaignId }: { campaignId: string }) {
   const newTrigger = useRef<HTMLButtonElement | null>(null)
 
   const head = (
-    <h3 id="mk-title" tabIndex={-1} className="tr-h mk-title">
+    <h3 id="mk-title" tabIndex={-1} className="eco-h mk-title">
       {t('market.title')}
     </h3>
   )
@@ -39,7 +41,7 @@ export function MarketSection({ campaignId }: { campaignId: string }) {
     return (
       <section aria-labelledby="mk-title" className="mk-section" aria-busy="true">
         {head}
-        <div role="status" className="mk-loading">
+        <div role="status" className="eco-loading">
           <span className="visually-hidden">{t('market.loading')}</span>
           <Skeleton className="tw:h-16 tw:w-full" />
           <Skeleton className="tw:h-16 tw:w-full" />
@@ -51,14 +53,12 @@ export function MarketSection({ campaignId }: { campaignId: string }) {
     return (
       <section aria-labelledby="mk-title" className="mk-section">
         {head}
-        <Alert color="red" role="alert" icon={<TriangleAlert size={18} aria-hidden="true" />}>
-          <p>{t(query.error?.message === 'forbidden' ? 'market.forbidden' : 'market.error')}</p>
-          {query.error?.message !== 'forbidden' && (
-            <Button variant="default" mt="sm" onClick={() => void query.refetch()}>
-              {t('common.retry')}
-            </Button>
-          )}
-        </Alert>
+        <LoadError
+          error={query.error}
+          title={t('market.error')}
+          forbidden={t('market.forbidden')}
+          onRetry={() => void query.refetch()}
+        />
       </section>
     )
 
@@ -81,7 +81,7 @@ export function MarketSection({ campaignId }: { campaignId: string }) {
       </div>
 
       {active.length === 0 ? (
-        <div className="mk-none">
+        <div className="tr-none">
           <p className="mk-none-title">{t('market.empty.title')}</p>
         </div>
       ) : (
@@ -96,18 +96,10 @@ export function MarketSection({ campaignId }: { campaignId: string }) {
         <div className="mk-ended">
           <Button
             variant="subtle"
-            color="gray"
-            className="mk-ended-toggle"
+            className="eco-more"
             aria-expanded={showEnded}
             aria-controls="mk-ended-list"
-            rightSection={
-              <ChevronDown
-                size={16}
-                aria-hidden="true"
-                className="mk-chevron"
-                data-open={showEnded}
-              />
-            }
+            rightSection={<ChevronDown size={16} aria-hidden="true" className="eco-chev" />}
             onClick={() => setShowEnded((open) => !open)}
           >
             {t('market.ended.toggle', { count: ended.length })}
@@ -131,7 +123,7 @@ export function MarketSection({ campaignId }: { campaignId: string }) {
           // A sheet closed before its trap took focus can still pull it in late; hold the return
           // until it has gone.
           focusWhenReady(() => newTrigger.current, {
-            leaving: '.mk-drawer',
+            leaving: '.eco-drawer',
           })
         }}
       />

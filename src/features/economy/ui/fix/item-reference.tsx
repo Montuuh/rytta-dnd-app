@@ -13,6 +13,7 @@ import {
 import { subjectIds } from '../../domain/fixes'
 import { FixAction } from './fix-action'
 import { useFixText } from './use-fix-text'
+import './fix.css'
 
 /**
  * RYT-209: the storeroom item pane's Treasury lines: the reference price and where it comes from,

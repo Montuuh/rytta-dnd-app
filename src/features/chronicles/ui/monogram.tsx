@@ -6,7 +6,8 @@ import { MonogramContext } from './monogram-context'
 
 /**
  * The person's mark: their shape in their faction's colour, with two letters, or (RYT-009) their
- * portrait clipped to that shape. Decorative: the name beside it says who it is.
+ * portrait clipped to that shape. Decorative: the name beside it says who it is, so the letters are
+ * drawn by CSS and are never words of the control around them.
  */
 export function Monogram({ person, large }: { person: Person; large?: boolean }) {
   const letters = useContext(MonogramContext)?.get(person.id) ?? initials(person.name)
@@ -17,9 +18,10 @@ export function Monogram({ person, large }: { person: Person; large?: boolean })
     <span
       className={`chr-mono chr-shape-${person.shape}${large ? ' is-large' : ''}${src ? ' has-portrait' : ''}`}
       data-faction={factionSlot(person.faction)}
+      data-letters={src ? undefined : letters}
       aria-hidden="true"
     >
-      {src ? <img src={src} alt="" onError={onError} draggable={false} /> : letters}
+      {src && <img src={src} alt="" onError={onError} draggable={false} />}
     </span>
   )
 }

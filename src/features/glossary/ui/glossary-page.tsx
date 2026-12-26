@@ -4,6 +4,7 @@ import {
   Button,
   Checkbox,
   CloseButton,
+  Collapse,
   Group,
   Kbd,
   Loader,
@@ -14,12 +15,15 @@ import {
   Text,
   TextInput,
   Title,
+  UnstyledButton,
 } from '@mantine/core'
 import { Drawer } from '@/shared/ui/overlays'
 import { StaleLine } from '@/features/campaigns'
+import { NoteSlot } from '@/shared/ui/note-slot'
 import { PageHead } from '@/shared/ui/page-head'
 import { usePhone, useWide } from '@/shared/ui/use-viewport'
 import {
+  ChevronDown,
   ChevronLeft,
   FileInput,
   MessageCircleQuestion,
@@ -29,10 +33,17 @@ import {
 } from 'lucide-react'
 import { useAiTools } from '@/shared/ui/ai-tools-context'
 import { useImportLauncher } from '@/shared/ui/import-launcher-context'
-import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/shared/ui/kit/empty'
 import { useBasePackLabel, usePackOrigins } from '@/shared/ui/pack-origins-context'
 import { entryOriginById } from '@/shared/api/pack-origins'
-import { useDeferredValue, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import {
+  useDeferredValue,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent,
+} from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 import type { GlossaryEntry } from '../domain/catalog'
@@ -57,7 +68,14 @@ import {
   noSpellFilters,
   type SpellFilters,
 } from './spell-filters'
-import { glossaryTabs, inTab, isGlossaryTab, type GlossaryTab } from './tabs'
+import {
+  categoriesOf,
+  glossaryTabs,
+  inTab,
+  isGlossaryTab,
+  needsLetters,
+  type GlossaryTab,
+} from './tabs'
 import { routeOf } from '@/shared/lib/app-path'
 
 const conditionsAtTheTable = [
@@ -101,6 +119,8 @@ function sharedNames(entries: readonly GlossaryEntry[]) {
 
 /** The entry last read on its own (phone) route; the index returns focus to its row. */
 let lastReaderEntry: string | null = null
+/** The row picked for it and where it stood in the window, so the list comes back unmoved. */
+let pickedRow: { id: string; top: number } | null = null
 
 /** RYT-008 glossary: search, categories, alphabetical index and a reader for one entry. */
 export function GlossaryPage() {
@@ -119,6 +139,7 @@ export function GlossaryPage() {
   const wide = useWide()
   const searchRef = useRef<HTMLInputElement>(null)
   const indexRef = useRef<HTMLDivElement>(null)
+  const pageRef = useRef<HTMLDivElement>(null)
   const readerHeading = useRef<HTMLHeadingElement>(null)
   const [filters, setFilters] = useState<SpellFilters>(noSpellFilters)
   const [featureClass, setFeatureClass] = useState<FeatureClass | null>(null)
@@ -158,13 +179,16 @@ export function GlossaryPage() {
       const next = liveSearchParams()
       if (value) next.set('q', value)
       else next.delete('q')
-      setParams(next, { replace: true })
+      setParams(next, { replace: true, state: location.state })
     }, 300)
     return () => window.clearTimeout(handle)
-  }, [query, urlQuery, setParams, location.pathname])
+  }, [query, urlQuery, setParams, location.pathname, location.state])
   const tab: GlossaryTab = isGlossaryTab(params.get('cat'))
     ? (params.get('cat') as GlossaryTab)
     : 'all'
+  const inCategory = !entryId && isGlossaryTab(params.get('cat'))
+  // Nothing asked yet: the page opens on its categories, not on a list of every entry.
+  const landing = !entryId && !query.trim() && !inCategory
   const catalog = glossary?.catalog ?? null
   const requestBodies = glossary?.requestBodies
   const remember = glossary?.remember
@@ -228,7 +252,9 @@ export function GlossaryPage() {
       )
       const dropped = !document.activeElement || document.activeElement === document.body
       if (row && (!centred || dropped)) {
-        if (!centred) centreUntilSettled(row)
+        const top = pickedRow?.id === id ? pickedRow.top : -1
+        const inView = top >= 0 && top <= window.innerHeight - row.offsetHeight
+        if (!centred) centreUntilSettled(row, inView ? top : 'center')
         centred = true
         row.focus({ preventScroll: true })
       }
@@ -238,6 +264,34 @@ export function GlossaryPage() {
     frame = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(frame)
   }, [entryId, wide, catalog])
+  // A category and the landing share one route, so the layout moves no focus between them: the
+  // chosen category's tab takes it on the way in, and its row on the way back.
+  const wasLanding = useRef(landing)
+  const lastTab = useRef(tab)
+  useEffect(() => {
+    const entered = wasLanding.current && !landing
+    const returned = !wasLanding.current && landing
+    const from = lastTab.current
+    wasLanding.current = landing
+    lastTab.current = tab
+    // Typing or clearing the search also enters and leaves the landing: the field keeps focus.
+    if (entryId || (!entered && !returned)) return
+    if (document.activeElement && document.activeElement !== document.body) return
+    window.scrollTo(0, 0)
+    const target = pageRef.current?.querySelector<HTMLElement>(
+      entered ? '[role="tab"][aria-selected="true"]' : `[data-category="${from}"]`,
+    )
+    target?.focus({ preventScroll: true })
+    target?.scrollIntoView({ block: 'nearest', inline: 'center' })
+  }, [landing, tab, entryId])
+  // The strip shows the category that is open, also when an address or an entry led to it.
+  useEffect(() => {
+    const strip = pageRef.current?.querySelector<HTMLElement>('[role="tablist"]')
+    const current = strip?.querySelector<HTMLElement>('[aria-selected="true"]')
+    if (!strip || !current) return
+    const [outer, inner] = [strip.getBoundingClientRect(), current.getBoundingClientRect()]
+    strip.scrollLeft += inner.left - outer.left - (outer.width - inner.width) / 2
+  }, [landing, tab, entryId, hasCatalog])
   useEffect(() => {
     const onKey = (event: globalThis.KeyboardEvent) => {
       const target = event.target as HTMLElement | null
@@ -328,7 +382,7 @@ export function GlossaryPage() {
     const next = liveSearchParams()
     if (value) next.set(key, value)
     else next.delete(key)
-    setParams(next, { replace: true })
+    setParams(next, { replace: true, state: location.state })
   }
 
   // RYT-167: the SRD lives in the library; the offline preview build has none to read.
@@ -396,9 +450,6 @@ export function GlossaryPage() {
     }
   }
 
-  // Nothing asked yet: the search is the way in, not a list of every entry.
-  const landing = !entryId && !query.trim() && !isGlossaryTab(params.get('cat'))
-
   const reader = selected ? (
     <EntryArticle
       key={selected.id}
@@ -411,61 +462,95 @@ export function GlossaryPage() {
   ) : entryId ? (
     <p className="gl-quiet-note">{t('glossary.notFound')}</p>
   ) : (
-    <Welcome hrefFor={hrefFor} showRecent={!landing} />
+    <Welcome hrefFor={hrefFor} />
   )
+
+  const allEntries = t('glossary.backToIndex')
+  const listName = tab === 'all' ? allEntries : t(`glossary.tab.${tab}`)
+  // The whole of a category needs no count (its tab has it); a search or a filter does.
+  const narrowed =
+    Boolean(query.trim()) ||
+    (tab === 'spell' && filterCount > 0) ||
+    (tab === 'feature' && featureClass !== null)
 
   const homebrewEmpty = tab === 'homebrew' && homebrewTotal === 0 && !query
 
   return (
-    <div className="gl-page" data-reader-only={showReaderOnly || undefined}>
-      {showReaderOnly ? (
+    <div
+      ref={pageRef}
+      className="gl-page"
+      data-reader-only={showReaderOnly || undefined}
+      data-in-category={inCategory || undefined}
+    >
+      {inCategory && (
         <Anchor
           component={Link}
-          to={indexHref}
-          className="gl-back"
+          to={pagePath}
+          className="gl-to-categories"
+          aria-label={t('glossary.backToCategories')}
+          title={t('glossary.backToCategories')}
           onClick={(event) => {
-            // Opened from the index: go back in history so the list keeps its place.
-            if ((location.state as { fromIndex?: boolean } | null)?.fromIndex) {
+            if ((location.state as { fromLanding?: boolean } | null)?.fromLanding) {
               event.preventDefault()
               navigate(-1)
             }
           }}
         >
-          <ChevronLeft size={18} aria-hidden="true" />
-          {t('glossary.backToIndex')}
+          <ChevronLeft size={24} aria-hidden="true" />
         </Anchor>
+      )}
+      {showReaderOnly ? (
+        <div className="gl-back-row">
+          <Anchor
+            component={Link}
+            to={indexHref}
+            className="gl-back"
+            onClick={(event) => {
+              // Opened from the index: go back in history so the list keeps its place.
+              if ((location.state as { fromIndex?: boolean } | null)?.fromIndex) {
+                event.preventDefault()
+                navigate(-1)
+              }
+            }}
+          >
+            <ChevronLeft size={18} aria-hidden="true" />
+            {listName}
+          </Anchor>
+          <NoteSlot place="head" />
+        </div>
       ) : (
         <PageHead
-          title={t('module.glossary')}
+          title={inCategory ? listName : t('module.glossary')}
           actions={
             (glossary.canEdit || openOracle) && (
               <div className="gl-head-actions">
                 {openOracle && (
-                  <button type="button" className="gl-new-entry" onClick={() => openOracle()}>
-                    <MessageCircleQuestion size={18} aria-hidden="true" />
+                  <Button
+                    variant="subtle"
+                    leftSection={<MessageCircleQuestion size={18} aria-hidden="true" />}
+                    onClick={() => openOracle()}
+                  >
                     {t('aiOracle.open')}
-                  </button>
+                  </Button>
                 )}
                 {glossary.canEdit && importer && (
-                  <button
-                    type="button"
-                    className="gl-new-entry"
+                  <Button
+                    variant="subtle"
+                    leftSection={<FileInput size={18} aria-hidden="true" />}
                     aria-label={t('aiImport.open')}
                     onClick={() => importer.open('spell')}
                   >
-                    <FileInput size={18} aria-hidden="true" />
                     {t('aiImport.title')}
-                  </button>
+                  </Button>
                 )}
                 {glossary.canEdit && (
-                  <button
-                    type="button"
-                    className="gl-new-entry"
+                  <Button
+                    variant="subtle"
+                    leftSection={<Plus size={18} aria-hidden="true" />}
                     onClick={() => glossary.manage?.create(null)}
                   >
-                    <Plus size={18} aria-hidden="true" />
                     {t('glossary.hb.new')}
-                  </button>
+                  </Button>
                 )}
               </div>
             )
@@ -530,31 +615,35 @@ export function GlossaryPage() {
               spellCheck={false}
             />
           </div>
-          <Tabs
-            value={landing ? null : tab}
-            onChange={(value) => setParam('cat', value)}
-            className="gl-rail"
-            activateTabWithKeyboard
-          >
-            <Tabs.List aria-label={t('glossary.categories')}>
-              {glossaryTabs
-                .filter((key) => key === 'all' || key === tab || counts[key] > 0)
-                .map((key) => (
-                  <Tabs.Tab key={key} value={key}>
-                    {t(`glossary.tab.${key}`)}
-                    <span className="gl-count" aria-hidden="true">
-                      {counts[key]}
-                    </span>
-                  </Tabs.Tab>
-                ))}
-            </Tabs.List>
-          </Tabs>
+          {!landing && (
+            <Tabs
+              value={tab}
+              onChange={(value) => setParam('cat', value)}
+              className="gl-rail"
+              activateTabWithKeyboard
+            >
+              <Tabs.List aria-label={t('glossary.categories')}>
+                {glossaryTabs
+                  .filter((key) => key === 'all' || key === tab || counts[key] > 0)
+                  .map((key) => (
+                    <Tabs.Tab key={key} value={key}>
+                      {t(`glossary.tab.${key}`)}
+                      <span className="gl-count" aria-hidden="true">
+                        {counts[key]}
+                      </span>
+                    </Tabs.Tab>
+                  ))}
+              </Tabs.List>
+            </Tabs>
+          )}
           {!landing && (
             <div className="gl-status">
               <p aria-live="polite" className="gl-result-count">
-                {query.trim() && rows.length === 0
-                  ? t('glossary.noResults', { query: query.trim() })
-                  : t('glossary.resultCount', { count: rows.length })}
+                {!narrowed
+                  ? null
+                  : query.trim() && rows.length === 0
+                    ? t('glossary.noResults', { query: query.trim() })
+                    : t('glossary.resultCount', { count: rows.length })}
               </p>
               {tab === 'feature' && (
                 <Select
@@ -571,16 +660,15 @@ export function GlossaryPage() {
                 />
               )}
               {tab === 'spell' && (
-                <button
-                  type="button"
-                  className="gl-filter-toggle"
+                <Button
+                  variant="default"
+                  leftSection={<SlidersHorizontal size={16} aria-hidden="true" />}
                   onClick={() => setFiltersOpen(true)}
                 >
-                  <SlidersHorizontal size={16} aria-hidden="true" />
                   {filterCount
                     ? t('glossary.filterCount', { count: filterCount })
                     : t('glossary.filters')}
-                </button>
+                </Button>
               )}
             </div>
           )}
@@ -589,14 +677,21 @@ export function GlossaryPage() {
 
       <div className="gl-split">
         {!showReaderOnly && (
-          <div className="gl-index-col">
+          <div
+            className="gl-index-col"
+            onClickCapture={(event) => {
+              const row = (event.target as HTMLElement).closest<HTMLElement>('.gl-row')
+              const id = row?.dataset.entryId
+              if (row && id) pickedRow = { id, top: row.getBoundingClientRect().top }
+            }}
+          >
             {homebrewEmpty ? (
               <div className="gl-empty">
                 <h2>{t('glossary.hb.emptyTitle')}</h2>
                 <p>{glossary.canEdit ? t('glossary.hb.emptyBody') : t('glossary.hb.demo')}</p>
               </div>
             ) : landing ? (
-              <Landing hrefFor={hrefFor} />
+              <Categories pagePath={pagePath} />
             ) : query.trim() && rows.length === 0 ? (
               <div className="gl-empty">
                 <p>{t('glossary.noResultsHint')}</p>
@@ -618,7 +713,7 @@ export function GlossaryPage() {
                 ref={indexRef}
                 onLeave={() => searchRef.current?.focus()}
                 rows={rows}
-                grouped={!deferredQuery.trim()}
+                grouped={!deferredQuery.trim() && needsLetters(rows.length)}
                 query={deferredQuery.trim()}
                 selectedId={entryId}
                 revealId={wide ? null : lastReaderEntry}
@@ -636,11 +731,7 @@ export function GlossaryPage() {
         )}
       </div>
 
-      {showLicense && (
-        <p className="gl-license">
-          {t('glossary.license')} {t('glossary.licenseLegacy')}
-        </p>
-      )}
+      {showLicense && <License />}
 
       <SpellFilterSheet
         opened={filtersOpen}
@@ -653,54 +744,92 @@ export function GlossaryPage() {
   )
 }
 
-/** The index column before anything is asked: the entries read lately, or a prompt to search. */
-function Landing({ hrefFor }: { hrefFor: (id: string) => string }) {
+/** The index column before anything is asked: the categories, each with a taste of what it holds. */
+function Categories({ pagePath }: { pagePath: string }) {
   const { t } = useTranslation()
   const glossary = useGlossary()
   const catalog = glossary?.catalog
-  if (!catalog) return null
-  const recent = (glossary.recent ?? [])
-    .map((id) => catalog.byId.get(id))
-    .filter((entry): entry is GlossaryEntry => Boolean(entry) && !catalog.unlisted.includes(entry!))
-  if (recent.length > 0)
+  const canEdit = Boolean(glossary?.canEdit)
+  const categories = useMemo(
+    () => (catalog ? categoriesOf(catalog.entries, canEdit) : []),
+    [catalog, canEdit],
+  )
+  if (!categories.some(({ key }) => key !== 'homebrew'))
     return (
-      <section className="gl-landing" aria-labelledby="gl-recent-landing">
-        <h2 id="gl-recent-landing">{t('glossary.recent')}</h2>
-        <ul className="gl-word-list">
-          {recent.map((entry) => (
-            <li key={entry.id}>
-              <Link to={hrefFor(entry.id)} state={{ fromIndex: true }}>
-                {entry.name}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </section>
+      <div className="gl-empty">
+        <p>{t('glossary.noRules')}</p>
+        {categories.length > 0 && <CategoryList categories={categories} pagePath={pagePath} />}
+      </div>
     )
+  return <CategoryList categories={categories} pagePath={pagePath} />
+}
+
+function CategoryList({
+  categories,
+  pagePath,
+}: {
+  categories: ReturnType<typeof categoriesOf>
+  pagePath: string
+}) {
+  const { t } = useTranslation()
   return (
-    <Empty className="tw:items-start tw:justify-start tw:rounded-none tw:border-0 tw:px-2 tw:py-6 tw:text-left">
-      <EmptyHeader className="tw:items-start">
-        <EmptyMedia className="tw:mb-0 tw:text-(--app-accent)">
-          <Search size={24} aria-hidden="true" />
-        </EmptyMedia>
-        <EmptyTitle role="heading" aria-level={2} className="gl-landing-title tw:text-(--app-text)">
-          {t('glossary.landingTitle')}
-        </EmptyTitle>
-        <EmptyDescription className="tw:text-(--app-muted)">
-          {t('glossary.landingHint')}
-        </EmptyDescription>
-      </EmptyHeader>
-    </Empty>
+    <nav aria-label={t('glossary.categories')}>
+      <ul className="gl-cats">
+        {categories.map(({ key, count, examples }) => (
+          <li key={key}>
+            <Link
+              to={`${pagePath}?cat=${key}`}
+              state={{ fromLanding: true }}
+              className="gl-cat"
+              data-category={key}
+            >
+              <span className="gl-cat-name">{t(`glossary.tab.${key}`)}</span>
+              {count > 0 && (
+                <span className="gl-cat-count">
+                  <span aria-hidden="true">{count}</span>
+                  <span className="visually-hidden">{t('glossary.resultCount', { count })}</span>
+                </span>
+              )}
+              {examples.length > 0 && (
+                <span className="gl-cat-examples user-copy">
+                  {examples.join(', ')}
+                  {count > examples.length && '…'}
+                </span>
+              )}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </nav>
   )
 }
 
-function Welcome({
-  hrefFor,
-  showRecent,
-}: {
-  hrefFor: (id: string) => string
-  showRecent: boolean
-}) {
+/** ADR 025: the attribution stays on the page, folded to the line that names the sources. */
+function License() {
+  const { t } = useTranslation()
+  const [open, setOpen] = useState(false)
+  const textId = useId()
+  return (
+    <div className="gl-license">
+      <UnstyledButton
+        className="gl-license-line"
+        aria-expanded={open}
+        aria-controls={textId}
+        onClick={() => setOpen((value) => !value)}
+      >
+        <span>{t('glossary.licenseLine')}</span>
+        <ChevronDown size={18} aria-hidden="true" />
+      </UnstyledButton>
+      <Collapse expanded={open} id={textId}>
+        <p className="gl-license-text">
+          {t('glossary.license')} {t('glossary.licenseLegacy')}
+        </p>
+      </Collapse>
+    </div>
+  )
+}
+
+function Welcome({ hrefFor }: { hrefFor: (id: string) => string }) {
   const { t } = useTranslation()
   const glossary = useGlossary()
   const catalog = glossary?.catalog
@@ -715,7 +844,7 @@ function Welcome({
   return (
     <div className="gl-welcome">
       <h2 className="gl-welcome-title">{t('glossary.welcomeTitle')}</h2>
-      {showRecent && recent.length > 0 && (
+      {recent.length > 0 && (
         <section aria-labelledby="gl-recent">
           <h3 id="gl-recent">{t('glossary.recent')}</h3>
           <ul className="gl-word-list">
@@ -764,7 +893,7 @@ function SpellFilterSheet({
       onClose={onClose}
       position={wide ? 'right' : 'bottom'}
       size={wide ? 400 : 'auto'}
-      title={<span className="gl-editor-title">{t('glossary.filters')}</span>}
+      title={t('glossary.filters')}
       closeButtonProps={{ 'aria-label': t('glossary.close'), size: 44 }}
     >
       <Stack gap="lg" pb="md">

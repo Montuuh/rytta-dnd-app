@@ -1,0 +1,204 @@
+/* RYT-270: the one look of a table. `table.ledger`, in a LedgerFrame wherever it may be wider than
+   its place. Cells: `.ledger-num` for figures, `.ledger-strong` for the one that is looked for,
+   `.ledger-name` for what a row is about; `data-current` on the row in force. The ground under the
+   fixed head and column is `--ledger-ground`: a table on something else than the page says so. */
+.ledger-frame {
+  position: relative;
+  min-width: 0;
+}
+.ledger-slide {
+  min-width: 0;
+  border-block: 3px double var(--rule);
+}
+.ledger-slide:focus-visible {
+  outline: 3px solid var(--app-focus);
+  outline-offset: 2px;
+}
+.ledger-frame[data-slides] > .ledger-slide {
+  overflow: auto hidden;
+  overscroll-behavior-x: contain;
+}
+table.ledger {
+  --ledger-band: color-mix(in srgb, var(--rule) 10%, transparent);
+  display: table;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: var(--fs-15);
+}
+:not(.ledger-slide) > table.ledger {
+  border-block: 3px double var(--rule);
+}
+table.ledger > thead th {
+  position: sticky;
+  z-index: 2;
+  top: var(--ledger-top, 0px);
+  padding: 0;
+  border-bottom: 1px solid var(--rule);
+  background: var(--ledger-ground, var(--app-bg));
+  color: var(--app-muted);
+  font-family: var(--font-title);
+  font-size: var(--fs-17);
+  font-weight: 500;
+  text-align: start;
+  vertical-align: bottom;
+}
+table.ledger > thead th:not(:has(> .ledger-sort)) {
+  padding: 0.625rem 0.5rem;
+}
+.ledger-sort {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  width: 100%;
+  min-height: 2.75rem;
+  margin: 0;
+  padding: 0.25rem 0.5rem;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.ledger-sort:focus-visible {
+  outline: 3px solid var(--app-focus);
+  outline-offset: -3px;
+}
+/* The mark goes before the word of a figure, so the word always ends where its figures end. */
+.ledger-num > .ledger-sort {
+  flex-direction: row-reverse;
+  justify-content: flex-start;
+}
+.ledger-sort > svg {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+}
+table.ledger > thead th[aria-sort] {
+  color: var(--app-text);
+  font-weight: 700;
+}
+table.ledger > tbody > tr > *,
+table.ledger > tfoot > tr > * {
+  height: 3rem;
+  padding: 0.25rem 0.5rem;
+  border: 0;
+  font-weight: 400;
+  text-align: start;
+  vertical-align: middle;
+}
+table.ledger > tbody > tr:nth-child(odd) > * {
+  background-image: linear-gradient(var(--ledger-band), var(--ledger-band));
+}
+table.ledger > tfoot > tr > * {
+  border-top: 1px solid var(--rule);
+  font-weight: 700;
+}
+table.ledger :is(td, th).ledger-num {
+  font-family: var(--font-title);
+  font-size: var(--fs-17);
+  font-variant-numeric: lining-nums tabular-nums;
+  text-align: end;
+  white-space: nowrap;
+}
+table.ledger td.ledger-num {
+  color: var(--app-muted);
+}
+table.ledger > tbody > tr > :is(td, th).ledger-strong {
+  color: var(--app-text);
+  font-weight: 700;
+}
+table.ledger > tbody > tr > .ledger-name {
+  font-family: var(--font-title);
+  font-size: var(--fs-17);
+  font-weight: 600;
+}
+table.ledger > tbody > tr[data-current] > * {
+  background-image: linear-gradient(
+    color-mix(in srgb, var(--metal-2) 24%, transparent),
+    color-mix(in srgb, var(--metal-2) 24%, transparent)
+  );
+}
+table.ledger > tbody > tr[data-current] > :first-child {
+  box-shadow: inset 4px 0 0 var(--mark);
+}
+@media (hover: hover) {
+  table.ledger > tbody > tr:not([data-current]):has(a, button):hover > * {
+    background-image: linear-gradient(
+      color-mix(in srgb, var(--rule) 20%, transparent),
+      color-mix(in srgb, var(--rule) 20%, transparent)
+    );
+  }
+  .ledger-sort:hover {
+    color: var(--app-text);
+  }
+}
+
+/* Wider than its place: the first column stays, the rest slides under it. */
+.ledger-frame[data-slides] table.ledger > * > tr > :first-child {
+  position: sticky;
+  z-index: 1;
+  left: 0;
+  width: auto;
+  min-width: 9.5rem;
+  max-width: 46vw;
+  background-color: var(--ledger-ground, var(--app-bg));
+  overflow-wrap: anywhere;
+}
+.ledger-frame[data-slides] table.ledger > thead > tr > :first-child {
+  z-index: 3;
+}
+.ledger-frame[data-moved] table.ledger > * > tr > :first-child {
+  border-inline-end: 1px solid var(--rule);
+}
+/* In a box that slides `sticky` counts from the box, not from the page: the head starts at its top. */
+.ledger-frame[data-slides] table.ledger > thead th {
+  top: 0;
+}
+/* The sign that there is more: the edge darkens and an arrow stands at the height of the heads. */
+.ledger-more {
+  position: absolute;
+  z-index: 4;
+  inset: 3px 0 3px auto;
+  width: 2.75rem;
+  background: linear-gradient(90deg, transparent, var(--ledger-ground, var(--app-bg)) 88%);
+  color: var(--app-text);
+  opacity: 0;
+  pointer-events: none;
+}
+.ledger-more > svg {
+  position: absolute;
+  top: 0.75rem;
+  right: 0;
+  width: 1.25rem;
+  height: 1.25rem;
+}
+.ledger-frame[data-more] > .ledger-more {
+  opacity: 1;
+}
+/* A box that slides sideways keeps `sticky` inside itself, so there the head follows the page by the
+   page's own scroll. Where that is not known, the head stays at the top of its table. */
+@supports (animation-timeline: view()) {
+  .ledger-frame[data-slides] {
+    view-timeline: --ledger block;
+    view-timeline-inset: var(--ledger-top, 0px) 0px;
+  }
+  .ledger-frame[data-slides] table.ledger > thead {
+    position: relative;
+    z-index: 3;
+    animation: ledger-head linear both;
+    animation-timeline: --ledger;
+    /* It starts once the double rule over the head has left. */
+    animation-range: exit-crossing 3px exit-crossing 100%;
+  }
+  @keyframes ledger-head {
+    to {
+      transform: translateY(calc(var(--ledger-h, 3px) - 3px));
+    }
+  }
+}

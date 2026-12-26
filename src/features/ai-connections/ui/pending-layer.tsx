@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import { Button, Text, UnstyledButton } from '@mantine/core'
 import { notifications } from '@mantine/notifications'
 import { useQuery } from '@tanstack/react-query'
-import { Bot, Eye } from 'lucide-react'
+import { Eye } from 'lucide-react'
 import { Outlet } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/features/auth'
@@ -10,10 +10,17 @@ import { useCampaign } from '@/features/campaigns'
 import { config } from '@/shared/lib/config'
 import { focusWhenReady } from '@/shared/ui/focus-when-ready'
 import { Drawer } from '@/shared/ui/overlays'
-import { pendingQuery, useDecide, usePendingRealtime } from '../api'
+import { pendingPictureQuery, pendingQuery, useDecide, usePendingRealtime } from '../api'
 import { aiWords, isPendingKind, waitingFirst, type Pending } from '../domain/pending'
-import { previewLines, reasonText, type PreviewT } from '../domain/preview-text'
+import {
+  previewLines,
+  reasonText,
+  type PreviewPicture,
+  type PreviewT,
+} from '../domain/preview-text'
 import { useAgo } from './use-ago'
+import { GolemGlyph } from '@/shared/ui/glyphs/drawings/golem'
+import '@/shared/ui/rows.css'
 import './ai-connections.css'
 
 type PendingContextValue = { open: () => void; waiting: Pending[] }
@@ -51,13 +58,13 @@ function PendingHost() {
     if (fresh.length === 0 || opened) return
     notifications.show({
       id: toastId,
-      icon: <Bot size={18} aria-hidden="true" />,
+      icon: <GolemGlyph size={20} aria-hidden="true" />,
       autoClose: 8000,
       message: (
         <span className="ai-toast">
           <span>{t('aiPending.toast', { count: fresh.length })}</span>
           <UnstyledButton
-            className="ai-toast-action"
+            className="quiet-word ai-toast-action"
             onClick={() => {
               notifications.hide(toastId)
               setOpened(true)
@@ -80,7 +87,7 @@ function PendingHost() {
         position="right"
         size="lg"
         title={t('aiPending.title')}
-        classNames={{ body: 'ai-pending-drawer-body', title: 'ai-pending-drawer-title' }}
+        classNames={{ body: 'ai-pending-drawer-body' }}
       >
         <PendingList
           list={pending.data ?? []}
@@ -104,9 +111,9 @@ export function AiPendingStrip({ above = false }: { above?: boolean } = {}) {
   const count = context?.waiting.filter((p) => p.campaign_id === campaign.id).length ?? 0
   if (!context || count === 0) return null
   return (
-    <section className="ai-strip" data-above={above || undefined} aria-label={t('aiPending.title')}>
-      <Bot size={20} aria-hidden="true" className="ai-strip-icon" />
-      <p className="ai-strip-text">{t('aiPending.strip', { count })}</p>
+    <section className="ai-waits" data-above={above || undefined} aria-label={t('aiPending.title')}>
+      <GolemGlyph size={22} aria-hidden="true" className="ai-waits-icon" />
+      <p className="ai-waits-text">{t('aiPending.strip', { count })}</p>
       <Button size="sm" variant="light" onClick={context.open}>
         {t('aiPending.review')}
       </Button>
@@ -166,7 +173,7 @@ function PendingList({
     return (
       <Text role="alert" className="ai-consent-help">
         {t('aiPending.loadError')}{' '}
-        <UnstyledButton className="ai-inline-retry" onClick={retry}>
+        <UnstyledButton className="quiet-word ai-inline-retry" onClick={retry}>
           {t('common.retry')}
         </UnstyledButton>
       </Text>
@@ -189,7 +196,7 @@ function PendingList({
         </Text>
       )}
       {here.length > 0 && (
-        <ul className="ai-pending-list">
+        <ul className="rows">
           {here.map((p) => (
             <PendingCard
               key={p.id}
@@ -206,7 +213,7 @@ function PendingList({
           <h3 id="ai-pending-elsewhere" className="ai-campaign-subtitle">
             {t('aiPending.elsewhere')}
           </h3>
-          <ul className="ai-pending-list">
+          <ul className="rows">
             {elsewhere.map((p) => (
               <PendingCard
                 key={p.id}
@@ -253,7 +260,7 @@ function PendingList({
           <h3 id="ai-pending-recent" className="ai-campaign-subtitle">
             {t('aiPending.recent')}
           </h3>
-          <ul className="ai-pending-list">
+          <ul className="rows">
             {decided.map((p) => (
               <PendingCard key={p.id} pending={p} busy={false} onDecide={run} />
             ))}
@@ -286,6 +293,10 @@ function PendingCard({
   const lines = pending.preview
     ? previewLines(t as unknown as PreviewT, pending.preview, i18n.language)
     : []
+  // The item or creature a picture change is about, as the database names it.
+  const subject =
+    pending.preview?.fields.find((field) => field.label === 'Item' || field.label === 'Creature')
+      ?.value ?? title
   const titleId = `ai-pending-${pending.id}`
   const waiting = pending.status === 'pending'
   return (
@@ -321,7 +332,17 @@ function PendingCard({
               {lines.map((line, index) => (
                 <div key={index} className="ai-pending-field">
                   <dt className={line.content ? 'user-copy' : undefined}>{line.label}</dt>
-                  <dd className="user-copy">{line.value}</dd>
+                  {line.picture ? (
+                    <dd>
+                      <PendingPicture
+                        titleId={titleId}
+                        picture={line.picture}
+                        alt={t('aiPending.pictureAlt', { label: line.label, name: subject })}
+                      />
+                    </dd>
+                  ) : (
+                    <dd className="user-copy">{line.value}</dd>
+                  )}
                 </div>
               ))}
             </dl>
@@ -372,5 +393,53 @@ function PendingCard({
         </p>
       )}
     </li>
+  )
+}
+
+/** RYT-242: a picture in a waiting change's preview, signed with the member's own rights. */
+function PendingPicture({
+  picture,
+  alt,
+  titleId,
+}: {
+  picture: PreviewPicture
+  alt: string
+  /** The card's title: focus returns there when a retry replaces the button with the picture. */
+  titleId: string
+}) {
+  const { t } = useTranslation()
+  const { state } = useAuth()
+  const url = useQuery(pendingPictureQuery(state.user!.id, picture.bucket, picture.path))
+  const retried = useRef(false)
+  if (url.isError)
+    return (
+      <span role="alert" className="ai-pending-note">
+        {t('aiPending.pictureUnavailable')}{' '}
+        <UnstyledButton
+          className="quiet-word ai-inline-retry"
+          onClick={() => {
+            retried.current = true
+            void url.refetch()
+          }}
+        >
+          {t('common.retry')}
+        </UnstyledButton>
+      </span>
+    )
+  if (!url.data)
+    return <span className="ai-pending-picture" data-loading="true" aria-hidden="true" />
+  return (
+    <img
+      className="ai-pending-picture"
+      src={url.data}
+      alt={alt}
+      loading="lazy"
+      decoding="async"
+      onLoad={() => {
+        if (!retried.current) return
+        retried.current = false
+        document.getElementById(titleId)?.focus()
+      }}
+    />
   )
 }

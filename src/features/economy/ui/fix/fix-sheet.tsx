@@ -11,6 +11,8 @@ import { useEscapeFirst } from '@/shared/ui/use-escape-first'
 import { usePhone } from '@/shared/ui/use-viewport'
 import { useEconomyFix } from './use-economy-fix'
 import { useFixText } from './use-fix-text'
+import '@/shared/ui/rows.css'
+import '../sheet.css'
 import './fix.css'
 
 type Props = {
@@ -121,15 +123,16 @@ export function FixSheet({
                   setFailure(null)
                 }}
                 label={t('fix.sheet.choose')}
-                classNames={{ label: 'fx-legend' }}
+                classNames={{ label: 'eco-legend' }}
               >
-                <div className="fx-choices">
+                <div className="rows">
                   {options.map((candidate) => (
                     <Radio.Card
                       key={candidate.id}
                       value={candidate.id}
                       className="fx-choice"
-                      radius="md"
+                      radius={0}
+                      withBorder={false}
                     >
                       <Radio.Indicator />
                       <span className="fx-choice-text user-copy">
@@ -147,10 +150,10 @@ export function FixSheet({
 
             {!option.merge && (
               <section aria-labelledby="fx-changes-title" className="fx-block">
-                <h3 id="fx-changes-title" className="fx-block-title">
+                <h3 id="fx-changes-title" className="eco-h">
                   {t('fix.sheet.changes')}
                 </h3>
-                <ul className="fx-changes">
+                <ul className="rows">
                   {detail.changes.map((change, index) => (
                     <li key={`${change.kind}-${index}`} className="fx-change">
                       <span className="fx-what user-copy">
@@ -176,7 +179,7 @@ export function FixSheet({
 
             {cleared.length > 0 && (
               <section aria-labelledby="fx-clears-title" className="fx-block">
-                <h3 id="fx-clears-title" className="fx-block-title">
+                <h3 id="fx-clears-title" className="eco-h">
                   {t('fix.sheet.clears', { count: cleared.length })}
                 </h3>
                 <ul className="fx-findings">

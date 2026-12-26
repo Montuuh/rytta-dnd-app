@@ -60,6 +60,7 @@ import { ItemFields } from './item-fields'
 import { originLabel } from './labels'
 import type { Guard } from './library-page'
 import { keepEdits, keptEdits } from './unsaved'
+import { footRoom } from '@/shared/ui/foot-room'
 
 const languages: ContentLanguage[] = ['es', 'en']
 
@@ -89,7 +90,7 @@ export function EntryEditor({
   const isNew = entryId === 'new'
   const draft = useQuery({ ...draftQuery(userId, entryId), enabled: !isNew })
   const back = (
-    <Link to={`/library/${pack.id}/${kind}`} onClick={guard.link} className="lib-back">
+    <Link to={`/library/${pack.id}/${kind}`} onClick={guard.link} className="quiet-word lib-back">
       <ArrowLeft size={18} aria-hidden="true" />
       {packTitle(pack, language)}
     </Link>
@@ -615,7 +616,7 @@ function EntryForm({
           />
         </Tabs.Panel>
       </Tabs>
-      <div className="lib-savebar" hidden={deleted && !status}>
+      <div className="lib-savebar" data-page-foot="" ref={footRoom} hidden={deleted && !status}>
         <Text
           size="sm"
           role="status"

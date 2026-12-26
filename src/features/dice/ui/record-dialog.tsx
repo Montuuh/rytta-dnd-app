@@ -3,6 +3,7 @@ import { Alert, Button, Group, Loader, Stack, Text, TextInput } from '@mantine/c
 import { TriangleAlert } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import type { CampaignRoll } from '@/features/campaigns'
+import { withMinus } from '@/shared/lib/signed'
 import { newRequestId } from '@/shared/lib/request-id'
 import { focusWhenReady } from '@/shared/ui/focus-when-ready'
 import { Modal } from '@/shared/ui/overlays'
@@ -215,14 +216,21 @@ function RecordForm({
             data-autofocus
             className="roll-record-die"
             label={t('roll.totalLabel')}
-            description={range ? t('roll.totalRange', range) : undefined}
+            description={
+              range
+                ? t('roll.totalRange', { min: withMinus(range.min), max: withMinus(range.max) })
+                : undefined
+            }
             inputMode="numeric"
             autoComplete="off"
             value={total}
             error={
               touched && typedSum && !typedSum.ok
                 ? typedSum.reason === 'range'
-                  ? t('roll.totalOutOfRange', { min: typedSum.min ?? 0, max: typedSum.max ?? 0 })
+                  ? t('roll.totalOutOfRange', {
+                      min: withMinus(typedSum.min ?? 0),
+                      max: withMinus(typedSum.max ?? 0),
+                    })
                   : t('roll.totalError')
                 : undefined
             }
@@ -231,9 +239,9 @@ function RecordForm({
         )}
         <p className="roll-record-sum" role="status">
           {maths
-            ? t('roll.sum', { maths: mathsText(maths), total: maths.total })
+            ? t('roll.sum', { maths: mathsText(maths), total: withMinus(maths.total) })
             : sum && !perDie
-              ? t('roll.sumTotal', { total: sum.total })
+              ? t('roll.sumTotal', { total: withMinus(sum.total) })
               : ''}
         </p>
         {failure && (

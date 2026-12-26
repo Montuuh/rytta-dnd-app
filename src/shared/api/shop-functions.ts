@@ -26,9 +26,17 @@ export type ShopFunctions = {
     Campaign &
       Keyed & { target_shop: string; target_character: string; order_lines: Json; note: string }
   >
+  // RYT-265 (20270302130000): to_stash pays the group's stash instead of the seller, also when the
+  // DM approves later. list_shop_orders answers it as pays_stash.
   sell_to_shop: Read<
     Campaign &
-      Keyed & { target_shop: string; target_character: string; order_lines: Json; note: string }
+      Keyed & {
+        target_shop: string
+        target_character: string
+        order_lines: Json
+        note: string
+        to_stash?: boolean
+      }
   >
   respond_order: Read<
     Campaign &

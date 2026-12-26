@@ -1,10 +1,8 @@
 export const contentChoiceEs = {
   'campaignContent.choice.summary': 'Contenido: {{packs}}',
   'campaignContent.choice.summaryNone': 'Contenido: ninguno',
-  'campaignContent.choice.everything': 'Todo el paquete base',
   'campaignContent.choice.allCategories': 'Todas las categorías',
   'campaignContent.choice.only': 'Solo {{list}}',
-  'campaignContent.choice.nothingPicked': 'Sin contenido',
   'campaignContent.choice.change': 'Cambiar',
   'campaignContent.choice.srdShort': 'SRD',
   'campaignContent.choice.hint': 'Puedes cambiarlo después en Contenido.',

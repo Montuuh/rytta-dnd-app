@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { createBatchSigner } from '@/shared/api/batch-sign'
 import { config } from '@/shared/lib/config'
 import {
   authorizationSchema,
@@ -158,6 +159,19 @@ export async function myPending(campaignId: string | null, signal: AbortSignal) 
     .abortSignal(signal)
   if (error) throw new Error(connectionError(error.message))
   return z.array(pendingSchema).parse(data)
+}
+
+/**
+ * RYT-242: a picture a waiting change shows (the current one and the new one), signed for five
+ * minutes through the media Worker with the member's own rights.
+ */
+const pictureSigners = {
+  'item-images': createBatchSigner(client, 'item-images', 300),
+  'creature-images': createBatchSigner(client, 'creature-images', 300),
+} as const
+
+export function pendingPictureUrl(bucket: keyof typeof pictureSigners, path: string) {
+  return pictureSigners[bucket](path)
 }
 
 /** Approves (runs) or rejects one of the member's own waiting changes. */

@@ -36,6 +36,8 @@ export const legalEn = {
     'What you create or is created for you: campaigns, memberships, invitations (the invited email address is kept until it is accepted or expires), characters, inventories, shops, combats, rolls you log in a campaign and tabletop scenes.',
   'legal.privacy.collect.l4':
     'The images and audio you upload for creatures, items, shops and tabletop scenes.',
+  'legal.privacy.collect.l5':
+    'What a DM shows their players: texts, pictures and photos, to whom and whether they opened them. What they do not keep is deleted after 30 days.',
   'legal.privacy.collect.p2':
     'This data is used only to sign you in, show your campaigns to the people you play with and keep your game. It is not sold and not used for advertising.',
   'legal.privacy.collect.p3':
@@ -60,7 +62,7 @@ export const legalEn = {
   'legal.privacy.local.l1': 'your sign-in session token, so you stay signed in;',
   'legal.privacy.local.l2': 'your language, theme and weight unit;',
   'legal.privacy.local.l3':
-    'interface conveniences, such as list or grid views, recent glossary entries, favourite creatures and the last tabletop view;',
+    'interface conveniences, such as list or grid views, recent glossary entries, your last searches (deleted when you sign out), favourite creatures and the last tabletop view;',
   'legal.privacy.local.l4':
     "the app's own files, so it opens without a connection; they contain none of your data.",
   'legal.privacy.local.p2':
@@ -80,7 +82,9 @@ export const legalEn = {
 
   'legal.privacy.third.title': 'Third parties',
   'legal.privacy.third.p1':
-    'Google (sign-in with Google), Supabase (database, sign-in and file storage), Brevo (account emails), Cloudflare (page hosting and the Turnstile bot check) and GitHub (page hosting during the transition) process data as described above. In campaigns with AI assistants enabled, the text of what you ask for (a description, a question to the Oracle, a document you import) is sent to Anthropic, which provides the model, to answer it; Rytta keeps only the cost of each request, not its text. The 3D dice, the illustrations and the rules text are part of the app and load from the same site; they send your data to no one.',
+    'Google (sign-in with Google), Supabase (database, sign-in and file storage), Brevo (account emails), Cloudflare (page hosting and the Turnstile bot check) and GitHub (page hosting during the transition) process data as described above. In campaigns with AI assistants enabled, the text of what you ask for (a description, a question to the Oracle, a document you import) is sent to Anthropic, which provides the model, to answer it; Rytta keeps only the cost of each request, not its text. To answer you, the Oracle also sends the campaign data it needs, such as sheets, quests, or the day of the next session and which characters are coming. Never the place where you play. The 3D dice, the illustrations and the rules text are part of the app and load from the same site; they send your data to no one.',
+  'legal.privacy.third.p2':
+    'If you turn on notices on a device, the notice service of your browser (Google, Apple, Mozilla or Microsoft) delivers them: it receives the technical address of that browser and the encrypted notice, which it cannot read. You stop receiving them when you turn them off in Settings or sign out.',
 
   'legal.privacy.changes.title': 'Changes to this policy',
   'legal.privacy.changes.p1':
@@ -118,6 +122,12 @@ export const legalEn = {
   'legal.terms.art.title': 'Illustrations',
   'legal.terms.art.p1':
     'The illustrations of the interface were generated for Rytta and belong to Rytta. They may not be reused as a separate collection without permission.',
+
+  'legal.terms.credits.title': 'Credits',
+  'legal.terms.credits.p1':
+    'The silhouettes of items, conditions, creatures and other things of the game come from {{source}}. They are icons made by:',
+  'legal.terms.credits.p2':
+    'They are used under the {{licence}} licence. Rytta has simplified and recoloured them.',
 
   'legal.terms.end.title': 'Ending your use',
   'legal.terms.end.p1':

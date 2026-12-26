@@ -1,10 +1,13 @@
+import { materialCssNames, materialsOf, type Materials } from './materials.ts'
+
 /**
  * RYT-033 class themes, reworked in RYT-069: the single source of truth for every theme palette
  * and semantic token. Each theme owns one color scheme, chosen by how well its class color reads
  * on dark or light backgrounds (ADR 034); the scheme follows the theme and is never chosen apart.
- * Hearth (default) and Parchment mirror the base tokens in src/app/styles.css; every other theme
- * is rendered into src/app/class-themes.css by `renderClassThemeCss`. A unit test keeps that file
- * in sync and verifies WCAG AA contrast for every theme.
+ * Hearth (default) and Parchment mirror the base tokens in src/app/tokens.css and the materials in
+ * src/app/materials.css; every other theme is rendered into src/app/class-themes.css by
+ * `renderClassThemeCss`. A unit test keeps that file in sync and verifies WCAG AA contrast for every
+ * theme.
  */
 export const classThemeIds = [
   'default',
@@ -542,7 +545,7 @@ export function themesOfScheme(scheme: ColorSchemeName): ClassThemeId[] {
   return classThemeIds.filter((id) => classThemes[id].scheme === scheme)
 }
 
-/** Hearth and Parchment are the base tokens in styles.css; the rest are generated. */
+/** Hearth and Parchment are the base tokens in tokens.css and materials.css; the rest are generated. */
 const baseThemes: ClassThemeId[] = ['default', 'parchment']
 
 /**
@@ -554,10 +557,24 @@ export function renderClassThemeCss(): string {
     .filter((id) => !baseThemes.includes(id))
     .map((id) => {
       const { scheme, tokens } = classThemes[id]
+      const materials = Object.entries(materialsOf(id, classThemes[id])).map(
+        ([key, value]): [string, string] => [materialCssNames[key as keyof Materials], value],
+      )
       if (scheme === 'light')
-        return `html[data-rytta-theme='${id}'][data-mantine-color-scheme='light'] {\n${declarations(tokens)}\n}`
+        return `html[data-rytta-theme='${id}'][data-mantine-color-scheme='light'] {\n${declarations(tokens, materials)}\n}`
       const darkSlots = mantineDarkSlots.map(([name, key]): [string, string] => [name, tokens[key]])
-      return `html[data-rytta-theme='${id}']:not([data-mantine-color-scheme='light']) {\n${declarations(tokens, darkSlots)}\n}`
+      return `html[data-rytta-theme='${id}']:not([data-mantine-color-scheme='light']) {\n${declarations(tokens, [...darkSlots, ...materials])}\n}`
     })
-  return `/* Generated from src/shared/theme/class-themes.ts (RYT-033, RYT-069). Do not edit by hand. */\n${blocks.join('\n')}\n`
+  // RYT-272: each tile of Settings wears the metal of the theme it stands for, whatever theme is on.
+  const tiles = classThemeIds.map((id) => {
+    const metal = materialsOf(id, classThemes[id])
+    return `[data-theme-tile='${id}'] {
+  --pv-metal: linear-gradient(180deg, ${metal.metal1}, ${metal.metal2} 34%, ${metal.metal3});
+  --pv-metal-edge: ${metal.metalEdge};
+  --pv-metal-lip: ${metal.metalLip};
+  --pv-metal-ink: ${metal.metalInk};
+  --pv-mark: ${metal.mark};
+}`
+  })
+  return `/* Generated from src/shared/theme/class-themes.ts (RYT-033, RYT-069, RYT-270, RYT-272). Do not edit by hand. */\n${[...blocks, ...tiles].join('\n')}\n`
 }

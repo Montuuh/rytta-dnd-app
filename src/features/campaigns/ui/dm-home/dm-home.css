@@ -1,0 +1,385 @@
+/* RYT-255 DM command centre. "Ahora" is the one page of the landing, with its one metal action; what
+   waits, the preparation and the ways on are ruled lines, and the table's keys are one strip. */
+
+/* ---- Ahora ---------------------------------------------------------------------------- */
+.dm-now-stack {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.dm-now-card {
+  container-type: inline-size;
+  display: grid;
+  gap: 12px;
+}
+.dm-now-card[data-state='date'] {
+  gap: 16px;
+}
+/* Fixed height while it loads: what follows never moves when the card arrives. */
+.dm-now-card[data-state='loading'] {
+  min-height: 9.5rem;
+  align-content: start;
+}
+.dm-now-skeleton-line {
+  width: 8rem;
+  height: 0.875rem;
+}
+.dm-now-skeleton-title {
+  width: 70%;
+  height: 1.5rem;
+}
+.dm-now-skeleton-action {
+  height: 44px;
+  margin-top: 8px;
+}
+
+/* What the card is about: words for what is live, the voice of the titles for what is not. */
+.dm-now-label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-weight: 600;
+}
+.dm-now-label:not([data-live]),
+.dm-now-pending-title {
+  margin: 0;
+  color: var(--app-muted);
+  font: italic 400 var(--fs-body) / 1.25 var(--font-title);
+}
+.dm-now-label > i {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  margin-inline-start: 3px;
+  border-radius: 50%;
+  background: var(--mark);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--mark) 28%, transparent);
+}
+.dm-now-label[data-live='fight'] > i {
+  background: var(--danger);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--danger) 28%, transparent);
+}
+.dm-now-label-text {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.dm-now-label-value {
+  flex: none;
+  font-family: var(--font-title);
+  font-size: var(--fs-17);
+  font-weight: 700;
+}
+.dm-now-name {
+  margin: 0;
+  font-family: var(--font-title);
+  font-size: var(--fs-h2);
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+/* One line kept for the turn while the encounter's state is read, so the party does not move. */
+.dm-now-turn {
+  min-height: 1.5em;
+  margin: 0;
+  line-height: 1.5;
+}
+.dm-now-turn-now {
+  font-weight: 700;
+}
+.dm-now-turn-after,
+.dm-now-pending-reward,
+.dm-now-fact,
+.dm-now-sub {
+  color: var(--app-muted);
+}
+.dm-now-fact,
+.dm-now-sub {
+  margin: 0;
+}
+.dm-now-fight {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  min-width: 0;
+}
+
+/* A large party scrolls inside its own row; it never widens the card. */
+.dm-now-party {
+  min-width: 0;
+}
+
+/* The calm states keep one height with their thin line (RYT-263: "sin fecha" goes when a session
+   opens), so opening a session moves nothing under the thumb. The card takes what the line leaves.
+   Before the first session there is only a key: a hole kept under it would say nothing. */
+.dm-now-stack:has(> :is([data-state='thread'], [data-state='session'])) {
+  grid-template-rows: 1fr;
+  min-block-size: 19rem;
+}
+
+/* On the day of the game it takes the place of the date, taller than any of them. */
+.dm-now-stack:has(.next-away) {
+  min-block-size: 0;
+}
+
+.dm-now-card:is([data-state='thread'], [data-state='session'], [data-state='first']) {
+  align-content: start;
+}
+
+/* A text on its two lines (RYT-256): room for a last note as long, in every calm state alike. */
+.dm-now-stack:has(> :is([data-state='thread'], [data-state='session']) .dm-now-lines-of[data-cut]) {
+  min-block-size: 22rem;
+}
+
+.dm-now-text {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+/* On a phone: text, party, Continuar. A wide card puts the party on the right of both. */
+@container (min-width: 34rem) {
+  .dm-now-fight {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: 'text party' 'action party';
+    align-items: center;
+    column-gap: 20px;
+  }
+
+  .dm-now-fight > .dm-now-text {
+    grid-area: text;
+  }
+
+  .dm-now-fight > .dm-now-party {
+    grid-area: party;
+    max-width: 22rem;
+  }
+
+  .dm-now-fight > .dm-now-action {
+    grid-area: action;
+  }
+}
+
+.dm-now-scene {
+  margin: 0;
+  font-family: var(--font-title);
+  font-size: var(--fs-h3);
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+/* Two lines, then the whole text under the same press (RYT-256). */
+.dm-now-lines-of {
+  position: relative;
+  display: block;
+}
+
+.dm-now-lines-of[data-cut] {
+  padding-inline-end: 28px;
+}
+
+.dm-now-lines-text {
+  display: block;
+}
+
+.dm-now-lines-of:not([data-open]) > .dm-now-lines-text {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}
+
+/* The whole text is the target; the arrow stands at its end. */
+.dm-now-lines-toggle {
+  position: absolute;
+  inset: 0;
+  min-height: 44px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  border-radius: var(--r-2);
+  color: var(--app-muted);
+}
+
+.dm-now-lines-toggle[aria-expanded='true'] > svg {
+  rotate: 180deg;
+}
+
+.dm-now-link {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: fit-content;
+  min-height: 44px;
+  font-weight: 600;
+}
+
+/* Parts of the page, each under a hairline. */
+.dm-now-pending,
+.dm-now-note {
+  min-width: 0;
+  margin: 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--hairline);
+}
+.dm-now-pending {
+  display: grid;
+  gap: 4px;
+}
+.dm-now-pending-title {
+  display: block;
+}
+.dm-now-pending-row {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  min-height: 56px;
+  margin-bottom: -8px;
+  color: var(--app-text);
+  text-decoration: none;
+}
+.dm-now-pending-row > svg {
+  color: var(--app-muted);
+}
+.dm-now-pending-one {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.dm-now-note-label {
+  display: block;
+  font-size: var(--fs-meta);
+  color: var(--app-muted);
+}
+
+.dm-now-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.dm-now-actions > * {
+  flex: 1 1 9rem;
+}
+/* A narrow card stacks its two actions full width: no label breaks in half a button. */
+@container (max-width: 24rem) {
+  .dm-now-actions {
+    flex-direction: column;
+  }
+  .dm-now-actions > * {
+    flex: none;
+    width: 100%;
+  }
+}
+/* A long label at large text folds in the middle, as the button beside it is centred. */
+.dm-now-action .mantine-Button-label {
+  text-align: center;
+}
+/* Why the button beside it does not start: a line of its own above both. */
+.dm-now-actions > .dm-now-error {
+  flex-basis: 100%;
+}
+.dm-now-error,
+.dm-wait-error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin: 0;
+  color: var(--app-muted);
+}
+
+/* ---- Lines: what else is live, under the card, and what waits ------------------------- */
+.rows.dm-now-lines {
+  border-block: 0;
+}
+.dm-now-lines > .rows-line {
+  min-height: 48px;
+  padding-block: 2px;
+}
+/* Two short lines beside its action on a phone, rather than the action on a row of its own. */
+.dm-now-lines > .dm-wait > .rows-words {
+  flex-basis: 9rem;
+}
+.dm-now-lines .mantine-Button-root {
+  padding-inline: 8px;
+}
+.dm-home .rows-face {
+  min-width: 26px;
+  color: var(--app-muted);
+}
+/* On a phone the name and since when keep their line beside the answer. */
+.rows-line.dm-wait {
+  column-gap: 8px;
+}
+.dm-wait > .rows-act {
+  margin-inline-end: -6px;
+}
+.dm-wait .mantine-Button-root {
+  padding-inline: 13px;
+}
+.dm-wait[data-settled] {
+  background: color-mix(in srgb, var(--success) 9%, transparent);
+}
+.dm-wait[data-settled] > .rows-face {
+  color: var(--success);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .dm-wait[data-settled] {
+    animation: dm-wait-settle 180ms ease-out;
+  }
+}
+@keyframes dm-wait-settle {
+  from {
+    opacity: 0.4;
+  }
+}
+.dm-wait[tabindex='-1']:focus {
+  outline: none;
+}
+.dm-wait[tabindex='-1']:focus-visible {
+  outline: 3px solid var(--app-focus);
+  outline-offset: -3px;
+}
+
+/* ---- En la mesa: one strip of keys, the silhouette over its word ----------------------- */
+.key-strip.dm-keys.dm-keys > * {
+  flex: 1 1 0;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 6px;
+  min-width: min-content;
+  min-height: 84px;
+  padding: 14px 8px 10px;
+  font-size: var(--fs-meta);
+  line-height: 1.2;
+  text-align: center;
+  white-space: normal;
+}
+.dm-keys svg {
+  flex: none;
+}
+.dm-key-detail {
+  display: -webkit-box;
+  overflow: hidden;
+  color: color-mix(in srgb, currentColor 82%, transparent);
+  font-size: var(--fs-tag);
+  font-weight: 400;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+}
+
+/* From 75em the side list of panels is the one home of these destinations on the landing. */
+@media (min-width: 75em) {
+  .dm-home .dm-in-side-nav {
+    display: none;
+  }
+}
+.dm-row-icon {
+  flex: none;
+  width: 24px;
+  color: var(--app-muted);
+}

@@ -4,6 +4,9 @@ export { PortraitPlate } from './ui/portrait-plate'
 export { SheetAttacks } from './ui/sheet-attacks'
 export { inventoryQuery, useCampaignPortraits, useCopyPackPictures } from './api'
 export { ItemIcon } from './ui/item-icon'
+export { ItemThing } from './ui/item-thing'
+export { LyingThing } from './ui/lying-thing'
+export { ItemNote } from './ui/item-note'
 export { EmptyPanel } from './ui/empty-panel'
 export { useItemPicture } from './ui/item-picture'
 export {
@@ -56,6 +59,7 @@ export {
 export type { CatalogueItem, ImportItem, ImportResult } from './domain/catalogue'
 export { toImportItem } from './domain/catalogue'
 export { PackChoice } from './ui/pack-choice'
+export { StarterNotice } from './ui/starter-notice'
 export { TakePackItemsSwitch } from './ui/player-takes'
 export { PackFinds } from './ui/pack-finds'
 export { MergeItems } from './ui/merge-items'
@@ -69,7 +73,7 @@ export { useWeightFormat } from './ui/use-weight'
 export { DefinitionEditor, type GiveOutcome } from './ui/definition-editor'
 export type { EditorStart } from './ui/forge'
 export { DeleteItemDialog } from './ui/delete-item'
-export { categoryIcons, rarityPips } from './ui/item-visuals'
+export { categoryIcons } from './ui/item-visuals'
 export type { BasicItem } from './domain/basic-items'
 export {
   categoryIconDefaults,
@@ -83,6 +87,8 @@ export {
 } from './domain/pack-items'
 
 export { LootDrawer } from './ui/loot-drawer'
+// RYT-265: who gets the gold of a sale, chosen as a destination is.
+export { PayeeChoice } from './ui/destinations'
 export { SquareImageEditor } from './ui/portrait-editor'
 export { ItemSheet } from './ui/item-sheet'
 export { StoreFilters } from './ui/store-filters'
@@ -103,3 +109,9 @@ export {
 export { useItemText } from './ui/item-text'
 // RYT-191: the importer saves items as storeroom definitions.
 export type { DefinitionDraft } from './domain/item'
+// RYT-247: the DM takes back a starting kit from the Bitácora or the gold journal.
+export { StartingKitUndo } from './ui/starting-kit-undo'
+export { startingKitStatusQuery } from './api'
+export type { KitStatus } from './domain/starting-kit'
+// RYT-257: the campaign search lists a satchel as its page does.
+export { groupKey, stackName } from './domain/copy'

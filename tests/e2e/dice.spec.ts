@@ -443,7 +443,8 @@ test('RYT-133 physical dice: each line says what to roll, and the result can be 
   expect(logged(f.calls)).toHaveLength(2)
 })
 
-const spoken = (page: Page) => page.locator('p.visually-hidden[role="status"]')
+/** The sheet's line; the app has others of its own outside the page. */
+const spoken = (page: Page) => page.locator('main p.visually-hidden[role="status"]')
 
 test('RYT-133 dice in the app: Rytta rolls on the server, the card and the strip show its dice', async ({
   page,
@@ -1026,7 +1027,7 @@ test('RYT-133 hit dice follow the campaign dice: typed with physical dice, rolle
     await expect(again.locator('.rest-roll-result-value')).toHaveText('6')
     await expect(again.getByRole('button', { name: 'Tirar por mí' })).toHaveCount(0)
     await expect(again).toContainText('Ya tiraste los dados de golpe: 6.')
-    await expect(again.locator('.rest-stepper-value')).toHaveText('1')
+    await expect(again.locator('.rest-stepper .amount-value')).toHaveText('1')
     expect(f.dice.rolls).toHaveLength(1)
   }
 })
@@ -1533,7 +1534,7 @@ test('RYT-135 hit dice: with the roll log down, the roll made on the rest is sti
   await expect(dice().locator('.rest-roll-result-value')).toHaveText('6')
   await expect(dice()).toContainText('Ya tiraste los dados de golpe: 6.')
   await expect(dice().locator('.rest-dice-faces')).toContainText('Tirada por Rytta')
-  await expect(dice().locator('.rest-stepper-value')).toHaveText('1')
+  await expect(dice().locator('.rest-stepper .amount-value')).toHaveText('1')
   await expect(dice().getByRole('button', { name: 'Tirar por mí' })).toHaveCount(0)
   await expect(dice().getByRole('button', { name: 'Gastar un dado más' })).toHaveAttribute(
     'aria-disabled',
@@ -2196,7 +2197,7 @@ test('RYT-137 hit dice: the roll is kept when a rest is cancelled, and is offere
   await expect(dice().locator('.rest-roll-result-value')).toHaveText('6')
   await expect(dice().getByRole('button', { name: 'Tirar por mí' })).toHaveCount(0)
   await expect(dice()).toContainText('Ya tiraste los dados de golpe: 6.')
-  await expect(dice().locator('.rest-stepper-value')).toHaveText('1')
+  await expect(dice().locator('.rest-stepper .amount-value')).toHaveText('1')
   expect(f.dice.rolls).toHaveLength(1)
   // A rest completes elsewhere (it uses the kept roll up): the next rest offers a new roll.
   f.dice.restsCompleted += 1
@@ -2444,7 +2445,7 @@ test('RYT-137 hit dice: a roll the DM made for the character counts and is said,
     'aria-disabled',
     'true',
   )
-  await expect(dice.locator('.rest-stepper-value')).toHaveText('0')
+  await expect(dice.locator('.rest-stepper .amount-value')).toHaveText('0')
   // The vote that can succeed is the one without dice: it goes through, and nothing is dead.
   const panel = page.getByRole('dialog', { name: 'Descanso del grupo' })
   await panel.getByRole('button', { name: 'Descansar', exact: true }).click()

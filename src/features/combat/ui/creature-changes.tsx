@@ -1,5 +1,6 @@
 import { Text } from '@mantine/core'
 import { useTranslation } from 'react-i18next'
+import { withMinus } from '@/shared/lib/signed'
 
 export type CreatureChange = {
   field: string
@@ -27,7 +28,13 @@ export function CreatureChanges({
   const list = (
     <ul className="creature-change-list">
       {entries.map(({ field, before, after }) => (
-        <li key={field}>{t('bestiary.changes.line', { field, before, after })}</li>
+        <li key={field}>
+          {t('bestiary.changes.line', {
+            field,
+            before: withMinus(before),
+            after: withMinus(after),
+          })}
+        </li>
       ))}
       {sections.map((field) => (
         <li key={field}>{t('bestiary.changes.section', { field })}</li>

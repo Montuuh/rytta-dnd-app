@@ -1,11 +1,12 @@
 import { Button } from '@mantine/core'
-import { HandCoins, ScrollText } from 'lucide-react'
+import { HandCoins } from 'lucide-react'
 import { Link } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { usePromiseTools } from '@/shared/ui/promise-context'
 import { useTreasuryAnalysis } from '../../api'
 import type { Finding } from '../../domain/findings'
 import { isOwed } from '../../domain/gold'
+import { ScrollGlyph } from '@/shared/ui/glyphs/drawings/scroll'
 
 /**
  * RYT-211: the action of the C6 finding ("a completed quest still owes its promise"). One owed
@@ -49,7 +50,7 @@ export function PromiseFindingAction({
       variant="light"
       component={Link}
       to={`/campaign/${campaignId}/quests?quest=${first.quest_id}`}
-      leftSection={<ScrollText size={18} aria-hidden="true" />}
+      leftSection={<ScrollGlyph size={20} aria-hidden="true" />}
       aria-label={t('promises.openQuestAria', { what: headline })}
     >
       {t('promises.openQuest')}

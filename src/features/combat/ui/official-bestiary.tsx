@@ -1,10 +1,14 @@
 import { useState } from 'react'
-import { Button, Group, Menu, Stack, Text } from '@mantine/core'
+import { ActionIcon, Button, Group, Menu, Stack, Text } from '@mantine/core'
+import { useQuery } from '@tanstack/react-query'
 import { Modal } from '@/shared/ui/overlays'
-import { Library, Pencil, RotateCcw } from 'lucide-react'
+import { Ellipsis, Pencil, RotateCcw } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
+import { useAuth } from '@/features/auth'
+import { creaturePacksQuery } from '../api'
 import type { CombatantTemplate } from '../domain/combat'
+import { BookshelfGlyph } from '@/shared/ui/glyphs/drawings/bookshelf'
 
 /** RYT-094: the campaign's creature packs are chosen in the DM Command Center's Content tab. */
 const contentPath = (campaignId: string) => `/campaign/${campaignId}/members?panel=content`
@@ -19,7 +23,7 @@ function ChooseInContent({ campaignId, filled }: { campaignId: string; filled: b
       component={Link}
       to={contentPath(campaignId)}
       variant={filled ? 'filled' : 'light'}
-      leftSection={<Library size={16} aria-hidden="true" />}
+      leftSection={<BookshelfGlyph size={18} aria-hidden="true" />}
     >
       {t('bestiary.packs.choose')}
     </Button>
@@ -42,7 +46,7 @@ export function PacksMissing({ campaignId, compact }: { campaignId: string; comp
   return (
     <div className="bst-empty bst-official-empty">
       <span className="bst-detail-empty-icon" aria-hidden="true">
-        <Library size={28} />
+        <BookshelfGlyph size={28} />
       </span>
       <Text fw={600}>{t('bestiary.official.emptyTitle')}</Text>
       <ChooseInContent campaignId={campaignId} filled />
@@ -61,17 +65,38 @@ export function OfficialElsewhere({ campaignId }: { campaignId: string }) {
   )
 }
 
-/** The way to the campaign's creature packs (hidden creatures, packs), in the head menu. */
-export function PacksMenuItem({ campaignId }: { campaignId: string }) {
+/**
+ * RYT-262: the `···` by the bestiary's title, with the way to the campaign's creature packs. On
+ * phones the command centre's bar holds the title, so the page puts it there. Without a pack in
+ * use the list itself says where to choose one.
+ */
+export function BestiaryMenu({ campaignId }: { campaignId: string }) {
   const { t } = useTranslation()
+  const { state } = useAuth()
+  const packs = useQuery(creaturePacksQuery(state.user!.id, campaignId))
+  if (!packs.data?.some((pack) => pack.enabled)) return null
   return (
-    <Menu.Item
-      component={Link}
-      to={contentPath(campaignId)}
-      leftSection={<Library size={16} aria-hidden="true" />}
-    >
-      {t('bestiary.packs.link')}
-    </Menu.Item>
+    <Menu position="bottom-end" withinPortal zIndex={420}>
+      <Menu.Target>
+        <ActionIcon
+          variant="subtle"
+          size={44}
+          className="bst-head-menu"
+          aria-label={t('bestiary.headMenu')}
+        >
+          <Ellipsis size={20} aria-hidden="true" />
+        </ActionIcon>
+      </Menu.Target>
+      <Menu.Dropdown>
+        <Menu.Item
+          component={Link}
+          to={contentPath(campaignId)}
+          leftSection={<BookshelfGlyph size={18} aria-hidden="true" />}
+        >
+          {t('bestiary.packs.link')}
+        </Menu.Item>
+      </Menu.Dropdown>
+    </Menu>
   )
 }
 

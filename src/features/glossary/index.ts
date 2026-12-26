@@ -14,5 +14,19 @@ export { featureClasses, spellClasses, spellSchools } from './domain/types'
 export { GlossaryEntryText } from './ui/entry-text'
 export { useGlossarySummary } from './ui/entry-summary'
 // RYT-191: the importer saves spells, features, feats and rules as campaign homebrew.
-export { useHomebrewAction } from './api'
+export { homebrewQuery, useHomebrewAction } from './api'
 export { homebrewDraftSchema, homebrewLimits, type HomebrewDraft } from './domain/homebrew'
+// RYT-257: the campaign search reads the catalog, opens entries over itself and forgets on sign-out.
+export type { Catalog, GlossaryCategory, GlossaryEntry } from './domain/catalog'
+export type { GlossaryContextValue } from './ui/glossary-context'
+export type { SheetOrigin } from './domain/sheet-stack'
+export { homebrewParagraphs, type HomebrewEntry } from './domain/homebrew'
+export { stripInline } from './domain/inline'
+export { categoriesOf, type CategorySummary } from './ui/tabs'
+export type { FactKey } from './domain/types'
+export { forgetGlossaryRecents } from './ui/recent'
+// RYT-268: the cheat sheet reads a rule whole above the glossary's layer, with the campaign's text or,
+// without one, with the copy it carries.
+export { buildCatalog } from './domain/catalog'
+export { EntryArticle } from './ui/entry-article'
+export { GlossaryContext } from './ui/glossary-context'

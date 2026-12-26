@@ -31,6 +31,8 @@ const chapter = (over: Partial<Chapter> = {}): Chapter => ({
   title: '',
   summary: '',
   cover: null,
+  written: true,
+  shared: null,
   revision: 1,
   writer: null,
   writer_since: null,

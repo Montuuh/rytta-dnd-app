@@ -1,15 +1,20 @@
 import { useState } from 'react'
-import { Badge, Button, Group, Paper, Stack, Text, TextInput, Title } from '@mantine/core'
+import { Button, Stack, Text, TextInput, Title } from '@mantine/core'
 import { useQuery } from '@tanstack/react-query'
-import { ChevronRight, PawPrint, Plus, Swords } from 'lucide-react'
+import { ChevronRight, Plus } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link, Navigate, useSearchParams } from 'react-router'
 import { useAuth } from '@/features/auth'
 import { QueryFeedback, showsData, StaleLine } from '@/features/campaigns'
+import { focusWhenReady } from '@/shared/ui/focus-when-ready'
+import { useMovingFocus } from '@/shared/ui/use-moving-focus'
+import { EmptyPage } from '@/shared/ui/empty-page'
 import { encountersQuery } from '../api'
 import type { EncounterSummary } from '../domain/combat'
 import { useRunner } from './helpers'
 import { RunnerError } from './parts'
+import { CrossedSwordsGlyph } from '@/shared/ui/glyphs/drawings/crossed-swords'
+import { DragonGlyph } from '@/shared/ui/glyphs/drawings/dragon'
 
 /** DM hub: the live encounter first, then prepared drafts, then history. The bestiary lives in
  * the DM Command Center (ADR 028); old `?tab=bestiary` links go there. */
@@ -21,24 +26,13 @@ export function EncounterList({ campaignId }: { campaignId: string }) {
   return (
     <Stack gap="lg">
       <Encounters campaignId={campaignId} />
-      <Paper className="combat-panel combat-bestiary-link" p="sm">
-        <Group gap="sm" wrap="wrap" align="center">
-          <Group
-            gap="sm"
-            wrap="nowrap"
-            align="flex-start"
-            style={{ flex: '1 1 16rem', minWidth: 0 }}
-          >
-            <PawPrint size={22} className="feature-icon" aria-hidden="true" />
-            <Text size="sm" style={{ flex: 1, minWidth: 0 }}>
-              {t('combat.bestiaryLink.body')}
-            </Text>
-          </Group>
-          <Button component={Link} to={bestiaryPath} variant="light">
-            {t('combat.bestiaryLink.open')}
-          </Button>
-        </Group>
-      </Paper>
+      <div className="combat-bestiary-link">
+        <DragonGlyph size={28} />
+        <Text size="sm">{t('combat.bestiaryLink.body')}</Text>
+        <Button component={Link} to={bestiaryPath} variant="light">
+          {t('combat.bestiaryLink.open')}
+        </Button>
+      </div>
     </Stack>
   )
 }
@@ -49,38 +43,49 @@ function Encounters({ campaignId }: { campaignId: string }) {
   const query = useQuery(encountersQuery(state.user!.id, campaignId))
   const { run, pending, error, trigger, clear } = useRunner(campaignId)
   const [name, setName] = useState('')
+  // The first fight, also another DM's, takes the form from the invitation to its place over the list.
+  const [field] = useMovingFocus<HTMLInputElement>()
   const all = query.data ?? []
   const live = all.filter((e) => e.status === 'initiative' || e.status === 'active')
   const drafts = all.filter((e) => e.status === 'draft')
   const ended = all.filter((e) => e.status === 'ended')
+  const nothing = query.data !== undefined && all.length === 0
+  const create = (
+    <form
+      className="combat-create"
+      onSubmit={async (event) => {
+        event.preventDefault()
+        const value = name.trim()
+        if (!value) return
+        if (!(await run({ kind: 'create', name: value }))) return
+        setName('')
+        // Pressed with the button, the keyboard goes to the field for the next one.
+        if (nothing) focusWhenReady('.combat-create input', { preventScroll: true })
+      }}
+    >
+      <TextInput
+        ref={field}
+        label={t('combat.create.label')}
+        placeholder={t('combat.create.placeholder')}
+        value={name}
+        maxLength={80}
+        onChange={(event) => setName(event.currentTarget.value)}
+      />
+      <Button
+        type="submit"
+        leftSection={<Plus size={16} aria-hidden="true" />}
+        disabled={pending || !name.trim()}
+      >
+        {t('combat.create.submit')}
+      </Button>
+    </form>
+  )
   return (
     <Stack gap="lg">
       {/* Above the create form, so it is not read as that form's failure. */}
       <StaleLine queries={[query]} />
-      <form
-        className="combat-create"
-        onSubmit={async (event) => {
-          event.preventDefault()
-          const value = name.trim()
-          if (!value) return
-          if (await run({ kind: 'create', name: value })) setName('')
-        }}
-      >
-        <TextInput
-          label={t('combat.create.label')}
-          placeholder={t('combat.create.placeholder')}
-          value={name}
-          maxLength={80}
-          onChange={(event) => setName(event.currentTarget.value)}
-        />
-        <Button
-          type="submit"
-          leftSection={<Plus size={16} aria-hidden="true" />}
-          disabled={pending || !name.trim()}
-        >
-          {t('combat.create.submit')}
-        </Button>
-      </form>
+      {/* With nothing prepared yet it belongs to the invitation. */}
+      {!query.isPending && !nothing && create}
       <RunnerError error={error} trigger={trigger} onClose={clear} />
       <QueryFeedback
         pending={query.isPending}
@@ -88,7 +93,15 @@ function Encounters({ campaignId }: { campaignId: string }) {
         cause={query.error}
         retry={() => void query.refetch()}
       />
-      {query.data && all.length === 0 && <Text c="dimmed">{t('combat.list.empty')}</Text>}
+      {nothing && (
+        <EmptyPage
+          painting="empty-pages/combat"
+          title={t('combat.list.emptyTitle')}
+          text={t('combat.list.empty')}
+        >
+          {create}
+        </EmptyPage>
+      )}
       {live.length > 0 && <EncounterGroup title={t('combat.list.live')} items={live} highlight />}
       {drafts.length > 0 && <EncounterGroup title={t('combat.list.drafts')} items={drafts} />}
       {ended.length > 0 && <EncounterGroup title={t('combat.list.ended')} items={ended} />}
@@ -111,40 +124,32 @@ export function EncounterGroup({
       <Title order={2} className="combat-section-title">
         {title}
       </Title>
-      <ul className="combat-cards">
+      <ul className="rows">
         {items.map((item) => (
-          <li key={item.id} className={`combat-card${highlight ? ' is-live' : ''}`}>
+          <li key={item.id} className="rows-line" data-current={highlight || undefined}>
             <Link
               to={item.id}
-              className="combat-card-link"
+              className="rows-press"
               aria-label={t('combat.open', { name: item.name })}
             >
-              <span className="combat-card-icon" aria-hidden="true">
-                <Swords size={20} />
+              <span className="rows-face">
+                <CrossedSwordsGlyph size={24} />
               </span>
-              <span className="combat-card-text">
-                <Text component="span" fw={700} className="combat-card-name">
-                  {item.name}
-                </Text>
-                <Group component="span" gap={6}>
-                  <Badge variant="light" size="sm">
-                    {t(`combat.status.${item.status}`)}
-                  </Badge>
-                  {item.status === 'active' && (
-                    <Text component="span" size="sm" c="dimmed">
-                      {t('combat.round', { round: item.round })}
-                    </Text>
-                  )}
-                  <Text component="span" size="sm" c="dimmed">
-                    {t('combat.combatants', { count: item.combatants })}
-                  </Text>
-                  {item.needs_initiative && (
-                    <Badge color="yellow" variant="light" size="sm">
-                      {t('combat.needsInitiative')}
-                    </Badge>
-                  )}
-                </Group>
+              <span className="rows-words">
+                <span className="rows-name">{item.name}</span>
+                <span className="rows-note tabular">
+                  {[
+                    t(`combat.status.${item.status}`),
+                    item.status === 'active' && t('combat.round', { round: item.round }),
+                    t('combat.combatants', { count: item.combatants }),
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </span>
               </span>
+              {item.needs_initiative && (
+                <span className="combat-mark-word">{t('combat.needsInitiative')}</span>
+              )}
               <ChevronRight size={20} aria-hidden="true" />
             </Link>
           </li>

@@ -1,0 +1,381 @@
+/* RYT-254: the Player's news as ruled lines under their day or session. Unseen lines read in full ink with
+ * a dot of the mark; seen ones go quiet. */
+
+/* ---- bell ---------------------------------------------------------------------------------- */
+.nw-bell-count {
+  min-width: 18px;
+  padding: 0 4px;
+  background: var(--metal-body);
+  color: var(--metal-ink);
+  font-size: var(--fs-tag);
+  font-weight: 700;
+  box-shadow: 0 0 0 1px var(--metal-edge);
+}
+
+/* ---- tray ---------------------------------------------------------------------------------- */
+.nw-tray {
+  background: var(--app-surface);
+}
+.nw-tray-sheet {
+  border-radius: var(--r-3) var(--r-3) 0 0;
+}
+/* A decorative handle: the sheet closes with the cross, Escape or Back, not by dragging. */
+.nw-tray-sheet::before {
+  content: '';
+  display: block;
+  flex: none;
+  width: 36px;
+  height: 4px;
+  margin: 8px auto 0;
+  border-radius: var(--r-1);
+  background: var(--rule);
+}
+.nw-tray-sheet .nw-tray-head {
+  border-radius: var(--r-3) var(--r-3) 0 0;
+}
+.nw-tray-head {
+  background: var(--app-surface);
+  padding-block: 4px;
+}
+.nw-tray-body {
+  padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+}
+.nw-groups {
+  display: grid;
+  gap: 20px;
+}
+.nw-day {
+  margin: 0 0 6px;
+  font: italic 500 var(--fs-17) / 1.3 var(--font-title);
+  color: var(--app-muted);
+}
+.nw-list {
+  container-type: inline-size;
+}
+.nw-row {
+  flex-wrap: nowrap;
+}
+.nw-face-of {
+  width: 40px;
+  min-height: 40px;
+  color: var(--app-muted);
+}
+/* One semantic tone where the news is good or bad; the glyph, not the colour, says what it is. */
+.nw-face-of[data-family='yes'] {
+  color: var(--success);
+}
+.nw-face-of[data-family='no'] {
+  color: var(--danger);
+}
+.nw-entry:not([data-new]) .nw-title {
+  color: var(--app-muted);
+  font-weight: 400;
+}
+.nw-entry[data-undone] .nw-title s {
+  text-decoration-thickness: 1.5px;
+}
+.nw-undone {
+  font-weight: 600;
+  color: var(--app-text);
+}
+.nw-time {
+  flex: none;
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding-top: 4px;
+  font-size: var(--fs-13);
+  color: var(--app-muted);
+}
+.nw-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--mark);
+}
+.nw-more {
+  margin-top: 12px;
+  min-height: 44px;
+}
+.nw-end {
+  margin: 14px 0 0;
+  padding: 10px 8px 0;
+  text-align: center;
+  font-family: var(--font-title);
+  font-style: italic;
+  font-size: var(--fs-meta);
+  color: var(--app-muted);
+}
+.nw-end:focus-visible {
+  outline: 3px solid var(--app-focus);
+  outline-offset: 2px;
+}
+.nw-note {
+  margin: 4px 0 8px;
+  font-size: var(--fs-meta);
+  color: var(--app-muted);
+}
+.nw-empty {
+  border: 0;
+  padding: 32px 12px;
+}
+.nw-empty-mark {
+  color: var(--app-muted);
+}
+.nw-empty-title {
+  font-family: var(--font-title);
+  font-size: var(--fs-h3);
+  font-weight: 600;
+  color: var(--app-text);
+}
+.nw-empty-text {
+  font-size: var(--fs-meta);
+  color: var(--app-muted);
+}
+.nw-loading {
+  display: grid;
+  gap: 4px;
+  padding-top: 8px;
+}
+.nw-skeleton {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 6px 8px;
+}
+.nw-skeleton-chip {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  flex: none;
+}
+.nw-skeleton-lines {
+  flex: 1;
+  display: grid;
+  gap: 6px;
+}
+.nw-skeleton-line {
+  height: 12px;
+  border-radius: var(--r-1);
+}
+.nw-skeleton-line.short {
+  width: 55%;
+}
+
+/* ---- notice -------------------------------------------------------------------------------- */
+.nw-notice {
+  border: 1px solid var(--leather-edge);
+  background: var(--app-raised);
+}
+/* At any text size the notice stays whole: two lines of title, two of summary, and "Ver"
+ * inside the box (beside the text when it fits, under it when it does not). The full text is
+ * in the tray and in the polite announcement. */
+.nw-notice .mantine-Notification-title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.nw-notice-body {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  column-gap: 8px;
+}
+.nw-notice-text {
+  flex: 1 1 12rem;
+  min-width: 0;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  color: var(--app-muted);
+}
+/* Under the header, so the bell, its count and the tab bar stay in sight and reachable. Mantine's container
+ * spans the top of the screen: while it holds the notice, only the notices take touches. */
+.mantine-Notifications-root:has(.nw-notice) {
+  pointer-events: none;
+}
+.mantine-Notifications-root:has(.nw-notice) .mantine-Notification-root {
+  pointer-events: auto;
+}
+.nw-notice {
+  /* The container already stands 1rem from the top. */
+  margin-top: calc(max(var(--nw-notice-top, 60px), 1rem) - 0.5rem);
+}
+@media (max-width: 47.99em) {
+  /* The bell right above says what this is; its width goes to the title. */
+  .nw-notice .mantine-Notification-icon {
+    display: none;
+  }
+}
+.nw-notice-action {
+  flex: none;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 10px;
+  border-radius: var(--r-2);
+  font-weight: 600;
+}
+.nw-notice-action:focus-visible {
+  outline: 3px solid var(--app-focus);
+  outline-offset: 0;
+}
+
+/* ---- loot card ----------------------------------------------------------------------------- */
+.nw-loot {
+  border-radius: var(--r-3);
+  background: var(--page-body);
+  box-shadow: var(--lift-3);
+}
+.nw-loot-body {
+  display: grid;
+  gap: 6px;
+  padding: 12px;
+}
+/* RYT-265: what arrives lies on the wood of the stash's table. Three things share a narrow phone's
+ * width: each gives a little, whole. */
+.nw-loot-art {
+  --thing-size: min(100px, 28cqi);
+  container-type: inline-size;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 186px;
+  border-radius: var(--r-2);
+  overflow: hidden;
+}
+.nw-loot-art[data-count='1'] > .thing {
+  --thing-size: 172px;
+}
+.nw-loot-art > .nw-loot-lead {
+  --thing-size: min(138px, 38cqi);
+}
+.nw-loot-title {
+  display: grid;
+  gap: 4px;
+  margin: 6px 0 0;
+}
+.nw-loot-from {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: inherit;
+  font-size: var(--fs-meta);
+  font-weight: 500;
+  color: var(--app-muted);
+}
+.nw-face {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--leather-edge);
+  background: var(--hollow);
+  color: var(--app-text);
+  font-family: var(--font-title);
+  font-size: var(--fs-13);
+  font-weight: 650;
+}
+.nw-face::before {
+  content: attr(data-letter);
+}
+.nw-loot-name {
+  display: block;
+  margin: 0;
+  font-family: var(--font-title);
+  font-size: var(--fs-h2);
+  font-weight: 650;
+  line-height: 1.15;
+  color: var(--app-text);
+  overflow-wrap: anywhere;
+}
+.nw-loot-meta,
+.nw-loot-more {
+  font-size: var(--fs-meta);
+  color: var(--app-muted);
+}
+.nw-loot-gold {
+  font-weight: 600;
+  color: var(--app-text);
+}
+.nw-loot-lines {
+  display: grid;
+  gap: 2px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.nw-loot-stash {
+  margin-top: 6px;
+  padding-top: 8px;
+  border-top: 1px solid var(--hairline);
+}
+.nw-loot-lines,
+.nw-loot-stash {
+  color: var(--app-text);
+  overflow-wrap: anywhere;
+}
+.nw-loot-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+/* Side by side when both labels fit, stacked when they do not: a label is never cut. */
+.nw-loot-actions > .mantine-Button-root {
+  flex: 1 1 auto;
+  min-width: fit-content;
+  max-width: 100%;
+  height: auto;
+  min-height: 44px;
+}
+.nw-loot-actions .mantine-Button-label {
+  white-space: normal;
+  text-align: center;
+}
+.nw-loot-actions > .mantine-Button-root:last-child {
+  flex-grow: 2;
+}
+
+/* ---- hub ----------------------------------------------------------------------------------- */
+.nw-hub-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--fs-meta);
+  font-weight: 600;
+}
+.nw-hub-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--mark);
+}
+
+/* Narrow phones and large text: the time leaves the title its width and sits under it. */
+@container (max-width: 22em) {
+  .nw-row {
+    flex-wrap: wrap;
+    row-gap: 2px;
+  }
+  .nw-face-of {
+    align-self: flex-start;
+  }
+  .nw-text {
+    flex: 1 1 calc(100% - 52px);
+  }
+  .nw-time {
+    flex-basis: 100%;
+    padding: 0 0 0 52px;
+  }
+}

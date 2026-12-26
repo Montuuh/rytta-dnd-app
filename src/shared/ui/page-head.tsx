@@ -1,8 +1,10 @@
 import type { ReactNode, Ref } from 'react'
 import { Text, Title } from '@mantine/core'
+import { NoteSlot } from './note-slot'
 
 /** The one page heading: an h1 with a short lede, plus primary actions and the refresh
- * control on the same band. Phones keep the band compact so content starts above the fold. */
+ * control on the same band. Phones keep the band compact so content starts above the fold.
+ * Beside the title goes "Nota" while the campaign's notes are at hand (RYT-262). */
 export function PageHead({
   title,
   description,
@@ -12,6 +14,7 @@ export function PageHead({
   headingRef,
   titleClassName,
   compactOnPhone,
+  note = true,
   children,
 }: {
   title: ReactNode
@@ -23,20 +26,25 @@ export function PageHead({
   titleClassName?: string
   /** Hide the lede on phones when the page's own controls (tabs) already explain it. */
   compactOnPhone?: boolean
+  /** A focused task leaves "Nota" out of its header. */
+  note?: boolean
   children?: ReactNode
 }) {
   return (
     <div className="page-head">
       <div className="page-head-main">
         {eyebrow && <Text className="eyebrow">{eyebrow}</Text>}
-        <Title
-          order={1}
-          ref={headingRef}
-          tabIndex={headingRef ? -1 : undefined}
-          className={titleClassName}
-        >
-          {title}
-        </Title>
+        <div className="page-head-title">
+          <Title
+            order={1}
+            ref={headingRef}
+            tabIndex={headingRef ? -1 : undefined}
+            className={titleClassName}
+          >
+            {title}
+          </Title>
+          {note && <NoteSlot place="head" />}
+        </div>
         {description && (
           <Text className={`page-head-lede${compactOnPhone ? ' is-wide-only' : ''}`}>
             {description}

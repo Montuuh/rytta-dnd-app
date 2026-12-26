@@ -1,0 +1,514 @@
+/* RYT-268: what the leaves of the cheat sheet hold; the frame and its colours are in sheet.css. */
+.chs-strip {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  overflow: auto hidden;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+.chs-strip::-webkit-scrollbar {
+  display: none;
+}
+.chs-strip > .chs-leaf {
+  flex: 0 0 100%;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+
+.chs-lines,
+.chs-pace {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.chs-section + .chs-section {
+  border-top: 1px solid var(--rule);
+}
+.chs-section {
+  padding-bottom: 6px;
+}
+.chs-section-title {
+  margin: 0;
+  padding: 9px var(--chs-pad) 4px;
+  font-family: var(--font-title);
+  font-size: var(--fs-17);
+  font-style: italic;
+  font-weight: 500;
+  line-height: 1.25;
+}
+.chs-section-title:has(> button) {
+  padding: 0;
+}
+/* This one opens its rule, which the others cannot do: they have none. */
+.chs-section-title > button {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  min-height: 44px;
+  padding: 6px var(--chs-pad) 4px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+/* The name in the margin, a rule, and what it does. */
+.chs-line {
+  --chs-margin: 7.4rem;
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--chs-margin) minmax(0, 1fr);
+  column-gap: 21px;
+  align-items: baseline;
+  align-content: center;
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 10px 6px 8px;
+  border: 0;
+  background: none;
+  color: var(--chs-ink);
+  font: inherit;
+  line-height: 1.3;
+  text-align: left;
+  -webkit-tap-highlight-color: transparent;
+}
+button.chs-line {
+  cursor: pointer;
+}
+.chs-line::before {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  left: calc(var(--chs-margin) + 18px);
+  width: 1px;
+  background: var(--chs-rule);
+}
+.chs-name {
+  color: var(--app-text);
+  font-family: var(--font-title);
+  font-size: var(--fs-15);
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: right;
+  font-variant-numeric: lining-nums;
+  overflow-wrap: break-word;
+}
+.chs-text {
+  overflow-wrap: break-word;
+}
+.chs-house {
+  color: var(--app-muted);
+  font-family: var(--font-title);
+  white-space: nowrap;
+}
+.chs-line:active,
+.chs-section-title > button:active {
+  background: var(--app-select-tint);
+}
+@media (hover: hover) {
+  button.chs-line:hover,
+  .chs-section-title > button:hover {
+    background: var(--app-select-tint);
+  }
+}
+button.chs-line:focus-visible,
+.chs-section-title > button:focus-visible {
+  outline: 3px solid var(--app-focus);
+  outline-offset: -3px;
+}
+
+/* Tables: the figures are what is looked for. */
+.chs-table {
+  width: 100%;
+  border-collapse: collapse;
+  color: var(--chs-ink);
+  line-height: 1.25;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.chs-table :is(th, td) {
+  padding: 5px 0 5px 8px;
+  text-align: right;
+  vertical-align: baseline;
+}
+.chs-table :is(th, td):first-child {
+  padding-left: var(--chs-pad);
+  text-align: left;
+}
+.chs-table :is(th, td):last-child {
+  padding-right: var(--chs-pad);
+}
+.chs-table th {
+  font-weight: 400;
+}
+.chs-table thead th {
+  padding-block: 0 2px;
+  color: var(--app-muted);
+  font-size: var(--fs-meta);
+}
+.chs-table tbody tr + tr {
+  border-top: 1px solid var(--hairline);
+}
+.chs-table small,
+.chs-pace small {
+  color: var(--app-muted);
+  font-size: var(--fs-meta);
+}
+.chs-table td,
+.chs-pairs dd,
+.chs-pace b {
+  color: var(--app-text);
+  font-family: var(--font-title);
+  font-size: var(--fs-17);
+  font-weight: 700;
+  font-variant-numeric: lining-nums tabular-nums;
+  white-space: nowrap;
+}
+
+.chs-pairs {
+  display: grid;
+  grid-template: repeat(var(--chs-half), auto) / repeat(2, minmax(0, 1fr));
+  grid-auto-flow: column;
+  column-gap: 24px;
+  /* The first of each column has no line over it. */
+  overflow: hidden;
+  margin: 0;
+  padding: 0 var(--chs-pad);
+  color: var(--chs-ink);
+  line-height: 1.25;
+}
+.chs-pairs > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: -1px;
+  padding: 5px 0;
+  border-top: 1px solid var(--hairline);
+}
+.chs-pairs dd {
+  margin: 0;
+}
+
+.chs-pace li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: baseline;
+  column-gap: 14px;
+  padding: 5px var(--chs-pad);
+  color: var(--chs-ink);
+  line-height: 1.25;
+}
+.chs-pace li + li {
+  border-top: 1px solid var(--hairline);
+}
+.chs-pace small {
+  grid-column: 1 / -1;
+}
+
+.chs-source {
+  margin: 0;
+  padding: 12px var(--chs-pad) 4px;
+  border-top: 1px solid var(--hairline);
+  color: var(--app-muted);
+  font-size: var(--fs-meta);
+  line-height: 1.35;
+}
+.chs-lines + .chs-source {
+  margin-top: 6px;
+}
+
+/* A rule read whole, over the leaves. */
+.chs-rule {
+  z-index: 1;
+}
+.chs-back {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  min-height: 48px;
+  padding: 0 var(--chs-pad) 0 10px;
+  border: 0;
+  border-bottom: 1px solid var(--rule);
+  background: var(--chs-bar);
+  color: var(--app-text);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.chs-back:focus-visible {
+  outline: 3px solid var(--app-focus);
+  outline-offset: -3px;
+}
+.chs-article {
+  padding: 10px var(--chs-pad) 0;
+}
+.chs-article .gl-headword:focus {
+  outline: none;
+}
+
+/* At the side: a narrower margin, for a column of 21.5rem. */
+.chs-beside .chs-line {
+  --chs-margin: 7.1rem;
+  column-gap: 17px;
+}
+.chs-beside .chs-line::before {
+  left: calc(var(--chs-margin) + 16px);
+}
+.chs-beside .chs-name {
+  font-size: var(--fs-15);
+}
+
+/* The four leaves at once, for a tablet that stands on the table: smaller letters and rows without
+ * air, and still the whole row to touch. Each leaf leans where the screen folds. */
+.chs-board {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template: minmax(0, 1fr) / 351fr 315fr 240fr 212fr;
+  padding: 0 4px 3px;
+  font-size: var(--fs-meta);
+}
+.chs-stand {
+  position: relative;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
+}
+.chs-stand > .chs-rule {
+  position: absolute;
+  inset: 0;
+}
+.chs-board .chs-leaf {
+  min-height: 0;
+  background: none;
+}
+.chs-board .chs-rule {
+  background: var(--chs-leaf);
+}
+.chs-page {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: linear-gradient(270deg, var(--chs-dim), var(--chs-lit));
+  clip-path: polygon(0 0, 100% 9px, 100% 100%, 0 calc(100% - 7px));
+}
+.chs-stand:nth-child(even) .chs-page {
+  background: linear-gradient(90deg, var(--chs-dim), var(--chs-lit));
+  clip-path: polygon(0 9px, 100% 0, 100% calc(100% - 7px), 0 100%);
+}
+.chs-page-name {
+  margin: 0;
+  padding: 7px 12px 3px;
+  border-bottom: 1px solid var(--rule);
+  font-family: var(--font-title);
+  font-size: var(--fs-20);
+  font-weight: 700;
+  line-height: 1;
+}
+/* Its columns are narrow by design: the names stay in the margin. */
+.chs-page > .chs-scroll {
+  container-name: page;
+  padding-bottom: 4px;
+  scroll-padding-block: 8px 14px;
+  mask-image: linear-gradient(#000 calc(100% - 10px), transparent);
+}
+.chs-board .chs-hinges {
+  margin-block: 9px 7px;
+}
+.chs-stand:last-child > .chs-leaf > .chs-hinges {
+  display: none;
+}
+.chs-board .chs-section {
+  padding-bottom: 1px;
+}
+.chs-board .chs-section-title,
+.chs-board .chs-section-title > button {
+  min-height: 0;
+  padding: 1px 12px 0;
+  font-size: var(--fs-body);
+  line-height: 1.15;
+}
+.chs-board .chs-section-title:has(> button) {
+  padding: 0;
+}
+.chs-board .chs-section-title > button {
+  min-height: 24px;
+}
+.chs-board .chs-line {
+  --chs-margin: 5.7rem;
+  column-gap: 9px;
+  min-height: 24px;
+  padding: 1px 2px;
+  line-height: 1.1;
+}
+.chs-board .chs-line::before {
+  left: calc(var(--chs-margin) + 6.5px);
+}
+.chs-board [data-leaf='combat'] .chs-line {
+  --chs-margin: 5.25rem;
+}
+.chs-board [data-leaf='road'] .chs-line {
+  --chs-margin: 4.9rem;
+}
+/* Each margin is its longest name and a hair more, because a system may draw the letters wider; the
+   Spanish names are shorter. */
+.chs-board:lang(es) .chs-line {
+  --chs-margin: 5.4rem;
+}
+.chs-board:lang(es) [data-leaf='combat'] .chs-line {
+  --chs-margin: 5.3rem;
+}
+.chs-board:lang(es) [data-leaf='road'] .chs-line {
+  --chs-margin: 4.3rem;
+}
+.chs-board .chs-name {
+  font-size: var(--fs-13);
+  letter-spacing: -0.02em;
+}
+.chs-board .chs-text {
+  letter-spacing: -0.02em;
+}
+.chs-board .chs-table :is(th, td) {
+  padding: 1px 0 1px 3px;
+  line-height: 1.18;
+}
+.chs-board .chs-table :is(th, td):first-child {
+  padding-left: 12px;
+}
+/* "5 a 10" is one thing; what has examples after its name wraps between them. */
+.chs-board .chs-table th:not(:has(small)) {
+  white-space: nowrap;
+}
+.chs-board .chs-table :is(th, td):last-child {
+  padding-right: 12px;
+}
+.chs-board :is(.chs-table td, .chs-pairs dd, .chs-pace b) {
+  font-size: var(--fs-15);
+}
+.chs-board :is(.chs-table small, .chs-pace small) {
+  font-size: var(--fs-13);
+}
+.chs-board .chs-table {
+  letter-spacing: -0.02em;
+}
+.chs-board .chs-table thead th {
+  font-size: var(--fs-tag);
+}
+.chs-board .chs-pairs {
+  /* Each column as wide as its own words: none of them breaks. */
+  grid-template-columns: repeat(2, minmax(max-content, 1fr));
+  column-gap: 9px;
+  padding-inline: 12px;
+  letter-spacing: -0.02em;
+  line-height: 1.18;
+}
+.chs-board .chs-pairs > div {
+  gap: 4px;
+  padding-block: 1px;
+}
+.chs-board .chs-pace li {
+  column-gap: 12px;
+  padding: 1px 12px;
+  font-size: var(--fs-meta);
+  letter-spacing: -0.02em;
+  line-height: 1.18;
+}
+.chs-board .chs-pace b {
+  font-size: var(--fs-meta);
+}
+.chs-board .chs-source {
+  padding: 5px 12px 0;
+  font-size: var(--fs-tag);
+  line-height: 1.25;
+}
+/* Together they need to say it once, and Pruebas says it whole. */
+.chs-stand:not([data-leaf='checks'], .chs-over) .chs-source {
+  display: none;
+}
+/* With a laptop's width the tables have room to spare, and the lines take it. */
+@container whole-sheet (min-width: 80rem) {
+  .chs-board {
+    grid-template-columns: 346fr 304fr 249fr 229fr;
+  }
+}
+/* And where the four leave room below, the lines take air. */
+@media (min-width: 80em) and (min-height: 56em) {
+  .chs-board .chs-line {
+    padding-block: 2px;
+  }
+}
+/* A portrait tablet, or larger letters: two by two. */
+@container whole-sheet (max-width: 69.99rem) {
+  .chs-board {
+    grid-template: minmax(0, 1.12fr) minmax(0, 1fr) / repeat(2, minmax(0, 1fr));
+  }
+  .chs-stand:nth-child(2n) > .chs-leaf > .chs-hinges {
+    display: none;
+  }
+}
+
+/* "Lo tuyo", over the four. */
+.chs-veil {
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--app-bg) 62%, transparent);
+}
+.chs-over {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: min(27.5rem, 100%);
+  border-left: 1px solid var(--rule);
+  box-shadow: var(--lift-3);
+}
+
+/* Large text, or a narrow leaf: the margin would take half the line, so the names go above. */
+@container leaf (max-width: 19.5rem) {
+  .chs-line {
+    grid-template-columns: minmax(0, 1fr);
+    padding-inline: var(--chs-pad) 12px;
+  }
+  .chs-line::before {
+    display: none;
+  }
+  .chs-name {
+    text-align: left;
+  }
+  .chs-line + .chs-line,
+  .chs-lines > li + li {
+    border-top: 1px solid var(--hairline);
+  }
+}
+@container leaf (max-width: 17rem) {
+  .chs-table :is(th, td) {
+    padding-left: 5px;
+  }
+  .chs-table :is(th, td):first-child {
+    padding-left: 10px;
+  }
+  .chs-table :is(th, td):last-child {
+    padding-right: 8px;
+  }
+  .chs-pairs {
+    grid-template: none / minmax(0, 1fr);
+    grid-auto-flow: row;
+  }
+  .chs-pace li {
+    grid-template-columns: 2fr 3fr;
+  }
+  .chs-pace li > :first-child {
+    grid-column: 1 / -1;
+    color: var(--app-text);
+  }
+}

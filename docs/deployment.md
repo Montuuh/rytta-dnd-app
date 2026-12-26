@@ -189,6 +189,36 @@ safe: it parses gold as integers and cannot read cent amounts or `merge` rows. F
 instead; a corrective migration can return both switches to their part-1 values but does not
 remove amounts already stored with cents.
 
+## Notice sender: the `push` and `push-pre` functions
+
+RYT-264 (ADR 079) sends notices to phones with Web Push. Two Edge Functions share the code in
+`supabase/functions/_shared/push/`: `push` serves `public` and `push-pre` serves `pre`. Both have
+`verify_jwt = false` in `supabase/config.toml`: the caller is the database (pg_net after a commit, and
+the minute tick), which has no user token. What guards them is the wake token in `x-rytta-push`,
+which the first RPC of every run compares in the database; a wrong or missing one answers 401 and
+does nothing. The token only wakes the function: reading and marking rows uses the secret key the
+platform injects, through four RPCs granted to `service_role` only.
+
+- No secret is set by hand: no function secret, no VAPID key, no token. The function makes its VAPID
+  pair on its first run and stores it through the database's Vault, where the first writer wins; PRE
+  and production each have their own pair.
+- Order: apply the migrations that create the tables and the four RPCs, deploy both functions
+  (without the migration they answer 401), and let the tick wake the function: within minutes
+  `private.push_settings.vapid_public` is not null. Select that, never the token or the secret.
+- The functions log five counts per run (sent, gone, retry, refused, bad) and nothing else: no
+  address, name, campaign, text or key. Do not add logging that breaks this.
+- Free plan: a run stops after 200 notices or 100 seconds and the next tick continues. Each address
+  is called once, without redirects, with a five-second limit, and only if it is on one of the four
+  push services' hosts.
+- To go back, delete the devices (`delete from private.push_devices`) or deploy nothing: without the
+  function the rows wait and expire by themselves. To change the signing key, run
+  `select private.push_renew_keys()` as the owner; the next run makes another and each device
+  subscribes again when it is next opened.
+- Tested here without a push service: encryption against the example of RFC 8291, the signature
+  with Node's own verifier, and the sender against a false database and a false service. Only a real
+  push service tells whether it accepts the signature and the payload; that is the first check after
+  the deployment, on a desktop browser against PRE.
+
 ## Migration first: the sheet's concentration marker
 
 `20261203120000_sheet_concentration.sql` (RYT-134) adds `character_vitals.concentration`. The

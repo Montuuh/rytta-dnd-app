@@ -5,14 +5,20 @@ import { capture, expectTouchTargets, limitMatrix } from './fixtures/audit.ts'
 import { adminServer, ironwoodId } from './fixtures/admin.ts'
 
 // RYT-153: the super admin panel. A super admin opens Administration from the account menu,
-// finds and favourites campaigns, enters one as DM for two hours and leaves it; favourites appear
+// finds and favourites campaigns, enters one as DM until leaving it, and leaves it; favourites appear
 // as Supervised in My campaigns. Everyone else never sees it.
 async function audit(page: Page, scope = '#main-content') {
   await page
     .locator(scope)
     .first()
     .evaluate((node) =>
-      Promise.all(node.getAnimations({ subtree: true }).map((a) => a.finished.catch(() => null))),
+      Promise.all(
+        node
+          .getAnimations({ subtree: true })
+          // The head of a table that slides follows the page's scroll: it has no end to wait for.
+          .filter((a) => a.timeline === document.timeline)
+          .map((a) => a.finished.catch(() => null)),
+      ),
     )
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   await expectTouchTargets(page.locator(scope).first(), 'button:visible, a:visible')
@@ -82,7 +88,7 @@ for (const [language, theme] of [
       .click()
     await expect(page).toHaveURL(new RegExp(`campaign=${ironwoodId}`))
     const enter = page.getByRole('button', {
-      name: es ? 'Entrar como DM · 2 horas' : 'Enter as DM · 2 hours',
+      name: es ? 'Entrar como DM' : 'Enter as DM',
     })
     await expect(enter).toBeVisible()
     await expect(page.getByText('mara@example.com')).toBeVisible()
@@ -94,15 +100,13 @@ for (const [language, theme] of [
   })
 }
 
-test('RYT-153 inside a campaign the super admin sees until when and leaves it', async ({
-  page,
-}, info) => {
+test('RYT-153 inside a campaign the super admin sees it and leaves it', async ({ page }, info) => {
   await identityFixture(page)
   const server = adminServer({ access: [campaignId] })
   await server.install(page)
   await page.goto(`./campaign/${campaignId}`)
   const banner = page.locator('.admin-banner')
-  await expect(banner).toContainText('Administración · eres DM de esta campaña hasta las')
+  await expect(banner).toContainText('Administración · eres DM de esta campaña hasta que salgas')
   await expectTouchTargets(banner, 'button:visible')
   await capture(page, info.outputPath('admin-banner.png'))
   // Leaving the campaign is a member's action, never offered through admin access.
@@ -167,21 +171,28 @@ test('RYT-153 anyone else never sees Administration', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1, name: 'Administración' })).toHaveCount(0)
 })
 
-test('RYT-153 every tab stays in view and a campaign far down the list opens its summary', async ({
+test('RYT-153, RYT-271 the tabs keep one row with the open one in sight, and a campaign far down the list opens its summary', async ({
   page,
 }) => {
   await identityFixture(page)
   await adminServer({ extra: 24 }).install(page)
   await page.goto('./admin')
-  for (const name of ['Campañas', 'Biblioteca', 'Uso', 'Auditoría', 'Cuentas'])
+  const tabs = page.getByRole('tablist').first().getByRole('tab')
+  await expect(tabs.first()).toBeVisible()
+  const tops = await tabs.evaluateAll((all) => all.map((tab) => tab.getBoundingClientRect().top))
+  expect(new Set(tops).size).toBe(1)
+  // What does not fit slides: a tab that is chosen comes whole into sight, the first and the last.
+  for (const name of ['Biblioteca', 'Uso', 'Auditoría', 'Cuentas', 'Campañas']) {
+    await page.getByRole('tab', { name }).click()
     await expect(page.getByRole('tab', { name })).toBeInViewport({ ratio: 1 })
+  }
   const list = page.getByRole('list', { name: 'Campañas' })
   await expect(list.getByRole('listitem')).toHaveCount(26)
   await list.getByRole('button', { name: /^Table 24 DM/ }).click()
   const heading = page.getByRole('heading', { level: 2, name: 'Table 24' })
   await expect(heading).toBeFocused()
   await expect(heading).toBeInViewport()
-  await expect(page.getByRole('button', { name: 'Entrar como DM · 2 horas' })).toBeInViewport()
+  await expect(page.getByRole('button', { name: 'Entrar como DM' })).toBeInViewport()
 })
 
 test('RYT-153 a failed load offers to try again', async ({ page }) => {

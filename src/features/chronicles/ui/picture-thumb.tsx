@@ -49,7 +49,7 @@ export function PictureImage({
       <Text className="chr-viewer-state">{t('viewer.unavailable')}</Text>
     ) : (
       <span role="status" className="chr-viewer-state">
-        <Loader color="var(--app-accent)" />
+        <Loader />
         <VisuallyHidden>{t('viewer.loading')}</VisuallyHidden>
       </span>
     )

@@ -4,8 +4,10 @@ export type CampaignView = {
   playerPreview: boolean
   previewUserId: string | null
   previewLabel: string | null
-  enterPreview?: (userId: string | null, label: string | null) => void
-  exitPreview?: () => void
+  /** "Ver como jugador" in Settings › Módulos activos (RYT-246): the same Player view as the profile
+   * menu and the search (one Player: that preview; several: the choice; none: the anonymous one),
+   * opened on the Player's landing. */
+  requestPlayerPreview?: () => void
 }
 
 export const CampaignViewContext = createContext<CampaignView>({

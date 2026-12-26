@@ -1,0 +1,161 @@
+/* RYT-266 (M9): over the map of the table screen, which darkens; its status row stays in reach. */
+.table-show {
+  position: absolute;
+  z-index: 8;
+  inset: 0;
+  display: grid;
+  padding: 2.5vmin 3vw calc(var(--tt-bar, 4rem) + 1vmin);
+  background: rgb(8 5 3 / 68%); /* style-ok: the map goes dark */
+}
+.table-show-room {
+  container-type: size;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* A picture in a cream frame, whole and as large as it fits. */
+.table-show-frame {
+  --edge: 1.6vmin;
+  --words: clamp(1.25rem, 4.2vmin, 3.5rem);
+  --under: calc(var(--lines) * var(--words) * 1.25 + var(--edge) * 1.6);
+  box-sizing: border-box;
+  max-width: 100cqw;
+  margin: 0;
+  padding: var(--edge);
+  border-radius: var(--r-1);
+  background: #e9dfc8; /* style-ok: the cream of the frame */
+  color: #2a1a10; /* style-ok: its ink */
+  box-shadow: 0 3vmin 9vmin rgb(0 0 0 / 80%); /* style-ok: over the map */
+}
+.table-show-picture {
+  position: relative;
+  width: min(
+    100cqw - var(--edge) * 2,
+    (100cqh - var(--edge) * 2 - var(--under)) * var(--ratio),
+    var(--own)
+  );
+  aspect-ratio: var(--ratio);
+  overflow: hidden;
+}
+.table-show-picture img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.table-show-frame figcaption {
+  /* As wide as its picture, never wider. */
+  width: 0;
+  min-width: 100%;
+  padding-top: calc(var(--edge) * 0.8);
+  font-family: var(--font-title);
+  font-size: var(--words);
+  font-weight: 500;
+  line-height: 1.25;
+  text-align: center;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.table-show-frame figcaption:only-child {
+  width: auto;
+  padding: var(--edge) calc(var(--edge) * 2);
+}
+
+/* A paper at the size of the screen. */
+.paper[data-size='table'] {
+  --paper-base: clamp(1.25rem, 3.5vmin, 3.25rem);
+  --paper-size: calc(var(--paper-base) * var(--fit-table, 1));
+  width: min(100cqw, var(--paper-base) * var(--sheet, 34));
+  max-width: none;
+}
+.paper[data-size='table'][data-kind='note'] {
+  --sheet: 24;
+}
+/* A poster keeps its shape as it shrinks, and leaves its picture less of the screen than a phone does. */
+.paper[data-size='table'][data-kind='poster'] {
+  width: min(100cqw, var(--paper-size) * 21);
+}
+.paper[data-size='table'] .paper-frame > .paper-picture {
+  width: min(100% - 0.6em, 11em * var(--ratio, 1));
+}
+.paper[data-size='table'][data-pictured][data-kind='card'] {
+  --sheet: 48;
+}
+/* The room of a long text is for its words. */
+.table-show[data-long] .paper .paper-sheet {
+  padding: 1.3em 1.5em 1em;
+}
+.table-show[data-long] .paper-text {
+  line-height: 1.42;
+}
+.table-show[data-long] .paper-end {
+  margin-top: 0.4em;
+}
+.table-show[data-long] .paper-seal {
+  width: 3.6em;
+  height: 3.6em;
+}
+@media (orientation: landscape) {
+  .paper[data-size='table'][data-pictured][data-kind='card'] .paper-sheet {
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+    align-items: center;
+  }
+  /* A poster has its picture at the left and its words at the right: both as large as the screen lets. */
+  .paper[data-size='table'][data-pictured][data-kind='poster'] {
+    --picture: min(20em, 17em * var(--ratio, 1));
+    width: min(100cqw, 23em + var(--picture));
+  }
+  .paper[data-size='table'][data-pictured][data-kind='poster'] .paper-sheet {
+    display: grid;
+    /* The words in the middle of the height, however many they are. */
+    grid-template: 1fr repeat(7, auto) 1fr / auto minmax(0, 1fr);
+    column-gap: 1.6em;
+    padding: 1.8em 1.7em 1.6em;
+  }
+  .paper[data-size='table'][data-pictured][data-kind='poster'] .paper-sheet > * {
+    /* Of the sheet, what the picture and the gap leave. */
+    --room: calc(100cqi - var(--picture) - 1.6em);
+    grid-column: 2;
+  }
+  .paper[data-size='table'][data-pictured][data-kind='poster'] .paper-sheet::before {
+    content: '';
+    grid-area: 1 / 2;
+  }
+  .paper[data-size='table'][data-pictured][data-kind='poster'] .paper-sheet > .paper-frame {
+    grid-area: 1 / 1 / -1;
+    align-self: center;
+    margin: 0;
+  }
+  .paper[data-size='table'][data-pictured][data-kind='poster'] .paper-picture {
+    width: var(--picture);
+  }
+  /* A long text goes in two columns, as nobody follows a line across a whole television. */
+  .table-show[data-long] .paper:not([data-kind='poster']) {
+    --sheet: 54;
+  }
+  .table-show[data-long] .paper-text {
+    --room: calc(50cqi - 1em);
+    columns: 2;
+    column-gap: 2em;
+  }
+}
+/* Even at the smallest letters that read from a chair: the end is on every phone. */
+.table-show-room[data-cut] {
+  place-items: start center;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(#000 88%, transparent);
+  mask-image: linear-gradient(#000 88%, transparent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .table-show-room {
+    animation: table-show-in 280ms ease-out;
+  }
+}
+@keyframes table-show-in {
+  from {
+    opacity: 0;
+  }
+}

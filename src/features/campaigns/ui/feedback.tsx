@@ -1,9 +1,11 @@
-import { Alert, Button, Group, Loader, Text } from '@mantine/core'
-import { Link } from 'react-router'
+import { Alert, Group, Loader, Text } from '@mantine/core'
 import { useTranslation } from 'react-i18next'
+import type { ReactNode } from 'react'
 import { WifiOff } from 'lucide-react'
+import { LoadError } from '@/shared/ui/load-error'
 import { MembershipError } from '../domain/campaign'
 import { causeOf } from './load-cause'
+import './feedback.css'
 
 /** Loading and failure of one query. `cause` is the query's error object: it picks a specific
  * line (offline, forbidden, not found); every failure keeps a way out. */
@@ -13,6 +15,7 @@ export function QueryFeedback({
   retry,
   cause,
   secondary = false,
+  shape,
 }: {
   pending: boolean
   error: boolean
@@ -20,8 +23,19 @@ export function QueryFeedback({
   cause?: unknown
   /** A section beside the screen's main content: offline it is one quiet line, not a second card. */
   secondary?: boolean
+  /** Drawn while it loads, in the place of what is coming; the words are then only heard. */
+  shape?: ReactNode
 }) {
   const { t } = useTranslation()
+  if (pending && shape)
+    return (
+      <>
+        <p role="status" className="visually-hidden">
+          {t('common.loading')}
+        </p>
+        {shape}
+      </>
+    )
   if (pending)
     return (
       <Group role="status">
@@ -40,42 +54,10 @@ export function QueryFeedback({
           {t('query.offlineHint')}
         </Text>
       )
-    if (kind === 'offline')
-      return (
-        <div className="offline-placeholder">
-          <WifiOff size={28} aria-hidden="true" className="offline-placeholder-icon" />
-          <Text fw={650} className="offline-placeholder-title">
-            {t('query.offlineTitle')}
-          </Text>
-          <Text size="sm" c="dimmed">
-            {t('query.offlineHint')}
-          </Text>
-          <Button variant="light" onClick={retry}>
-            {t('common.retry')}
-          </Button>
-        </div>
-      )
-    const line = {
-      forbidden: t('query.forbidden'),
-      notFound: t('query.notFound'),
-      unknown: t('query.hint'),
-    }[kind]
-    return (
-      <Alert color="red" title={t('query.error')} role="alert">
-        <Text size="sm" mb="sm">
-          {line}
-        </Text>
-        {kind === 'forbidden' || kind === 'notFound' ? (
-          <Button component={Link} to="/" variant="light">
-            {t('campaign.back')}
-          </Button>
-        ) : (
-          <Button variant="light" onClick={retry}>
-            {t('common.retry')}
-          </Button>
-        )}
-      </Alert>
-    )
+    // The access error of a campaign has a class of its own, and without a connection nothing else
+    // is known: the notice reads the plain reason.
+    const reason = kind === 'forbidden' || kind === 'offline' ? new Error(kind) : cause
+    return <LoadError error={reason} onRetry={retry} />
   }
   return null
 }

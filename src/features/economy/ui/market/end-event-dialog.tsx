@@ -11,6 +11,7 @@ import type { Snapshot } from '../../domain/snapshot'
 import { useEndMarketEvent } from '../../market-api'
 import { KeptRows, PriceRows } from './price-rows'
 import { useMarketText } from './use-market-text'
+import '../sheet.css'
 import './market.css'
 
 /**
@@ -99,7 +100,7 @@ export function EndEventDialog({
     >
       {event && preview && (
         <div className="mk-end-body">
-          <p className="mk-quiet user-copy">{text.effect(event, snapshot)}</p>
+          <p className="eco-quiet user-copy">{text.effect(event, snapshot)}</p>
           <p className="mk-end-summary" data-autofocus tabIndex={-1}>
             {summary(preview.restored.length, preview.kept.length)}
           </p>
@@ -110,7 +111,7 @@ export function EndEventDialog({
           />
           {preview.kept.length > 0 && (
             <div className="mk-staying">
-              <h3 className="mk-h">{t('market.end.staying')}</h3>
+              <h3 className="eco-h">{t('market.end.staying')}</h3>
               <KeptRows rows={preview.kept} snapshot={snapshot} label={t('market.end.staying')} />
             </div>
           )}
@@ -120,7 +121,12 @@ export function EndEventDialog({
             </Alert>
           )}
           <div className="mk-end-actions">
-            <Button variant="default" size="md" disabled={end.isPending} onClick={close}>
+            <Button
+              variant={settled ? 'default' : 'subtle'}
+              size="md"
+              disabled={end.isPending}
+              onClick={close}
+            >
               {settled ? t('common.close') : t('market.end.cancel')}
             </Button>
             {!settled && (

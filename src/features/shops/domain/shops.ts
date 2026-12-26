@@ -145,6 +145,8 @@ export const orderSchema = z.object({
   status: z.enum(orderStatuses),
   total: amount,
   refunded: amount,
+  /** RYT-265 (G9): the gold of this sale is for the group's stash. */
+  pays_stash: z.boolean().default(false),
   player_note: z.string(),
   dm_note: z.string(),
   created_at: z.string(),
@@ -337,6 +339,8 @@ export const shopErrorCodes = [
   'forbidden',
   /** The server does not take cent amounts yet (its release migration is not applied). */
   'cents',
+  /** It left and no answer came: nobody knows whether it was done. */
+  'lost',
   'unavailable',
 ] as const
 export type ShopErrorCode = (typeof shopErrorCodes)[number]
@@ -366,6 +370,16 @@ export function shopError(message: string | undefined, details?: string | null) 
   const match = messageCodes.find(([text]) => message?.includes(text))
   return new ShopError(match?.[1] ?? 'unavailable')
 }
+
+/**
+ * What is known after sending again what had no answer. Only the server's own word on it says it was
+ * not done; without connection, or stopped on the way, it is as unknown as before.
+ */
+export const knownAfter = (unanswered: boolean, code: ShopErrorCode): ShopErrorCode =>
+  unanswered && (code === 'unavailable' || code === 'forbidden') ? 'lost' : code
+
+/** The same intent, whatever its request id: what is sent again must say exactly this. */
+export const intentOf = (action: ShopAction) => JSON.stringify({ ...action, requestId: null })
 
 export type ShopAction =
   | {
@@ -399,6 +413,7 @@ export type ShopAction =
       shopId: string
       characterId: string
       lines: SaleLine[]
+      toStash: boolean
       note: string
       requestId: string
     }

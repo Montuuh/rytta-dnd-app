@@ -7,6 +7,8 @@ import { useGlossary, useSrdLibrary } from '@/features/glossary'
 import { classDefFor } from '../../domain/class-catalog'
 import { useClassCatalog } from '../class-catalog'
 import { Modal } from '@/shared/ui/overlays'
+import { emblemAt } from '@/shared/lib/class-emblem'
+import { PagePainting } from '@/shared/ui/page-painting'
 import { usePhone } from '@/shared/ui/use-viewport'
 import { useApplyLevelUp } from '../../api'
 import {
@@ -21,6 +23,7 @@ import {
   type LevelUpSummary,
 } from '../../domain/level-up'
 import type { Build } from '../../domain/sheet'
+import { useFaceEmblemOf } from '../class-emblem'
 import { useResourceNames } from '../resource-names'
 import { useSubmitGuard } from '../use-submit-guard'
 import { ChoicesStep, DoneView, GrantsStep, HitPointsStep, ReviewStep } from './level-up-steps'
@@ -77,6 +80,7 @@ export function LevelUpSheet({
   const glossary = useGlossary()
   const library = useSrdLibrary()
   const names = useResourceNames()
+  const emblemOf = useFaceEmblemOf()
   const mutation = useApplyLevelUp()
   const submit = useSubmitGuard()
   const [step, setStep] = useState<StepKey>('hp')
@@ -157,7 +161,9 @@ export function LevelUpSheet({
     observer.current = null
     if (!footer || typeof ResizeObserver === 'undefined') return
     const body = footer.parentElement
-    const header = footer.closest('[role="dialog"]')?.querySelector<HTMLElement>('header')
+    const header = footer
+      .closest('[role="dialog"]')
+      ?.querySelector<HTMLElement>('.mantine-Modal-header, .mantine-Drawer-header')
     const measure = () => {
       body?.style.setProperty('--levelup-footer', `${footer.offsetHeight}px`)
       body?.style.setProperty('--levelup-header', `${header?.offsetHeight ?? 0}px`)
@@ -252,10 +258,14 @@ export function LevelUpSheet({
       </div>
       {summary ? (
         <>
-          <h3 className="levelup-heading" ref={heading} tabIndex={-1} data-autofocus>
-            {t('levelUp.done.title', { level: summary.toLevel })}
-          </h3>
-          <DoneView summary={summary} />
+          {/* RYT-269: the level is the character's, so it ends with the emblem of their class. */}
+          <PagePainting src={emblemAt(emblemOf(build.classKey), 300)} className="levelup-emblem" />
+          <div className="levelup-done painted-words">
+            <h3 className="levelup-heading" ref={heading} tabIndex={-1} data-autofocus>
+              {t('levelUp.done.title', { level: summary.toLevel })}
+            </h3>
+            <DoneView summary={summary} />
+          </div>
           <div className="levelup-footer" ref={footerRef}>
             <Group justify="flex-end" gap="sm">
               {onAgain ? (

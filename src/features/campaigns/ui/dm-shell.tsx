@@ -2,18 +2,21 @@ import { useEffect, useId, useRef, useState, type MouseEvent, type ReactNode } f
 import { Link, useNavigate } from 'react-router'
 import { UnstyledButton } from '@mantine/core'
 import { useQuery } from '@tanstack/react-query'
-import { ChevronDown, ChevronLeft, LayoutDashboard } from 'lucide-react'
+import { ChevronDown, ChevronLeft } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/features/auth'
 import { closeOnEscapeWhileOpening } from '@/shared/ui/escape-while-opening'
 import { focusWhenReady } from '@/shared/ui/focus-when-ready'
+import { NoteSlot } from '@/shared/ui/note-slot'
 import { Drawer } from '@/shared/ui/overlays'
 import { PageHead } from '@/shared/ui/page-head'
 import { afterOverlayEntriesSettle } from '@/shared/ui/use-back-to-close'
 import { sentInvitationsQuery } from '../api'
 import { useCampaign } from '../campaign-context'
 import { dmPanelGroups, dmPlaceHref, type DmPanel, type DmPlace } from '../domain/dm-panels'
+import { CoverNavEntry } from './cover-setting'
 import { dmGroupLabels, dmPanelIcons, dmPanelLabels } from './dm-panel-meta'
+import { HouseGlyph } from '@/shared/ui/glyphs/drawings/house'
 import './dm-center.css'
 
 type Counts = { members: number; items: number }
@@ -27,22 +30,42 @@ type Counts = { members: number; items: number }
 export function DmCenterShell({
   current,
   pendingProposals = 0,
+  pendingInvitations,
+  sideNav = 'always',
   refresh,
+  panelMenu,
+  note = true,
   children,
 }: {
   current: DmPlace
   /** Item proposals waiting for review, counted by the page (inventory is not a dependency). */
   pendingProposals?: number
+  /** RYT-255: invitations waiting, when the page already reads them (the shell then does not). */
+  pendingInvitations?: number
+  /** RYT-255 (R6): `wide` shows the side navigation from 75em only; the landing needs the room
+   * for its two columns below that. */
+  sideNav?: 'always' | 'wide'
   /** The refresh control, only where it refetches what is on screen. */
   refresh?: ReactNode
+  /** RYT-262: the panel's own `···`, at the end of the phone bar's title. */
+  panelMenu?: ReactNode
+  /** Without "Nota" in the header when the page offers one of its own. */
+  note?: boolean
   children: ReactNode
 }) {
   const { t } = useTranslation()
   const { state } = useAuth()
   const campaign = useCampaign()
   const navigate = useNavigate()
-  const invitations = useQuery(sentInvitationsQuery(state.user!.id, campaign.id))
-  const counts: Counts = { members: invitations.data?.length ?? 0, items: pendingProposals }
+  const invitations = useQuery({
+    ...sentInvitationsQuery(state.user!.id, campaign.id),
+    enabled: pendingInvitations === undefined,
+  })
+  // RYT-255: on the landing "Te esperan" says what is pending; the side list does not repeat it.
+  const counts: Counts =
+    current === 'home'
+      ? { members: 0, items: 0 }
+      : { members: pendingInvitations ?? invitations.data?.length ?? 0, items: pendingProposals }
   const [sheetOpen, setSheetOpen] = useState(false)
   const switcher = useRef<HTMLButtonElement>(null)
   // An Escape pressed in the same frame as the switcher opens the sheet closes it too.
@@ -97,35 +120,40 @@ export function DmCenterShell({
   const PanelIcon = panel ? dmPanelIcons[panel] : null
 
   return (
-    <div className="dm-shell" data-panel={panel ?? undefined}>
+    <div className="dm-shell" data-panel={panel ?? undefined} data-side-nav={sideNav}>
       <div className="dm-shell-head">
         <PageHead
           title={t('campaign.manage')}
           titleClassName="dm-admin-heading"
           refresh={refresh && <div className="dm-head-refresh">{refresh}</div>}
+          note={note}
         />
       </div>
       {panel && PanelIcon && (
         <div className="dm-phone-bar">
           <div className="dm-phone-bar-row">
-            <Link to={dmPlaceHref(campaign.id, 'home')} className="dm-back-link">
+            <Link to={dmPlaceHref(campaign.id, 'home')} className="quiet-word dm-back-link">
               <ChevronLeft size={18} aria-hidden="true" />
               {t('dm.backHome')}
             </Link>
+            <NoteSlot place="head" />
             {refresh && <div className="dm-phone-refresh">{refresh}</div>}
           </div>
-          <UnstyledButton
-            ref={switcher}
-            className="dm-switcher"
-            aria-haspopup="dialog"
-            aria-expanded={sheetOpen}
-            aria-label={`${t(dmPanelLabels[panel])}, ${t('dm.switchPanel')}`}
-            onClick={openSheet}
-          >
-            <PanelIcon size={20} aria-hidden="true" className="dm-switcher-icon" />
-            <span className="dm-switcher-name">{t(dmPanelLabels[panel])}</span>
-            <ChevronDown size={20} aria-hidden="true" className="dm-switcher-chevron" />
-          </UnstyledButton>
+          <div className="dm-phone-bar-title">
+            <UnstyledButton
+              ref={switcher}
+              className="dm-switcher"
+              aria-haspopup="dialog"
+              aria-expanded={sheetOpen}
+              aria-label={`${t(dmPanelLabels[panel])}, ${t('dm.switchPanel')}`}
+              onClick={openSheet}
+            >
+              <PanelIcon size={24} aria-hidden="true" />
+              <span className="dm-switcher-name">{t(dmPanelLabels[panel])}</span>
+              <ChevronDown size={20} aria-hidden="true" />
+            </UnstyledButton>
+            {panelMenu}
+          </div>
         </div>
       )}
       <div className="dm-shell-body">
@@ -143,7 +171,6 @@ export function DmCenterShell({
           position="bottom"
           size="auto"
           title={t('dm.commandCenter')}
-          className="dm-sheet"
           returnFocus={false}
           closeButtonProps={{ 'aria-label': t('panel.close'), size: 44 }}
         >
@@ -187,7 +214,7 @@ function DmNavList({
   return (
     <>
       <Link to={dmPlaceHref(campaign.id, 'home')} className="dm-nav-link" {...mark('home')}>
-        <LayoutDashboard size={18} aria-hidden="true" />
+        <HouseGlyph size={22} aria-hidden="true" />
         <span className="dm-nav-label">{t('dm.home')}</span>
       </Link>
       {dmPanelGroups.map((group) => (
@@ -196,6 +223,8 @@ function DmNavList({
             {t(dmGroupLabels[group.key])}
           </p>
           <ul aria-labelledby={`${id}-${group.key}`} className="dm-nav-list">
+            {/* RYT-262: the cover opens its sheet from here; on phones it is in the home's settings. */}
+            {group.key === 'settings' && !onChoose && <CoverNavEntry />}
             {group.panels.map((panel) => {
               const Icon = dmPanelIcons[panel]
               const pending = description(panel)
@@ -215,7 +244,7 @@ function DmNavList({
                     aria-describedby={pending ? `${id}-${panel}-pending` : undefined}
                     {...mark(panel)}
                   >
-                    <Icon size={18} aria-hidden="true" />
+                    <Icon size={22} aria-hidden="true" />
                     <span className="dm-nav-label">{t(dmPanelLabels[panel])}</span>
                     {pending && (
                       <span className="dm-nav-count tabular" aria-hidden="true">

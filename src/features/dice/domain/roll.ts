@@ -1,4 +1,5 @@
 import { rollExpressionPattern, type RollKind } from '@/features/campaigns'
+import { MINUS, signedTerm, withMinus } from '@/shared/lib/signed'
 
 /**
  * RYT-133: the dice of one roll. An expression is what the database accepts (`d20+5`, `1d8+3`);
@@ -50,7 +51,7 @@ export function damageExpression(dice: string, bonus: number): string | null {
 
 /** What the table reads: `d20 + 5`, `1d8 − 1`. */
 export function formulaOf(expression: string): string {
-  return expression.replace(/([+-])/g, (sign) => (sign === '+' ? ' + ' : ' − '))
+  return expression.replace(/([+-])/g, (sign) => (sign === '+' ? ' + ' : ` ${MINUS} `))
 }
 
 /** A roll the sheet can make: its kind and label are stored with the result. For checks, saves
@@ -138,13 +139,7 @@ export function rollMaths(expression: string, dice: readonly number[]): RollMath
 /** `14 + 8`, `4 + 6 + 3`, `12 − 1`: the same maths as text for the live region. */
 export function mathsText(maths: RollMaths): string {
   return maths.parts
-    .map((part, index) =>
-      index === 0
-        ? String(part.value)
-        : part.value < 0
-          ? `− ${Math.abs(part.value)}`
-          : `+ ${part.value}`,
-    )
+    .map((part, index) => (index === 0 ? withMinus(part.value) : signedTerm(part.value)))
     .join(' ')
 }
 
@@ -170,7 +165,7 @@ export type TypedTotal =
   | { ok: false; reason: 'format' | 'range'; min?: number; max?: number }
 
 export function typedTotal(expression: string, value: string): TypedTotal {
-  const text = value.trim().replace('−', '-')
+  const text = value.trim().replace(MINUS, '-')
   if (!/^-?[0-9]{1,4}$/.test(text)) return { ok: false, reason: 'format' }
   const total = Number(text)
   const range = totalRange(expression)
@@ -220,6 +215,6 @@ export function announcement(parts: {
   source: string
   seen: string
 }): string {
-  const result = parts.maths ? `${parts.maths} = ${parts.total}` : `${parts.total}`
+  const result = parts.maths ? `${parts.maths} = ${withMinus(parts.total)}` : withMinus(parts.total)
   return `${parts.name}: ${result}. ${parts.source}. ${parts.seen}`
 }

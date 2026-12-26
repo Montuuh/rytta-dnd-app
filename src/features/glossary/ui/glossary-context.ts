@@ -4,6 +4,7 @@ import { createContext, useContext } from 'react'
 import type { Catalog } from '../domain/catalog'
 import type { HomebrewEntry } from '../domain/homebrew'
 import type { Linker } from '../domain/linker'
+import type { SheetOrigin } from '../domain/sheet-stack'
 import type { EntryBodies, GlossaryLanguage } from '../domain/types'
 
 /** Homebrew writes, offered to every glossary surface (page, reference sheet, house rules). */
@@ -39,8 +40,12 @@ export type GlossaryContextValue = {
   homebrewError: unknown
   requestBodies: () => void
   retry: () => void
-  /** Opens the in-place reference sheet for an entry. */
-  open: (id: string) => void
+  /**
+   * Opens the in-place reference sheet for an entry. Over another overlay (the campaign search),
+   * `origin` names the way back: Back, Escape and the back row then return to it one step at a
+   * time, and the close button closes both.
+   */
+  open: (id: string, origin?: SheetOrigin) => void
   /** Glossary page base path, or null when the module is hidden for this viewer. */
   pagePath: string | null
   campaignId: string | null

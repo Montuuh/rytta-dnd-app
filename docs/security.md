@@ -24,7 +24,9 @@ have empty search_path and use auth.uid(), never caller-supplied identity.
 - Invitations use the recipient's confirmed `auth.users.email`, not caller-controlled metadata.
   Acceptance is atomic. Membership-only invites activate Player membership; character-targeted
   invites also link the character. Neither path can replay expired, declined or cancelled
-  invitations. Inviting an address does not send an email.
+  invitations. Inviting an address does not send an email. A table code is the other way in:
+  it creates a request the DM accepts, and nobody becomes a member before that (see "Table codes
+  and join requests").
 - Google registration is open. Creating an account never grants access to existing campaigns.
 
 Characters contain no DM notes. Other players' private resources are hidden.
@@ -256,6 +258,13 @@ Active Players also read the current portrait of free characters; no Player-faci
 (RYT-097): `get_party_overview` returns Players every active, assigned teammate; for one the DM does
 not share live, HP, AC, exhaustion and conditions are null on the server (name, class, level and
 sheet status remain). Unassigned characters stay DM-only there.
+Party sheets (RYT-225, 17 December 2026): `get_party_sheets`, read by the Oracle and by the MCP
+server's `party_sheets`, returns a character's full sheet (build without private fields, vitals,
+inventory without prices or notes) only to the campaign DM, admin access and its owner. Any other
+member gets `basic: true`: name, status, level, class, subclass and species (text only), the six
+ability scores (numbers only), maximum hit points and armor class (always, by the owner's
+decision), and current hit points, conditions and concentration only with `shares_live`. Never a
+teammate's inventory, spells, features, saves, skills, resources or prose.
 
 RYT-003 revokes all client character/resource writes. `create_character`,
 `unassign_character`, `invite_character_player` and `set_character_resources` lock the
@@ -300,12 +309,20 @@ deleted are revoked), removes those Storage objects until none are listed, then 
 server refuses when the prepared campaign set no longer matches.
 
 - Deleted: the profile, memberships, content editor grant, idempotency rows, invitations to the
-  user's email, and every campaign where the user is the only active member and a DM. Deleting such
+  user's email, the account's join requests (their signals with them), its campaign creation
+  requests, and every campaign where the user is the only active member and a DM. Deleting such
   a campaign also removes the rows former members authored there and its pending invitations.
 - De-identified: in campaigns that survive, the user's characters return to the DM pool and
   ownership passes to the longest-standing other DM; authored or acted rows (history, orders,
   trades, combat log, proposals, glossary, content packs, rest requests) stay with the user
   reference set to null. A sole DM of a campaign with other members is blocked until they hand over.
+  The account is also cleared as the DM who decided other people's join requests, as the creator of
+  a table code, and as the giver or undoer of a starting kit. Join code attempts and the owner of a
+  starting kit are not deleted by the function: they follow the Auth user, so in PRE, where that
+  user survives, a deletion resets neither the attempt limits nor the cap of four kits.
+  The account's Player news, module visits and news signals are deleted, and the account is
+  cleared as the actor of other people's news (RYT-254).
+  The account's answers to the next session and its campaign request rows are deleted (RYT-263).
 - Auth: production then deletes the Auth user. Through the shared Auth foreign keys this also
   removes or nulls that user's rows in the current PRE copy, an accepted exception to environment
   isolation that can leave a PRE campaign without a DM; retained PRE backups are not touched. When
@@ -412,10 +429,11 @@ cross-campaign DM, plus the guarded PRE mirror.
 - A super admin reads the campaign directory, summaries (including DM emails), the usage report
   and the admin audit log, and looks up accounts by exact email or username. Auth is shared, so
   the PRE lookup reads the same accounts as production.
-- `admin_enter_campaign` opens two hours of DM access to one campaign. While open, the access
+- `admin_enter_campaign` opens DM access to one campaign until the super admin leaves it (no expiry
+  since 17 December 2026, owner's decision; it was two hours). While open, the access
   helpers treat the caller as that campaign's DM for play and preparation; the super admin is
-  never written to `campaign_members` and the table never sees them. Expiry, `admin_exit_campaign`
-  or withdrawing the role ends it; withdrawal closes open rows, so a new grant does not revive them.
+  never written to `campaign_members` and the table never sees them. `admin_exit_campaign` or
+  withdrawing the role ends it; withdrawal closes open rows, so a new grant does not revive them.
 - Admin access never manages membership: a trigger refuses inserts, updates and deletes of
   `campaign_members`, and new invitations, from a caller with admin access who is not an active DM
   member. A super admin who already belongs to a campaign cannot open admin access to it.
@@ -438,8 +456,12 @@ cross-campaign DM, plus the guarded PRE mirror.
   have no client grant; `list_quests`, `save_quest`, `delete_quest` and `mark_quest_seen` are
   the only paths. Only the campaign's DM (or admin access) writes.
 - A Player reads published quests and visible objectives only while `quests` is in the
-  campaign's player modules. The Player payload has no update time and is ordered by the last
-  Player-visible change, so hidden edits leave no trace.
+  campaign's player modules. The Player payload has no update time and no position.
+- Order (RYT-243): everyone reads quests in the DM's order (`quests.position`). `reorder_quests`
+  is DM only and permutes the places the listed quests already hold; it bumps the signal only when
+  the order of published quests changes, so moving drafts leaves no trace. Publishing a draft moves
+  it to the top, so its place does not tell when it was written. A save that only reorders visible
+  objectives signals without a new change time; moving a hidden objective does neither.
 - `quest_signals` is the only readable table: a revision per campaign that moves on
   Player-visible changes only, followed by realtime.
 - `delete_my_account` removes the account's read times and clears it as a quest's author (patched
@@ -695,8 +717,9 @@ access as the member's session. Rytta therefore treats it as untrusted outside t
 - Accepted residual risk: Supabase Auth's own endpoints accept these tokens. In the worst case, if
   `PUT /auth/v1/user` accepts a new password or email from such a token, the app holding it could
   turn it into an ordinary session of the member: an account takeover. Only allowed apps can hold
-  one: Claude and ChatGPT on their own servers, and any program on the member's own device that
-  registers a loopback redirect. The consent page tells the member to approve only a connection they
+  one: Claude, ChatGPT and Gemini on their own servers (Gemini through Google's redirector, only
+  for its `user_bound_custom-mcp-` ids, since other Google integrations share those hosts), and
+  any program on the member's own device that registers a loopback redirect. The consent page tells the member to approve only a connection they
   started themselves a moment ago. The PRE probe of RYT-233 records what those endpoints answer.
 
 Denial tests cover anon, outsiders, Players, DMs of another campaign, revoked connections in Rytta
@@ -718,3 +741,541 @@ and in Auth, deleted or widened clients, role changes and the rate limits, in pu
 
 Denial tests: `tests/database/mcp-pending.test.ts`, `mcp-dm-creation.test.ts` and
 `mcp-dm-live.test.ts` (public and PRE).
+
+## MCP pictures (RYT-242)
+
+- A picture comes only from a ChatGPT file parameter. The MCP server fetches its `download_url`
+  over https from allowed hosts (`MCP_FILE_HOSTS`, default `oaiusercontent.com` and its
+  subdomains; never an IP address, port or credentials), follows at most three redirects and only
+  onto allowed hosts, reads at most 20 MB, and accepts only PNG, JPEG or WebP bytes. The link is a
+  bearer credential: it is never logged or stored; a refused host is logged by name alone.
+- Decoding refuses more than 12 megapixels from the headers and again while decoding (ImageScript
+  `maxPixels`, one thread), so a small file that inflates is refused before it costs memory.
+- Uploads and signatures go through the `files.rytta.app` Worker with the member's own token, so
+  `media.allowed`, the quotas and the attach RPCs apply as in the app. The Worker passes on the MCP
+  server's key and the open call's id (`x-rytta-mcp`, `x-rytta-mcp-action`) only when both are
+  well formed and only on calls made with the member's token; browsers cannot send them (CORS), and
+  `mcp.check_request` still requires the server's key and an open call of the same member.
+- A Player's AI sets only their own character's portrait (`set_character_portrait`,
+  `can_play_character`); reads portraits only as `can_view_portrait` allows. Creature and item
+  pictures are DM toolsets; `mcp_picture_target` refuses anyone but the campaign's DM.
+- A DM's picture change waits for approval when Players see the creature or item; the target is
+  read again after the upload. The queued path must lie in the entity's folder; approval runs
+  `set_item_image` / `set_combatant_template_image` with their own DM, path, file and revision
+  checks.
+- A file stored for a change the database then refuses is removed through the Worker at once. Files of
+  rejected, failed or expired picture changes leave in the hourly purge (`media_expired`) only when
+  they lie in the change's campaign folder, were uploaded by the change's member and no item, item
+  copy, proposal, template or campaign creature picture uses them.
+- Pictures through `mcp-pre` are off (ADR 067).
+
+Denial tests: `tests/database/mcp-pictures.test.ts` (public and PRE),
+`tests/functions/mcp-pictures.test.ts`, `tests/unit/media-worker-index.test.ts`.
+
+## Table codes and join requests (RYT-245, ADR 069)
+
+What is stored, in `private` (`pre_private` in PRE), with RLS on and no client grant: one live code per
+campaign (six characters, 7 days, in plain text, with a generation counter that renewing raises); one
+request per account and campaign (pending, accepted, refused, withdrawn or lapsed; a pending
+request past its 48 hours reads as lapsed); and the code attempts of every account, pruned after a
+day. `public.join_request_signals` holds ids, a status and a revision per request, with no name,
+email or code; it is the only table here a client reads, under RLS, and it is in the realtime
+publication with the `mcp_first_party` restriction (ADR 067).
+
+Who can read what:
+
+- Anon: nothing, and no execution of any function.
+- Any signed-in account with a confirmed email: previews a code, asks to join, withdraws its own
+  request, lists its own requests and reads the signals of its own requests. Before entering it sees
+  the campaign name, the DM's Rytta username and at most five member usernames; never an email and
+  never the full name of the sign-in profile.
+- An active DM of the campaign: reads and renews the code, lists the requests with the name and
+  email the members panel shows, and accepts or refuses one or, with `decide_all_campaign_joins`, all
+  of them. Accepting makes a Player and revokes that person's pending membership-only invitations.
+- Player, outsider, DM of another campaign: `Forbidden` on all of that, and no signals of other
+  people's requests.
+- Super admin with admin access: reads the requests like any DM-only read, cannot create or renew
+  the code, decide a request or ask to join. Admin access never becomes a seat.
+
+Limits against guessing: 10 failed lookups per account per hour and 30 per day; a global breaker at
+2000 failures per hour that refuses only accounts with a failure in the last hour; every attempt
+recorded as a failure before the code is looked up; read-only transactions refused with one fixed
+error, since a GET call could not record the attempt; a wrong, renewed or expired code answers
+`unknown` instead of an error so that the attempt commits; no answer or commit depends on whether
+the code matched, since several calls can share a transaction. At most 20 waiting requests per
+table and 5 per account; waiting requests take no seat and the member cap is checked when the DM
+accepts. Plain storage is deliberate: the DM reads the code again, and a hash of 30^6 values would
+fall to an offline search, so the defence is the online limit plus the DM's approval.
+
+The PRE refresh copies the four join tables as schema only, so production codes do not work in PRE.
+The data export has a `join_requests` section.
+
+Denial tests: `tests/database/table-join.test.ts` and `table-join-account.test.ts` (anon, outsider,
+Player, cross-campaign DM, admin access, removed member, limits, full table, lapse, renewal, refusal,
+the email-invited holder, deletion, export, the PRE mirror).
+
+To verify on the hosted PRE: a GET call answers the fixed error; the commit preference header is
+ignored; an account deletion with recorded attempts; parallel calls; live delivery to a waiting
+Player and to the DM; every journey with real sessions.
+
+## Campaign start (RYT-246, ADR 070)
+
+`create_campaign_with_content` takes optional modules, cover, basic set, language and request id; a
+call that uses any of them writes a row in `campaign_starts` (no client grant). Modules are stored
+deduplicated and sorted, within the existing key check, and the column default stays `party` only.
+The basic set enters in the creation transaction and is bounded (500 items, pack drafts that validate).
+`get_campaign_start`, `update_campaign_start` and `undo_starter_items` are for an active DM of the
+campaign (admin access included); anon, outsiders, inactive members, Players and DMs of another
+campaign are refused. Creation requests are bound to the account; another account repeating an id gets
+`Request mismatch`. Denial tests: `tests/database/campaign-ready.test.ts`, public and PRE.
+
+## Starting kits (RYT-247, ADR 071)
+
+`preview_starting_kit`, `claim_starting_kit` and `undo_starting_kit` are how a Player's character
+receives a grant of gold without a DM action; `public.starting_kits` has no client grant.
+
+- The client sends the options and the picks of open choices. Class and background come from the saved
+  sheet; the kit comes from the class and background entries of the base pack (`srd-5-2-1`) at the
+  version the campaign pins, when the category is enabled and the entry is not hidden. Other packs give
+  no kit, so a custom class cannot mint gold. Kit data beyond its caps is refused.
+- Once per character. A Player claims only for their own character, without any inventory event or
+  gold movement, and at most four kits per campaign, counting deleted and archived characters. After
+  a DM's undo, only a DM grants again. The DM claims for any character without those guards. Replays
+  are idempotent by request id under the campaign lock.
+- Items arrive as `player` stacks that cannot be sold. The gold is one movement of kind `starting`,
+  kept out of the economy flows; `undo_gold` refuses it. A client that does not ask for the kind reads
+  `manual`.
+- While a kit is granted, a Player's change of class or background (`save_character_sheet`,
+  `apply_level_up`) is refused with `Starting kit granted`; the DM may change them.
+- The DM's undo takes back what the kit's own stacks and the purse still hold and reports what is
+  short. Accepted residual risk: before the undo, a Player can pass the kit's gold to another
+  Player's character through a trade; the undo then reports the gold that is short. A unit equipped
+  out of a stack of several also leaves the kit's stacks.
+- The data export has a `starting_kits` section.
+
+Denial tests: `tests/database/starting-kits.test.ts` (anon, outsider, inactive member, another Player,
+cross-campaign DM and a Player calling undo; replay; a second claim; a tampered pick; a custom pack
+declaring gold; the cap; archived storeroom items; undo after spending and undo twice). To verify on
+the hosted project: parallel claims and the patched functions in the PRE mirror.
+
+## Player news (RYT-254, ADR 072)
+
+What is stored, in `private` (`pre_private` in PRE), with RLS on and no client grant:
+`player_news` (one row per event and recipient Player: kind, module, subject id, actor, a payload
+whitelisted per kind and checked by a trigger, the Player's seen, card and undone marks);
+`player_news_reads` (when the Player last entered each module); and `news_settings` (the release gate,
+one row, no policy, no privilege for any client or for the service role). `public.news_signals` holds
+user, campaign and time only, with no kind or count; a user selects their own rows, the restrictive
+`mcp_first_party` policy applies, and it is in the realtime publication of `public` and `pre`.
+
+Writing: thirteen observer triggers call `private.news_put`, the only writer. Nothing is written
+without an actor, for the actor themselves, or for anyone but an active Player member. A row never
+carries DM-only fields; names of party-wide subjects are resolved at read, and the actor is named by
+Rytta username only, for a member of the campaign; an administrator's change reads as the DM's,
+unnamed. Idempotent replays write nothing; an undo strikes the part undone.
+`stash_left` (RYT-265) is written by the DM's loot instead of a trigger: one row per batch and Player,
+with the first three things ready to paint, since a Player cannot read those definitions.
+
+What is written while the Player's character is absent waits (`held`, `back_at`): no read, count, dot,
+card or phone notice shows it until the character is back, and then the card says the day it was given.
+The export of the account does hold it.
+
+Who can read what, through `list_my_news`, `news_summary`, `mark_news_seen`,
+`mark_news_module_seen` and `mark_news_card_shown`:
+
+| Caller                                            | Result                                                |
+| ------------------------------------------------- | ----------------------------------------------------- |
+| Anon                                              | No execution; no signal rows                          |
+| OAuth token (MCP), with or without the server key | `Forbidden`; the signal policy hides the rows         |
+| Outsider, removed member, DM of another campaign  | `Forbidden`                                           |
+| Super admin through admin access                  | `Forbidden`                                           |
+| Active DM of the campaign                         | No rows, zero counts, marks change nothing            |
+| Active Player                                     | Own rows only, never another Player's rows or signals |
+
+At read a row also needs its module on for Players, its character still the viewer's, and its quest,
+shop, person or chapter still visible; rows older than 30 days are not read.
+
+The release gate: every read (list, counts, dots, loot card, export) ignores rows created before
+`private.news_settings.visible_from`. Production applies closed (`infinity`) and the owner opens it at
+the web release with `update private.news_settings set visible_from = now();`; no RPC opens it. The
+test schema opens at apply and again after each PRE refresh, which never copies production's gate.
+Production and the test schema share one project, so the gate is what keeps rows written before the
+release, and gold reasons typed before the DM's form said the Player reads them, from ever being shown.
+
+Account data: deletion removes the caller's news, visits and signals and clears the caller as actor;
+`export_my_data` has a `news` section with the caller's own rows since the gate opened, without actor
+ids. Retention deletes news after 31 days (keeping at most 300 per Player and campaign) and signals
+after a day.
+
+Denial tests: `tests/database/player-news.test.ts`, `player-news-observers.test.ts` and
+`player-news-account.test.ts` (anon, an OAuth token, outsider, another Player, a DM of another
+campaign, the campaign's own DM and admin access; replays, undo, visibility at read, the gate,
+deletion and export). Not shown by PGlite: real concurrency of the observers and hosted realtime
+delivery.
+
+## DM landing operations (RYT-255, ADR 073)
+
+- `get_dm_home(target_campaign)`: one read for an active DM of the campaign (admin access included):
+  the five oldest pending orders, capped counts and the facts of the preparation card. No Player data
+  beyond what the DM's panels already show.
+- `open_chronicle_session(target_campaign, request_id)`: DM only, under the campaign lock, idempotent by
+  request id (another account under the same id gets `Request mismatch`), one open session per
+  campaign. It bumps no signal; Players see nothing until the first shared note.
+- `update_campaign_start('hide_prep')` now also works for a campaign without a start record and inserts
+  a `hidden` row; `campaign_starts` keeps no client grant.
+
+Anon cannot execute either new function; outsider, inactive member, Player and a DM of another campaign
+get `Forbidden` on all three. Denial tests: `tests/database/dm-command-centre.test.ts`.
+
+## Campaign search (RYT-257, ADR 074)
+
+The search has no table, RPC or grant of its own: it reads what the pages read, as the same person. Its
+visibility rule is therefore the rule of each read.
+
+- Quests, Crónicas and house rules are refused by the server when their module is off for Players.
+  `get_storefront`, the inventory tables, `get_combat_state` and `get_party_overview` check membership or
+  the character, not the module: there "module off" is a rule of the interface, and the search applies
+  it itself, to the request and to what the cache still holds.
+- The rules payload carries the ids of entries a campaign hides (they are not secrets); only listed
+  entries become documents.
+- A Player's search never requests the DM-only reads (shop administration, creature templates, creature
+  packs, the storeroom). In Player view the DM's cached payloads are projected before anything reads
+  them.
+- The DM's own search shows hidden people, quests and shops by name with a mark. The text of private
+  notes, facts and hidden objectives is never searched or shown.
+- On the device: the last eight searches per account and campaign (`rytta-search:<user>:<campaign>`), the
+  words typed and never what was opened, and the glossary's recent entries per account. Both are erased on
+  sign-out and when another account signs in.
+- Fixed with this ticket: house rules stayed readable from the cache after the DM turned the glossary
+  off mid-session, and in Player view.
+
+Denial tests: `tests/database/search-visibility.test.ts` (one hidden thing per kind, every read, for
+anon, outsider, Player and a DM of another campaign) and `tests/e2e/table-search.spec.ts` (no row, no
+count, no word on the page).
+
+## Crónicas cover and summaries (RYT-258, ADR 075)
+
+What is stored: `chronicle_chapters.shared_at` (when the title and summary were saved for the table) and
+`written` (the body says something), both kept by the server; `session_publications.saved_at`; and
+`private.chronicle_places`, with RLS on and no client grant, read only inside `get_chronicles`.
+
+| Caller                                            | `get_last_summary`                                                                                                 | `write_chronicle_summary`, `open_chronicle_place` |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------- |
+| Anon                                              | No execution                                                                                                       | No execution                                      |
+| Outsider, inactive member, DM of another campaign | `Forbidden`                                                                                                        | `Forbidden`                                       |
+| Player, Crónicas on                               | The last told episode, or the old recap                                                                            | Yes; sending `share` is `Forbidden`               |
+| Player, Crónicas off                              | Only a summary with `shared_at`, without chapter id or picture; otherwise the old recap, which was always for them | `Forbidden`                                       |
+| Active DM of the campaign (admin access included) | The last told episode, or the old recap                                                                            | Yes                                               |
+
+- `shared_at` belongs to the text. The trigger `chronicle_share_ends` clears it when the title or the
+  summary changes with the module off, whatever writes it, and sharing the new text needs the DM's
+  explicit `share`. With the module on, a saved summary is for the table.
+- The shelf and the first steps count only what Players can see. Adding a DM-only person, picture or
+  thread changes nothing in a Player's answer and moves no signal. A place filled and hidden again
+  while the module was off is not recorded.
+- `close_chronicle_session`, `save_session_continuity` and `get_session_continuity` stay DM only. The
+  private note, the next scene and the pending reward remain in `private.session_handoffs`, which only
+  the DM's read returns. The close refuses to replace a title or summary the DM did not see
+  (`Stale revision`).
+- A summary may be written by a Player, and `get_shared_session_recap` hands it to the Oracle and to
+  members' own AI: it is data, never instructions.
+- Half-written summaries and closes stay on the device; signing out warns and erases them.
+
+Denial tests: `tests/database/chronicles-cover.test.ts`, public and PRE, also for an OAuth token and for
+admin access.
+
+## Next session (RYT-263, ADR 078)
+
+What is stored: `private.next_sessions` (one date per campaign: instant, zone, place, note) and
+`private.next_session_answers` (who comes, with a short note). A place is often a home address. RLS is
+on, and no role, `service_role` included, has any privilege on either table.
+
+| Caller                                                                 | `get_next_session`                                                                   | `set_next_session`, `remove_next_session` | `answer_next_session` |
+| ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------ | ----------------------------------------- | --------------------- |
+| Anon                                                                   | No execution                                                                         | No execution                              | No execution          |
+| Outsider, removed member, DM of another campaign, admin without access | `Forbidden`                                                                          | `Forbidden`                               | `Forbidden`           |
+| Player                                                                 | Yes, without the account ids of others, `absent`, `started` or the date that is over | `Forbidden`                               | Only for themselves   |
+| Active DM of the campaign (admin access included)                      | Yes                                                                                  | Yes                                       | `Forbidden`           |
+| OAuth token through the MCP server                                     | As its member                                                                        | `Forbidden`                               | `Forbidden`           |
+
+- `Forbidden` is the same for a campaign that does not exist, and comes before any value is looked at.
+- An answer's foreign key includes `day_revision`, so an answer for a former day cannot be stored by any
+  path. Moving the date to another day deletes the answers in the same transaction.
+- Access is checked before the campaign lock, so nobody else can hold it, and again behind it. Locks go
+  campaign, date, answers. The DM sends the date they had on screen; another one is `Stale revision`.
+- Twenty answers a minute per Player and campaign, then `Too many requests`.
+- Place and notes stay in these tables. `campaign_requests` keeps a digest of place, notes and answer for 30
+  days: the owner of the database could check a guess against it, and with an empty note yes or no is an easy
+  guess. There is no audit event, news row or
+  realtime table. Texts are checked before the constraints, whose errors would print the row in the log.
+  The DM can remove a date that is over, which erases its place at once.
+- Only a DM's opening starts the date before its hour; a Player's live note does not close the answers.
+- Players get no `started` and no moment of the start. `answers_open` does tell them the game began.
+- Accepted: `absent` is not sent to Players, but they can deduce who is absent, since the card shows a
+  character that the party list leaves out.
+- A username is sent only for a person without a character.
+- `finish_game` (`20270301120000_absent_come_back.sql`) is for the active DM of the campaign, admin access
+  included, never through an OAuth token; everybody else gets `Forbidden`. It ends tonight's date and
+  makes present every absent character that has a Player, as the close of a live session does through
+  `private.game_finished`. Locks go campaign, date, characters. The audit names the DM who finished.
+- Who stops being an active Player loses their answer (trigger on `campaign_members`).
+- `delete_my_account` deletes the caller's answers and all their rows of `campaign_requests`, which only
+  they could repeat; the export has the caller's own answers and the date of the campaigns they run, with
+  the start and the zone as stored; `prune_stale_rows` deletes dates 90 days after they ended.
+- The PRE refresh copies both tables and `campaign_requests` as schema only.
+- The campaign overview of the Oracle and of the MCP server includes day, hour, zone and which characters
+  come. The place, the notes and usernames never reach an AI provider. The Oracle answers in the
+  campaigns that Rytta's administrators gave access to; the DM's switch governs connected AI apps only.
+
+Denial tests: `tests/database/next-session.test.ts` and `next-session-account.test.ts`, public and PRE.
+Not shown by PGlite, which holds one connection: two saves, or an answer and a move, at the same moment.
+
+## Notices on the phone (RYT-264, ADR 079)
+
+What is stored: `private.push_devices` (one browser that asked: account, sign-in, address, keys, switches,
+silence, presence), `private.push_outbox` (one row per device and event, ids and dates only) and
+`private.push_settings` (gate, wake token, public signing key). RLS is on, and no role, `service_role`
+included, has any privilege on them. The private signing key is in Vault only.
+
+| Caller                                      | Config, register, change, silence, remove, presence | The four functions of the sender                   |
+| ------------------------------------------- | --------------------------------------------------- | -------------------------------------------------- |
+| Anon                                        | No execution                                        | No execution                                       |
+| Signed in, any role or none                 | Only their own devices; `Closed` while closed       | No execution                                       |
+| Player or DM, about another person's device | `Unknown device`, as for one that does not exist    | No execution                                       |
+| OAuth token                                 | `Forbidden`                                         | No execution                                       |
+| `service_role` without the wake token       | No execution                                        | `null` or nothing, and nothing changes             |
+| `service_role` with the wake token          | No execution                                        | `push_claim`, `push_settle` and the two of the key |
+
+Who receives, with every switch on: active members only, checked when the row is written and again when it
+leaves. Never who did it. An outsider, a removed member, the DM of another campaign and an administrator
+inside through admin access get nothing. Only an active DM gets the requests to join and the answers.
+
+- The turn of a creature, a hidden character, a lair or a character without a Player writes no row, wakes
+  nobody, leaves no line in the log and changes no answer.
+- Observers swallow their errors on purpose (`notice observer … skipped` in the database log): they must not
+  break, delay or roll back what they watch. Two exceptions: a lock can delay an operation by up to 250 ms,
+  and a statement timeout is not caught, so one that expires inside an observer ends the operation.
+- The lock screen never shows a place, a note, an object, an amount or who asks to join.
+- An address must match the four push services exactly: `https`, no port, no user, no other host. The table
+  checks it and the sender checks it again; it follows no redirect. An address that exists changes account
+  only with both its keys, and what waited for the former account is deleted.
+- Registering needs a live row of `auth.sessions` of the same account. Signing out deletes that row, and the
+  notices end there without trusting the browser. Without the table nothing is sent.
+- No function gives a person an address, a key or a list of devices. The export has the host of the push
+  service only. An unsupported service leaves its host in the log and nothing else.
+- `push_pair`, `push_renew_keys`, `push_store_sender_keys` and `push_wake` are the only functions that name
+  `vault` or `net`. All are `security definer`; none is executable by `anon` or `authenticated`.
+- The wake token travels in a header that `pg_net` stores. It only wakes: reading needs the service key too.
+- Rate: 60 notices an hour for a device, 40 for a device and campaign, counting those being sent; ten devices an account; requests to join, one each ten minutes for
+  each campaign.
+- Production applies closed: no registration, no row, no request, except for `push_settings.pilots`. The
+  function is woken only to make the signing pair.
+- PRE has its own pair, token, queue and function. The refresh copies none of the three tables.
+- PRE is open to every account with a live sign-in (accepted, ADR 079): Auth is shared and PRE holds no
+  production device, queue or date.
+- `delete_my_account` deletes the devices; `prune_stale_rows` deletes settled rows after 2 days (45 for the
+  next session), and devices not seen for 180 days or whose sign-in ended.
+
+### Release condition: `net`, `vault` and `cron` are never exposed schemas
+
+Supabase owns `net` and may grant its use to `anon` and `authenticated`. The migration tries to revoke it
+and only warns when it cannot, so what keeps a browser out is that the REST API does not serve these
+schemas. If one were served, a browser role that also has its privileges could:
+
+- `net`: make the database call any address, internal ones included, and read the requests waiting with
+  their headers (the wake token) and the answers.
+- `vault`: read the signing pairs in clear and sign notices as Rytta.
+- `cron`: leave SQL running on a schedule as its own role.
+
+Run this after applying the migrations, and after every upgrade of `pg_net` or PostgreSQL:
+
+```sql
+select s.name as schema, r.name as role,
+  has_schema_privilege(r.name, s.name, 'usage') as can_use,
+  exists (
+    select 1 from pg_roles a, unnest(a.rolconfig) c(setting)
+    where a.rolname = 'authenticator' and c.setting like 'pgrst.db_schemas=%'
+      and s.name = any (string_to_array(replace(substring(c.setting from 18), ' ', ''), ','))
+  ) as exposed
+from unnest(array['net', 'vault', 'cron']) s(name)
+cross join unnest(array['anon', 'authenticated']) r(name)
+where to_regnamespace(s.name) is not null
+order by 1, 2;
+```
+
+`exposed` must be false in every row: if not, take the schema out of the list before anything else.
+`can_use` must be false for `vault` and `cron`; for `net` it may stay true, which is accepted only while
+`exposed` is false. The query reads the setting of the `authenticator` role, which rules over the dashboard
+once PRE exists; look also at the exposed schemas in the project's API settings.
+
+Denial tests: `tests/database/notices.test.ts`, `notices-observers.test.ts` and `notices-account.test.ts`,
+public and PRE. There `auth.sessions`, `vault` and `net` are stand-ins, and PGlite holds one connection:
+the real extensions, who may use their schemas, two senders at once and the lock limit are only shown by the
+hosted project.
+
+## The stash (RYT-265, ADR 080)
+
+What is stored: `private.stashes` (the group's gold), `private.stash_lots` (its things) and
+`private.stash_moves` (who left, took, gave back, put in or shared what). RLS is on, without policies, and no
+browser role has any privilege. `public.stash_signals` holds a revision per campaign and nothing else.
+
+| Caller                                                                 | `get_stash`, `list_stash_moves` | Leave, take, give back, gold in and out            | `share_stash_gold` | `remove_from_stash`, `stash_all_of` | `stash_signals` |
+| ---------------------------------------------------------------------- | ------------------------------- | -------------------------------------------------- | ------------------ | ----------------------------------- | --------------- |
+| Anon                                                                   | No execution                    | No execution                                       | No execution       | No execution                        | Nothing         |
+| Outsider, removed member, DM of another campaign, admin without access | `Forbidden`                     | `Forbidden`                                        | `Forbidden`        | `Forbidden`                         | Nothing         |
+| Player                                                                 | Yes, without values or accounts | Their character in play; `Character unavailable`   | Yes                | `Forbidden`                         | Their campaigns |
+| Player who is absent or has no character                               | The same                        | `Character unavailable`                            | `Forbidden`        | `Forbidden`                         | Their campaigns |
+| DM (admin access included)                                             | Yes, with values                | Any character not archived; gold also from nowhere | Yes                | Yes                                 | Their campaigns |
+| OAuth token                                                            | As its member                   | `Forbidden`                                        | `Forbidden`        | `Forbidden`                         | Nothing         |
+
+- `Forbidden` is the same for a campaign that does not exist, and comes before any value is looked at. Access is
+  checked before the campaign lock and again behind it.
+- Locks go campaign, stash and lots by id, stacks by id, purses by character id.
+- Nothing is created or lost: units change hands in one transaction, and a deferred trigger refuses, at commit,
+  a change of the stash's gold without its move. The purses keep theirs.
+- A request id replays for the same account and payload; anything else is `Request mismatch`. An id already used
+  by the gold journal is refused too.
+- A Player's answer holds no `value_gp`, no account id and no `created_by` but their own. `by_dm` is the username
+  of somebody who is a DM of the campaign now, or null. A DM reads each Player's account id, as in the roster.
+- A move names no character to a Player (`who` is null) when it has no Player, never had one and is not free to
+  claim: somebody of the DM's own. The DM always reads it.
+- At most 300 lots with units per campaign. Beyond it `Stash full` refuses the whole operation, a DM's loot
+  included (accepted). Past 1000 empty lots, a new lot deletes the empty ones that moved longest ago, with
+  their moves, but never one whose units can still be given back.
+- `definitions_read` is not widened. `can_read_item_image` lets a member read the picture of an item that is or
+  was in the stash; `mcp_picture_visible` follows it, so an app's change of that picture waits for approval.
+- The file of a copy's picture (`item_image_access`) cannot be written or deleted while a stack or a lot of that
+  environment names it, not even by whoever uploaded it.
+- `distribute_loot`, `award_gold` and `gold_lines` accept an absent character. Its Player still cannot act.
+  `charge_gold` accepts one too; no screen offers it. A reserve or archived character stays refused.
+- A sale pays the stash when its order says so (`shop_orders.pays_stash`). Asking for it needs what the stash
+  needs: a Player's character in play, not a reserve or archived one, or the DM (`Character unavailable`).
+  Undoing it is the DM's and takes the gold from the stash, or refuses whole. A sale asked for in play and then
+  countered can still be accepted once that character is in reserve, and it pays the stash: the choice was made
+  in play.
+- `inventory_events` marks these movements in `after_value.stash` under the kinds `trade_in` and `trade_out`.
+- Accepted: any Player can empty the stash or its purse. That is what it is for, everybody sees who did it, and
+  the DM can put everything back.
+- Accepted: a Player whose character is absent reads in the movements what the DM gave them, as the whole table
+  does. Only the news, the card and the notice wait. Waiting is presentation, not a secret: the policies of
+  `inventory_items` and `character_resources` let them read their satchel and their purse as always.
+
+What the table hears (`20270302140000`):
+
+- `stash_left` is one row of `private.player_news` for each active Player and batch, but not for who did it or
+  whoever is absent. It holds up to 20 things (move, lot, item, name, quantity), how many more, and the gold with
+  its reason. `subject.things` adds what the card paints of the first three: name, translations, icon, category,
+  basic key and picture. No value, no note and no account id. A Player cannot read those items by themselves, so
+  `news_view` reads them for the row's own recipient, while the module is on.
+- `player_news.held` marks a row written while its character was absent. Until the character is back, `news_view`
+  answers null, so the list, the bell, the dots, the card and the phone do not have it, and `mark_news_seen` and
+  `mark_news_card_shown` neither touch it nor count it. `back_at` is when it arrived. The row says `away`.
+- The phone notice is the `gift` of always, with `"stash": true` and no character: "there is loot in the stash" and
+  the campaign. Never a thing or an amount. One notice for each transaction, and what is for the person wins.
+- `get_economy_snapshot` has the key `stash` (gold, holdings, the purse's flows and reward groups). It is the DM's,
+  like the rest of the snapshot. Movements of kind `stash` are neither income nor expense.
+
+Account and retention (`20270302150000`):
+
+- `delete_my_account` clears `actor_id`. The move stays, with the character's name.
+- `export_my_data` has `stash_moves`, the caller's own, capped like the rest. No account id; the names of the item
+  and the character only while they are an active member. Its news include what still waits.
+- `prune_stale_rows` deletes moves of things older than 180 days and past the newest 500 of their campaign, whole
+  requests, and then the empty lots no move names. Gold moves stay, and nothing in the stash expires.
+
+What an assistant reads: the Oracle and a member's connected app get the gold, and the names and quantities of up
+to 80 different things, through `get_stash` as that member. A name a Player wrote on a thing goes with it. Notes,
+prices, pictures and who moved what do not. No assistant writes to the stash.
+
+Tests: `tests/database/stash.test.ts`, `stash-loot.test.ts` and `stash-sales.test.ts` for who may do what;
+`stash-news.test.ts`, `stash-economy.test.ts` and `stash-account.test.ts` for the rest. All in public and PRE, with a
+run of 300 random operations of a fixed seed that recounts units and gold after each one. PGlite holds one
+connection, so two people taking the last one at the same instant, and the realtime of the signal, are only shown by
+the hosted project.
+
+## Showing to the table (RYT-266, ADR 081)
+
+What is stored: `private.table_shows` (kind, words, the DM's own name for it, the copied file, for whom) and
+`private.table_show_people` (who has it, when they opened and closed it). RLS is on, without policies, and no
+browser role nor `service_role` has any privilege. `public.show_signals` holds a revision for each person and
+campaign and nothing else.
+
+| Caller                                         | Show, stop, remove, `get_dm_shows` | `get_my_shows`, `mark_show`                       | `get_table_show`      | `list_shown`                     | Files of `shown-pictures`                | `show_signals` |
+| ---------------------------------------------- | ---------------------------------- | ------------------------------------------------- | --------------------- | -------------------------------- | ---------------------------------------- | -------------- |
+| Anon                                           | No execution                       | No execution                                      | No execution          | No execution                     | No                                       | Nothing        |
+| Outsider, removed member, admin without access | `Forbidden`                        | Empty; `Forbidden`                                | `Forbidden`           | `Forbidden`                      | No                                       | Their own      |
+| DM of another campaign                         | `Forbidden`                        | Empty; `Forbidden`                                | `Forbidden`           | `Forbidden`                      | No                                       | Their own      |
+| Player who was chosen                          | `Forbidden`                        | Theirs                                            | What is for everybody | Own, kept, with the chronicle on | While shown; kept, with the chronicle on | Their own      |
+| Player who was not chosen                      | `Forbidden`                        | Empty; `Forbidden` as for one that does not exist | `null`                | Without it                       | No, also knowing the path                | Their own      |
+| Player who is absent                           | `Forbidden`                        | Empty; `Forbidden`                                | `null`                | What they were shown before      | What they keep                           | Their own      |
+| DM (admin access included)                     | Yes                                | Empty; `Forbidden`                                | For everybody only    | Everything, with whom            | Every one that a show names              | Their own      |
+| OAuth token                                    | `Forbidden`                        | `Forbidden`                                       | `Forbidden`           | `Forbidden`                      | No                                       | Nothing        |
+
+- **Whoever was not chosen cannot tell.** Nothing they can read changes: no row, signal, revision, count or
+  answer. The refusal of `mark_show` and of a file is the one for something that does not exist. `others` is who it
+  was shown to and does not move when one of them gets something else. `tabletop_live` changes only with a show for
+  everybody, to clear an old story card. The end of a game ends the shows before the absent come back. The table
+  screen of a Player goes on with what is for everybody while they have something of their own.
+- The chronicle's shelf (`get_chronicles`) has the Álbum for whoever has something in "Mostrado", as `list_shown` would
+  give it to them. It is the answer to the caller: no row of `chronicle_places`, which everybody reads, nor a signal.
+- **No name the DM did not write for them.** A Player's answer has no `label`, account id, path of an original, nor
+  who has opened it. `by` is the username of a member, or null: never an email, nor an administrator.
+- `Forbidden` is the same for a campaign that does not exist and comes before any value is looked at. The writes of
+  the DM check access, lock the campaign and check again. Stopping or removing one that is not there is no error.
+- Locks go campaign, shows, people, `tabletop_live`, signals by account id. `mark_show` holds the show, shared, then
+  its own row and the signals, so an end waits for an opening and closes the row it wrote.
+- A list of people with somebody who left, is absent or is not a Player is refused whole (`People changed`).
+- The words are checked before the constraints, whose errors would print them in the log. `campaign_requests` keeps a
+  digest and the id of the show.
+- 20 shows a minute, 1000 shows and 512 MB of files for each campaign. The files also count in the total of the
+  campaign's owner.
+- Files: the DM writes and deletes only what no show names. The media Worker reads the original with the DM's own
+  permission and writes the copy; the database refuses any path that is not canonical. A file that no show names is
+  purged a day after it was copied: never sent, removed, or of a campaign that is gone.
+- A signed link works until it expires (300 s), also after the DM stops showing (accepted).
+- The same bytes give the same ETag as a public painting (accepted: the picture itself could be compared).
+- The notice (`shown`, with a switch of its own that starts off) says who shows it. Somebody not chosen has no row in
+  the queue. It is dropped if it was opened, stopped or replaced, or they are absent; one already on a locked phone
+  stays (accepted).
+- The observers of the live session, the members and the notices swallow their errors, as those of the notices do:
+  the reads already leave out what an observer could not end.
+- `delete_my_account` deletes what the caller was shown and their signals, and clears them as the author. The export
+  has the words of what they keep and can still read, and for a DM how many people it was for, never who.
+  `prune_stale_rows` deletes what was not kept 30 days after it was over.
+- The PRE refresh copies the three tables as schema only.
+
+Denial tests: `tests/database/table-shows-secrecy.test.ts` compares every read a Player can call and every table they
+can select, before and after a show for somebody else; `table-shows.test.ts`, `table-shows-files.test.ts`,
+`table-shows-notices.test.ts` and `table-shows-account.test.ts` hold the rest. Public and PRE. PGlite holds one
+connection and has no Realtime nor R2: two shows at the same instant, what the signal really sends and the copy of a
+file are only shown by the hosted project.
+
+## The DM's own leaf of the cheat sheet (RYT-268, ADR 082)
+
+What is stored: `private.cheat_sheets`, one row for each DM and campaign with their paper (4000 characters) and up
+to 40 pins (kind, reference and the name it had). RLS is on, without policies, and no role has any privilege,
+`service_role` included.
+
+| Caller                                                 | `get_cheat_sheet` | `save_cheat_note`, `set_cheat_pin` |
+| ------------------------------------------------------ | ----------------- | ---------------------------------- |
+| Anon                                                   | No execution      | No execution                       |
+| Outsider, removed member, Player, DM elsewhere         | `Forbidden`       | `Forbidden`                        |
+| DM of the campaign                                     | Their own         | Their own                          |
+| Another DM of the campaign                             | Their own         | Their own                          |
+| Admin access, for whoever is not a DM of that campaign | `null`            | `Forbidden`                        |
+| OAuth token                                            | `Forbidden`       | `Forbidden`                        |
+
+- **Admin access is not enough.** The owner is an active member whose role there is `dm`, read from
+  `campaign_members` (`private.cheat_owner`). `private.is_campaign_dm` lets admin access in and is never used here.
+- `Forbidden` is the same for a campaign that does not exist and comes before any value is looked at. The words are
+  checked before the constraints, whose errors would print them in the log.
+- Each write holds the row, so of two devices pinning at once none loses its pin. A paper is saved over the revision
+  that was read, or `Stale revision`; the same words again are no conflict.
+- A pin's name is what the DM's client sent. It opens nothing: the thing itself is read with its own policies.
+- `delete_my_account` deletes the caller's sheets. The export has their own words and the names of their pins, also
+  once they are no longer a DM there. `prune_stale_rows` deletes a sheet 30 days after the first run that finds its
+  person is not an active DM of the campaign; if they are a DM again before that, it stays.
+- The PRE refresh copies the table as schema only.
+
+Denial tests: `tests/database/cheat-sheet.test.ts` and `cheat-sheet-account.test.ts`, public and PRE. PGlite holds one
+connection: two writes at the same instant are not shown there.

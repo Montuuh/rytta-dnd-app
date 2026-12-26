@@ -1,11 +1,11 @@
 import { test, expect, type Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 import { campaignId, identityFixture } from './fixtures/identity.ts'
-import { expectTouchTargets, limitMatrix } from './fixtures/audit.ts'
+import { expectTouchTargets, limitMatrix, handOff } from './fixtures/audit.ts'
 import { combatServer } from './fixtures/combat.ts'
 import { economyServer } from './fixtures/economy.ts'
 
-// RYT-210: the reward sheet. It opens from the quick switcher (`?do=reward`), the loot drawer and
+// RYT-210: the reward sheet. It opens from the campaign search (`?do=reward`), the loot drawer and
 // the end of a fight; it suggests a range from the gap to the next level, rolls the same mean with
 // Rytta dice, names the magic still due and shows where each purse lands. The campaign is invented
 // test data (fixtures/economy.ts); the arithmetic is unit-tested in src/features/economy/domain.
@@ -38,10 +38,10 @@ async function audit(page: Page, name: string) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   expect(
     await dialog.evaluate(
-      (node) => node.querySelector('.rw-scroll')!.scrollWidth <= node.clientWidth,
+      (node) => node.querySelector('.eco-scroll')!.scrollWidth <= node.clientWidth,
     ),
   ).toBe(true)
-  await expectTouchTargets(dialog, 'button:visible, a:visible, label.rw-moment, .rw-person label')
+  await expectTouchTargets(dialog, 'button:visible, a:visible, label.rw-moment, .eco-check label')
   const axe = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
     .include('[role="dialog"]')
@@ -56,13 +56,18 @@ const sheet = (page: Page, es = true) => page.getByRole('dialog', { name: title(
 async function openFromSwitcher(page: Page, es: boolean) {
   await page.goto(home)
   await expect(
-    page.locator('header').getByRole('button', { name: es ? 'Buscar panel o acción' : /Find/ }),
+    page
+      .locator('header')
+      .getByRole('button', { name: es ? 'Buscar en la campaña' : 'Search the campaign' }),
   ).toBeVisible()
   await page.keyboard.press('Control+k')
   await page
-    .getByRole('combobox', { name: es ? 'Buscar panel o acción' : 'Find a panel or action' })
+    .getByRole('combobox', { name: es ? 'Buscar en la campaña' : 'Search the campaign' })
     .fill(es ? 'recompensa' : 'reward')
-  await page.getByRole('option', { name: title(es) }).click()
+  await page
+    .getByRole('option', { name: title(es) })
+    .first()
+    .click()
 }
 
 for (const [language, theme] of [
@@ -71,7 +76,7 @@ for (const [language, theme] of [
   ['es', 'parchment'],
   ['en', 'parchment'],
 ] as const) {
-  test(`RYT-210 the DM opens the reward from the switcher, sees the range and rolls the dice (${language}, ${theme})`, async ({
+  test(`RYT-210 the DM opens the reward from the search, sees the range and rolls the dice (${language}, ${theme})`, async ({
     page,
   }, info) => {
     limitMatrix(
@@ -137,11 +142,11 @@ for (const [language, theme] of [
         .locator('.rw-buttons > *')
         .evaluateAll((nodes) => nodes.map((node) => Math.round(node.getBoundingClientRect().top)))
       expect(new Set(tops).size).toBe(1)
-      const footer = (await dialog.locator('.rw-actions').boundingBox())!
+      const footer = (await dialog.locator('.eco-actions').boundingBox())!
       expect(footer.height).toBeLessThanOrEqual(104)
       // At least half of the first recipient, its name included, shows above the footer; the
       // list scrolls for the rest.
-      const person = (await dialog.locator('.rw-person').first().boundingBox())!
+      const person = (await dialog.locator('.eco-check').first().boundingBox())!
       expect(person.y + person.height / 2).toBeLessThanOrEqual(footer.y + 1)
     }
     await dialog.getByRole('button', { name: es ? /^Copiar/ : /^Copy/ }).click()
@@ -166,7 +171,7 @@ for (const [language, theme] of [
     // Keyboard: Escape closes the sheet and the page stays.
     await page.keyboard.press('Escape')
     await expect(dialog).toHaveCount(0)
-    // The switcher dialog is gone too: focus lands on the page, not on a vanished control.
+    // The search is gone too: focus lands on the page, not on a vanished control.
     expect(await page.evaluate(() => document.activeElement?.tagName !== 'BODY')).toBe(true)
   })
 }
@@ -203,7 +208,10 @@ test('RYT-210 the loot drawer opens the sheet over itself; Escape closes only th
   await page.goto(items)
   await page.getByRole('button', { name: 'Repartir botín', exact: true }).click()
   const loot = page.getByRole('dialog', { name: 'Repartir botín' })
-  await expect(loot).toBeVisible()
+  // It is beside "Añadir oro", past the picker the view opens with.
+  // Back stands on a phone where the key that opened the view was.
+  await handOff(page)
+  await loot.getByRole('button', { name: 'Volver', exact: true }).click()
   await loot.getByRole('button', { name: '¿Cuánto oro doy?' }).click()
   const dialog = sheet(page)
   await expect(dialog.locator('.rw-big')).toBeVisible()

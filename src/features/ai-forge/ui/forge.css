@@ -12,18 +12,13 @@
 .afg-field {
   min-width: 140px;
 }
-.afg-step {
-  min-height: 44px;
-}
 .afg-result {
-  border: 1px solid var(--app-border);
-  border-radius: 10px;
-  background: var(--app-surface);
-  padding: 12px;
+  padding-block: 14px;
+  border-block: 1px solid var(--rule);
 }
 .afg-result:focus-visible,
 .afg-proposals:focus-visible {
-  outline: 2px solid var(--app-focus);
+  outline: 3px solid var(--app-focus);
   outline-offset: 3px;
 }
 .afg-preview {
@@ -37,8 +32,8 @@
 }
 .afg-name {
   margin: 0;
-  font-family: var(--mantine-font-family-headings);
-  font-size: 1.15rem;
+  font-family: var(--font-title);
+  font-size: var(--fs-20);
   font-weight: 650;
   line-height: 1.25;
   overflow-wrap: anywhere;
@@ -52,10 +47,9 @@
 }
 .afg-cr-off {
   color: var(--app-text);
-  border: 1px solid color-mix(in srgb, var(--gold-accent) 60%, var(--app-border));
-  background: var(--gold-soft);
-  border-radius: 8px;
-  padding: 8px 10px;
+  padding: 8px 12px;
+  background: var(--warn-soft);
+  box-shadow: inset 3px 0 0 var(--warn);
 }
 .afg-change {
   display: grid;
@@ -75,28 +69,27 @@
 .afg-propose {
   display: grid;
   gap: 10px;
-  border-top: 1px solid var(--app-border);
+  border-top: 1px solid var(--rule);
   padding-top: 12px;
 }
 .afg-propose-title {
-  font-family: var(--mantine-font-family-headings);
+  font-family: var(--font-title);
 }
 .afg-proposals {
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
-  gap: 8px;
-  border-radius: 10px;
+  border-block: 1px solid var(--rule);
 }
 .afg-proposal {
   display: flex;
   align-items: center;
   gap: 10px;
-  border: 1px solid var(--app-border);
-  border-radius: 10px;
-  background: var(--app-surface);
-  padding: 10px 12px;
+  padding: 10px 0;
+}
+.afg-proposals > * + * {
+  border-top: 1px solid var(--hairline);
 }
 
 .afg-jobs {
@@ -104,14 +97,14 @@
   gap: 12px;
   padding-bottom: 16px;
   margin-bottom: 8px;
-  border-bottom: 1px solid var(--app-border);
+  border-bottom: 1px solid var(--hairline);
 }
 .afg-job {
   display: flex;
   align-items: center;
   gap: 10px;
   min-height: 44px;
-  border-bottom: 1px solid var(--app-border);
+  border-bottom: 1px solid var(--hairline);
   padding-block: 8px;
 }
 .afg-job-state {
@@ -124,12 +117,12 @@
 }
 .afg-session h3 {
   margin: 8px 0 0;
-  font-family: var(--mantine-font-family-headings);
-  font-size: 1rem;
+  font-family: var(--font-title);
+  font-size: var(--fs-body);
   font-weight: 650;
 }
 .afg-piece {
   min-height: 44px;
   padding: 6px 0;
-  border-bottom: 1px solid var(--app-border);
+  border-bottom: 1px solid var(--hairline);
 }

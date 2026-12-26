@@ -1,5 +1,5 @@
 import { useId, type ReactNode } from 'react'
-import { BookMarked, Check, PenTool } from 'lucide-react'
+import { PenTool } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { usePicture } from '@/shared/ui/use-picture'
 import type { ClassDef } from '../../domain/class-catalog'
@@ -7,7 +7,9 @@ import type { Ability } from '../../domain/srd'
 import { packWhenShared } from '../../domain/pack-label'
 import { useClassDefName } from '../class-catalog'
 import { useClassEmblemOf } from '../class-emblem'
-import './class-picker.css'
+import { BookGlyph } from '@/shared/ui/glyphs/drawings/book'
+import '../picks.css'
+import './creation.css'
 
 /**
  * RYT-112: the class chooser of both creation paths. One native radio per painted emblem card
@@ -59,7 +61,7 @@ export function ClassPicker({
         role="radiogroup"
         aria-labelledby={`${id}-label`}
         aria-describedby={description && !hideLabel ? `${id}-hint` : undefined}
-        className="class-picker-grid"
+        className="class-picker-grid pick-keys"
       >
         {options.map((entry) => {
           const key = entry.key
@@ -111,12 +113,12 @@ function ClassArt({ src }: { src: string | undefined }) {
       loading="lazy"
       decoding="async"
       draggable={false}
-      width={72}
-      height={72}
+      width={84}
+      height={84}
       onError={picture.onError}
     />
   ) : (
-    <BookMarked size={28} aria-hidden="true" />
+    <BookGlyph size={28} aria-hidden="true" />
   )
 }
 
@@ -138,11 +140,11 @@ function Card({
   art: ReactNode
 }) {
   return (
-    <label className="class-pick" data-checked={checked || undefined}>
+    <label className="class-pick pick-key" data-checked={checked || undefined}>
       <input
         type="radio"
         name={name}
-        className="class-pick-input"
+        className="pick-input"
         checked={checked}
         onChange={onSelect}
       />
@@ -150,9 +152,7 @@ function Card({
       <span className="class-pick-name">{title}</span>
       {role && <span className="class-pick-role">{role}</span>}
       {meta && <span className="class-pick-meta">{meta}</span>}
-      <span className="class-pick-check" aria-hidden="true">
-        <Check size={14} strokeWidth={3} />
-      </span>
+      <span className="pick-mark" aria-hidden="true" />
     </label>
   )
 }

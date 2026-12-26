@@ -425,6 +425,17 @@ describe('RYT-211 reconstruction', () => {
       'select (select count(*) from public.gold_movements) + (select count(*) from pre.gold_movements) result',
     )
     await db.exec(readFileSync(`supabase/migrations/${migration}`, 'utf8'))
+    // The rerun brings back its own list_gold_movements beside the one RYT-247 replaced it with
+    // (a fifth argument), which makes calls ambiguous: that later migration runs again too.
+    // So do the files of RYT-265, which replaced it once more (a sixth argument) and gave the purses
+    // their way to the stash.
+    for (const later of [
+      '20270214120000_starting_kits.sql',
+      '20270302120000_stash.sql',
+      '20270302125000_stash_rpcs.sql',
+      '20270302130000_stash_loot_and_sales.sql',
+    ])
+      await db.exec(readFileSync(`supabase/migrations/${later}`, 'utf8'))
     expect(
       await scalar<number>(
         'select (select count(*) from public.gold_movements) + (select count(*) from pre.gold_movements) result',
@@ -1208,7 +1219,13 @@ describe('RYT-211 access', () => {
       expect(row).toMatchObject({ definer: true, config: ['search_path=""'] })
     // Only these functions read the journal or the promises; none of them serves Players (the
     // quest projection for Players included). mcp_pending_preview reads it only for an undo_gold
-    // change, a DM-only kind shown to the DM who asked for it (RYT-236).
+    // change, a DM-only kind shown to the DM who asked for it (RYT-236); since RYT-242 that body is
+    // mcp_pending_preview_base, which the new mcp_pending_preview hands every other kind.
+    // RYT-247: claim_starting_kit only asks whether the Player's own character has a movement (and
+    // whether a request id is taken); undo_starting_kit is DM-only. Since 20270215120000 the
+    // movement question is private.starting_kit_block, which starting_kit_status turns into a
+    // boolean about a character the caller may play. RYT-265: stash_begin asks whether a request id
+    // is taken.
     expect(
       await scalar<string[]>(
         `select array_agg(distinct p.proname::text order by p.proname::text) result from pg_proc p
@@ -1218,6 +1235,7 @@ describe('RYT-211 access', () => {
     ).toEqual([
       'award_gold',
       'charge_gold',
+      'claim_starting_kit',
       'delete_my_account',
       'distribute_loot',
       'export_my_data',
@@ -1228,13 +1246,16 @@ describe('RYT-211 access', () => {
       'gold_refs',
       'list_gold_movements',
       'list_reward_promises',
-      'mcp_pending_preview',
+      'mcp_pending_preview_base',
       'move_gold',
       'reward_promise_json',
       'save_reward_promise',
       'set_character_resources',
       'set_reward_promise_status',
+      'starting_kit_block',
+      'stash_begin',
       'undo_gold',
+      'undo_starting_kit',
     ])
     // The own DM naming another campaign's quest or character gets nothing of it.
     await asUser(dm)

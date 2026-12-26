@@ -1,0 +1,29 @@
+.way-row {
+  flex-wrap: nowrap;
+  gap: 0.875rem;
+  min-height: 4.75rem;
+}
+.way-row-icon {
+  width: 2rem;
+}
+.way-row-title {
+  font-family: var(--font-title);
+  font-size: var(--fs-h3);
+  font-weight: 600;
+}
+.way-row-go {
+  flex: none;
+  color: var(--app-muted);
+}
+
+/* A row that is ticked: Mantine's card without its box. */
+.price-sync {
+  margin-top: 6px;
+}
+.price-sync .rows-press {
+  border: 0;
+  background: none;
+}
+.price-sync strong {
+  color: var(--app-text);
+}

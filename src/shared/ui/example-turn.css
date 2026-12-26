@@ -34,5 +34,5 @@
   width: auto;
   height: auto;
   border: 1px solid var(--app-border);
-  border-radius: var(--mantine-radius-md);
+  border-radius: var(--r-2);
 }

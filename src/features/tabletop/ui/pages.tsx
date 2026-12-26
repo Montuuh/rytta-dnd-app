@@ -39,10 +39,13 @@ import { TabletopEditor } from './editor'
 import { TabletopLibrary } from './library'
 import { MeasureTape, PingRipple, StoryPlate } from './overlays'
 import { U } from './palette'
+import { useRouteText } from './distance'
+import { noticesOverBoard } from './notices-over-board'
 import { PhoneChip, PhoneStrip, PhoneTools } from './phone-map'
 import { TableScreen } from './table-screen'
 import { useTurnAnnouncement } from './use-turn-announcement'
 import { useBoardView } from './viewport'
+import { tabRow } from '@/shared/ui/tab-row'
 import './tabletop.css'
 
 /** How far one arrow key moves the map, in screen pixels. */
@@ -147,6 +150,7 @@ function PlayerTabletop({ campaignId }: { campaignId: string }) {
     ) ?? null
   const shown = end && start ? [start, end] : points
   const route = measurePath(shown)
+  const routeText = useRouteText()(route)
   const card = view?.card && dismissed !== view.card.id ? view.card : null
   useBackToClose(Boolean(card), () => setDismissed(card?.id ?? null))
   // Back closes the measure on a phone before it leaves the page (the effects sheet does the same).
@@ -425,7 +429,7 @@ function PlayerTabletop({ campaignId }: { campaignId: string }) {
           />
           {measuring && (
             <PhoneChip
-              feet={shown.length > 1 ? route.feet : null}
+              route={shown.length > 1 ? route : null}
               canClear={points.length > 0}
               onClear={() => setPoints([])}
             />
@@ -493,7 +497,7 @@ function PlayerTabletop({ campaignId }: { campaignId: string }) {
             />
             {shown.length > 1 && (
               <span className="tt-readout-feet" aria-live="polite">
-                {t('tabletop.measure.feet', { count: route.feet })}
+                {routeText.primary}
               </span>
             )}
             {points.length > 0 && (
@@ -502,9 +506,14 @@ function PlayerTabletop({ campaignId }: { campaignId: string }) {
               </button>
             )}
           </div>
-          <div className="tt-board-frame tt-player-board">
+          <div className="tt-board-frame tt-player-board" ref={noticesOverBoard}>
             {world}
-            <div className="tt-zoom" role="group" aria-label={t('tabletop.zoom.label')}>
+            <div
+              ref={tabRow}
+              className="tt-zoom key-strip"
+              role="group"
+              aria-label={t('tabletop.zoom.label')}
+            >
               <button
                 type="button"
                 className="tt-icon-button"

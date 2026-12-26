@@ -19,7 +19,11 @@
  * Each build has its own cache; activating a new worker deletes the caches of older builds. A new
  * worker waits until the page asks it to take over (the version notice's Reload) or every tab of
  * the old build is closed, so an open form never loses its input to a forced reload.
+ *
+ * RYT-264: the same worker shows the notices on the phone (push-worker.mts). They store nothing here.
  */
+
+import { pushWorkerSource } from './push-worker.mts'
 
 /** Same-origin URLs the shell needs: index.html, its scripts, styles and preloads, the manifest. */
 export function shellUrls(html: string, base: string): string[] {
@@ -56,10 +60,11 @@ export function route(
     return 'route'
   }
   if (url.search) return 'network'
-  // Hashed build files, and the few images every screen shows (brand, icons, empty states).
+  // Hashed build files, and the few images of the interface itself (brand, icons, empty pages,
+  // the wood of the stash).
   if (
-    ['assets/', 'icons/', 'art/brand/', 'art/empty/'].some((dir) =>
-      url.pathname.startsWith(scope.base + dir),
+    ['assets/', 'icons/', 'art/brand/', 'art/empty/', 'art/empty-pages/', 'art/stash/'].some(
+      (dir) => url.pathname.startsWith(scope.base + dir),
     )
   )
     return 'asset'
@@ -123,6 +128,8 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('message', (event) => {
   if (event.data === 'rytta-activate') self.skipWaiting()
+  // A page subscribes to notices only with a worker that can show them; an older one says nothing.
+  if (event.data === 'rytta-push?' && event.ports[0]) event.ports[0].postMessage(true)
   // Build files the page loaded before this worker controlled it (the first visit).
   if (event.data && event.data.type === 'rytta-loaded' && Array.isArray(event.data.urls)) {
     const urls = event.data.urls.filter(
@@ -187,5 +194,5 @@ self.addEventListener('fetch', (event) => {
     ),
   )
 })
-`
+${pushWorkerSource()}`
 }

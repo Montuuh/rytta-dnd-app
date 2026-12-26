@@ -107,6 +107,14 @@ export type ChronicleFunctions = {
     Args: { target_campaign: string; target_thread: string; expected_revision: number }
     Returns: Json
   }
+  // RYT-238 (20270202120000_chronicle_factions): memberships of factions.
+  save_chronicle_membership: { Args: Element & { target_membership: string }; Returns: Json }
+  delete_chronicle_membership: {
+    Args: { target_campaign: string; target_membership: string; expected_revision: number }
+    Returns: Json
+  }
+  // RYT-240 (20270210120000_chronicle_batch): several of these writes in one transaction.
+  apply_chronicle_batch: { Args: { target_campaign: string; operations: Json }; Returns: Json }
   save_chronicle_sticky: { Args: Element & { target_sticky: string }; Returns: Json }
   delete_chronicle_sticky: {
     Args: { target_campaign: string; target_sticky: string; expected_revision: number }
@@ -255,4 +263,9 @@ export type ChronicleFunctions = {
     }
     Returns: Json
   }
+  // RYT-258 (20270222120000_chronicle_cover): the cover. close_chronicle_session's payload also takes
+  // summary, summary_revision and share (20270223120000_session_summary_in_the_episode).
+  get_last_summary: { Args: { target_campaign: string }; Returns: Json }
+  open_chronicle_place: { Args: { target_campaign: string; place: string }; Returns: Json }
+  write_chronicle_summary: { Args: Element & { target_chapter: string }; Returns: Json }
 }

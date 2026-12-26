@@ -26,6 +26,8 @@ export type Context = {
   listingsByDefinition: Map<string, SnapshotListing[]>
   /** Purse wealth per character: gold plus the reference value of non-magic holdings. */
   wealth: Map<string, number>
+  /** RYT-265: the stash's worth, counted as a purse's; 0 without one. */
+  stashWealth: number
   /** Magic stacks held by dm or shop per definition (Player stacks mint nothing). */
   magicHeld: Map<string, number>
   /** Characters of each shop's audience. */
@@ -81,6 +83,8 @@ export function buildContext(snapshot: Snapshot): Context {
   }
   const audience = new Map(snapshot.shops.map((s) => [s.id, shopAudience(s, characters)]))
 
+  const unitPrice = (definition: Definition) =>
+    references.get(definition.id)?.gp ?? definition.value_gp ?? 0
   const wealth = new Map(characters.map((c) => [c.id, c.gold]))
   const magicHeld = new Map<string, number>()
   for (const holding of snapshot.holdings) {
@@ -94,11 +98,16 @@ export function buildContext(snapshot: Snapshot): Context {
         )
       continue
     }
-    const unit = references.get(definition.id)?.gp ?? definition.value_gp ?? 0
     wealth.set(
       holding.character_id,
-      (wealth.get(holding.character_id) ?? 0) + unit * holding.quantity,
+      (wealth.get(holding.character_id) ?? 0) + unitPrice(definition) * holding.quantity,
     )
+  }
+  let stashWealth = snapshot.stash?.gold ?? 0
+  for (const holding of snapshot.stash?.holdings ?? []) {
+    const definition = definitions.get(holding.definition_id)
+    if (!definition || definition.category === 'quest' || isMagic(definition)) continue
+    stashWealth += unitPrice(definition) * holding.quantity
   }
 
   const fromSheets = Math.max(0, ...characters.map((c) => c.level ?? 0))
@@ -120,6 +129,7 @@ export function buildContext(snapshot: Snapshot): Context {
     listingsByShop,
     listingsByDefinition,
     wealth,
+    stashWealth,
     magicHeld,
     audience,
   }

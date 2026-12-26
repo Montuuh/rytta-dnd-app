@@ -1,25 +1,54 @@
-/* RYT-213: Crónicas and its cast. The life line is the one strong element: an amber rail with the
-   episode as its spine, cut where the chosen moment of the story ends. */
+/* RYT-213: Crónicas and its cast. The life line is the one strong element: a rail with the episode as
+   its spine, cut where the chosen moment of the story ends. */
+/* Five places fit a phone; with larger text the row slides, as every row of tabs. */
 .chr-places {
   margin-top: -8px;
 }
+.chr-places.is-waiting {
+  min-height: 46px;
+}
 .chr-places a {
   text-decoration: none;
+  white-space: nowrap;
+}
+.chr-places a:focus-visible {
+  outline-offset: -3px;
+}
+@media (max-width: 47.99em) {
+  .chr-places a {
+    padding-inline: 8px;
+  }
 }
 
-/* Faction colours: pastel marks with dark ink, readable in Hearth and Parchment. */
+/* A person without a picture: two letters stamped in leather, in a rim of their faction's colour. The
+   rim follows the shape, since the ground is the same shape drawn inside it. */
 .chr-mono {
-  --chr-faction: #cbb699;
+  --chr-faction: var(--leather-edge);
+  --chr-rim: 3px;
+  position: relative;
+  isolation: isolate;
   display: inline-grid;
   place-items: center;
   flex: none;
   width: 40px;
   height: 40px;
   background: var(--chr-faction);
-  color: #160f09;
+  color: var(--leather-ink);
+  font-family: var(--font-title);
   font-weight: 700;
-  font-size: 0.875rem;
-  letter-spacing: 0.02em;
+  font-size: var(--fs-meta);
+}
+.chr-mono::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: var(--chr-rim);
+  border-radius: inherit;
+  clip-path: inherit;
+  background: var(--leather-body);
+}
+.chr-mono[data-letters]::before {
+  content: attr(data-letters);
 }
 .chr-mono[data-faction='0'] {
   --chr-faction: #c3a8ee;
@@ -39,19 +68,22 @@
 .chr-mono[data-faction='5'] {
   --chr-faction: #f0a08e;
 }
+/* On a light page the pale colours need an outline to be seen. */
 html[data-mantine-color-scheme='light'] .chr-mono {
-  box-shadow: inset 0 0 0 1px rgba(42, 28, 17, 0.28);
+  --chr-rim: 4px;
+  box-shadow: inset 0 0 0 1px var(--leather-edge);
 }
 .chr-mono.is-large {
+  --chr-rim: 4px;
   width: 64px;
   height: 64px;
-  font-size: 1.375rem;
+  font-size: var(--fs-22);
 }
 .chr-shape-circle {
   border-radius: 50%;
 }
 .chr-shape-square {
-  border-radius: 8px;
+  border-radius: var(--r-2);
 }
 .chr-shape-diamond {
   clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
@@ -75,41 +107,39 @@ html[data-mantine-color-scheme='light'] .chr-mono {
 .chr-search {
   flex: 1 1 auto;
 }
+/* RYT-258 H8: up to a laptop the whole sentence shares its row with the grouping alone. */
+@media (max-width: 74.99em) {
+  .chr-toolbar:has(.is-whole) > .chr-toolbar-find {
+    flex-basis: 100%;
+  }
+}
 .chr-search input {
   min-height: 44px;
 }
-.chr-toolbar .mantine-SegmentedControl-root,
-.chr-composer .mantine-SegmentedControl-root {
-  min-height: 44px;
-}
-.chr-toolbar .mantine-SegmentedControl-label,
-.chr-composer .mantine-SegmentedControl-label {
-  min-height: 36px;
-  display: grid;
-  place-items: center;
+.chr-toolbar .mantine-SegmentedControl-label {
+  padding-inline: 14px;
 }
 .chr-stepper {
-  display: inline-flex;
-  align-items: center;
-  border: 1px solid var(--app-border);
-  border-radius: 8px;
+  position: relative;
 }
-.chr-stepper-value {
+.chr-stepper > .key-strip {
+  width: 100%;
+}
+.chr-stepper .mantine-ActionIcon-root {
+  padding: 0;
+}
+.chr-stepper :disabled {
+  color: color-mix(in srgb, var(--leather-ink) 45%, var(--leather-2));
+  cursor: default;
+}
+.chr-stepper .chr-stepper-value {
+  flex: 1 1 auto;
   min-width: 7.5em;
-  white-space: nowrap;
   text-align: center;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: lining-nums tabular-nums;
 }
 .chr-new {
   min-height: 44px;
-}
-/* The stepper's ends are tap targets, not buttons: a disabled end simply fades. */
-.chr-stepper .mantine-ActionIcon-root:disabled,
-.chr-stepper .mantine-ActionIcon-root[data-disabled] {
-  background: transparent;
-  color: var(--app-muted);
-  opacity: 0.45;
 }
 @media (max-width: 47.99em) {
   /* Two rows on the phone (round ten, C2 A): search and +, then grouping and episode. */
@@ -119,16 +149,21 @@ html[data-mantine-color-scheme='light'] .chr-mono {
   /* Beside the grouping while it fits; on its own row with larger text. */
   .chr-stepper {
     flex: 1 1 11rem;
-    justify-content: space-between;
   }
   /* A wider face (Android's, Linux's) breaks the moment into two lines instead of pushing the
      stepper onto a row of its own; never more than two. */
-  .chr-stepper-value {
-    flex: 1 1 auto;
+  .chr-stepper .chr-stepper-value {
     min-width: 4.75em;
     white-space: normal;
     text-wrap: balance;
     line-height: 1.15;
+  }
+  /* RYT-258 H8: the whole sentence takes a row of its own, above the grouping. */
+  .chr-stepper.is-whole {
+    flex-basis: 100%;
+  }
+  .chr-stepper.is-whole + .mantine-SegmentedControl-root {
+    flex: 1 1 100%;
   }
 }
 
@@ -150,9 +185,10 @@ html[data-mantine-color-scheme='light'] .chr-mono {
 }
 .chr-panel,
 .chr-layout > .chr-card {
-  background: var(--app-surface);
-  border: 1px solid var(--app-border);
-  border-radius: 12px;
+  border: 0;
+  border-radius: var(--r-3);
+  background: var(--page-body);
+  box-shadow: var(--page-lift);
 }
 .chr-layout > .chr-card {
   padding: 18px 20px 22px;
@@ -165,15 +201,15 @@ html[data-mantine-color-scheme='light'] .chr-mono {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
-  font-size: 1.05rem;
+  font-size: var(--fs-17);
   color: var(--app-muted);
-  border-bottom: 1px solid var(--app-border);
+  border-bottom: 1px solid var(--rule);
   padding-bottom: 4px;
   margin: 0 0 4px;
 }
 .chr-count {
   font-family: var(--mantine-font-family);
-  font-size: 0.875rem;
+  font-size: var(--fs-meta);
   font-variant-numeric: tabular-nums;
 }
 .chr-rows {
@@ -187,25 +223,24 @@ html[data-mantine-color-scheme='light'] .chr-mono {
   gap: 12px;
   align-items: center;
   width: 100%;
-  min-height: 56px;
+  min-height: 60px;
   padding: 8px 10px;
   border: 0;
-  border-radius: 8px;
   background: none;
   color: inherit;
   font: inherit;
   text-align: left;
   cursor: pointer;
 }
+.chr-rows > li + li {
+  border-top: 1px solid var(--hairline);
+}
 .chr-row:hover {
-  background: var(--app-hover);
+  background: color-mix(in srgb, var(--rule) 12%, transparent);
 }
 .chr-row[aria-current] {
   background: var(--app-select-tint);
   box-shadow: var(--select-rail);
-}
-.chr-row[aria-current] .chr-row-name {
-  color: var(--app-accent);
 }
 .chr-row-text {
   display: grid;
@@ -267,14 +302,15 @@ html[data-mantine-color-scheme='light'] .chr-mono {
   line-height: 1.15;
 }
 .chr-secret-mark {
-  color: var(--app-accent);
+  color: var(--app-muted);
   font-size: var(--fs-meta);
   font-weight: 600;
   display: inline-flex;
   gap: 4px;
   align-items: center;
 }
-.chr-row-name .chr-secret-mark {
+.chr-row-name .chr-secret-mark,
+.chr-viewer-caption .chr-secret-mark {
   margin-inline-start: 8px;
   vertical-align: 1px;
 }
@@ -321,9 +357,8 @@ html[data-mantine-color-scheme='light'] .chr-mono {
   gap: 10px;
   align-items: center;
   justify-content: space-between;
-  border: 1px solid var(--app-border);
-  border-radius: 8px;
-  padding: 8px 12px;
+  border-block: 1px solid var(--rule);
+  padding: 8px 0;
 }
 .chr-now {
   margin: 0;
@@ -370,7 +405,8 @@ html[data-mantine-color-scheme='light'] .chr-mono {
   width: 12px;
   height: 12px;
   border-radius: 50%;
-  background: var(--app-accent);
+  background: var(--metal-body);
+  box-shadow: 0 0 0 1px var(--metal-edge);
 }
 .chr-fields {
   display: grid;
@@ -385,7 +421,7 @@ html[data-mantine-color-scheme='light'] .chr-mono {
   display: grid;
   grid-template-columns: subgrid;
   align-items: start;
-  border-radius: 6px;
+  border-radius: var(--r-2);
 }
 .chr-field:hover {
   background: color-mix(in srgb, var(--app-muted) 8%, transparent);
@@ -438,9 +474,8 @@ html[data-mantine-color-scheme='light'] .chr-mono {
   align-items: baseline;
   gap: 10px;
   margin: 0 0 6px;
-  font-family: var(--mantine-font-family);
-  font-size: var(--fs-meta);
-  font-weight: 700;
+  font-size: var(--fs-15);
+  font-weight: 600;
   color: var(--app-muted);
 }
 .chr-section-title > span:first-child {
@@ -454,17 +489,17 @@ html[data-mantine-color-scheme='light'] .chr-mono {
   font-weight: 400;
 }
 
-/* The life line: an amber rail, the episode as its spine. */
+/* The life line: a rail, the episode as its spine. */
 .chr-timeline {
   list-style: none;
   margin: 0;
   padding: 0 0 0 4px;
-  border-left: 2px solid var(--app-accent);
+  border-left: 2px solid var(--rule);
 }
 .chr-fact {
   position: relative;
   display: grid;
-  grid-template-columns: 4.2em minmax(0, 1fr) auto;
+  grid-template-columns: 6.4em minmax(0, 1fr) auto;
   gap: 10px;
   align-items: start;
   padding: 8px 0 8px 12px;
@@ -477,14 +512,13 @@ html[data-mantine-color-scheme='light'] .chr-mono {
   width: 12px;
   height: 12px;
   border-radius: 50%;
-  background: var(--app-surface);
-  border: 2px solid var(--app-accent);
+  background: var(--page-1);
+  border: 2px solid var(--rule);
 }
 .chr-fact-ep {
   font-family: var(--mantine-font-family-headings);
   font-weight: 600;
-  color: var(--app-accent);
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: lining-nums tabular-nums;
   padding-top: 2px;
 }
 .chr-fact-body {
@@ -512,9 +546,8 @@ html[data-mantine-color-scheme='light'] .chr-mono {
   left: -6px;
   right: 0;
   top: -22px;
-  border-top: 1px dashed var(--app-accent);
+  border-top: 2px dashed var(--mark);
   padding-top: 2px;
-  color: var(--app-accent);
   font-size: var(--fs-tag);
   font-weight: 700;
 }
@@ -522,10 +555,8 @@ html[data-mantine-color-scheme='light'] .chr-mono {
 .chr-composer {
   display: grid;
   gap: 10px;
-  padding: 12px;
-  border: 1px solid var(--app-border);
-  border-radius: 12px;
-  background: var(--app-raised);
+  padding: 12px 0;
+  border-block: 1px solid var(--rule);
 }
 .chr-composer-title {
   margin: 0;
@@ -552,17 +583,17 @@ html[data-mantine-color-scheme='light'] .chr-mono {
   align-items: center;
 }
 .chr-note {
-  border: 1px dashed var(--app-accent);
-  border-radius: 12px;
-  padding: 10px 12px 12px;
+  border-block: 1px dashed var(--rule);
+  padding: 10px 0 12px;
 }
 
 .chr-sheet {
   max-height: 92dvh;
 }
-.chr-sheet-title {
-  font-family: var(--mantine-font-family-headings);
-  font-size: 1.25rem;
+@media (max-width: 47.99em) {
+  .mantine-Drawer-content.chr-sheet {
+    border-radius: var(--r-3) var(--r-3) 0 0;
+  }
 }
 .chr-revisions {
   list-style: none;
@@ -575,7 +606,7 @@ html[data-mantine-color-scheme='light'] .chr-mono {
   align-items: center;
   justify-content: space-between;
   padding: 10px 0;
-  border-top: 1px solid var(--app-border);
+  border-top: 1px solid var(--hairline);
 }
 .chr-revision-text {
   display: grid;
@@ -611,10 +642,20 @@ html[data-mantine-color-scheme='light'] .chr-mono {
 }
 
 /* RYT-009: the album. A contact sheet per roll: pictures keep their shape on a shared row height,
-   the roll's episode number in amber is the only ornament. The viewer is always on black. */
+   each under a ruled head with its episode. The viewer is always on black. */
+:root {
+  /* What stands on a picture, light over a dark veil in every theme. */
+  --chr-over: #f3e6cf;
+  --chr-over-soft: #cbb699;
+  --chr-veil: rgb(14 10 6 / 0.75);
+  --chr-stage: #0b0806;
+}
 .chr-mono.has-portrait {
   background: var(--app-raised);
   overflow: hidden;
+}
+.chr-mono.has-portrait::after {
+  content: none;
 }
 .chr-mono > img {
   width: 100%;
@@ -623,7 +664,7 @@ html[data-mantine-color-scheme='light'] .chr-mono {
   display: block;
 }
 .chr-portrait-button {
-  border-radius: 10px;
+  border-radius: var(--r-2);
   flex: none;
 }
 .chr-portrait-button:focus-visible {
@@ -637,9 +678,10 @@ html[data-mantine-color-scheme='light'] .chr-mono {
 .chr-album {
   --chr-row: 104px;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 18px;
   position: relative;
-  border-radius: 12px;
+  border-radius: var(--r-3);
 }
 @media (min-width: 48em) {
   .chr-album {
@@ -647,7 +689,7 @@ html[data-mantine-color-scheme='light'] .chr-mono {
   }
 }
 .chr-album.is-dropping {
-  outline: 2px dashed var(--app-accent);
+  outline: 2px dashed var(--mark);
   outline-offset: 6px;
 }
 .chr-album-bar {
@@ -666,7 +708,6 @@ html[data-mantine-color-scheme='light'] .chr-mono {
   scrollbar-width: thin;
 }
 .chr-album-tabs .mantine-Tabs-tab {
-  min-height: 44px;
   flex: none;
   white-space: nowrap;
 }
@@ -707,7 +748,6 @@ html[data-mantine-color-scheme='light'] .chr-mono {
   justify-self: end;
   z-index: 5;
   min-height: 52px;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
 }
 .chr-album-empty {
   display: grid;
@@ -721,13 +761,10 @@ html[data-mantine-color-scheme='light'] .chr-mono {
   min-height: 44px;
   align-items: center;
 }
-/* A fresh album: the invitation, then its action and the DM's switch (round ten, A1 A). */
-.chr-album-empty.is-fresh {
-  gap: 14px;
-}
 
 .chr-rolls {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 26px;
 }
 .chr-roll-head {
@@ -736,12 +773,11 @@ html[data-mantine-color-scheme='light'] .chr-mono {
   gap: 12px;
   margin: 0 0 10px;
   padding-bottom: 6px;
-  border-bottom: 1px solid var(--app-border);
-  font-size: 1.05rem;
+  border-bottom: 1px solid var(--rule);
+  font-size: var(--fs-17);
   font-weight: 400;
 }
 .chr-roll-ep {
-  color: var(--app-accent);
   font-family: var(--mantine-font-family);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
@@ -749,7 +785,7 @@ html[data-mantine-color-scheme='light'] .chr-mono {
 }
 .chr-roll-title {
   font-family: var(--mantine-font-family-headings);
-  font-size: 1.125rem;
+  font-size: var(--fs-18);
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -785,7 +821,7 @@ html[data-mantine-color-scheme='light'] .chr-mono {
   height: 100%;
   padding: 0;
   border: 0;
-  border-radius: 4px;
+  border-radius: var(--r-1);
   overflow: hidden;
   background: var(--app-raised);
   cursor: zoom-in;
@@ -813,8 +849,8 @@ html[data-mantine-color-scheme='light'] .chr-mono {
   width: 26px;
   height: 26px;
   border-radius: 50%;
-  background: rgba(14, 10, 6, 0.78);
-  color: #f3e6cf;
+  background: var(--chr-veil);
+  color: var(--chr-over);
 }
 .chr-pic-missing {
   display: grid;
@@ -825,7 +861,7 @@ html[data-mantine-color-scheme='light'] .chr-mono {
 
 .chr-upload {
   position: relative;
-  border-radius: 4px;
+  border-radius: var(--r-1);
   overflow: hidden;
   background: var(--app-raised);
 }
@@ -847,10 +883,10 @@ html[data-mantine-color-scheme='light'] .chr-mono {
   stroke-width: 4;
 }
 .chr-ring-track {
-  stroke: rgba(255, 255, 255, 0.28);
+  stroke: color-mix(in srgb, var(--chr-over) 28%, transparent);
 }
 .chr-ring-fill {
-  stroke: #eda145;
+  stroke: var(--metal-2);
   stroke-linecap: round;
   transition: stroke-dashoffset 0.2s ease-out;
 }
@@ -862,8 +898,8 @@ html[data-mantine-color-scheme='light'] .chr-mono {
   justify-items: center;
   gap: 6px;
   padding: 6px;
-  background: rgba(14, 10, 6, 0.72);
-  color: #f3e6cf;
+  background: var(--chr-veil);
+  color: var(--chr-over);
   font-size: var(--fs-meta);
   text-align: center;
 }
@@ -905,7 +941,7 @@ html[data-mantine-color-scheme='light'] .chr-mono {
 .chr-removed-thumb {
   width: 64px;
   height: 48px;
-  border-radius: 4px;
+  border-radius: var(--r-1);
   object-fit: cover;
   filter: grayscale(1);
 }
@@ -917,15 +953,15 @@ html[data-mantine-color-scheme='light'] .chr-mono {
 /* The viewer: the picture leads, on black in both themes. */
 .chr-viewer-content {
   padding: 0;
-  background: #0b0806;
+  background: var(--chr-stage);
 }
 /* The page keeps a stable scrollbar gutter, painted with the root background. */
 html:has(.chr-viewer) {
-  background: #0b0806;
+  background: var(--chr-stage);
 }
 .chr-viewer {
-  background: #0b0806;
-  color: #f3e6cf;
+  background: var(--chr-stage);
+  color: var(--chr-over);
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   height: 100dvh;
@@ -934,16 +970,10 @@ html:has(.chr-viewer) {
   grid-template-columns: minmax(0, 1fr) minmax(300px, 360px);
 }
 .chr-viewer-main {
-  /* The stage is dark in every theme: the app and Mantine tokens are the Hearth ones here. */
-  --app-accent: #eda145;
+  /* The stage is dark in every theme: these are Hearth's inks, and materials.css gives it its keys. */
   --app-focus: #f6c478;
   --app-text: #f5ebd6;
   --app-muted: #cbb699;
-  --mantine-color-default: #2a1f16;
-  --mantine-color-default-hover: #3a2a1e;
-  --mantine-color-default-color: #f5ebd6;
-  --mantine-color-default-border: #4d3828;
-  --mantine-primary-color-filled: #eda145;
   color-scheme: dark;
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
@@ -959,15 +989,6 @@ html:has(.chr-viewer) {
   justify-content: space-between;
   padding: 6px 8px;
 }
-.chr-viewer-top .mantine-ActionIcon-root {
-  color: #f3e6cf;
-  background: transparent;
-}
-.chr-viewer-top .mantine-ActionIcon-root:hover,
-.chr-viewer-top .mantine-ActionIcon-root.is-on,
-.chr-viewer-top .mantine-ActionIcon-root[aria-pressed='true'] {
-  background: #3a2a1e;
-}
 .chr-viewer-tools {
   display: flex;
   gap: 4px;
@@ -975,13 +996,13 @@ html:has(.chr-viewer) {
 .chr-viewer-state {
   display: grid;
   place-items: center;
-  color: #cbb699;
+  color: var(--chr-over-soft);
   padding: 24px;
   text-align: center;
 }
 .chr-viewer-pos {
   font-variant-numeric: tabular-nums;
-  color: #cbb699;
+  color: var(--chr-over-soft);
 }
 .chr-viewer-stage {
   position: relative;
@@ -1016,13 +1037,6 @@ html:has(.chr-viewer) {
   top: 50%;
   translate: 0 -50%;
   z-index: 1;
-  opacity: 0.85;
-}
-/* The stage is dark in both themes. */
-.chr-viewer-step.mantine-ActionIcon-root {
-  background: #241b14;
-  border-color: #4a3b2c;
-  color: #f3e6cf;
 }
 .chr-viewer-step.is-prev {
   left: 10px;
@@ -1039,15 +1053,29 @@ html:has(.chr-viewer) {
 .chr-viewer-caption p {
   margin: 0;
   font-family: var(--mantine-font-family-headings);
-  font-size: 1.0625rem;
+  font-size: var(--fs-17);
+}
+/* RYT-266: at the end of the caption, beside it where there is room. */
+.chr-viewer-caption:has(> .chr-viewer-show) {
+  max-width: none;
+}
+.chr-viewer-caption > .chr-viewer-show {
+  justify-self: start;
+  min-height: 44px;
+  margin-top: 10px;
+}
+@media (max-width: 47.99em) {
+  .chr-viewer-caption > .chr-viewer-show {
+    justify-self: stretch;
+  }
 }
 .chr-viewer-caption .chr-meta {
-  color: #cbb699;
+  color: var(--chr-over-soft);
 }
 .chr-viewer-details {
   background: var(--app-surface);
   color: var(--app-text);
-  border-left: 1px solid var(--app-border);
+  border-left: 1px solid var(--rule);
   padding: 16px 18px 24px;
   overflow: auto;
 }
@@ -1089,7 +1117,7 @@ html:has(.chr-viewer) {
   width: 100%;
   padding: 0;
   border: 2px solid transparent;
-  border-radius: 6px;
+  border-radius: var(--r-2);
   overflow: hidden;
   background: var(--app-raised);
   cursor: pointer;
@@ -1112,7 +1140,8 @@ html:has(.chr-viewer) {
   min-height: 132px;
 }
 .chr-pick[aria-pressed='true'] {
-  border-color: var(--app-accent);
+  border-color: var(--mark);
+  box-shadow: 0 0 0 1px var(--mark);
 }
 .chr-pick:focus-visible,
 .chr-strip-link:focus-visible {
@@ -1149,19 +1178,6 @@ html:has(.chr-viewer) {
   align-items: center;
 }
 
-/* E1 A: the stepper's number opens the episodes sheet. */
-.chr-stepper-open {
-  min-height: 44px;
-  padding: 0 6px;
-  border-bottom: 1px dashed transparent;
-  border-radius: 0;
-  color: inherit;
-}
-.chr-stepper-open:hover,
-.chr-stepper-open:focus-visible {
-  border-bottom-color: var(--app-muted);
-}
-
 /* E1 A: every episode as one row: number, title, date and, for the DM, remove. */
 .chr-episode-list {
   list-style: none;
@@ -1175,7 +1191,7 @@ html:has(.chr-viewer) {
   gap: 8px;
   align-items: center;
   padding: 6px 0;
-  border-bottom: 1px solid var(--app-border);
+  border-bottom: 1px solid var(--hairline);
 }
 .chr-episode-row:last-child {
   border-bottom: 0;
@@ -1188,8 +1204,9 @@ html:has(.chr-viewer) {
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
-.chr-episode-row[aria-current] .chr-episode-number {
-  color: var(--app-accent);
+.chr-episode-row[aria-current] {
+  background: var(--app-select-tint);
+  box-shadow: var(--select-rail);
 }
 .chr-episode-title input,
 .chr-episode-date input {
@@ -1242,7 +1259,7 @@ html:has(.chr-viewer) {
   display: flex;
   align-items: flex-end;
   gap: 4px;
-  border-bottom: 1px solid var(--app-border);
+  border-bottom: 1px solid var(--rule);
   margin: 0 0 4px;
 }
 .chr-group-head .chr-group {
@@ -1278,9 +1295,6 @@ html:has(.chr-viewer) {
   .chr-look-shape .mantine-SegmentedControl-control {
     flex: 1 1 40%;
   }
-  .chr-look-shape .mantine-SegmentedControl-control::before {
-    display: none;
-  }
   /* The three sizes keep one row with tighter sides while they fit, and wrap when a wider face
      or a larger text does not leave them room. */
   .chr-look .mantine-SegmentedControl-label {
@@ -1292,14 +1306,6 @@ html:has(.chr-viewer) {
   .chr-look-size .mantine-SegmentedControl-control {
     flex: 1 1 auto;
   }
-  .chr-look-size .mantine-SegmentedControl-control::before {
-    display: none;
-  }
-}
-.chr-look .mantine-SegmentedControl-label {
-  min-height: 36px;
-  display: grid;
-  place-items: center;
 }
 
 /* F1 A: a fact's line is its own edit button; the editor opens where it stands. */
@@ -1324,7 +1330,7 @@ html:has(.chr-viewer) {
   padding-inline-end: 0;
 }
 .chr-fact.is-editing::before {
-  background: var(--app-accent);
+  background: var(--mark);
 }
 
 /* M1 A: a milestone in one line at the end of the rail; «Más» opens the full composer. */
@@ -1332,24 +1338,35 @@ html:has(.chr-viewer) {
   container-type: inline-size;
 }
 .chr-fact.is-new {
-  grid-template-columns: 4.2em minmax(0, 1fr) auto auto;
+  grid-template-columns: 6.4em minmax(0, 1fr) auto auto;
   align-items: center;
   padding-block: 4px;
+}
+/* RYT-258 H8: «Episodio 12» is a word, not a chip. Beside a wide card's text it keeps a column; in
+   the others it goes above, and the text keeps the width. */
+@container (max-width: 34em) {
+  .chr-fact:not(.is-editing) {
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: 2px;
+  }
+  .chr-fact-ep {
+    grid-column: 1 / -1;
+  }
+  .chr-fact.is-new {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+  }
+  .chr-life .chr-fact.is-new::before {
+    top: 11px;
+    translate: none;
+  }
 }
 /* A narrow card or large text: «More» goes under the field, which keeps the whole width. */
 @container (max-width: 19em) {
   .chr-fact.is-new {
-    grid-template-columns: 4.2em auto auto minmax(0, 1fr);
+    grid-template-columns: auto minmax(0, 1fr);
   }
   .chr-fact.is-new .chr-quick {
-    grid-column: 2 / -1;
-  }
-  /* The dot stays on the field's line. */
-  .chr-life .chr-fact.is-new::before {
-    top: 26px;
-  }
-  .chr-fact.is-new .chr-quick-secret {
-    grid-column: 2;
+    grid-column: 1 / -1;
   }
   .chr-fact.is-new .chr-quick-more {
     justify-self: start;
@@ -1371,12 +1388,8 @@ html:has(.chr-viewer) {
   min-height: 44px;
 }
 
-/* R2 A: the DM sees at a glance whether a quick milestone reaches the table. */
-.chr-quick-secret[aria-pressed='true'] {
-  color: var(--app-accent);
-}
 .chr-fact-lock {
-  color: var(--app-accent);
+  color: var(--app-muted);
   margin-inline-end: 6px;
   vertical-align: -1px;
 }
@@ -1384,13 +1397,12 @@ html:has(.chr-viewer) {
   display: grid;
   gap: 6px;
   margin-top: 8px;
-  padding: 8px 10px;
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--app-accent) 12%, transparent);
+  padding: 8px 0;
+  border-block: 1px solid var(--rule);
 }
 .chr-note-theirs {
   white-space: pre-line;
-  border-inline-start: 2px solid var(--app-accent);
+  border-inline-start: 2px solid var(--rule);
   padding-inline-start: 8px;
 }
 .chr-switch-label {
@@ -1401,9 +1413,6 @@ html:has(.chr-viewer) {
 .chr-new-secret .mantine-Switch-body {
   min-height: 44px;
   align-items: center;
-}
-.chr-empty {
-  border: 1px dashed var(--app-border);
 }
 .chr-loading {
   display: grid;
@@ -1420,4 +1429,147 @@ html:has(.chr-viewer) {
 }
 .chr-loading-row {
   height: 52px;
+}
+
+/* RYT-240: a faction's members on a ruler of the story's episodes, the span inked in the
+   faction's colour and a tick at the episode being read. The text says the same as the ruler. */
+.chr-members {
+  display: grid;
+  gap: 6px;
+}
+.chr-member-list,
+.chr-faction-list {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.chr-member,
+.chr-faction-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 2px 0 2px 4px;
+}
+.chr-faction-row {
+  grid-template-columns: minmax(0, 1fr) auto;
+  min-height: 44px;
+}
+.chr-member-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.chr-member-open {
+  display: grid;
+  justify-items: start;
+  gap: 1px;
+  min-height: 44px;
+  padding: 2px 6px 2px 0;
+  border: 0;
+  border-radius: var(--r-2);
+  background: transparent;
+  color: var(--app-text);
+  font: inherit;
+  text-align: left;
+}
+.chr-member-name {
+  font-weight: 650;
+}
+button.chr-member-open {
+  cursor: pointer;
+}
+button.chr-member-open:hover .chr-member-name {
+  text-decoration: underline;
+}
+button.chr-member-open:focus-visible {
+  outline: 3px solid var(--app-focus);
+  outline-offset: 2px;
+}
+.chr-member .chr-meta,
+.chr-faction-row .chr-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+/* Out of the faction at the episode: the mark greys, the words keep their contrast. */
+.chr-member[data-out] .chr-mono,
+.chr-faction-row[data-out] .chr-member-name {
+  filter: grayscale(1);
+}
+.chr-member[data-out] .chr-member-name,
+.chr-faction-row[data-out] .chr-member-name {
+  font-weight: 400;
+}
+.chr-member-track {
+  position: relative;
+  display: block;
+  height: 14px;
+  margin-top: 2px;
+  background: linear-gradient(var(--rule), var(--rule)) center / 100% 1px no-repeat;
+}
+.chr-member-track::before {
+  content: '';
+  position: absolute;
+  top: 5px;
+  left: calc(var(--from) * 100%);
+  width: max(4px, calc((var(--until) - var(--from)) * 100%));
+  height: 4px;
+  border-radius: var(--r-1);
+  background: var(--chr-faction, color-mix(in srgb, var(--app-text) 55%, transparent));
+}
+.chr-member-track::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: calc(var(--now) * 100%);
+  z-index: 1;
+  width: 3px;
+  height: 14px;
+  margin-left: -1.5px;
+  border-radius: var(--r-1);
+  background: var(--mark);
+  /* A halo of the paper keeps the tick apart from the span it crosses, in both themes. */
+  box-shadow: 0 0 0 1.5px var(--app-bg);
+}
+.chr-member-add {
+  justify-self: start;
+  min-height: 44px;
+}
+.chr-factions {
+  display: grid;
+  gap: 2px;
+  padding: 4px 0;
+}
+/* Reparto grouped by faction: the faction's name opens its card. */
+.chr-group-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+/* It opens the faction: a dotted underline says so without a hover. */
+.chr-group-open {
+  text-decoration: underline dotted;
+  text-underline-offset: 4px;
+}
+.chr-group-open:hover,
+.chr-group-open[aria-current='true'] {
+  color: var(--app-text);
+  text-decoration-style: solid;
+}
+.chr-group-open:focus-visible {
+  outline: 3px solid var(--app-focus);
+  outline-offset: 2px;
+  border-radius: var(--r-1);
 }

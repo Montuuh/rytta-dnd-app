@@ -13,7 +13,7 @@ import {
 } from '@mantine/core'
 import { Modal } from '@/shared/ui/overlays'
 import { useQuery } from '@tanstack/react-query'
-import { ArrowLeft, FileUp, Library, PencilLine, Plus, Search, Users } from 'lucide-react'
+import { ArrowLeft, FileUp, PencilLine, Plus, Search, Users } from 'lucide-react'
 import { useAdminStatus } from '@/features/admin'
 import { useTranslation } from 'react-i18next'
 import { Link, NavLink, useLocation, useNavigate, useParams } from 'react-router'
@@ -44,6 +44,7 @@ import { EntryEditor } from './entry-editor'
 import { entryMeta, kindLabel, originFilterLabel, originLabel, packLine } from './labels'
 import { hasKeptEdits, keepEdits, useKeptEditsVersion } from './unsaved'
 import { routeOf } from '@/shared/lib/app-path'
+import { BookshelfGlyph } from '@/shared/ui/glyphs/drawings/bookshelf'
 import './library.css'
 
 type Dialog =
@@ -226,7 +227,7 @@ export function LibraryPage() {
       <div className="lib-page">
         <PageHead title={t('library.title')} />
         <div className="lib-empty">
-          <Library size={32} aria-hidden="true" />
+          <BookshelfGlyph size={32} aria-hidden="true" />
           <Title order={2}>{t('library.forbiddenTitle')}</Title>
           <Button component={Link} to="/" variant="light">
             {t('library.backHome')}
@@ -287,7 +288,7 @@ export function LibraryPage() {
       )}
       {packs.length === 0 ? (
         <div className="lib-empty">
-          <Library size={32} aria-hidden="true" />
+          <BookshelfGlyph size={32} aria-hidden="true" />
           <Title order={2}>{t('library.emptyTitle')}</Title>
           <Group gap="xs" justify="center">
             {newPackButton}
@@ -515,7 +516,7 @@ function EntryPane({
   const manages = pack.visibility === 'private' && (pack.mine || admin.data?.super_admin === true)
   return (
     <Stack gap="sm" className="lib-entries-inner">
-      <Link to="/library" onClick={guard.link} className="lib-back">
+      <Link to="/library" onClick={guard.link} className="quiet-word lib-back">
         <ArrowLeft size={18} aria-hidden="true" />
         {t('library.backToPacks')}
       </Link>

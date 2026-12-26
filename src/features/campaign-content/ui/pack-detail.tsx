@@ -104,7 +104,7 @@ export function PackDetailSheet({
                   <Text size="sm">{t('campaignContent.offCreatures')}</Text>
                   <div className="tw:flex tw:gap-2">
                     <Button
-                      variant="default"
+                      variant="subtle"
                       style={{ minHeight: 44 }}
                       data-autofocus
                       onClick={() => setAsking(null)}
@@ -192,6 +192,7 @@ function EntriesButton({
     variant: 'subtle',
     fullWidth: true,
     fw: 400,
+    px: 0,
     justify: 'space-between',
     style: { minHeight: 44 },
     rightSection: <ChevronRight size={18} aria-hidden="true" />,

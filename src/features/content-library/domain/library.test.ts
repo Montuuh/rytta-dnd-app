@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest'
+import classData from '../../../../tests/fixtures/srd/classes.json'
+import originData from '../../../../tests/fixtures/srd/origins.json'
 import glossaryEn from '../../../../tests/fixtures/srd/glossary/en.json'
 import glossaryEs from '../../../../tests/fixtures/srd/glossary/es.json'
 import { batches, contentFile, parseContentFile } from './import-file'
 import {
   contentCounts,
   coverInput,
+  entryIndexLimit,
   entryName,
   entryProblem,
   formFamily,
@@ -181,5 +184,30 @@ describe('items as library entries (RYT-166)', () => {
     })
     const parsed = parseContentFile(file)
     expect(typeof parsed === 'string' ? parsed : parsed.problems[0]?.reason).toBe('kind')
+  })
+})
+
+/** Postgres measures the index as `jsonb::text`, which puts a space after each `:` and `,`. */
+const jsonbText = (value: unknown): string => {
+  if (Array.isArray(value)) return `[${value.map(jsonbText).join(', ')}]`
+  if (value && typeof value === 'object')
+    return `{${Object.entries(value)
+      .map(([key, item]) => `${JSON.stringify(key)}: ${jsonbText(item)}`)
+      .join(', ')}}`
+  return JSON.stringify(value)
+}
+const bytes = (text: string) => new TextEncoder().encode(text).length
+
+describe('SRD class and background entries', () => {
+  // RYT-247: the starting kits live in the index, which the library caps.
+  it('fit the index cap as Postgres measures it', () => {
+    const rows = [
+      ...classData.classes.map((row) => ({ kind: 'class', ...row })),
+      ...originData.backgrounds.map((row) => ({ kind: 'background', ...row })),
+    ]
+    for (const row of rows) {
+      expect(entryProblem({ ...row, data: row.data }), row.key).toBeNull()
+      expect(bytes(jsonbText(row.data.index)), row.key).toBeLessThanOrEqual(entryIndexLimit)
+    }
   })
 })

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Accordion, Alert, Button, Modal } from '@mantine/core'
 import { useMediaQuery } from '@mantine/hooks'
-import { Ban, Check, Hourglass, Moon, RotateCcw, Sunset, X } from 'lucide-react'
+import { Ban, Check, RotateCcw, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/features/auth'
 import { createAttemptBook, resetSlot, useDiceMode, useRollContext } from '@/features/dice'
@@ -25,6 +25,9 @@ import { madeRoll, madeRollKey, rememberMadeRoll } from './made-rolls'
 import { PersonToken } from './person-token'
 import { RecoveryLines } from './recovery'
 import { isEmptyRecovery, useEffectView, type RecoveryView } from './recovery-view'
+import { CampfireGlyph } from '@/shared/ui/glyphs/drawings/campfire'
+import { HourglassGlyph } from '@/shared/ui/glyphs/drawings/hourglass'
+import { BedGlyph } from '@/shared/ui/glyphs/drawings/bed'
 import './rest.css'
 
 /** Minutes left refresh every 20 s while the panel is open. */
@@ -237,7 +240,7 @@ export function RestPanel({
     i18n.language,
     count.waiting.map((person) => (person.own ? t('rest.youInList') : person.name)),
   )
-  const KindIcon = short ? Sunset : Moon
+  const KindIcon = short ? CampfireGlyph : BedGlyph
   const requested = state.requester_name
     ? t('rest.requestedBy', { name: state.requester_name })
     : t('rest.requestedByDm')
@@ -295,12 +298,15 @@ export function RestPanel({
       >
         <Accordion.Control
           icon={
-            <PersonToken
-              campaignId={campaignId}
-              characterId={person.id}
-              name={person.name}
-              size={36}
-            />
+            // The control says the name.
+            <span aria-hidden="true">
+              <PersonToken
+                campaignId={campaignId}
+                characterId={person.id}
+                name={person.name}
+                size={36}
+              />
+            </span>
           }
         >
           <span className="rest-person-name user-copy">
@@ -394,7 +400,7 @@ export function RestPanel({
       ) : state.status === 'rejected' ? (
         <X className="rest-outcome-icon" size={22} aria-hidden="true" />
       ) : state.status === 'expired' ? (
-        <Hourglass className="rest-outcome-icon" size={22} aria-hidden="true" />
+        <HourglassGlyph className="rest-outcome-icon" size={24} aria-hidden="true" />
       ) : (
         <Ban className="rest-outcome-icon" size={22} aria-hidden="true" />
       )}
@@ -444,7 +450,7 @@ export function RestPanel({
       <div className="rest-panel">
         <div className="rest-head">
           <span className="rest-head-icon" aria-hidden="true">
-            <KindIcon size={22} />
+            <KindIcon size={34} />
           </span>
           <div className="rest-head-text">
             <h2 className="rest-kind">{t(short ? 'rest.short' : 'rest.long')}</h2>
@@ -493,7 +499,7 @@ export function RestPanel({
         )}
         <Accordion
           multiple
-          variant="separated"
+          variant="default"
           chevronSize={20}
           className="rest-people"
           defaultValue={state.participants
@@ -509,8 +515,8 @@ export function RestPanel({
             <div className="rest-vote">
               {state.can_cancel && (
                 <Button
-                  variant="default"
-                  className="panel-danger-button"
+                  variant="subtle"
+                  color="red"
                   aria-disabled={action.isPending || undefined}
                   onClick={() =>
                     !action.isPending && action.mutate({ kind: 'cancel', requestId: state.id })
@@ -540,6 +546,7 @@ export function RestPanel({
             {state.mine && state.can_cancel && (
               <Button
                 variant="subtle"
+                color="red"
                 className="rest-cancel-link"
                 aria-disabled={action.isPending || undefined}
                 onClick={() =>

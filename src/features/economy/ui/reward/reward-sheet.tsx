@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Alert, Button } from '@mantine/core'
-import { Check, Coins, Copy, Gift, TriangleAlert } from 'lucide-react'
+import { Check, Copy, TriangleAlert } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { dmPlaceHref, partyLevelHref } from '@/features/campaigns'
@@ -26,6 +26,12 @@ import { Recipients } from './recipients'
 import { RewardBasis, RewardResult, type Rolled } from './reward-result'
 import { useRewardPlan } from './use-reward-plan'
 import { openerOf } from '@/shared/ui/opener'
+import { CoinsGlyph } from '@/shared/ui/glyphs/drawings/coins'
+import { GiftGlyph } from '@/shared/ui/glyphs/drawings/gift'
+import { LoadError } from '@/shared/ui/load-error'
+import '@/shared/ui/choice-key.css'
+import '@/shared/ui/rows.css'
+import '../sheet.css'
 import './reward.css'
 
 function MagicLine({ magic, plan }: { magic: RewardMagic; plan: RewardReady }) {
@@ -146,7 +152,7 @@ export function RewardSheet({
   const items = (
     <Button
       variant={give ? 'default' : 'filled'}
-      leftSection={<Gift size={18} aria-hidden="true" />}
+      leftSection={<GiftGlyph size={20} aria-hidden="true" />}
       onClick={() => {
         leavingForLoot.current = !loot
         onClose()
@@ -160,7 +166,7 @@ export function RewardSheet({
   let body: ReactNode
   if (query.isPending)
     body = (
-      <div role="status" className="rw-loading">
+      <div role="status" className="eco-loading">
         <span className="visually-hidden">{t('reward.state.loading')}</span>
         <Skeleton className="tw:h-24 tw:w-full" />
         <Skeleton className="tw:h-20 tw:w-full" />
@@ -169,25 +175,19 @@ export function RewardSheet({
     )
   else if (!plan)
     body = (
-      <Alert color="red" role="alert" icon={<TriangleAlert size={18} aria-hidden="true" />}>
-        <p>
-          {t(
-            query.error?.message === 'forbidden' ? 'reward.state.forbidden' : 'reward.state.error',
-          )}
-        </p>
-        {query.error?.message !== 'forbidden' && (
-          <Button variant="default" mt="sm" onClick={() => void query.refetch()}>
-            {t('common.retry')}
-          </Button>
-        )}
-      </Alert>
+      <LoadError
+        error={query.error}
+        title={t('reward.state.error')}
+        forbidden={t('reward.state.forbidden')}
+        onRetry={() => void query.refetch()}
+      />
     )
   else if (plan.status === 'no-characters')
     body = (
-      <Empty className="rw-empty tw:border tw:border-border">
+      <Empty className="eco-empty">
         <EmptyHeader>
           <EmptyMedia variant="icon">
-            <Coins aria-hidden="true" />
+            <CoinsGlyph aria-hidden="true" />
           </EmptyMedia>
           <EmptyTitle>{t('reward.state.noCharactersTitle')}</EmptyTitle>
           <EmptyDescription>{t('reward.state.noCharactersBody')}</EmptyDescription>
@@ -270,7 +270,13 @@ export function RewardSheet({
           />
         )}
         {ready && !coin && <OverTheCurve level={ready.level} ideas={ready.ideas} />}
-        <Recipients characters={active} selected={selected} purses={purses} onToggle={toggle} />
+        <Recipients
+          campaignId={campaignId}
+          characters={active}
+          selected={selected}
+          purses={purses}
+          onToggle={toggle}
+        />
         {plan.status === 'nobody' && <p className="rw-note">{t('reward.nobody')}</p>}
         {ready && coin && <RewardBasis plan={ready} />}
         {ready && <MagicLine magic={ready.magic} plan={ready} />}
@@ -280,7 +286,7 @@ export function RewardSheet({
   }
 
   const footer = ready && (
-    <div className="rw-actions">
+    <div className="eco-actions">
       <div className="rw-buttons">
         {give}
         {items}
@@ -294,11 +300,11 @@ export function RewardSheet({
     title: t('reward.title'),
     closeOnEscape: false,
     closeButtonProps: { 'aria-label': t('common.close'), size: 44 },
-    classNames: { content: 'rw-drawer', body: 'rw-drawer-body' },
+    classNames: { content: 'eco-drawer', body: 'eco-drawer-body' },
   }
   const inner = (
     <>
-      <div className="rw-scroll">{body}</div>
+      <div className="eco-scroll">{body}</div>
       {footer}
     </>
   )

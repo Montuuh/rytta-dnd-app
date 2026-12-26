@@ -8,145 +8,97 @@
   .quests-layout {
     grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
   }
-  .quests-layout .quest-panel:not(.quest-placeholder) {
-    position: sticky;
-    top: 80px;
+  .quests-layout[data-empty] {
+    grid-template-columns: minmax(0, 1fr);
   }
-}
-.quest-panel {
-  background: var(--app-surface);
-  border: 1px solid var(--app-border);
-  border-radius: 12px;
-  padding: 18px;
+  .quests-layout .quest-panel {
+    position: sticky;
+    top: max(80px, var(--notices-h) + 16px);
+  }
 }
 .quest-sheet {
   max-height: 92dvh;
 }
 .quest-sheet-body .quest-panel {
-  border: 0;
   padding: 0;
+  border-radius: 0;
   background: none;
-}
-.quest-sheet-title {
-  font-family: var(--mantine-font-family-headings);
-  font-size: 1.25rem;
+  box-shadow: none;
 }
 .quest-journal {
   display: grid;
-  gap: 18px;
+  gap: 24px;
 }
 .quest-section {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
-  font-size: 1.05rem;
+  margin: 0 0 6px;
+  font-size: var(--fs-17);
   color: var(--app-muted);
-  border-bottom: 1px solid var(--app-border);
-  padding-bottom: 4px;
-  margin: 0;
 }
-.quest-section-count {
-  font-family: var(--mantine-font-family);
-  font-size: 0.875rem;
-  font-variant-numeric: tabular-nums;
+.quest-order-error {
+  color: var(--danger);
 }
-.quest-entries {
-  list-style: none;
-  margin: 0;
-  padding: 0;
+.quest-row {
+  gap: 0;
 }
-.quest-entry {
-  display: grid;
+.quest-entry .rows-words {
   gap: 3px;
-  width: 100%;
-  min-height: 56px;
-  padding: 10px 12px;
-  text-align: left;
-  font: inherit;
-  color: inherit;
-  background: none;
-  border: 0;
-  border-bottom: 1px solid var(--app-border);
-  cursor: pointer;
 }
-.quest-entry[aria-current] {
-  background: var(--app-select-tint);
-  box-shadow: var(--select-rail);
-}
-.quest-entry[aria-current] .quest-entry-title {
-  color: var(--app-accent);
-}
-.quest-entry[data-new] .quest-entry-title::after {
+.quest-entry[data-new] .rows-name::after {
   content: '';
   display: inline-block;
-  width: 8px;
-  height: 8px;
+  width: 9px;
+  height: 9px;
   margin-left: 8px;
   vertical-align: middle;
   border-radius: 50%;
-  background: var(--app-accent);
-}
-.quest-entry:hover {
-  background: var(--app-hover);
-}
-.quest-entry:focus-visible,
-.quest-closed-toggle:focus-visible,
-.quest-eye:focus-visible {
-  outline: 2px solid var(--app-focus, var(--app-accent));
-  outline-offset: -2px;
-}
-.quest-entry-title {
-  font-weight: 600;
-  overflow-wrap: anywhere;
+  background: var(--mark);
 }
 .quest-entry-meta {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 4px 10px;
-  font-size: 0.875rem;
-  color: var(--app-muted);
 }
-.quest-entry[data-draft] .quest-entry-title {
+.quest-entry[data-draft] .rows-name {
   color: var(--app-muted);
 }
 .quest-draft {
   font-style: italic;
 }
 .quest-new {
-  color: var(--app-accent);
+  color: var(--app-text);
   font-weight: 700;
-  font-size: 0.8125rem;
+  font-size: var(--fs-13);
 }
 .quest-ticks {
   display: inline-flex;
-  gap: 3px;
+  gap: 4px;
 }
 .quest-ticks i {
-  width: 9px;
-  height: 9px;
-  border-radius: 2px;
+  box-sizing: border-box;
+  width: 10px;
+  height: 10px;
+  border-radius: var(--r-1);
   border: 1.5px solid var(--app-muted);
 }
 .quest-ticks i[data-done] {
-  background: var(--mantine-color-green-filled);
-  border-color: var(--mantine-color-green-filled);
+  background: var(--success);
+  border-color: var(--success);
 }
-.quest-closed-toggle {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  width: 100%;
-  min-height: 44px;
-  padding: 0;
-  font: inherit;
-  font-family: var(--mantine-font-family-headings);
-  font-size: 1.05rem;
+/* It goes on under the last rule of the list above: a second rule would draw an empty line. */
+.quest-journal > section + .quest-closed {
+  margin-top: -24px;
+}
+.quest-journal > section + .quest-closed > .rows {
+  border-top: 0;
+}
+.quest-closed-toggle > .rows-words {
   color: var(--app-muted);
-  background: none;
-  border: 0;
-  border-bottom: 1px solid var(--app-border);
-  cursor: pointer;
+  font-family: var(--font-title);
+  font-size: var(--fs-17);
 }
 .quest-closed-toggle svg {
   transition: transform 160ms ease;
@@ -159,6 +111,9 @@
     transition: none;
   }
 }
+#quests-closed .rows {
+  border-top: 0;
+}
 .quest-title {
   overflow-wrap: anywhere;
 }
@@ -167,7 +122,7 @@
   overflow-wrap: anywhere;
 }
 .quest-subhead {
-  font-size: 1rem;
+  font-size: var(--fs-body);
   margin: 0 0 6px;
 }
 .quest-objectives {
@@ -202,7 +157,7 @@
   color: var(--app-muted);
 }
 li[data-done] > .quest-mark {
-  color: var(--mantine-color-green-text);
+  color: var(--success);
 }
 .quest-objective-body {
   flex: 1;
@@ -218,24 +173,24 @@ li[data-done] > .quest-mark {
   padding: 0;
   background: none;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--r-2);
   cursor: pointer;
-}
-.quest-check:focus-visible {
-  outline: 2px solid var(--app-focus, var(--app-accent));
 }
 .quest-check-box {
   display: grid;
   place-items: center;
   width: 22px;
   height: 22px;
-  border-radius: 5px;
-  border: 1.5px solid var(--app-muted);
+  border-radius: var(--r-1);
+  border: 1px solid var(--hollow-edge);
+  background: var(--hollow);
+  box-shadow: var(--hollow-shadow);
 }
 .quest-check[aria-checked='true'] .quest-check-box {
-  background: var(--mantine-color-green-filled);
-  border-color: var(--mantine-color-green-filled);
-  color: var(--mantine-color-white);
+  border-color: var(--metal-edge);
+  background: var(--metal-body);
+  box-shadow: inset 0 1px 0 var(--metal-hi);
+  color: var(--metal-ink);
 }
 .quest-editor:focus {
   outline: none;
@@ -253,26 +208,28 @@ li[data-done] > .quest-mark {
   min-height: 44px;
   padding: 0 8px;
   font: inherit;
-  font-size: 0.8125rem;
+  font-size: var(--fs-13);
   color: var(--app-muted);
   background: none;
-  border: 1px solid transparent;
-  border-radius: 8px;
+  border: 0;
+  border-radius: var(--r-2);
   cursor: pointer;
 }
 .quest-eye[aria-pressed='true'] {
-  color: var(--app-accent);
+  color: var(--app-text);
+}
+.quest-eye:focus-visible {
+  outline-offset: -3px;
 }
 @media (max-width: 30em) {
   .quest-eye span {
     display: none;
   }
 }
+/* What only the DM reads: apart, under a broken line. */
 .quest-secret {
-  border: 1px dashed var(--warn);
-  background: var(--warn-soft);
-  border-radius: 10px;
-  padding: 10px 12px;
+  padding-top: 14px;
+  border-top: 1px dashed var(--warn);
 }
 .quest-secret-label {
   display: inline-flex;
@@ -282,16 +239,8 @@ li[data-done] > .quest-mark {
 .quest-notice:empty {
   display: none;
 }
-.quest-actions .mantine-Button-root {
-  min-height: 44px;
-}
 .quest-delete {
   margin-left: auto;
-}
-.quest-status .mantine-SegmentedControl-label {
-  min-height: 40px;
-  display: grid;
-  place-items: center;
 }
 /* RYT-193: "Propose a hook" and "Propose an NPC" above a new quest's form. */
 .quest-propose {
@@ -302,4 +251,37 @@ li[data-done] > .quest-mark {
 }
 .quest-propose > .afg-propose {
   flex: 1 1 100%;
+}
+
+/* RYT-243: in a narrow editor (a phone, or a tablet panel with large text), grip, tick and text on
+   the first line; reveal and remove under the text, so the text keeps its width. */
+.quest-editor {
+  container: quest-editor / inline-size;
+}
+@container quest-editor (max-width: 26em) {
+  .quest-objectives.is-editing li {
+    display: grid;
+    grid-template-columns: 44px 44px minmax(0, 1fr) auto auto;
+    grid-template-areas:
+      'grip check text text text'
+      '. . . eye remove';
+    row-gap: 0;
+    padding: 4px 0 8px;
+  }
+  .quest-objectives.is-editing li > .reorder-grip,
+  .quest-objectives.is-editing li > .reorder-grip-spacer {
+    grid-area: grip;
+  }
+  .quest-objectives.is-editing li > .quest-check {
+    grid-area: check;
+  }
+  .quest-objectives.is-editing li > .quest-objective-input {
+    grid-area: text;
+  }
+  .quest-objectives.is-editing li > .quest-eye {
+    grid-area: eye;
+  }
+  .quest-objectives.is-editing li > :last-child {
+    grid-area: remove;
+  }
 }

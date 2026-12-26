@@ -2,7 +2,7 @@ import type { glossaryEn } from './glossary-en'
 
 export const glossaryEs = {
   'glossary.searchLabel': 'Buscar en el glosario',
-  'glossary.searchPlaceholder': 'Agarrado, bola de fuego, cobertura…',
+  'glossary.searchPlaceholder': 'Agarrado, luz…',
   'glossary.searchShortcut': 'Pulsa / para buscar',
   'glossary.clearSearch': 'Borrar búsqueda',
   'glossary.resultCount_one': '{{count}} entrada',
@@ -17,7 +17,7 @@ export const glossaryEs = {
   'glossary.tab.rule': 'Reglas',
   'glossary.tab.spell': 'Conjuros',
   'glossary.tab.feature': 'Rasgos de clase',
-  'glossary.tab.homebrew': 'Homebrew',
+  'glossary.tab.homebrew': 'De la casa',
   'glossary.cat.condition': 'Estado',
   'glossary.cat.action': 'Acción',
   'glossary.cat.rule': 'Regla',
@@ -108,18 +108,19 @@ export const glossaryEs = {
   'glossary.sourcePack': '{{pack}}, página {{page}}',
   'glossary.sourceChanged': 'SRD 5.2.1, página {{page}} · modificado por {{pack}}',
   'glossary.legacySource': 'SRD 5.1, página {{page}}',
+  'glossary.licenseLine': 'Reglas del SRD 5.2.1 y 5.1 · CC BY 4.0',
   'glossary.license':
     'Esta obra incluye material procedente del documento de referencia del sistema 5.2.1 (“SRD 5.2.1”) de Wizards of the Coast LLC, disponible en https://www.dndbeyond.com/srd. La licencia sobre el SRD 5.2.1 se concede de acuerdo con la licencia internacional de atribución/reconocimiento 4.0 de Creative Commons, disponible en https://creativecommons.org/licenses/by/4.0/legalcode.',
   'glossary.licenseLegacy':
     'Las reglas de 2014 incluyen material del documento de referencia del sistema 5.1 (“SRD 5.1”) de Wizards of the Coast LLC, con licencia Creative Commons Attribution 4.0 International. Las fichas rápidas y los resúmenes breves son adaptaciones de Rytta.',
   'glossary.welcomeTitle': 'Consulta una regla',
-  'glossary.landingTitle': 'Busca una regla',
-  'glossary.landingHint': 'Escribe un nombre, en español o en inglés.',
+  'glossary.noRules': 'Esta campaña no tiene reglas activadas.',
   'glossary.recent': 'Consultadas hace poco',
   'glossary.atTheTable': 'Estados en la mesa',
   'glossary.open': 'Abrir en el glosario',
   'glossary.close': 'Cerrar definición',
   'glossary.backTo': 'Volver a {{name}}',
+  'glossary.backToCategories': 'Volver a las categorías',
   'glossary.backToIndex': 'Todas las entradas',
   'glossary.termHint': '{{name}}: ver definición',
   'glossary.loading': 'Abriendo el glosario…',
@@ -130,7 +131,7 @@ export const glossaryEs = {
   'glossary.retry': 'Reintentar',
   'glossary.notFound': 'Esta entrada no existe o no está disponible para ti.',
   'glossary.hiddenModule':
-    'Tu DM aún no ha abierto el glosario a los jugadores. Los términos subrayados siguen mostrando su definición.',
+    'Tu DM aún no ha abierto el glosario a los jugadores. Las reglas oficiales siguen en el buscador, y los términos subrayados muestran su definición.',
   'glossary.activeConditions': 'Activos:',
   'glossary.definition': 'Definición:',
   'glossary.weaponProperties': 'Propiedades',
@@ -186,7 +187,7 @@ export const glossaryEs = {
   'glossary.hb.addHouseRuleShort': 'Regla de la casa',
   'glossary.hb.close': 'Cerrar',
   'glossary.hb.cancel': 'Cancelar',
-  'glossary.hb.emptyTitle': 'Aún no hay homebrew',
+  'glossary.hb.emptyTitle': 'Aún no hay nada de la casa',
   'glossary.hb.emptyBody':
     'Añade reglas de la casa, saber de la campaña y estados propios. Toda la mesa puede leerlos y editarlos.',
   'glossary.hb.demo':

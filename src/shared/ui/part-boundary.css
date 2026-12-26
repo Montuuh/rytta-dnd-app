@@ -1,0 +1,14 @@
+/* A part of the app that could not load, where it is not the notice of load-error.css (RYT-259). */
+.part-failure-sheet {
+  display: grid;
+  justify-items: start;
+  gap: 16px;
+}
+.part-failure-sheet p {
+  margin: 0;
+}
+.part-failure-start {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+}

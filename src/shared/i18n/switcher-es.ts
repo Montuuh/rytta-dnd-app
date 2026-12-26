@@ -1,18 +1,7 @@
 import type { switcherEn } from './switcher-en'
 
-/** RYT-179: the DM's quick switcher (panels and actions of the command centre). */
+/** RYT-179: the names and words of the DM's places and actions in the campaign search. */
 export const switcherEs = {
-  'switcher.open': 'Buscar panel o acción',
-  'switcher.openShort': 'Buscar',
-  'switcher.title': 'Ir a',
-  'switcher.close': 'Cerrar búsqueda',
-  'switcher.search': 'Buscar panel o acción',
-  'switcher.placeholder': 'Panel o acción',
-  'switcher.panels': 'Paneles',
-  'switcher.actions': 'Acciones',
-  'switcher.none': 'Nada coincide con «{{query}}». Prueba otra palabra.',
-  'switcher.found_one': '{{count}} resultado',
-  'switcher.found_other': '{{count}} resultados',
   'switcher.setLevel': 'Fijar nivel del grupo',
   'switcher.kw.home': 'inicio centro de mando principal',
   'switcher.kw.bestiary': 'monstruos criaturas enemigos bestias',
@@ -30,6 +19,9 @@ export const switcherEs = {
   'switcher.kw.newItem': 'crear objeto almacen',
   'switcher.reward': 'Recompensa',
   'switcher.kw.reward': 'recompensa oro dinero cuanto dar premio',
+  'switcher.kw.show': 'mostrar ensenar carta nota cartel foto imagen moviles',
   'switcher.kw.loot': 'botin tesoro entregar repartir objetos',
   'switcher.kw.setLevel': 'nivel grupo fijar personajes',
+  'switcher.kw.nextSession': 'fecha dia calendario cuando jugamos quedar partida',
+  'switcher.kw.viewPlayer': 'vista jugador mesa previsualizar',
 } satisfies Record<keyof typeof switcherEn, string>

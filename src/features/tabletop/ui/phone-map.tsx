@@ -1,17 +1,12 @@
 import { useEffect, useRef, type Ref } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
-import {
-  ChevronLeft,
-  EyeOff,
-  LocateFixed,
-  Maximize,
-  Ruler,
-  Sparkles,
-  Swords,
-  WifiOff,
-} from 'lucide-react'
+import { ChevronLeft, EyeOff, LocateFixed, Maximize, Ruler, Sparkles, WifiOff } from 'lucide-react'
 import { CombatantToken, useFreshness, type Combatant } from '@/features/combat'
+import type { measurePath } from '../domain/geometry'
+import { NoteSlot } from '@/shared/ui/note-slot'
+import { useRouteText } from './distance'
+import { CrossedSwordsGlyph } from '@/shared/ui/glyphs/drawings/crossed-swords'
 
 type StripProps = {
   campaignId: string
@@ -59,19 +54,13 @@ export function PhoneStrip({
     const node = strip.current
     if (!node || typeof ResizeObserver === 'undefined') return
     const root = document.documentElement
-    const notices = document.querySelector<HTMLElement>('.top-notices')
-    const measure = () => {
-      root.style.setProperty('--tt-pm-strip', `${node.offsetHeight}px`)
-      root.style.setProperty('--tt-pm-notices', `${notices?.offsetHeight ?? 0}px`)
-    }
+    const measure = () => root.style.setProperty('--tt-pm-strip', `${node.offsetHeight}px`)
     measure()
     const observer = new ResizeObserver(measure)
     observer.observe(node)
-    if (notices) observer.observe(notices)
     return () => {
       observer.disconnect()
       root.style.removeProperty('--tt-pm-strip')
-      root.style.removeProperty('--tt-pm-notices')
     }
   }, [])
   const yours = fight?.status === 'active' && active?.is_own === true
@@ -124,7 +113,7 @@ export function PhoneStrip({
                 <span className="tt-pm-state">
                   {yours ? (
                     <>
-                      <Swords size={16} aria-hidden="true" />
+                      <CrossedSwordsGlyph size={18} aria-hidden="true" />
                       {t('combat.turn.yours')}
                     </>
                   ) : (
@@ -150,6 +139,9 @@ export function PhoneStrip({
           )}
         </>
       )}
+      <div className="tt-pm-note">
+        <NoteSlot place="turn" />
+      </div>
       {stale && (
         <p className="tt-pm-offline" role="status">
           <WifiOff size={16} aria-hidden="true" />
@@ -165,16 +157,17 @@ export function PhoneStrip({
  * that sits at the same corner when the phone is on its side stacks above it instead of covering it).
  */
 export function PhoneChip({
-  feet,
+  route,
   canClear,
   onClear,
 }: {
-  /** The route's length, or null while there is nothing to read yet. */
-  feet: number | null
+  /** The measured route, or null while there is nothing to read yet. */
+  route: ReturnType<typeof measurePath> | null
   canClear: boolean
   onClear: () => void
 }) {
   const { t } = useTranslation()
+  const text = useRouteText()
   const chip = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const node = chip.current
@@ -197,9 +190,9 @@ export function PhoneChip({
   }, [])
   return (
     <div className="tt-pm-chip" ref={chip}>
-      {feet !== null ? (
+      {route ? (
         <span className="tt-readout-feet" aria-live="polite">
-          {t('tabletop.measure.feet', { count: feet })}
+          {text(route).primary}
         </span>
       ) : (
         <span>{t('tabletop.phone.measureHint')}</span>
@@ -249,7 +242,7 @@ export function PhoneTools({
     <div className="tt-pm-tools" ref={toolsRef}>
       <button
         type="button"
-        className="tt-pm-fab"
+        className="tt-pm-fab btn btn-leather"
         onClick={onAction}
         aria-label={t(action === 'centre' ? 'tabletop.zoom.mine' : 'tabletop.zoom.fit')}
         title={t(action === 'centre' ? 'tabletop.zoom.mine' : 'tabletop.zoom.fit')}
@@ -262,7 +255,7 @@ export function PhoneTools({
       </button>
       <button
         type="button"
-        className="tt-pm-fab"
+        className="tt-pm-fab btn btn-leather"
         ref={measureRef}
         aria-pressed={measuring}
         onClick={onMeasure}
@@ -274,7 +267,7 @@ export function PhoneTools({
       {effects && (
         <button
           type="button"
-          className="tt-pm-fab"
+          className="tt-pm-fab btn btn-leather"
           ref={effectsRef}
           aria-haspopup="dialog"
           aria-expanded={effectsOpen}

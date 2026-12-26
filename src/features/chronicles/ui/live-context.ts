@@ -3,7 +3,7 @@ import type { UseQueryResult } from '@tanstack/react-query'
 import { useAiTools } from '@/shared/ui/ai-tools-context'
 import type { Live } from '../domain/live'
 import type { Person } from '../domain/chronicle'
-import type { useCloseSession, useLiveQueue } from '../live-api'
+import type { useCloseSession, useLiveQueue, useOpenSession } from '../live-api'
 
 /** RYT-218: the open session, the device's queue and the cast the notes mention. */
 export type LiveTools = {
@@ -16,6 +16,8 @@ export type LiveTools = {
   openSheet: () => void
   /** The DM's close of the session into its chapter draft. */
   close: ReturnType<typeof useCloseSession>
+  /** RYT-255: the DM opens a session before its first note ("Empezar sesión"). */
+  start: ReturnType<typeof useOpenSession>
 }
 
 export const LiveContext = createContext<LiveTools | null>(null)

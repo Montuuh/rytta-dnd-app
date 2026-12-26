@@ -1,6 +1,5 @@
 // RYT-208: the Treasury. Sentences name their subjects; amounts arrive formatted ("50 po").
 export const economyEs = {
-  'economy.title': 'Tesorería',
   'economy.gp': '{{value}} po',
   'economy.at': '{{price}} en {{where}}',
   'economy.level': 'Nivel del grupo {{level}}',
@@ -8,7 +7,7 @@ export const economyEs = {
   'economy.levelNone': 'El grupo no tiene nivel, y sin él no se dibujan las bolsas:',
   'economy.levelSet': 'Fijar el nivel',
   'economy.loading': 'Leyendo la tesorería…',
-  'economy.error': 'No se pudo leer la tesorería. Tus datos no han cambiado.',
+  'economy.error': 'No se pudo leer la tesorería.',
   'economy.forbidden': 'Solo el DM de la campaña abre la tesorería.',
   'economy.partialPart.characters': 'los personajes',
   'economy.partialPart.definitions': 'los objetos',
@@ -139,6 +138,7 @@ export const economyEs = {
   'economy.purse.above': 'Por encima: {{times}} veces lo esperado',
   'economy.purse.below': 'Por debajo: el {{percent}} % de lo esperado',
   'economy.purse.value': '{{gold}}, {{status}}; cauce de {{low}} a {{high}}',
+  'economy.purse.stashHolds': '{{gold}} y cosas por {{things}}',
   'economy.budget.title': 'Presupuesto hasta el nivel {{level}}',
   'economy.budget.line': '{{current}} de {{target}} al final del nivel',
   'economy.budget.aria': 'Oro y bienes del grupo hasta el objetivo del nivel {{level}}',
@@ -227,6 +227,12 @@ export const economyEs = {
   'economy.f.D3.item.evidence':
     '{{character}} lo lleva; el nivel {{level}} espera rarezas más bajas.',
   'economy.f.D3.item.fix': 'Guárdalo para más adelante o cámbialo por uno de menor rareza.',
+  'economy.f.D3.stash.headline': '{{item}} ({{rarityLower}}) llega pronto para el nivel {{level}}',
+  'economy.f.D3.stash.evidence': 'Está en el alijo; el nivel {{level}} espera rarezas más bajas.',
+  'economy.f.D3.stash.fix': 'Guárdalo para más adelante o cámbialo por uno de menor rareza.',
+  'economy.river.noLevel': 'Sin nivel',
+  'economy.moves.toStash': 'Al alijo',
+  'economy.moves.fromStash': 'Del alijo',
   'economy.f.D4.rich.headline': 'El grupo puede comprar casi todo',
   'economy.f.D4.rich.evidence':
     'La bolsa mediana es {{purseGp}}, {{times}} veces el objeto más caro a la venta ({{dearestGp}}).',
@@ -283,4 +289,7 @@ export const economyEs = {
     'Dales un valor desde el almacén: sin él, las tiendas no pueden fijar la reventa.',
   'economy.ruler.aria_one': 'Regla de precios con las bandas de cada rareza y {{count}} objeto',
   'economy.ruler.aria_other': 'Regla de precios con las bandas de cada rareza y {{count}} objetos',
+  // RYT-254 (Q2): the Player reads the reason the DM types for their gold.
+  'economy.reasonSeen_one': 'Lo verá {{name}}',
+  'economy.reasonSeen_other': 'Lo verán los jugadores',
 } as const

@@ -155,9 +155,11 @@ export function useBoardView(
     const right = left + w * U * v.z
     const bottom = top + h * U * v.z
     const margin = 24
+    // The notices of the page lie over its top edge.
+    const covered = parseFloat(getComputedStyle(el).getPropertyValue('--notices-h')) || 0
     if (
       left >= margin &&
-      top >= margin &&
+      top >= margin + covered &&
       right <= el.clientWidth - margin &&
       bottom <= el.clientHeight - margin
     )

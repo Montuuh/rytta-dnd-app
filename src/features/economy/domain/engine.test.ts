@@ -218,3 +218,38 @@ describe('RYT-208 reference prices', () => {
     ).toBeNull()
   })
 })
+
+describe('RYT-265 the group’s stash', () => {
+  const blade = definition(2, { name: 'Blade', category: 'weapon', rarity: 'very_rare' })
+  const stash = {
+    gold: 146,
+    holdings: [
+      { definition_id: potion.id, source: 'dm' as const, quantity: 2 },
+      { definition_id: blade.id, source: 'dm' as const, quantity: 1 },
+    ],
+    river: [],
+    reward_groups: 2,
+  }
+  const table = snapshotOf({ characters: [hero, character(2)], definitions: [potion, blade] })
+
+  it('counts in the budget and the allotment, and is no purse', () => {
+    const before = analyze(table)
+    const after = analyze({ ...table, stash })
+    expect(before.stashGp).toBe(0)
+    const price = referencePrice(potion, table.charter, []).gp ?? 50
+    expect(after.stashGp).toBe(146 + 2 * price)
+    expect(after.stashGoldGp).toBe(146)
+    expect(after.purses).toEqual(before.purses)
+    expect(after.budget!.currentGp - before.budget!.currentGp).toBe(after.stashGp)
+    expect(before.budget!.rewardsLeft - after.budget!.rewardsLeft).toBe(2)
+    expect(after.allotment!.find((row) => row.rarity === 'very_rare')!.held).toBe(1)
+  })
+
+  it('names the stash when what came too early lies there', () => {
+    const finding = (snapshot: typeof table) =>
+      analyze(snapshot).findings.find((f) => f.subject === `item:${blade.id}`)
+    expect(finding({ ...table, stash })?.text).toBe('D3.stash')
+    // Somebody carries another one: the finding is about that person, as before.
+    expect(finding({ ...table, stash, holdings: [holding(1, 2)] })?.text).toBe('D3.item')
+  })
+})

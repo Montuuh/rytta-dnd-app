@@ -105,3 +105,20 @@ entry.
   reuses the same pipeline and schema (new categories need a content test update).
 - Hosted Supabase Auth/PostgREST were exercised through the e2e fixture and SQL tests, not a
   two-account browser session; see `docs/evidence/RYT-008/validation.md`.
+
+## Addendum: categories, a folded licence and the search (RYT-257, 2026-12-22)
+
+- The page opens on its categories (conditions, actions, rules, spells, class features, house rules)
+  with their counts and three examples, not on an empty reader.
+- The attribution is one line at the foot of the page, "Reglas del SRD 5.2.1 y 5.1 · CC BY 4.0", that
+  unfolds both official statements in place. They stay on the page and each entry keeps its SRD page,
+  so the licence decision above is unchanged.
+- The house rules leave the catalog as soon as the module is off for the reader. Before, a disabled
+  query kept answering its cache: a Player went on reading them after the DM turned the module off
+  mid-session, and so did the DM in Player view.
+- The glossary stays a module with the same switch. The campaign search
+  ([ADR 074](074-one-search-over-what-the-reader-already-has.md)) finds official rules with the module
+  off, as the underlined terms open them, and never a house rule. The reference sheet can be opened over
+  that search and goes back to it.
+- The entries opened lately are kept per account on the device, and erased on sign-out; before, every
+  account of a device shared one list.

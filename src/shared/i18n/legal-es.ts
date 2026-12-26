@@ -40,6 +40,8 @@ export const legalEs: Record<keyof typeof legalEn, string> = {
     'Lo que creas o se crea para ti: campañas, pertenencias, invitaciones (el correo invitado se guarda hasta que se acepta o caduca), personajes, inventarios, tiendas, combates, tiradas que registras en una campaña y escenas de mesa.',
   'legal.privacy.collect.l4':
     'Las imágenes y el audio que subes para criaturas, objetos, tiendas y escenas de mesa.',
+  'legal.privacy.collect.l5':
+    'Lo que un DM enseña a sus jugadores: textos, imágenes y fotos, a quién y si lo han abierto. Lo que no se quedan se borra a los 30 días.',
   'legal.privacy.collect.p2':
     'Estos datos se usan solo para iniciar tu sesión, mostrar tus campañas a las personas con las que juegas y conservar tu partida. No se venden ni se usan para publicidad.',
   'legal.privacy.collect.p3':
@@ -64,7 +66,7 @@ export const legalEs: Record<keyof typeof legalEn, string> = {
   'legal.privacy.local.l1': 'el token de tu sesión, para que sigas dentro;',
   'legal.privacy.local.l2': 'tu idioma, tu tema y tu unidad de peso;',
   'legal.privacy.local.l3':
-    'comodidades de la interfaz, como las vistas de lista o cuadrícula, las entradas recientes del glosario, las criaturas favoritas y la última vista de mesa;',
+    'comodidades de la interfaz, como las vistas de lista o cuadrícula, las entradas recientes del glosario, tus últimas búsquedas (que se borran al cerrar sesión), las criaturas favoritas y la última vista de mesa;',
   'legal.privacy.local.l4':
     'los archivos de la propia aplicación, para que abra sin conexión; no contienen datos tuyos.',
   'legal.privacy.local.p2':
@@ -84,7 +86,9 @@ export const legalEs: Record<keyof typeof legalEn, string> = {
 
   'legal.privacy.third.title': 'Terceros',
   'legal.privacy.third.p1':
-    'Google (inicio de sesión con Google), Supabase (base de datos, inicio de sesión y archivos), Brevo (envío de los correos de cuenta), Cloudflare (alojamiento de las páginas y comprobación anti-bots Turnstile) y GitHub (alojamiento de las páginas durante la transición) tratan datos como se describe arriba. En las campañas con asistentes de IA activados, el texto de lo que pides o preguntas (una descripción, una pregunta al Oráculo, un documento que importas) se envía a Anthropic, que ofrece el modelo, para responderlo; Rytta guarda solo el coste de cada petición, no su texto. Los dados 3D, las ilustraciones y el texto de reglas forman parte de la aplicación y se cargan desde el mismo sitio; no envían tus datos a nadie.',
+    'Google (inicio de sesión con Google), Supabase (base de datos, inicio de sesión y archivos), Brevo (envío de los correos de cuenta), Cloudflare (alojamiento de las páginas y comprobación anti-bots Turnstile) y GitHub (alojamiento de las páginas durante la transición) tratan datos como se describe arriba. En las campañas con asistentes de IA activados, el texto de lo que pides o preguntas (una descripción, una pregunta al Oráculo, un documento que importas) se envía a Anthropic, que ofrece el modelo, para responderlo; Rytta guarda solo el coste de cada petición, no su texto. Para responderte, el Oráculo envía también los datos de la campaña que necesita, como fichas, misiones o el día de la próxima sesión y qué personajes vienen. Nunca el lugar donde jugáis. Los dados 3D, las ilustraciones y el texto de reglas forman parte de la aplicación y se cargan desde el mismo sitio; no envían tus datos a nadie.',
+  'legal.privacy.third.p2':
+    'Si activas los avisos en un dispositivo, el servicio de avisos de tu navegador (Google, Apple, Mozilla o Microsoft) los entrega: recibe la dirección técnica de ese navegador y el aviso cifrado, que no puede leer. Dejas de recibirlos al apagarlos en Ajustes o al cerrar la sesión.',
 
   'legal.privacy.changes.title': 'Cambios en esta política',
   'legal.privacy.changes.p1':
@@ -122,6 +126,12 @@ export const legalEs: Record<keyof typeof legalEn, string> = {
   'legal.terms.art.title': 'Ilustraciones',
   'legal.terms.art.p1':
     'Las ilustraciones de la interfaz se generaron para Rytta y pertenecen a Rytta. No pueden reutilizarse como colección aparte sin permiso.',
+
+  'legal.terms.credits.title': 'Créditos',
+  'legal.terms.credits.p1':
+    'Las siluetas de los objetos, los estados, las criaturas y otras cosas del juego proceden de {{source}}. Son iconos hechos por:',
+  'legal.terms.credits.p2':
+    'Se usan con la licencia {{licence}}. Rytta los ha simplificado y les ha cambiado el color.',
 
   'legal.terms.end.title': 'Terminar el uso',
   'legal.terms.end.p1':

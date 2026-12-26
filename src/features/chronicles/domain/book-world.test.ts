@@ -50,6 +50,7 @@ const fact = (over: Partial<Fact>): Fact => ({
 const person = (over: Partial<Person>): Person => ({
   id: id(),
   name: 'Celia',
+  kind: 'person',
   aliases: [],
   role: '',
   description: '',

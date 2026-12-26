@@ -10,16 +10,16 @@
 .aor-turn-body {
   display: grid;
   gap: 6px;
-  border-bottom: 1px solid var(--app-border);
+  border-bottom: 1px solid var(--hairline);
   padding-bottom: 14px;
-  border-radius: 4px;
+  border-radius: var(--r-1);
 }
 .aor-turn-body:focus-visible {
-  outline: 2px solid var(--app-focus);
+  outline: 3px solid var(--app-focus);
   outline-offset: 4px;
 }
 .aor-q {
-  font-family: var(--mantine-font-family-headings);
+  font-family: var(--font-title);
   overflow-wrap: anywhere;
 }
 .aor-a {
@@ -38,15 +38,12 @@
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  color: var(--app-accent);
   font-weight: 600;
-  text-decoration: underline;
-  text-underline-offset: 3px;
 }
 .aor-cite:focus-visible {
-  outline: 2px solid var(--app-focus);
+  outline: 3px solid var(--app-focus);
   outline-offset: 2px;
-  border-radius: 4px;
+  border-radius: var(--r-1);
 }
 .aor-ask {
   display: grid;

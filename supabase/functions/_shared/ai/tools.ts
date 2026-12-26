@@ -112,7 +112,7 @@ const definitions: Record<
   },
   campaign: {
     description:
-      'The campaign itself: name, description, party level and the recap of the last session the DM shared.',
+      'The campaign itself: name, description, party level, the recap of the last session the DM shared and the next session (day, hour and which characters come), and the stash, what the group keeps together: its gold and its things. Something nobody carries may be there.',
     input_schema: { type: 'object', properties: {}, additionalProperties: false },
   },
   shops: {
@@ -132,7 +132,7 @@ const definitions: Record<
   },
   party_sheets: {
     description:
-      "The sheets of the party's characters in play, the asker's teammates included: class, subclass, species, level, ability scores, saves, skills, spells, features, resources, hit points, armor class, conditions and inventory: equipment and tools with category, rarity, equipped slot and game properties (damage, armor class, range, bonuses). Name one character to read its features and item descriptions in full; without a name every sheet comes with short feature texts and only magic items carry a short description.",
+      "The sheets of the party's characters in play. The asker's own characters (every character for the DM) come in full: class, subclass, species, level, ability scores, saves, skills, spells, features, resources, hit points, armor class, conditions and inventory with category, rarity, equipped slot and game properties. A teammate's sheet is basic (basic: true): class, subclass, species, level, ability scores, maximum hit points and armor class, plus current hit points and conditions only when their player shares them; never their inventory, spells or features. Name one character to read its features and item descriptions in full; without a name every full sheet comes with short feature texts and only magic items carry a short description.",
     input_schema: {
       type: 'object',
       properties: {
@@ -427,6 +427,55 @@ async function quests(scope: ToolScope) {
     }))
 }
 
+/**
+ * The date and who comes. The place is often a home address and the notes are for the people at the
+ * table: neither goes to an AI provider, nor does the username of somebody without a character.
+ */
+async function nextSession(scope: ToolScope) {
+  const state = await scope.db
+    .rpc('get_next_session', { target_campaign: scope.campaignId })
+    .catch(() => null)
+  if (!isRecord(state) || !isRecord(state.next)) return null
+  const { day, time, time_zone } = state.next
+  return {
+    day,
+    time,
+    time_zone,
+    people: (Array.isArray(state.people) ? state.people : []).filter(isRecord).map((person) => ({
+      name: (isRecord(person.character) && text(person.character.name)) || null,
+      answer: person.answer ?? null,
+    })),
+  }
+}
+
+/** Different things of the stash one answer names; the rest are counted. */
+const STASH_ITEMS = 80
+
+/**
+ * What the group keeps together, so that "who has the rope?" is not answered "nobody". Notes, prices
+ * and who moved what stay at the table. Null when it cannot be read: the rest of the answer stands.
+ */
+export async function groupStash(db: Db, campaignId: string, language?: 'es' | 'en') {
+  const state = await db.rpc('get_stash', { target_campaign: campaignId }).catch(() => null)
+  if (!isRecord(state)) return null
+  const units = new Map<string, number>()
+  for (const lot of Array.isArray(state.lots) ? state.lots.filter(isRecord) : []) {
+    const item = isRecord(lot.definition) ? lot.definition : {}
+    const translations = isRecord(item.translations) ? item.translations : {}
+    const translated = language ? translations[language] : null
+    const name = (isRecord(translated) && text(translated.name).trim()) || text(item.name) || 'item'
+    const own = text(lot.custom_name).trim()
+    const called = own ? `${own} (${name})` : name
+    units.set(called, (units.get(called) ?? 0) + (Number(lot.quantity) || 0))
+  }
+  const items = [...units].map(([name, quantity]) => ({ name, quantity }))
+  return {
+    gold: Number(state.gold) || 0,
+    items: items.slice(0, STASH_ITEMS),
+    ...(items.length > STASH_ITEMS ? { more: items.length - STASH_ITEMS } : {}),
+  }
+}
+
 async function campaign(scope: ToolScope) {
   const [row] = await scope.db.select(
     'campaigns',
@@ -434,14 +483,18 @@ async function campaign(scope: ToolScope) {
     { id: scope.campaignId },
     1,
   )
-  const recap = await scope.db
-    .rpc('get_shared_session_recap', { target_campaign: scope.campaignId })
-    .catch(() => '')
+  const [recap, next, stash] = await Promise.all([
+    scope.db.rpc('get_shared_session_recap', { target_campaign: scope.campaignId }).catch(() => ''),
+    nextSession(scope),
+    groupStash(scope.db, scope.campaignId, scope.language),
+  ])
   return {
     name: row?.name ?? null,
     description: text(row?.description) || null,
     party_level: row?.party_level ?? null,
     last_session_recap: text(recap).slice(0, 4_000) || null,
+    next_session: next,
+    stash,
   }
 }
 
@@ -655,6 +708,7 @@ export function sheetForOracle(
   const abilities = Object.fromEntries(
     abilityNames.map((key) => [key, (num(base[key]) ?? 10) + (num(bonuses[key]) ?? 0)]),
   )
+  if (row.basic === true) return basicSheet(row, build, abilities)
   const cut = (value: unknown) => {
     const body = text(value)
     return body.length > featureChars ? `${body.slice(0, featureChars)}…` : body
@@ -705,6 +759,36 @@ export function sheetForOracle(
       reset: tracker.reset,
     })),
     inventory: list(row.inventory).map((stack) => itemForOracle(stack, language, detail)),
+  }
+}
+
+/**
+ * A teammate's sheet as a Player may read it (owner, 17 December 2026): who they are, their
+ * scores, maximum hit points and armor class; live health only when their player shares it.
+ */
+function basicSheet(
+  row: Record<string, unknown>,
+  build: Record<string, unknown>,
+  abilities: Record<string, number>,
+) {
+  const vitals = isRecord(row.vitals) ? row.vitals : null
+  return {
+    name: row.name,
+    basic: true,
+    level: row.level,
+    class: text(build.classLabel) || text(build.classKey) || null,
+    subclass: text(build.subclass) || null,
+    species: text(build.speciesLabel) || text(build.speciesKey) || null,
+    abilities,
+    max_hp: row.max_hp,
+    armor_class: row.armor_class,
+    ...(vitals
+      ? {
+          hp: `${vitals.current_hp}/${row.max_hp}${num(vitals.temp_hp) ? ` (+${vitals.temp_hp})` : ''}`,
+          conditions: vitals.conditions,
+          concentration: vitals.concentration ?? undefined,
+        }
+      : {}),
   }
 }
 

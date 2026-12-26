@@ -58,3 +58,16 @@ Kept from the options page: a shelf of covers (more visual, two taps to enable, 
 cover for every pack), the per-category panel compacted (still fifteen switches), one digest
 for every pack's updates (an extra step with one pack), search-only entry browsing (cannot
 review a whole pack), a starter set of items (a second way to add in bulk).
+
+## Addendum: a new campaign starts with the basic set (RYT-246, 2026-12-21)
+
+Decision 5 ("nothing reaches the storeroom in bulk by default") now covers existing campaigns
+only. A campaign created from the release of [ADR 070](070-a-new-campaign-is-ready-to-play.md) can
+start with the basic set of items of its packs, inside the creation transaction. The switch is on
+by default and an Undo archives the items. This reverses the starter set listed above among the
+rejected alternatives.
+
+The reason: the owner chose, on the options page of 2026-12-20, to offer it in both places, a
+switch on the create screen and a notice in the storeroom (decision C5), so that a new table
+arrives playable. The set is the storeroom's "basic" preset (common items without treasure or
+quest items). The import dialog of the storeroom still opens with nothing ticked.

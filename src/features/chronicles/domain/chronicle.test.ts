@@ -41,6 +41,7 @@ const fact = (over: Partial<Fact>): Fact => ({
 const person = (over: Partial<Person>): Person => ({
   id: id(),
   name: 'Celia',
+  kind: 'person',
   aliases: [],
   role: '',
   description: '',
@@ -114,6 +115,8 @@ describe('the cast list', () => {
     const chronicle: Chronicle = {
       dm: false,
       revision: 0,
+      shelf: null,
+      memberships: [],
       episodes: [],
       people: [person({ facts: [fact({ from_episode: 4, until_episode: 7 })] })],
     }
@@ -127,6 +130,8 @@ describe('what a Player receives', () => {
     const chronicle: Chronicle = {
       dm: true,
       revision: 0,
+      shelf: null,
+      memberships: [],
       episodes: [],
       people: [
         person({ name: 'Gobta', dm_only: true }),
@@ -142,6 +147,34 @@ describe('what a Player receives', () => {
     expect(view.people.map((p) => p.name)).toEqual(['Celia'])
     expect(view.people[0]!.note).toBeNull()
     expect(view.people[0]!.facts.map((f) => f.status)).toEqual(['dead'])
+  })
+
+  it('drops hidden memberships and those naming a hidden person or faction (RYT-238)', () => {
+    const gobta = person({ name: 'Gobta', dm_only: true })
+    const celia = person({ name: 'Celia' })
+    const court = person({ name: 'Court', kind: 'faction' })
+    const membership = (person_id: string, faction_id: string, dm_only = false) => ({
+      id: id(),
+      person_id,
+      faction_id,
+      from_episode: 1,
+      until_episode: null,
+      main: true,
+      dm_only,
+      revision: 1,
+      updated_at: '2026-12-03T10:00:00Z',
+      updated_by: null,
+    })
+    const shown = membership(celia.id, court.id)
+    const view = playerView({
+      dm: true,
+      revision: 0,
+      shelf: null,
+      episodes: [],
+      people: [gobta, celia, court],
+      memberships: [shown, membership(gobta.id, court.id), membership(celia.id, court.id, true)],
+    })
+    expect(view.memberships).toEqual([shown])
   })
 
   it('drops DM-only and note revisions from the history', () => {
@@ -204,6 +237,8 @@ describe('editing in place', () => {
     const chronicle: Chronicle = {
       dm: true,
       revision: 0,
+      shelf: null,
+      memberships: [],
       episodes: [],
       people: [
         person({ facts: [fact({ from_episode: 3, until_episode: 5 })] }),
@@ -216,7 +251,14 @@ describe('editing in place', () => {
     expect(episodeNamed(chronicle, 4)).toBe(false)
   })
   it('keeps an episode the Book, the album or the map names, as the server does', () => {
-    const chronicle: Chronicle = { dm: true, revision: 0, episodes: [], people: [] }
+    const chronicle: Chronicle = {
+      dm: true,
+      revision: 0,
+      shelf: null,
+      episodes: [],
+      people: [],
+      memberships: [],
+    }
     const none = { chapters: [], pictures: [], threads: [], plots: [] }
     expect(episodeInUse(chronicle, none, 2)).toBe(false)
     expect(episodeInUse(chronicle, { ...none, chapters: [{ episode: 2 }] }, 2)).toBe(true)

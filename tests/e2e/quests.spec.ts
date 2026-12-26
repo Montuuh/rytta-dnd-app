@@ -1,8 +1,10 @@
 import { test, expect, type Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
-import { campaignId, identityFixture } from './fixtures/identity.ts'
+import { campaignId, characterId, dmId, identityFixture, playerId } from './fixtures/identity.ts'
+import { newsServer } from './fixtures/news.ts'
 import { capture, expectTouchTargets, limitMatrix } from './fixtures/audit.ts'
 import { lighthouseId, questServer } from './fixtures/quests.ts'
+import { enterPlayerView, leavePlayerView } from './fixtures/player-view.ts'
 
 // RYT-006: the quest journal. Players read published quests by status, with a quiet mark on what
 // changed since they last opened them; the DM writes, reveals objectives one by one and publishes.
@@ -54,6 +56,10 @@ for (const [language, theme] of [
     await identityFixture(page, { player: true, modules: ['party', 'quests'] })
     const server = questServer()
     await server.install(page)
+    // RYT-254: the bar's dot now comes from the Player's news; a changed quest is one of them.
+    const news = newsServer({ campaignId, playerId, dmId, characterId })
+    news.install(page)
+    news.arrive('quest_changed', { ago: 60_000 }, true)
     await page.goto(journal)
     const nav = page.getByRole('navigation', { name: es ? 'Misiones' : 'Quests' })
     await expect(nav.getByRole('heading', { name: es ? /Activas/ : /Active/ })).toBeVisible()
@@ -65,13 +71,20 @@ for (const [language, theme] of [
       name: es ? 'Cumplidas y fallidas · 1' : 'Completed and failed · 1',
     })
     await expect(closed).toHaveAttribute('aria-expanded', 'false')
-    const lighthouse = nav.getByRole('button', { name: /The dark lighthouse/ })
+    const lighthouse = nav.getByRole('button', { name: /^The dark lighthouse/ })
     await expect(lighthouse).toContainText(es ? 'Novedades' : 'Updated')
     await expect(lighthouse).toContainText(es ? '1 de 2' : '1 of 2')
-    // The navigation carries the same news.
+    // Visiting the journal clears the bar's dot for quests (RYT-254, N7).
+    await expect
+      .poll(() =>
+        news.calls
+          .filter((c) => c.method === 'mark_news_module_seen')
+          .map((c) => c.body.target_module),
+      )
+      .toEqual(['quests'])
     await expect(
-      page.getByRole('link', { name: es ? /Misiones · Novedades/ : /Quests · Updated/ }).first(),
-    ).toBeVisible()
+      page.getByRole('link', { name: es ? /Misiones · novedades/ : /Quests · news/ }),
+    ).toHaveCount(0)
     await audit(page)
     await capture(page, info.outputPath(`quests-player-list-${language}-${theme}.png`))
 
@@ -110,7 +123,7 @@ test('RYT-006 the DM writes a quest, reveals objectives and publishes it', async
   await server.install(page)
   await page.goto(journal)
   // The DM sees drafts in their section, marked as such.
-  await expect(page.getByRole('button', { name: /The cult’s new moon.*Borrador/ })).toBeVisible()
+  await expect(page.getByRole('button', { name: /^The cult’s new moon.*Borrador/ })).toBeVisible()
   await page.getByRole('button', { name: 'Nueva misión' }).click()
   await expect(page.getByRole('form', { name: 'Nueva misión' })).toBeVisible()
   const editor = page.locator('form.quest-editor')
@@ -153,7 +166,105 @@ test('RYT-006 the DM writes a quest, reveals objectives and publishes it', async
     expected_revision: 1,
   })
   if (phone(info.project.name)) await page.keyboard.press('Escape')
-  await expect(page.getByRole('button', { name: /The bell tower/ })).toBeVisible()
+  await expect(page.getByRole('button', { name: /^The bell tower/ })).toBeVisible()
+})
+
+test('RYT-243 the DM reorders quests and objectives with the grip, by menu or by dragging', async ({
+  page,
+}, info) => {
+  await identityFixture(page, { modules: ['party', 'quests'] })
+  const server = questServer({ dm: true })
+  await server.install(page)
+  await page.goto(journal)
+  const active = page.locator('section', { has: page.getByRole('heading', { name: /Activas/ }) })
+  const titles = () => active.locator('.quest-entry .rows-name').allTextContents()
+  await expect.poll(titles).toEqual(['The dark lighthouse', 'Brannoc’s debt'])
+  // The menu of the grip: keyboard and screen readers.
+  await active.getByRole('button', { name: 'Mover «Brannoc’s debt»' }).click()
+  await page.getByRole('menuitem', { name: 'Subir' }).click()
+  await expect.poll(titles).toEqual(['Brannoc’s debt', 'The dark lighthouse'])
+  expect(server.calls.filter((c) => c.method === 'reorder_quests').at(-1)!.body).toEqual({
+    target_campaign: campaignId,
+    ordered: ['60000000-0000-4000-8000-000000000002', lighthouseId],
+  })
+  // Dragging the grip below the other quest puts it back.
+  const grip = active.getByRole('button', { name: 'Mover «Brannoc’s debt»' })
+  const target = active.getByRole('button', { name: /^The dark lighthouse/ })
+  const from = (await grip.boundingBox())!
+  const to = (await target.boundingBox())!
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(from.x + from.width / 2, to.y + to.height - 4, { steps: 8 })
+  await page.mouse.up()
+  await expect.poll(titles).toEqual(['The dark lighthouse', 'Brannoc’s debt'])
+  await expect(page.getByRole('menu')).toBeHidden()
+  // Objectives move inside the draft and are saved in that order.
+  await page.getByRole('button', { name: /^The dark lighthouse/ }).click()
+  const editor = page.locator('form.quest-editor')
+  // Escape closes only the grip's menu, never the editor or its sheet under it.
+  await editor.getByRole('button', { name: 'Mover objetivo: Climb to the lamp' }).click()
+  await expect(page.getByRole('menu')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('menu')).toBeHidden()
+  await expect(editor).toBeVisible()
+  await expect(page.getByRole('dialog', { name: /Descartar/ })).toHaveCount(0)
+  await editor.getByRole('button', { name: 'Mover objetivo: Climb to the lamp' }).click()
+  await page.getByRole('menuitem', { name: 'Al principio' }).click()
+  await expect(
+    page.getByRole('status').filter({ hasText: '«Climb to the lamp», 1 de 3' }),
+  ).toHaveCount(1)
+  // At 390 the text keeps a usable width beside the grip and the tick.
+  const field = await editor.getByLabel('Objetivo 1').boundingBox()
+  expect(field!.width).toBeGreaterThan(phone(info.project.name) ? 200 : 140)
+  await expect(editor.getByLabel('Objetivo 1')).toHaveValue('Climb to the lamp')
+  await audit(page, phone(info.project.name) ? '.mantine-Drawer-content' : '#main-content')
+  await capture(page, info.outputPath('quests-dm-reorder.png'))
+  await editor.getByRole('button', { name: 'Guardar', exact: true }).click()
+  await expect(page.getByText('Guardado.')).toBeVisible()
+  const saved = server.calls.filter((c) => c.method === 'save_quest').at(-1)!.body as {
+    payload: { objectives: { body: string }[] }
+  }
+  expect(saved.payload.objectives.map((o) => o.body)).toEqual([
+    'Climb to the lamp',
+    'Talk to the keeper',
+    'Break the spell',
+  ])
+})
+
+test('RYT-243 Escape closes an objective grip menu first, then the editor', async ({
+  page,
+}, info) => {
+  await identityFixture(page, { modules: ['party', 'quests'] })
+  await questServer({ dm: true }).install(page)
+  await page.goto(journal)
+  await page.getByRole('button', { name: /^The dark lighthouse/ }).click()
+  const editor = page.locator('form.quest-editor')
+  const grip = editor.getByRole('button', { name: 'Mover objetivo: Climb to the lamp' })
+  await grip.focus()
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('menu')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('menu')).toBeHidden()
+  await expect(editor).toBeVisible()
+  if (!phone(info.project.name)) return
+  // The sheet takes the next Escape again: no menu is left counted as open.
+  await page.keyboard.press('Escape')
+  await expect(editor).toBeHidden()
+})
+
+test('RYT-243 a failed reorder says so and shows the saved order again', async ({ page }) => {
+  await identityFixture(page, { modules: ['party', 'quests'] })
+  await questServer({ dm: true, reorderFails: true }).install(page)
+  await page.goto(journal)
+  const active = page.locator('section', { has: page.getByRole('heading', { name: /Activas/ }) })
+  await active.getByRole('button', { name: 'Mover «Brannoc’s debt»' }).click()
+  await page.getByRole('menuitem', { name: 'Subir' }).click()
+  await expect(active.getByRole('alert')).toHaveText(
+    'No se pudo guardar el orden. Vuelve a intentarlo.',
+  )
+  await expect
+    .poll(() => active.locator('.quest-entry .rows-name').allTextContents())
+    .toEqual(['The dark lighthouse', 'Brannoc’s debt'])
 })
 
 test('RYT-006 the DM deletes a quest after confirming, and a stale save says why', async ({
@@ -172,14 +283,16 @@ test('RYT-006 the DM deletes a quest after confirming, and a stale save says why
   await dialog.getByRole('button', { name: 'Borrar', exact: true }).click()
   await expect(dialog).toHaveCount(0)
   expect(server.quests().some((q) => q.id === lighthouseId)).toBe(false)
-  await expect(page.getByRole('button', { name: /The dark lighthouse/ })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: /^The dark lighthouse/ })).toHaveCount(0)
 })
 
 test('RYT-006 an empty journal says what to do', async ({ page }) => {
   await identityFixture(page, { modules: ['party', 'quests'] })
   await questServer({ dm: true, empty: true }).install(page)
   await page.goto(journal)
-  await expect(page.getByText('Aún no hay misiones.', { exact: false })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Aún no hay misiones' })).toBeVisible()
+  // RYT-244: with nothing to pick, the empty journal is the only message.
+  await expect(page.getByText('Elige una misión', { exact: false })).toHaveCount(0)
   await audit(page)
 })
 
@@ -201,13 +314,13 @@ test('RYT-006 the DM never loses unsaved changes by leaving, and Escape closes o
   await expect(editor.getByLabel('Título')).toHaveValue('The darker lighthouse')
   // Leaving with unsaved changes asks first; keeping them returns to the editor.
   if (phone(info.project.name)) await page.keyboard.press('Escape')
-  else await page.getByRole('button', { name: /Brannoc’s debt/ }).click()
+  else await page.getByRole('button', { name: /^Brannoc’s debt/ }).click()
   const leaving = page.getByRole('dialog', { name: '¿Descartar los cambios sin guardar?' })
   await expect(leaving).toBeVisible()
   await leaving.getByRole('button', { name: 'Seguir editando' }).click()
   await expect(editor.getByLabel('Título')).toHaveValue('The darker lighthouse')
   if (phone(info.project.name)) await page.keyboard.press('Escape')
-  else await page.getByRole('button', { name: /Brannoc’s debt/ }).click()
+  else await page.getByRole('button', { name: /^Brannoc’s debt/ }).click()
   await leaving.getByRole('button', { name: 'Descartar cambios' }).click()
   await expect(leaving).toHaveCount(0)
   // On a phone the sheet closes; on a tablet the other quest opens with its own title.
@@ -222,7 +335,7 @@ test('RYT-006 leaving by navigation, Back or Escape asks before unsaved changes 
   await identityFixture(page, { modules: ['party', 'quests'] })
   await questServer({ dm: true }).install(page)
   await page.goto(journal)
-  await page.getByRole('button', { name: /The dark lighthouse/ }).click()
+  await page.getByRole('button', { name: /^The dark lighthouse/ }).click()
   const editor = page.locator('form.quest-editor')
   await editor.getByLabel('Título').fill('The darker lighthouse')
   const leaving = page.getByRole('dialog', { name: '¿Descartar los cambios sin guardar?' })
@@ -256,16 +369,15 @@ test('RYT-006 leaving by navigation, Back or Escape asks before unsaved changes 
 test('RYT-006 switching to the Player view and back keeps unsaved edits', async ({
   page,
 }, info) => {
-  test.skip(phone(info.project.name), 'The sheet covers the header switch on phones')
+  test.skip(phone(info.project.name), 'The sheet covers the header on phones')
   await identityFixture(page, { modules: ['party', 'quests'] })
   await questServer({ dm: true }).install(page)
   await page.goto(`${journal}?quest=${lighthouseId}`)
   const editor = page.locator('form.quest-editor')
   await editor.getByLabel('Título').fill('The darker lighthouse')
-  const preview = page.getByRole('switch', { name: /Vista jugador/ })
-  await preview.click()
+  await enterPlayerView(page, null)
   await expect(page.getByRole('article', { name: 'The dark lighthouse' })).toBeVisible()
-  await preview.click()
+  await leavePlayerView(page)
   await expect(editor.getByLabel('Título')).toHaveValue('The darker lighthouse')
   await expect(editor.getByText('Cambios sin guardar')).toBeVisible()
 })

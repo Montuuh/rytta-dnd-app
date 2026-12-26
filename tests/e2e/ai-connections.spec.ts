@@ -191,12 +191,65 @@ test('RYT-233 the DM switches the Players’ AI on and cuts one connection off',
   await audit(page, '#main-content')
   await capture(page, info.outputPath('dm-ai-panel.png'))
 
-  await panel.getByRole('button', { name: 'Cortar la IA de Koka en esta campaña' }).click()
-  await expect(page.getByRole('dialog', { name: '¿Cortar la IA de Koka aquí?' })).toBeVisible()
+  await panel.getByRole('button', { name: 'Cortar la IA de Olga en esta campaña' }).click()
+  await expect(page.getByRole('dialog', { name: '¿Cortar la IA de Olga aquí?' })).toBeVisible()
   await audit(page, '[role="dialog"]')
   await page.getByRole('dialog').getByRole('button', { name: 'Cortar' }).click()
-  await expect(panel.getByText('Koka')).toHaveCount(0)
+  await expect(panel.getByText('Olga')).toHaveCount(0)
   await expect(panel.getByText('Montu (DM)')).toBeVisible()
+})
+
+test('RYT-242 a picture change shows the new picture before the DM approves it', async ({
+  page,
+}, info) => {
+  await prefer(page, 'es', 'default')
+  await identityFixture(page, {})
+  const server = aiServer({ pending: true, picture: true })
+  await server.install(page)
+  await page.goto(`./campaign/${campaignId}`)
+  const strip = page.getByRole('region', { name: 'Cambios de tu IA' })
+  await expect(strip).toContainText('4 cambios de tu IA esperan tu aprobación')
+  await strip.getByRole('button', { name: 'Revisar' }).click()
+  const drawer = page.getByRole('dialog', { name: 'Cambios de tu IA' })
+  const card = drawer
+    .getByRole('listitem')
+    .filter({ has: page.getByRole('heading', { name: 'Imagen de un objeto' }) })
+  await expect(card).toContainText('Daga de escarcha')
+  await expect(card).toContainText('Sin imagen')
+  const picture = card.getByRole('img', { name: 'Imagen nueva: Daga de escarcha' })
+  await expect(picture).toBeVisible()
+  await expect
+    .poll(() => picture.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth))
+    .toBeGreaterThan(0)
+  await audit(page, '[role="dialog"]')
+  await card.scrollIntoViewIfNeeded()
+  await capture(page, info.outputPath('pending-picture.png'), { fullPage: false })
+  await card.getByRole('button', { name: 'Aprobar: Imagen de un objeto' }).click()
+  await expect.poll(() => server.state.decided).toEqual(['92000000-0000-4000-8000-000000000004'])
+})
+
+test('RYT-242 a picture that fails to load offers to retry and keeps the keyboard in the card', async ({
+  page,
+}) => {
+  await prefer(page, 'es', 'default')
+  await identityFixture(page, {})
+  const server = aiServer({ pending: true, picture: true, pictureDown: true })
+  await server.install(page)
+  await page.goto(`./campaign/${campaignId}`)
+  await page
+    .getByRole('region', { name: 'Cambios de tu IA' })
+    .getByRole('button', { name: 'Revisar' })
+    .click()
+  const card = page
+    .getByRole('dialog', { name: 'Cambios de tu IA' })
+    .getByRole('listitem')
+    .filter({ has: page.getByRole('heading', { name: 'Imagen de un objeto' }) })
+  const alert = card.getByRole('alert')
+  await expect(alert).toContainText('No se pudo cargar la imagen.')
+  server.state.pictureDown = false
+  await alert.getByRole('button', { name: 'Reintentar' }).press('Enter')
+  await expect(card.getByRole('img', { name: 'Imagen nueva: Daga de escarcha' })).toBeVisible()
+  await expect(card.getByRole('heading', { name: 'Imagen de un objeto' })).toBeFocused()
 })
 
 test('RYT-234 the DM reviews what their AI asked for, with Rytta’s numbers, and approves', async ({
@@ -209,9 +262,18 @@ test('RYT-234 the DM reviews what their AI asked for, with Rytta’s numbers, an
   await page.goto(`./campaign/${campaignId}`)
   const strip = page.getByRole('region', { name: 'Cambios de tu IA' })
   await expect(strip).toContainText('3 cambios de tu IA esperan tu aprobación')
-  await expect(page.locator('.dm-row').filter({ hasText: 'IA externa' })).toContainText('Solo DM')
   await audit(page, '#main-content')
   await capture(page, info.outputPath('dm-home-strip.png'))
+  // RYT-255: the AI access is one of the campaign settings, in their sheet.
+  const settings = page.getByRole('button', { name: 'Ajustes de la campaña' })
+  await settings.click()
+  await expect(
+    page
+      .getByRole('dialog', { name: 'Ajustes de la campaña' })
+      .getByRole('link', { name: /^IA externa/ }),
+  ).toContainText('Solo DM')
+  await page.keyboard.press('Escape')
+  await expect(settings).toBeFocused()
   await strip.getByRole('button', { name: 'Revisar' }).click()
   const drawer = page.getByRole('dialog', { name: 'Cambios de tu IA' })
   await expect(drawer).toBeVisible()
@@ -249,10 +311,27 @@ test('RYT-237 the guide gives the address to copy and the steps for each app', a
   await expect(page.getByRole('button', { name: 'Copiada' })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Antes de empezar' })).toBeVisible()
   await expect(page.getByRole('tabpanel')).toContainText('Free (un conector)')
+  await expect(
+    page.getByRole('tabpanel').getByRole('button', { name: /^Ampliar captura/ }),
+  ).toHaveCount(4)
   await page.getByRole('tab', { name: 'ChatGPT' }).click()
-  await expect(page.getByRole('tabpanel')).toContainText('Business, Enterprise y Edu')
+  await expect(page.getByRole('tabpanel')).toContainText('Plus, Pro, Business, Enterprise o Edu')
+  // Captures of the app open larger in the picture window and give focus back.
+  const shot = page.getByRole('button', { name: /^Ampliar captura: Formulario de ChatGPT/ })
+  await expect(shot.locator('img')).toHaveJSProperty('complete', true)
+  expect(await shot.locator('img').evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(652)
   await audit(page, '#main-content')
   await capture(page, info.outputPath('guide.png'))
+  await shot.click()
+  const viewer = page.getByRole('dialog', { name: /Formulario de ChatGPT/ })
+  await expect(viewer).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(viewer).toBeHidden()
+  await expect(shot).toBeFocused()
+  await page.getByRole('tab', { name: 'Gemini' }).click()
+  await expect(page.getByRole('tabpanel')).toContainText('solo en EE. UU.')
+  await capture(page, info.outputPath('guide-gemini.png'))
+  await expect(page.getByRole('heading', { name: 'Rytta te pide permiso' })).toBeVisible()
 
   // "See your connections" opens Settings through its address; a dialog inside closes on its own.
   const server = aiServer()

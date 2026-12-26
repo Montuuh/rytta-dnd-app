@@ -1,0 +1,192 @@
+/* The colours, the letters and the measures of the interface. The materials (metal, leather, wax,
+   hollow, page) are in materials.css; a class theme changes its part of both in class-themes.css.
+   These are the only files with literal colours, sizes, radii and shadows (scripts/check-style.mjs). */
+:root {
+  --app-bg: #140f0b;
+  --app-surface: #1e1610;
+  --app-raised: #2a1f16;
+  --app-hover: #3a2a1e;
+  --app-text: #f5ebd6;
+  --app-muted: #cbb699;
+  --app-accent: #eda145;
+  --app-accent-secondary: #f6c478;
+  --app-border: #4d3828;
+  --app-hero: #281d14;
+  --app-focus: #f6c478;
+  --app-on-accent: #181009;
+  --exhaustion-accent: #eb7b6e;
+  --exhaustion-soft: rgba(235, 123, 110, 0.14);
+  --danger: #eb7b6e;
+  --danger-soft: rgba(235, 123, 110, 0.14);
+  --success: #82cc85;
+  --success-soft: rgba(130, 204, 133, 0.14);
+  --warn: #f6c478;
+  --warn-soft: rgba(246, 196, 120, 0.14);
+  --info: #7ec8e8;
+  --info-soft: rgba(126, 200, 232, 0.14);
+  /* RYT-025 fluid type scale: phones 390px -> laptops 1440px. */
+  --fs-display: clamp(2.25rem, 1.85rem + 1.6vw, 3.25rem);
+  --fs-h1: clamp(1.75rem, 1.5rem + 1vw, 2.5rem);
+  --fs-h2: clamp(1.3rem, 1.18rem + 0.5vw, 1.75rem);
+  --fs-h3: clamp(1.1rem, 1.05rem + 0.2vw, 1.3rem);
+  --fs-stat: clamp(1.5rem, 1.35rem + 0.6vw, 2rem);
+  --fs-body: 1rem;
+  --fs-meta: 0.875rem;
+  --fs-tag: 0.75rem;
+  /* The steps between the named ones, by their size in px. */
+  --fs-13: 0.8125rem;
+  --fs-15: 0.9375rem;
+  --fs-17: 1.0625rem;
+  --fs-18: 1.125rem;
+  --fs-20: 1.25rem;
+  --fs-22: 1.375rem;
+  --fs-24: 1.5rem;
+  --fs-28: 1.75rem;
+  --fs-32: 2rem;
+  --fs-40: 2.5rem;
+  --fs-48: 3rem;
+  /* Titles (ADR 083). Behind Literata stand the system's serifs, drawn with its measures. */
+  --font-title: 'Literata Title', 'Literata Georgia', 'Literata Noto', Georgia, 'Noto Serif', serif;
+  /* The text of the book and of the summaries, by its own measures. */
+  --font-book: 'Literata Variable', Georgia, 'Noto Serif', serif;
+  --content-max: 1280px;
+  --bottom-nav-h: 64px;
+  --rarity-common: #b8a68c;
+  --rarity-uncommon: #82cc85;
+  --rarity-rare: #7ec8e8;
+  --rarity-very_rare: #c39bf0;
+  --rarity-legendary: #f6c478;
+  --rarity-artifact: #eb7b6e;
+  --wax: #8f2d1d;
+}
+html[data-mantine-color-scheme='light'] {
+  --app-bg: #f7efe2;
+  --app-surface: #fffdf9;
+  --app-raised: #efe3cf;
+  --app-hover: #e8d9c1;
+  --app-text: #2a1c11;
+  --app-muted: #664f3a;
+  --app-accent: #6e3410;
+  --app-accent-secondary: #974d13;
+  --app-border: #d8c4a8;
+  --app-hero: #ecdec6;
+  --app-focus: #844112;
+  --app-on-accent: #ffffff;
+  --exhaustion-accent: #8f241c;
+  --exhaustion-soft: rgba(143, 36, 28, 0.1);
+  --danger: #8f241c;
+  --danger-soft: rgba(143, 36, 28, 0.1);
+  --success: #246129;
+  --success-soft: rgba(36, 97, 41, 0.1);
+  --warn: #7a4b06;
+  --warn-soft: rgba(180, 120, 20, 0.12);
+  --info: #18577a;
+  --info-soft: rgba(24, 87, 122, 0.1);
+  --rarity-common: #6b5a45;
+  --rarity-uncommon: #246129;
+  --rarity-rare: #18577a;
+  --rarity-very_rare: #5b2f8c;
+  --rarity-legendary: #7a4b06;
+  --rarity-artifact: #8f241c;
+  --wax: #8f241c;
+}
+
+/* Literata for titles: the same files as the book's, with a line box as tall as its letters. By its own
+   measures the box is half as tall again as the letter, and a title of 1.2 lines that hides what
+   overflows would lose the tail of a "g". */
+@font-face {
+  font-family: 'Literata Title';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 900;
+  ascent-override: 100%;
+  descent-override: 27%;
+  line-gap-override: 0%;
+  src: url('@fontsource-variable/literata/files/literata-latin-ext-wght-normal.woff2')
+    format('woff2-variations');
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+    U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F,
+    U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Literata Title';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 900;
+  ascent-override: 100%;
+  descent-override: 27%;
+  line-gap-override: 0%;
+  src: url('@fontsource-variable/literata/files/literata-latin-wght-normal.woff2')
+    format('woff2-variations');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Literata Title';
+  font-style: italic;
+  font-display: swap;
+  font-weight: 200 900;
+  ascent-override: 100%;
+  descent-override: 27%;
+  line-gap-override: 0%;
+  src: url('@fontsource-variable/literata/files/literata-latin-ext-wght-italic.woff2')
+    format('woff2-variations');
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+    U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F,
+    U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Literata Title';
+  font-style: italic;
+  font-display: swap;
+  font-weight: 200 900;
+  ascent-override: 100%;
+  descent-override: 27%;
+  line-gap-override: 0%;
+  src: url('@fontsource-variable/literata/files/literata-latin-wght-italic.woff2')
+    format('woff2-variations');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+/* What stands for it while it arrives, with its width and its lines, so a title does not move when it does:
+   Georgia (Windows, Apple) and Noto Serif (Android). */
+@font-face {
+  font-family: 'Literata Georgia';
+  src: local('Georgia');
+  font-weight: 200 599;
+  size-adjust: 109.9%;
+  ascent-override: 91%;
+  descent-override: 24.6%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Literata Georgia';
+  src: local('Georgia Bold'), local('Georgia-Bold');
+  font-weight: 600 900;
+  size-adjust: 97.7%;
+  ascent-override: 102.4%;
+  descent-override: 27.6%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Literata Noto';
+  src: local('Noto Serif'), local('NotoSerif');
+  font-weight: 200 599;
+  size-adjust: 101.5%;
+  ascent-override: 98.5%;
+  descent-override: 26.6%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Literata Noto';
+  src: local('Noto Serif Bold'), local('NotoSerif-Bold');
+  font-weight: 600 900;
+  size-adjust: 98.8%;
+  ascent-override: 101.2%;
+  descent-override: 27.3%;
+  line-gap-override: 0%;
+}

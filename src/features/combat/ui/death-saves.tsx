@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { Button, Loader, UnstyledButton } from '@mantine/core'
-import { Check, HeartPulse, Plus, Skull, Sparkles, X } from 'lucide-react'
+import { Check, Plus, Sparkles, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import {
   canRollDeathSave,
@@ -12,6 +12,8 @@ import {
 } from '../domain/combat'
 import type { Run } from './helpers'
 import { D20 } from './initiative-entry'
+import { HeartbeatGlyph } from '@/shared/ui/glyphs/drawings/heartbeat'
+import { SkullGlyph } from '@/shared/ui/glyphs/drawings/skull'
 
 type Track = 'success' | 'failure'
 /** How long the Player can take back the own last death save (the server allows it to its actor). */
@@ -197,14 +199,14 @@ export function DeathSaveTracker({
       </div>
       {status === 'stable' ? (
         <p className="combat-saves-outcome is-stable">
-          <HeartPulse size={22} aria-hidden="true" />
+          <HeartbeatGlyph size={24} aria-hidden="true" />
           <span>
             <strong>{t('combat.stable')}</strong> {t('combat.death.stableHint')}
           </span>
         </p>
       ) : status === 'dead' ? (
         <p className="combat-saves-outcome is-dead">
-          <Skull size={22} aria-hidden="true" />
+          <SkullGlyph size={24} aria-hidden="true" />
           <strong>{t('combat.dead')}</strong>
         </p>
       ) : (

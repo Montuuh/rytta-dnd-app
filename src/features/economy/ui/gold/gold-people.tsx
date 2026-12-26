@@ -2,8 +2,10 @@ import { Checkbox } from '@mantine/core'
 import { TriangleAlert } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { GpInput } from '@/features/inventory'
+import { MINUS } from '@/shared/lib/signed'
 import type { GoldRow, Person } from '../../domain/gold'
 import { formatGold } from '../format'
+import { PersonLine } from '../person-line'
 
 /**
  * "Who receives it" / "Who pays": a ruled list where each row is the character, the purse before
@@ -11,6 +13,7 @@ import { formatGold } from '../format'
  * the whole point: the DM sees where each purse lands before anything moves.
  */
 export function GoldPeople({
+  campaignId,
   direction,
   people,
   rows,
@@ -21,6 +24,7 @@ export function GoldPeople({
   onEach,
   locked,
 }: {
+  campaignId: string
   direction: 'give' | 'charge'
   people: readonly Person[]
   rows: readonly GoldRow[]
@@ -35,35 +39,32 @@ export function GoldPeople({
   const gp = (value: number) => t('economy.gp', { value: formatGold(value, i18n.language) })
   const byId = new Map(rows.map((row) => [row.id, row]))
   return (
-    <fieldset className="gd-field">
-      <legend className="gd-legend">
+    <fieldset className="eco-field">
+      <legend className="eco-legend">
         {t(direction === 'give' ? 'gold.who.give' : 'gold.who.charge')}
       </legend>
-      <ul className="gd-people">
+      <ul className="rows">
         {people.map((person) => {
           const row = byId.get(person.id)
           const on = selected.includes(person.id)
           const moved = row && row.delta !== 0
           const short = direction === 'charge' && moved && row.after < 0
           return (
-            <li key={person.id} className="gd-person" data-on={on || undefined}>
+            <li key={person.id} className="eco-person gd-person" data-on={on || undefined}>
               <Checkbox
-                className="gd-check"
+                className="eco-check"
                 checked={on}
                 disabled={locked}
                 onChange={() => onToggle(person.id)}
                 label={
-                  <span className="gd-person-line">
-                    <span className="gd-person-name user-copy">{person.name}</span>
-                    <span className="gd-person-purse tabular" data-short={short || undefined}>
-                      {moved
-                        ? t('gold.purse.after', {
-                            delta: `${row.delta > 0 ? '+' : '−'}${formatGold(Math.abs(row.delta), i18n.language)}`,
-                            after: formatGold(row.after, i18n.language).replace('-', '−'),
-                          })
-                        : gp(person.gold)}
-                    </span>
-                  </span>
+                  <PersonLine campaignId={campaignId} person={person} short={short}>
+                    {moved
+                      ? t('gold.purse.after', {
+                          delta: `${row.delta > 0 ? '+' : MINUS}${formatGold(Math.abs(row.delta), i18n.language)}`,
+                          after: formatGold(row.after, i18n.language),
+                        })
+                      : gp(person.gold)}
+                  </PersonLine>
                 }
               />
               {on && split === 'each' && (

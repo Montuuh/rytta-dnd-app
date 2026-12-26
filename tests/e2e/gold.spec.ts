@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 import { campaignId, identityFixture } from './fixtures/identity.ts'
-import { expectTouchTargets, limitMatrix } from './fixtures/audit.ts'
+import { expectTouchTargets, limitMatrix, handOff } from './fixtures/audit.ts'
 import { arinId } from './fixtures/economy.ts'
 import { goldServer } from './fixtures/gold.ts'
 import { questServer, lighthouseId } from './fixtures/quests.ts'
@@ -41,7 +41,7 @@ async function audit(page: Page, name: string | RegExp) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   expect(
     await dialog.evaluate((node) => {
-      const scroll = node.querySelector('.gd-scroll')
+      const scroll = node.querySelector('.eco-scroll')
       return !scroll || scroll.scrollWidth <= node.clientWidth
     }),
   ).toBe(true)
@@ -382,17 +382,20 @@ test('RYT-211 the gold line of the loot drawer delivers gold with or without ite
   const loot = page.getByRole('dialog', { name: 'Repartir botín' })
   await expect(loot).toBeVisible()
   // Leave the item picker for the lines view, and add gold alone.
+  // Back stands on a phone where the key that opened the view was.
+  await handOff(page)
   await loot.getByRole('button', { name: 'Volver' }).click()
   await loot.getByRole('button', { name: 'Añadir oro' }).click()
   const deliver = loot.getByRole('button', { name: /^Entregar/ })
   await expect(deliver).toBeDisabled()
   await expect(loot.getByText('Escribe cuánto oro, o quítalo.')).toBeVisible()
-  await loot.getByRole('textbox', { name: 'Oro para cada receptor (po)' }).fill('40')
-  await expect(loot.getByText('Elige quién recibe el oro, o quítalo.')).toBeVisible()
+  await loot.getByRole('textbox', { name: 'Cuánto oro (po)' }).fill('40')
+  // RYT-265: until a face is touched it is for the stash.
+  await expect(loot.locator('.loot-summary')).toHaveText('Al alijo: todo')
   await loot.getByRole('button', { name: 'Arin', exact: true }).click()
   await loot.getByRole('textbox', { name: 'Por qué (opcional)' }).fill('Tesoro del molino')
   await expect(deliver).toBeEnabled()
-  await expect(deliver).toHaveText('Entregar 40 po a cada uno')
+  await expect(deliver).toHaveText('Entregar 40 po')
   await evidence(page, info.project.name, 'loot-gold')
   await deliver.click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
@@ -404,12 +407,28 @@ test('RYT-211 the gold line of the loot drawer delivers gold with or without ite
   })
 })
 
+test('RYT-244 the loot button names the gold it delivers with the items', async ({ page }) => {
+  await identityFixture(page, { inventory: true, sheet: 'complete' })
+  await goldServer().install(page)
+  await page.goto(`${home}/items`)
+  await page.getByRole('button', { name: 'Repartir botín', exact: true }).click()
+  const loot = page.getByRole('dialog', { name: 'Repartir botín' })
+  await loot.getByRole('button', { name: /Poción de curación/ }).click()
+  const deliver = loot.getByRole('button', { name: /^Entregar/ })
+  await expect(deliver).toHaveText('Entregar 1 objeto')
+  await loot.getByRole('button', { name: 'Añadir oro' }).click()
+  await loot.getByRole('textbox', { name: 'Cuánto oro (po)' }).fill('40')
+  await expect(deliver).toHaveText('Entregar 1 objeto y el oro')
+})
+
 test('RYT-211 the gold editor takes an optional reason and sends it with the gold only', async ({
   page,
 }) => {
   const f = await identityFixture(page)
   await page.goto(`${home}/party`)
   const arin = page.getByRole('article', { name: 'Arin', exact: true })
+  // RYT-262: the purse unfolds from the character's line.
+  await arin.getByRole('button', { name: 'Arin', exact: true }).click()
   await arin.getByRole('button', { name: /Editar oro de Arin/ }).click()
   const dialog = page.getByRole('dialog')
   const reason = dialog.getByRole('textbox', { name: 'Motivo (opcional)' })
@@ -726,6 +745,8 @@ test('RYT-211 the character gold editors show the optional reason', async ({ pag
   await identityFixture(page)
   await page.goto(`${home}/party`)
   const arin = page.getByRole('article', { name: 'Arin', exact: true })
+  // RYT-262: the purse unfolds from the character's line.
+  await arin.getByRole('button', { name: 'Arin', exact: true }).click()
   await arin.getByRole('button', { name: /Editar oro de Arin/ }).click()
   await expect(page.getByRole('textbox', { name: 'Motivo (opcional)' })).toBeVisible()
   await evidence(page, info.project.name, 'reason-gold-editor')
@@ -833,9 +854,11 @@ test('RYT-211 the loot gold line keeps focus: the amount on add, "Añadir oro" o
   await page.goto(`${home}/items`)
   await page.getByRole('button', { name: 'Repartir botín', exact: true }).click()
   const loot = page.getByRole('dialog', { name: 'Repartir botín' })
+  // Back stands on a phone where the key that opened the view was.
+  await handOff(page)
   await loot.getByRole('button', { name: 'Volver' }).click()
   await loot.getByRole('button', { name: 'Añadir oro' }).click()
-  await expect(loot.getByRole('textbox', { name: 'Oro para cada receptor (po)' })).toBeFocused()
+  await expect(loot.getByRole('textbox', { name: 'Cuánto oro (po)' })).toBeFocused()
   await loot.getByRole('button', { name: 'Quitar el oro' }).click()
   await expect(loot.getByRole('button', { name: 'Añadir oro' })).toBeFocused()
 })
@@ -871,7 +894,7 @@ test('RYT-211 the side drawer fills the height at 820 and the sheet stops short 
   await dialog.evaluate((node) =>
     Promise.all(node.getAnimations({ subtree: true }).map((a) => a.finished.catch(() => null))),
   )
-  const box = (await page.locator('.gd-drawer').boundingBox())!
+  const box = (await page.locator('.eco-drawer').boundingBox())!
   const viewport = page.viewportSize()!
   if (info.project.name === 'identity-tablet') {
     expect(Math.round(box.y + box.height)).toBeGreaterThanOrEqual(viewport.height - 1)
@@ -880,3 +903,27 @@ test('RYT-211 the side drawer fills the height at 820 and the sheet stops short 
     expect(box.height).toBeLessThanOrEqual(viewport.height * 0.92 + 1)
   }
 })
+
+for (const language of ['es', 'en'] as const)
+  test(`RYT-250 the gold title of the loot drawer stays on one line at 150% text (${language})`, async ({
+    page,
+  }) => {
+    await page.addInitScript((to) => localStorage.setItem('rytta-language', to), language)
+    await identityFixture(page, { inventory: true, party: true })
+    await goldServer().install(page)
+    await page.goto(`${home}/items`)
+    await page.getByRole('button', { name: /^(Repartir botín|Distribute loot)$/ }).click()
+    const loot = page.getByRole('dialog')
+    // Back stands on a phone where the key that opened the view was.
+    await handOff(page)
+    await loot.getByRole('button', { name: /^(Volver|Back)$/ }).click()
+    await loot.getByRole('button', { name: /^(Añadir oro|Add gold)$/ }).click()
+    await page.evaluate(() => (document.documentElement.style.fontSize = '150%'))
+    const title = loot.locator('.loot-gold .loot-line-name')
+    await expect(title).toHaveText(language === 'es' ? 'Oro' : 'Gold')
+    const lines = await title.evaluate(
+      (node) => node.getBoundingClientRect().height / parseFloat(getComputedStyle(node).lineHeight),
+    )
+    expect(Math.round(lines)).toBe(1)
+    expect(await loot.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true)
+  })

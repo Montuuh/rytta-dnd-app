@@ -27,6 +27,7 @@ const campaign = (id: string, name = 'The Sunken Coast'): Campaign => ({
   description: 'Private notes about the campaign',
   created_at: '2026-11-01T10:00:00.000Z',
   role: 'dm',
+  cover: null,
   player_modules: ['party', 'combat'],
   party_level: 5,
   dice_mode: 'physical',

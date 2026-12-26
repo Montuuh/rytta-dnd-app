@@ -2,7 +2,6 @@ import { useId, useState } from 'react'
 import { Button, Checkbox, Collapse, Stack, Text } from '@mantine/core'
 import { useTranslation } from 'react-i18next'
 import { shortPackName } from '@/shared/api/pack-origins'
-import { PackCover } from '@/shared/ui/pack-cover'
 import {
   choiceKey,
   contentCategories,
@@ -14,19 +13,18 @@ import './content.css'
 
 /**
  * RYT-167 (owner choice P2 A), RYT-184 (finding 22): the packs a new campaign uses, per category.
- * Closed, it is one line naming what the campaign starts with; "Change" opens the checkboxes. The
- * SRD and the Rytta basics come ticked; the DM changes them later in Content.
+ * Closed, it is one quiet line naming what the campaign starts with (and what was left out, once
+ * changed); "Change" opens the checkboxes and reads "Close" while they are open (RYT-246). The SRD
+ * and the Rytta basics come ticked; the DM changes them later in Content.
  */
 export function ContentChoiceFields({
   choices,
   value,
   onChange,
-  userId,
 }: {
   choices: readonly ContentChoice[]
   value: ReadonlySet<string>
   onChange: (next: Set<string>) => void
-  userId: string | undefined
 }) {
   const { t, i18n } = useTranslation()
   const [open, setOpen] = useState(false)
@@ -59,44 +57,39 @@ export function ContentChoiceFields({
     used.length === 0
       ? t('campaignContent.choice.summaryNone')
       : t('campaignContent.choice.summary', { packs: list.format(used.map(shortName)) })
+  // Only a changed choice says what it left out; the defaults need no second line.
   const detail =
-    used.length === 0
-      ? t('campaignContent.choice.nothingPicked')
-      : isDefault
-        ? t('campaignContent.choice.everything')
-        : picked.length === contentCategories.length
-          ? t('campaignContent.choice.allCategories')
-          : t('campaignContent.choice.only', {
-              list: list.format(
-                picked.map((category) =>
-                  t(`campaignContent.category.${category}`).toLocaleLowerCase(language),
-                ),
+    used.length === 0 || isDefault
+      ? null
+      : picked.length === contentCategories.length
+        ? t('campaignContent.choice.allCategories')
+        : t('campaignContent.choice.only', {
+            list: list.format(
+              picked.map((category) =>
+                t(`campaignContent.category.${category}`).toLocaleLowerCase(language),
               ),
-            })
-  const front = used[0] ?? choices[0]!
+            ),
+          })
 
   return (
     <Stack gap="xs" className="content-choice">
-      <div className="tw:flex tw:flex-wrap tw:items-center tw:gap-x-3 tw:gap-y-1">
-        <div className="tw:flex tw:min-w-[10rem] tw:flex-1 tw:items-center tw:gap-3">
-          <PackCover path={front.cover} title={shortName(front)} userId={userId} size="sm" />
-          <div className="tw:min-w-0 tw:flex-1">
-            <Text id={summaryId} size="sm" fw={600} className="user-copy" role="status">
-              {summary}
-            </Text>
-            <Text size="xs" c="dimmed">
-              {detail}
-            </Text>
-          </div>
-        </div>
+      <div className="content-choice-row">
+        <Text size="sm" c="dimmed" className="content-choice-line">
+          <span id={summaryId} className="user-copy" role="status">
+            {summary}
+          </span>
+          {detail && <span className="content-choice-detail"> · {detail}</span>}
+        </Text>
         <Button
           variant="subtle"
+          size="sm"
+          className="content-choice-toggle"
           aria-expanded={open}
           aria-controls={panelId}
           aria-describedby={summaryId}
           onClick={() => setOpen((now) => !now)}
         >
-          {t('campaignContent.choice.change')}
+          {open ? t('panel.close') : t('campaignContent.choice.change')}
         </Button>
       </div>
       <Collapse expanded={open} id={panelId}>

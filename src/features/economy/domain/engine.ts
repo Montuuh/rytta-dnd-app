@@ -100,6 +100,10 @@ export type Analysis = {
   /** Money machines and contradictions waiting for the DM: the command centre home count. */
   homeCount: number
   purses: Purse[]
+  /** RYT-265: what the group's stash is worth; the budget and the allotment count it too. */
+  stashGp: number
+  /** The part of it that is gold; the rest is what its things are worth. */
+  stashGoldGp: number
   budget: Budget | null
   allotment: AllotmentRow[] | null
   ruler: { bands: ReturnType<typeof rarityBands>; marks: RulerMark[] }
@@ -116,7 +120,7 @@ function rewardMoments(snapshot: Snapshot) {
   for (const flow of snapshot.flows)
     if (flow.kind === 'manual' && flow.gold_in > 0)
       perCharacter.set(flow.character_id, (perCharacter.get(flow.character_id) ?? 0) + flow.count)
-  return Math.max(0, ...perCharacter.values())
+  return Math.max(0, ...perCharacter.values()) + (snapshot.stash?.reward_groups ?? 0)
 }
 
 export function analyze(snapshot: Snapshot): Analysis {
@@ -172,7 +176,10 @@ export function analyze(snapshot: Snapshot): Analysis {
   if (level !== null && ctx.active.length > 0) {
     const nextLevel = Math.min(20, level + 1)
     const targetGp = wealthTarget(nextLevel, ctx.charter) * ctx.active.length
-    const currentGp = ctx.active.reduce((sum, c) => sum + (ctx.wealth.get(c.id) ?? 0), 0)
+    const currentGp = ctx.active.reduce(
+      (sum, c) => sum + (ctx.wealth.get(c.id) ?? 0),
+      ctx.stashWealth,
+    )
     budget = {
       level,
       nextLevel,
@@ -234,6 +241,8 @@ export function analyze(snapshot: Snapshot): Analysis {
     byClass,
     homeCount: findings.filter(countsForHome).length,
     purses,
+    stashGp: ctx.stashWealth,
+    stashGoldGp: snapshot.stash?.gold ?? 0,
     budget,
     allotment,
     ruler: { bands: rarityBands(), marks },

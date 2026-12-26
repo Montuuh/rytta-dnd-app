@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState, type FocusEvent } from 'react'
 import {
-  Badge,
   Button,
   Group,
   Menu,
@@ -14,20 +13,19 @@ import {
   VisuallyHidden,
 } from '@mantine/core'
 import { focusWhenReady } from '@/shared/ui/focus-when-ready'
+import { NoteSlot } from '@/shared/ui/note-slot'
 import { Drawer, Modal } from '@/shared/ui/overlays'
-import { useMediaQuery, useReducedMotion } from '@mantine/hooks'
+import { usePageAtLeast } from '@/shared/ui/use-page-at-least'
+import { useReducedMotion } from '@mantine/hooks'
 import {
   ChevronLeft,
   ChevronRight,
-  Dice5,
   Ellipsis,
   Flag,
-  Heart,
   ListChecks,
   NotebookPen,
   Pencil,
   Play,
-  Swords,
   Trash2,
   Undo2,
 } from 'lucide-react'
@@ -56,10 +54,15 @@ import { useResetInitiative } from './reset-roll'
 import { NetworkState, RunnerError } from './parts'
 import { RemoveCombatantDialog, RowActions } from './roster'
 import { CombatantToken } from './token'
+import { CrossedSwordsGlyph } from '@/shared/ui/glyphs/drawings/crossed-swords'
+import { DiceGlyph } from '@/shared/ui/glyphs/drawings/dice'
+import { HeartGlyph } from '@/shared/ui/glyphs/drawings/heart'
+import { tabRow } from '@/shared/ui/tab-row'
+import { footRoom } from '@/shared/ui/foot-room'
 
 type Panel = 'detail' | 'log' | 'add'
 
-/** Other floating controls (the Note button) sit above the turn bar, which grows with text. */
+/** The floating errors sit above the turn bar, which grows with text. */
 function holdTurnBarHeight(node: HTMLDivElement | null) {
   if (!node || typeof ResizeObserver === 'undefined') return
   const root = document.documentElement
@@ -87,7 +90,7 @@ function DmConsoleBody({
   retry: () => void
 }) {
   const { t } = useTranslation()
-  const wide = useMediaQuery('(min-width: 62em)')
+  const wide = usePageAtLeast(62)
   const navigate = useNavigate()
   const encounter = state.encounter!
   const reduceMotion = useReducedMotion()
@@ -224,8 +227,10 @@ function DmConsoleBody({
   // Keep the acting row in view when the turn moves (without moving keyboard focus).
   useEffect(() => {
     if (!activeId || !followsTurn) return
+    // The whole row: what can be done to whoever acts is under their name.
     document
       .getElementById(`combatant-${activeId}`)
+      ?.closest('.combat-row')
       ?.scrollIntoView({ block: 'nearest', behavior: reduceMotion ? 'auto' : 'smooth' })
   }, [activeId, followsTurn, reduceMotion])
   // While collecting initiative, a row without a total opens the initiative keypad directly.
@@ -311,7 +316,7 @@ function DmConsoleBody({
   )
   const rail = (
     <section className="combat-rail-section" aria-labelledby="combat-order-title">
-      <Group justify="space-between" mb="xs">
+      <div className="combat-order-head">
         <Title order={2} id="combat-order-title" className="combat-section-title" tabIndex={-1}>
           {t('combat.order.title')}
         </Title>
@@ -319,7 +324,6 @@ function DmConsoleBody({
           <Button
             size="sm"
             variant="default"
-            className="select-toggle"
             leftSection={<ListChecks size={16} aria-hidden="true" />}
             onClick={() => setMulti(multi ? null : new Set())}
             aria-pressed={multi !== null}
@@ -327,7 +331,7 @@ function DmConsoleBody({
             {t(multi ? 'combat.select.done' : 'combat.select.mode')}
           </Button>
         ) : null}
-      </Group>
+      </div>
       <InitiativeRail
         combatants={combatants}
         mode={
@@ -349,12 +353,12 @@ function DmConsoleBody({
           !multi &&
           selected?.id === combatant.id &&
           (!wide || (combatant.can_act && combatant.kind !== 'lair')) ? (
-            <Group gap={4} className="combat-target-actions">
+            <div ref={tabRow} className="key-strip combat-keys" data-grow>
               {combatant.can_act && combatant.kind !== 'lair' && (
                 <>
                   <Button
-                    variant="subtle"
-                    className="combat-btn-damage"
+                    variant="default"
+                    leftSection={<CrossedSwordsGlyph size={18} className="combat-glyph-damage" />}
                     disabled={pending}
                     aria-label={t('combat.target.damage', { name: combatant.name })}
                     onClick={() => setAmount({ mode: 'damage', targets: [combatant] })}
@@ -362,8 +366,8 @@ function DmConsoleBody({
                     {t('sheet.damage')}
                   </Button>
                   <Button
-                    variant="subtle"
-                    className="combat-btn-heal"
+                    variant="default"
+                    leftSection={<HeartGlyph size={18} className="combat-glyph-heal" />}
                     disabled={pending}
                     aria-label={t('combat.target.heal', { name: combatant.name })}
                     onClick={() => setAmount({ mode: 'heal', targets: [combatant] })}
@@ -372,7 +376,7 @@ function DmConsoleBody({
                   </Button>
                   {combatant.conditions !== undefined && (
                     <Button
-                      variant="subtle"
+                      variant="default"
                       disabled={pending}
                       aria-label={t('combat.target.condition', { name: combatant.name })}
                       onClick={() => setConditionTarget(combatant)}
@@ -384,7 +388,7 @@ function DmConsoleBody({
               )}
               {!wide && (
                 <Button
-                  variant="subtle"
+                  variant="default"
                   aria-label={t('combat.target.detail', { name: combatant.name })}
                   id={`combatant-detail-${combatant.id}`}
                   onClick={() => {
@@ -396,7 +400,7 @@ function DmConsoleBody({
                   {t('combat.detail.title')}
                 </Button>
               )}
-            </Group>
+            </div>
           ) : null
         }
         rowMenu={
@@ -446,15 +450,22 @@ function DmConsoleBody({
         }
       />
       {multi && multi.size > 0 && (
-        <div className="combat-multi-bar" role="region" aria-label={t('combat.amount.targets')}>
+        <div
+          className="combat-multi-bar"
+          role="region"
+          aria-label={t('combat.amount.targets')}
+          ref={footRoom}
+        >
           <Text size="sm" fw={600}>
             {t('combat.select.count', { count: multi.size })}
           </Text>
-          <Group gap="xs">
+          <Button variant="subtle" onClick={() => setMulti(new Set())}>
+            {t('combat.select.clear')}
+          </Button>
+          <div ref={tabRow} className="key-strip combat-keys" data-grow={!wide || undefined}>
             <Button
               variant="default"
-              className="combat-btn-damage"
-              leftSection={<Swords size={16} aria-hidden="true" />}
+              leftSection={<CrossedSwordsGlyph size={18} className="combat-glyph-damage" />}
               disabled={pending || multiTargets.length !== multi.size}
               onClick={() => setAmount({ mode: 'damage', targets: multiTargets })}
             >
@@ -462,17 +473,13 @@ function DmConsoleBody({
             </Button>
             <Button
               variant="default"
-              className="combat-btn-heal"
-              leftSection={<Heart size={16} aria-hidden="true" />}
+              leftSection={<HeartGlyph size={18} className="combat-glyph-heal" />}
               disabled={pending || multiTargets.length !== multi.size}
               onClick={() => setAmount({ mode: 'heal', targets: multiTargets })}
             >
               {t('combat.select.heal')}
             </Button>
-            <Button variant="subtle" onClick={() => setMulti(new Set())}>
-              {t('combat.select.clear')}
-            </Button>
-          </Group>
+          </div>
         </div>
       )}
     </section>
@@ -481,21 +488,22 @@ function DmConsoleBody({
     <Tabs
       value={!wide && panel === 'detail' ? 'log' : panel}
       onChange={(value) => setPanel((value as Panel) ?? 'detail')}
-      variant="pills"
       keepMounted={false}
-      className="dm-tabs combat-tabs"
+      className="combat-tabs"
     >
-      <Tabs.List aria-label={t('combat.tabs')} className="dm-tabs-list">
+      <Tabs.List aria-label={t('combat.tabs')}>
         {wide && <Tabs.Tab value="detail">{t('combat.detail.title')}</Tabs.Tab>}
         <Tabs.Tab value="log">{t('combat.log.title')}</Tabs.Tab>
         {status !== 'ended' && <Tabs.Tab value="add">{t('combat.add.title')}</Tabs.Tab>}
       </Tabs.List>
       {wide && (
         <Tabs.Panel value="detail" pt="md">
-          <div {...detailFocus}>{detail ?? <Text c="dimmed">{t('combat.detail.empty')}</Text>}</div>
+          <div className="page-card" {...detailFocus}>
+            {detail ?? <Text c="dimmed">{t('combat.detail.empty')}</Text>}
+          </div>
         </Tabs.Panel>
       )}
-      <Tabs.Panel value="log" pt="md">
+      <Tabs.Panel value="log" pt="md" className={wide ? 'page-card' : undefined}>
         <CombatLog
           events={state.events}
           run={run}
@@ -505,7 +513,7 @@ function DmConsoleBody({
         />
       </Tabs.Panel>
       {status !== 'ended' && (
-        <Tabs.Panel value="add" pt="md">
+        <Tabs.Panel value="add" pt="md" className={wide ? 'page-card' : undefined}>
           <AddCombatants
             campaignId={campaignId}
             encounterId={encounter.id}
@@ -527,15 +535,15 @@ function DmConsoleBody({
     >
       <VisuallyHidden aria-live="polite">{announcement}</VisuallyHidden>
       <header className="combat-header">
-        <Group justify="space-between" align="flex-start" wrap="nowrap">
-          <div>
+        <Group justify="space-between" align="flex-start" gap="xs">
+          <div className="combat-header-words">
             <Title order={1} className="combat-title">
               {encounter.name}
             </Title>
-            <Group gap={8} mt={4}>
-              <Badge variant="light">{t(`combat.status.${status}`)}</Badge>
+            <Group gap={8} className="combat-status">
+              <span className="combat-mark-word">{t(`combat.status.${status}`)}</span>
               {status === 'active' && (
-                <Text fw={700} className="combat-round">
+                <Text fw={700} className="tabular">
                   {t('combat.round', { round: encounter.round })}
                 </Text>
               )}
@@ -545,6 +553,7 @@ function DmConsoleBody({
             </Group>
           </div>
           <Group gap="xs" wrap="nowrap">
+            {status !== 'active' && <NoteSlot place="head" />}
             <Menu position="bottom-end" withInitialFocusPlaceholder={false}>
               <Menu.Target>
                 <ActionIcon
@@ -625,7 +634,7 @@ function DmConsoleBody({
           )}
           <Group gap="xs">
             <Button
-              leftSection={<Dice5 size={16} aria-hidden="true" />}
+              leftSection={<DiceGlyph size={18} aria-hidden="true" />}
               disabled={pending || combatants.length === 0}
               onClick={() =>
                 void run({ kind: 'status', encounterId: encounter.id, status: 'initiative' })
@@ -657,7 +666,7 @@ function DmConsoleBody({
           <Group gap="xs">
             <Button
               variant="default"
-              leftSection={<Dice5 size={16} aria-hidden="true" />}
+              leftSection={<DiceGlyph size={18} aria-hidden="true" />}
               disabled={pending || !missing.some((c) => c.kind !== 'character')}
               onClick={() => void run({ kind: 'roll', encounterId: encounter.id })}
             >
@@ -730,6 +739,7 @@ function DmConsoleBody({
           <ActionIcon
             variant="default"
             size={52}
+            className="combat-turn-prev"
             aria-label={t('combat.turn.prev')}
             data-disabled={prevBlocked || undefined}
             aria-disabled={prevBlocked || undefined}
@@ -766,21 +776,30 @@ function DmConsoleBody({
             {active && <CombatantToken combatant={active} size={36} />}
             <span className="combat-turn-lines">
               <Text size="xs" c="dimmed" component="span" display="block">
-                {t('combat.turn.now')} · {t('combat.round', { round: encounter.round })}
+                <span className="combat-turn-now-word">{t('combat.turn.now')} · </span>
+                {t('combat.round', { round: encounter.round })}
               </Text>
               <Text fw={800} className="combat-turn-name" component="span" display="block">
                 {active?.name ?? '—'}
               </Text>
               {upNext && (
-                <Text size="xs" c="dimmed" component="span" display="block">
+                <Text
+                  size="xs"
+                  c="dimmed"
+                  component="span"
+                  display="block"
+                  className="combat-turn-after"
+                >
                   {t('combat.turn.upNext')}: {upNext.name}
                 </Text>
               )}
             </span>
           </UnstyledButton>
+          <NoteSlot place="turn" />
           <Button
             size="lg"
             className="combat-turn-next"
+            aria-label={t('combat.turn.next')}
             rightSection={<ChevronRight size={20} aria-hidden="true" />}
             data-disabled={pending || undefined}
             aria-disabled={pending || undefined}
@@ -794,7 +813,8 @@ function DmConsoleBody({
                 })
             }}
           >
-            {t('combat.turn.next')}
+            <span className="combat-turn-next-long">{t('combat.turn.next')}</span>
+            <span className="combat-turn-next-short">{t('combat.turn.nextShort')}</span>
           </Button>
         </div>
       )}
@@ -883,8 +903,7 @@ function DmConsoleBody({
             {t('action.cancel')}
           </Button>
           <Button
-            variant="default"
-            className="combat-btn-damage"
+            color="red"
             leftSection={<Flag size={16} aria-hidden="true" />}
             loading={pending}
             onClick={async () => {
@@ -913,8 +932,16 @@ function DmConsoleBody({
             color="red"
             loading={pending}
             onClick={async () => {
-              if (await run({ kind: 'delete', encounterId: encounter.id }))
-                void navigate('..', { relative: 'path' })
+              if (!(await run({ kind: 'delete', encounterId: encounter.id }))) return
+              void navigate('..', { relative: 'path' })
+              // The page takes the focus, as on every change of place. The last fight gone, the list
+              // is the invitation to name another once it has been read again (RYT-269).
+              focusWhenReady(
+                () =>
+                  document.querySelector<HTMLElement>('.empty-page .combat-create input') ??
+                  document.getElementById('main-content'),
+                { leaving: '[role="dialog"]', settle: 3000 },
+              )
             }}
           >
             {t('combat.delete')}

@@ -1,8 +1,9 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { UnstyledButton } from '@mantine/core'
+import './item-card.css'
 
 /**
- * A wax seal that confirms by pressing and holding (pointer), replacing a confirm dialog.
+ * A metal disc that confirms by pressing and holding (pointer), replacing a confirm dialog.
  * Keyboard activation is immediate. A quick tap (including screen-reader double taps,
  * which arrive as short pointer presses) arms an explicit "use now" action instead of
  * silently doing nothing. Sliding off the seal cancels the hold.
@@ -102,7 +103,7 @@ export function HoldSeal({
       <div aria-live="polite">
         {armed && (
           <UnstyledButton
-            className="quiet-link seal-confirm"
+            className="btn btn-leather"
             aria-disabled={disabled || undefined}
             onClick={() => {
               if (disabled) return

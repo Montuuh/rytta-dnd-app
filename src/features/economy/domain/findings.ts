@@ -68,6 +68,7 @@ export type TextId =
   | 'D2.magic'
   | 'D3.count'
   | 'D3.item'
+  | 'D3.stash'
   | 'D4.rich'
   | 'D4.tier'
   | 'D5'

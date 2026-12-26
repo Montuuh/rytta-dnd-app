@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import type { RiverLevel, Snapshot } from './snapshot'
 
 /** RYT-211: the gold journal, Give gold, Charge gold and promised rewards (DM only). */
 
@@ -20,6 +21,10 @@ export const movementKinds = [
   'undo',
   'opening',
   'unattributed',
+  // RYT-247: a character's starting kit (read with list_gold_movements' with_starting).
+  'starting',
+  // RYT-265: gold a character put in the stash or took from it (read with with_stash).
+  'stash',
 ] as const
 export type MovementKind = (typeof movementKinds)[number]
 
@@ -209,3 +214,28 @@ export function goldPayload(
 /** A promise the DM owes: still open while its quest is completed (what rule C6 counts). */
 export const isOwed = (promise: { status: string; quest_status?: string | null }) =>
   promise.status === 'open' && promise.quest_status === 'completed'
+
+/**
+ * The river with what came to the stash from outside and left it for nowhere. Gold that moves between
+ * the stash and a purse is in neither: it only changes place.
+ */
+export function riverOf(snapshot: Pick<Snapshot, 'river' | 'stash'>): RiverLevel[] {
+  const stash = new Map((snapshot.stash?.river ?? []).map((row) => [row.from, row]))
+  return (snapshot.river ?? []).map((level) => {
+    const own = stash.get(level.from)
+    if (!own) return level
+    return {
+      ...level,
+      sources: {
+        ...level.sources,
+        loot: roundGold(level.sources.loot + own.loot),
+        sale: roundGold(level.sources.sale + own.sale),
+        manual_in: roundGold(level.sources.manual_in + own.manual_in),
+      },
+      sinks: {
+        ...level.sinks,
+        manual_out: roundGold(level.sinks.manual_out + own.manual_out),
+      },
+    }
+  })
+}

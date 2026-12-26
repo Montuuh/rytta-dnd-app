@@ -17,6 +17,7 @@ import { config } from '@/shared/lib/config'
 import { useBackToClose } from '@/shared/ui/use-back-to-close'
 import { useAuth } from '../auth-context'
 import { AccountError, accountDeletionWord, accountExportFileName } from '../domain/account'
+import '@/shared/ui/rows.css'
 import './account-section.css'
 
 type ExportState =
@@ -198,15 +199,17 @@ function Blocked({
       <p ref={lead} tabIndex={-1} className="account-lead">
         {t('account.blocked.lead')}
       </p>
-      <ul className="account-blockers">
+      <ul className="rows">
         {blockers.map((blocker) => (
-          <li key={blocker.campaignId}>
-            <span className="account-blocker-name user-copy">{blocker.campaignName}</span>
-            <span className="account-blocker-meta">
-              {t('account.blocked.others', { count: blocker.otherMembers })}
+          <li key={blocker.campaignId} className="rows-line">
+            <span className="rows-words">
+              <span className="rows-name user-copy">{blocker.campaignName}</span>
+              <span className="rows-note">
+                {t('account.blocked.others', { count: blocker.otherMembers })}
+              </span>
             </span>
             <Link
-              className="account-link"
+              className="quiet-word account-link"
               to={`/campaign/${blocker.campaignId}/members`}
               aria-label={t('account.blocked.openLabel', { name: blocker.campaignName })}
               onClick={onNavigate}
@@ -314,12 +317,13 @@ function Confirm({
         </p>
       )}
       <div className="account-actions account-sticky">
-        <Button variant="default" className="account-button" onClick={onCancel} disabled={busy}>
+        <Button variant="subtle" className="account-button" onClick={onCancel} disabled={busy}>
           {t('account.confirm.cancel')}
         </Button>
         <Button
           type="submit"
-          className="account-button account-danger-solid"
+          color="red"
+          className="account-button"
           disabled={!ready || busy}
           aria-describedby="account-confirm-hint"
           aria-busy={busy || undefined}
@@ -450,7 +454,6 @@ function DeleteDialog({
       closeButtonProps={{ 'aria-label': t('account.dialog.close'), size: 44, disabled: busy }}
       classNames={{
         content: 'account-dialog',
-        title: 'account-dialog-title',
         body: 'account-dialog-scroll',
       }}
     >
@@ -491,8 +494,9 @@ export function AccountSection({
         <h4>{t('account.delete.heading')}</h4>
         <p className="account-copy">{t('account.delete.copy')}</p>
         <Button
-          variant="default"
-          className="account-button account-danger"
+          variant="subtle"
+          color="red"
+          className="account-button"
           leftSection={<TriangleAlert size={16} aria-hidden="true" />}
           onClick={() => {
             setOpened(true)
@@ -537,10 +541,10 @@ export function AccountDeletedNotice({
       <div className="account-actions">
         {copy.contact && (
           <>
-            <a className="account-link" href={`mailto:${copy.contact}`}>
+            <a className="quiet-word account-link" href={`mailto:${copy.contact}`}>
               {t('account.done.email')}
             </a>
-            <Link className="account-link" to="/privacy" state={{ section: 'who' }}>
+            <Link className="quiet-word account-link" to="/privacy" state={{ section: 'who' }}>
               {t('account.done.privacy')}
             </Link>
           </>

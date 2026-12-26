@@ -22,7 +22,39 @@
           "subclassLevel": 3,
           "improvementLevels": [4, 8, 12, 16, 19],
           "prepared": null,
-          "cantrips": false
+          "cantrips": false,
+          "start": {
+            "options": [
+              {
+                "id": "A",
+                "gold": 15,
+                "items": [
+                  {
+                    "id": "greataxe",
+                    "ref": "greataxe",
+                    "qty": 1,
+                    "equip": "main_hand"
+                  },
+                  {
+                    "id": "handaxe",
+                    "ref": "handaxe",
+                    "qty": 4
+                  },
+                  {
+                    "id": "explorersPack",
+                    "ref": "explorersPack",
+                    "qty": 1
+                  }
+                ]
+              },
+              {
+                "id": "B",
+                "gold": 75,
+                "items": []
+              }
+            ]
+          },
+          "cantripCounts": null
         }
       }
     },
@@ -41,7 +73,66 @@
           "subclassLevel": 3,
           "improvementLevels": [4, 8, 12, 16, 19],
           "prepared": [4, 5, 6, 7, 9, 10, 11, 12, 14, 15, 16, 16, 17, 17, 18, 18, 19, 20, 21, 22],
-          "cantrips": true
+          "cantrips": true,
+          "start": {
+            "options": [
+              {
+                "id": "A",
+                "gold": 19,
+                "items": [
+                  {
+                    "id": "leather",
+                    "ref": "leather",
+                    "qty": 1,
+                    "equip": "body"
+                  },
+                  {
+                    "id": "dagger",
+                    "ref": "dagger",
+                    "qty": 2,
+                    "equip": "main_hand"
+                  },
+                  {
+                    "id": "instrument",
+                    "choose": [
+                      "bagpipes",
+                      "drum",
+                      "dulcimer",
+                      "flute",
+                      "horn",
+                      "lute",
+                      "lyre",
+                      "panFlute",
+                      "shawm",
+                      "viol"
+                    ],
+                    "default": "lute",
+                    "qty": 1
+                  },
+                  {
+                    "id": "entertainersPack",
+                    "ref": "entertainersPack",
+                    "qty": 1
+                  }
+                ]
+              },
+              {
+                "id": "B",
+                "gold": 90,
+                "items": []
+              }
+            ]
+          },
+          "cantripCounts": [2, 2, 2, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4],
+          "suggested": {
+            "cantrips": ["spell.dancing-lights", "spell.vicious-mockery"],
+            "spells": [
+              "spell.charm-person",
+              "spell.color-spray",
+              "spell.dissonant-whispers",
+              "spell.healing-word"
+            ]
+          }
         }
       }
     },
@@ -60,7 +151,61 @@
           "subclassLevel": 3,
           "improvementLevels": [4, 8, 12, 16, 19],
           "prepared": [4, 5, 6, 7, 9, 10, 11, 12, 14, 15, 16, 16, 17, 17, 18, 18, 19, 20, 21, 22],
-          "cantrips": true
+          "cantrips": true,
+          "start": {
+            "options": [
+              {
+                "id": "A",
+                "gold": 7,
+                "items": [
+                  {
+                    "id": "chainShirt",
+                    "ref": "chainShirt",
+                    "qty": 1,
+                    "equip": "body"
+                  },
+                  {
+                    "id": "shield",
+                    "ref": "shield",
+                    "qty": 1,
+                    "equip": "off_hand"
+                  },
+                  {
+                    "id": "mace",
+                    "ref": "mace",
+                    "qty": 1,
+                    "equip": "main_hand"
+                  },
+                  {
+                    "id": "holySymbol",
+                    "choose": ["holySymbolAmulet", "holySymbolEmblem", "holySymbolReliquary"],
+                    "default": "holySymbolAmulet",
+                    "qty": 1
+                  },
+                  {
+                    "id": "priestsPack",
+                    "ref": "priestsPack",
+                    "qty": 1
+                  }
+                ]
+              },
+              {
+                "id": "B",
+                "gold": 110,
+                "items": []
+              }
+            ]
+          },
+          "cantripCounts": [3, 3, 3, 4, 4, 4, 4, 4, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5],
+          "suggested": {
+            "cantrips": ["spell.guidance", "spell.sacred-flame", "spell.thaumaturgy"],
+            "spells": [
+              "spell.bless",
+              "spell.cure-wounds",
+              "spell.guiding-bolt",
+              "spell.shield-of-faith"
+            ]
+          }
         }
       }
     },
@@ -88,7 +233,65 @@
           "subclassLevel": 3,
           "improvementLevels": [4, 8, 12, 16, 19],
           "prepared": [4, 5, 6, 7, 9, 10, 11, 12, 14, 15, 16, 16, 17, 17, 18, 18, 19, 20, 21, 22],
-          "cantrips": true
+          "cantrips": true,
+          "start": {
+            "options": [
+              {
+                "id": "A",
+                "gold": 9,
+                "items": [
+                  {
+                    "id": "leather",
+                    "ref": "leather",
+                    "qty": 1,
+                    "equip": "body"
+                  },
+                  {
+                    "id": "shield",
+                    "ref": "shield",
+                    "qty": 1,
+                    "equip": "off_hand"
+                  },
+                  {
+                    "id": "sickle",
+                    "ref": "sickle",
+                    "qty": 1
+                  },
+                  {
+                    "id": "druidicFocusWoodenStaff",
+                    "ref": "druidicFocusWoodenStaff",
+                    "qty": 1,
+                    "equip": "main_hand"
+                  },
+                  {
+                    "id": "explorersPack",
+                    "ref": "explorersPack",
+                    "qty": 1
+                  },
+                  {
+                    "id": "herbalismKit",
+                    "ref": "herbalismKit",
+                    "qty": 1
+                  }
+                ]
+              },
+              {
+                "id": "B",
+                "gold": 50,
+                "items": []
+              }
+            ]
+          },
+          "cantripCounts": [2, 2, 2, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4],
+          "suggested": {
+            "cantrips": ["spell.druidcraft", "spell.produce-flame"],
+            "spells": [
+              "spell.animal-friendship",
+              "spell.cure-wounds",
+              "spell.faerie-fire",
+              "spell.thunderwave"
+            ]
+          }
         }
       }
     },
@@ -117,7 +320,93 @@
           "subclassLevel": 3,
           "improvementLevels": [4, 6, 8, 12, 14, 16, 19],
           "prepared": null,
-          "cantrips": false
+          "cantrips": false,
+          "start": {
+            "options": [
+              {
+                "id": "A",
+                "gold": 4,
+                "items": [
+                  {
+                    "id": "chainMail",
+                    "ref": "chainMail",
+                    "qty": 1,
+                    "equip": "body"
+                  },
+                  {
+                    "id": "greatsword",
+                    "ref": "greatsword",
+                    "qty": 1,
+                    "equip": "main_hand"
+                  },
+                  {
+                    "id": "flail",
+                    "ref": "flail",
+                    "qty": 1
+                  },
+                  {
+                    "id": "javelin",
+                    "ref": "javelin",
+                    "qty": 8
+                  },
+                  {
+                    "id": "dungeoneersPack",
+                    "ref": "dungeoneersPack",
+                    "qty": 1
+                  }
+                ]
+              },
+              {
+                "id": "B",
+                "gold": 11,
+                "items": [
+                  {
+                    "id": "studdedLeather",
+                    "ref": "studdedLeather",
+                    "qty": 1,
+                    "equip": "body"
+                  },
+                  {
+                    "id": "scimitar",
+                    "ref": "scimitar",
+                    "qty": 1,
+                    "equip": "main_hand"
+                  },
+                  {
+                    "id": "shortsword",
+                    "ref": "shortsword",
+                    "qty": 1
+                  },
+                  {
+                    "id": "longbow",
+                    "ref": "longbow",
+                    "qty": 1
+                  },
+                  {
+                    "id": "arrows",
+                    "ref": "arrows",
+                    "qty": 20
+                  },
+                  {
+                    "id": "quiver",
+                    "ref": "quiver",
+                    "qty": 1
+                  },
+                  {
+                    "id": "dungeoneersPack",
+                    "ref": "dungeoneersPack",
+                    "qty": 1
+                  }
+                ]
+              },
+              {
+                "id": "C",
+                "gold": 155,
+                "items": []
+              }
+            ]
+          },
+          "cantripCounts": null
         }
       }
     },
@@ -136,7 +425,73 @@
           "subclassLevel": 3,
           "improvementLevels": [4, 8, 12, 16, 19],
           "prepared": null,
-          "cantrips": false
+          "cantrips": false,
+          "start": {
+            "options": [
+              {
+                "id": "A",
+                "gold": 11,
+                "items": [
+                  {
+                    "id": "spear",
+                    "ref": "spear",
+                    "qty": 1,
+                    "equip": "main_hand"
+                  },
+                  {
+                    "id": "dagger",
+                    "ref": "dagger",
+                    "qty": 5
+                  },
+                  {
+                    "id": "tool",
+                    "choose": [
+                      "alchemistsSupplies",
+                      "brewersSupplies",
+                      "calligraphersSupplies",
+                      "carpentersTools",
+                      "cartographersTools",
+                      "cobblersTools",
+                      "cooksUtensils",
+                      "glassblowersTools",
+                      "jewelersTools",
+                      "leatherworkersTools",
+                      "masonsTools",
+                      "paintersSupplies",
+                      "pottersTools",
+                      "smithsTools",
+                      "tinkersTools",
+                      "weaversTools",
+                      "woodcarversTools",
+                      "bagpipes",
+                      "drum",
+                      "dulcimer",
+                      "flute",
+                      "horn",
+                      "lute",
+                      "lyre",
+                      "panFlute",
+                      "shawm",
+                      "viol"
+                    ],
+                    "default": "flute",
+                    "qty": 1
+                  },
+                  {
+                    "id": "explorersPack",
+                    "ref": "explorersPack",
+                    "qty": 1
+                  }
+                ]
+              },
+              {
+                "id": "B",
+                "gold": 50,
+                "items": []
+              }
+            ]
+          },
+          "cantripCounts": null
         }
       }
     },
@@ -155,7 +510,61 @@
           "subclassLevel": 3,
           "improvementLevels": [4, 8, 12, 16, 19],
           "prepared": [2, 3, 4, 5, 6, 6, 7, 7, 9, 9, 10, 10, 11, 11, 12, 12, 14, 14, 15, 15],
-          "cantrips": false
+          "cantrips": false,
+          "start": {
+            "options": [
+              {
+                "id": "A",
+                "gold": 9,
+                "items": [
+                  {
+                    "id": "chainMail",
+                    "ref": "chainMail",
+                    "qty": 1,
+                    "equip": "body"
+                  },
+                  {
+                    "id": "shield",
+                    "ref": "shield",
+                    "qty": 1,
+                    "equip": "off_hand"
+                  },
+                  {
+                    "id": "longsword",
+                    "ref": "longsword",
+                    "qty": 1,
+                    "equip": "main_hand"
+                  },
+                  {
+                    "id": "javelin",
+                    "ref": "javelin",
+                    "qty": 6
+                  },
+                  {
+                    "id": "holySymbol",
+                    "choose": ["holySymbolAmulet", "holySymbolEmblem", "holySymbolReliquary"],
+                    "default": "holySymbolAmulet",
+                    "qty": 1
+                  },
+                  {
+                    "id": "priestsPack",
+                    "ref": "priestsPack",
+                    "qty": 1
+                  }
+                ]
+              },
+              {
+                "id": "B",
+                "gold": 150,
+                "items": []
+              }
+            ]
+          },
+          "cantripCounts": null,
+          "suggested": {
+            "cantrips": [],
+            "spells": ["spell.heroism", "spell.searing-smite"]
+          }
         }
       }
     },
@@ -183,7 +592,69 @@
           "subclassLevel": 3,
           "improvementLevels": [4, 8, 12, 16, 19],
           "prepared": [2, 3, 4, 5, 6, 6, 7, 7, 9, 9, 10, 10, 11, 11, 12, 12, 14, 14, 15, 15],
-          "cantrips": false
+          "cantrips": false,
+          "start": {
+            "options": [
+              {
+                "id": "A",
+                "gold": 7,
+                "items": [
+                  {
+                    "id": "studdedLeather",
+                    "ref": "studdedLeather",
+                    "qty": 1,
+                    "equip": "body"
+                  },
+                  {
+                    "id": "scimitar",
+                    "ref": "scimitar",
+                    "qty": 1,
+                    "equip": "main_hand"
+                  },
+                  {
+                    "id": "shortsword",
+                    "ref": "shortsword",
+                    "qty": 1
+                  },
+                  {
+                    "id": "longbow",
+                    "ref": "longbow",
+                    "qty": 1
+                  },
+                  {
+                    "id": "arrows",
+                    "ref": "arrows",
+                    "qty": 20
+                  },
+                  {
+                    "id": "quiver",
+                    "ref": "quiver",
+                    "qty": 1
+                  },
+                  {
+                    "id": "druidicFocusSprigOfMistletoe",
+                    "ref": "druidicFocusSprigOfMistletoe",
+                    "qty": 1
+                  },
+                  {
+                    "id": "explorersPack",
+                    "ref": "explorersPack",
+                    "qty": 1
+                  }
+                ]
+              },
+              {
+                "id": "B",
+                "gold": 150,
+                "items": []
+              }
+            ]
+          },
+          "cantripCounts": null,
+          "suggested": {
+            "cantrips": [],
+            "spells": ["spell.cure-wounds", "spell.ensnaring-strike"]
+          }
         }
       }
     },
@@ -213,7 +684,65 @@
           "subclassLevel": 3,
           "improvementLevels": [4, 8, 10, 12, 16, 19],
           "prepared": null,
-          "cantrips": false
+          "cantrips": false,
+          "start": {
+            "options": [
+              {
+                "id": "A",
+                "gold": 8,
+                "items": [
+                  {
+                    "id": "leather",
+                    "ref": "leather",
+                    "qty": 1,
+                    "equip": "body"
+                  },
+                  {
+                    "id": "dagger",
+                    "ref": "dagger",
+                    "qty": 2
+                  },
+                  {
+                    "id": "shortsword",
+                    "ref": "shortsword",
+                    "qty": 1,
+                    "equip": "main_hand"
+                  },
+                  {
+                    "id": "shortbow",
+                    "ref": "shortbow",
+                    "qty": 1
+                  },
+                  {
+                    "id": "arrows",
+                    "ref": "arrows",
+                    "qty": 20
+                  },
+                  {
+                    "id": "quiver",
+                    "ref": "quiver",
+                    "qty": 1
+                  },
+                  {
+                    "id": "thievesTools",
+                    "ref": "thievesTools",
+                    "qty": 1
+                  },
+                  {
+                    "id": "burglarsPack",
+                    "ref": "burglarsPack",
+                    "qty": 1
+                  }
+                ]
+              },
+              {
+                "id": "B",
+                "gold": 100,
+                "items": []
+              }
+            ]
+          },
+          "cantripCounts": null
         }
       }
     },
@@ -232,7 +761,53 @@
           "subclassLevel": 3,
           "improvementLevels": [4, 8, 12, 16, 19],
           "prepared": [2, 4, 6, 7, 9, 10, 11, 12, 14, 15, 16, 16, 17, 17, 18, 18, 19, 20, 21, 22],
-          "cantrips": true
+          "cantrips": true,
+          "start": {
+            "options": [
+              {
+                "id": "A",
+                "gold": 28,
+                "items": [
+                  {
+                    "id": "spear",
+                    "ref": "spear",
+                    "qty": 1,
+                    "equip": "main_hand"
+                  },
+                  {
+                    "id": "dagger",
+                    "ref": "dagger",
+                    "qty": 2
+                  },
+                  {
+                    "id": "arcaneFocusCrystal",
+                    "ref": "arcaneFocusCrystal",
+                    "qty": 1
+                  },
+                  {
+                    "id": "dungeoneersPack",
+                    "ref": "dungeoneersPack",
+                    "qty": 1
+                  }
+                ]
+              },
+              {
+                "id": "B",
+                "gold": 50,
+                "items": []
+              }
+            ]
+          },
+          "cantripCounts": [4, 4, 4, 5, 5, 5, 5, 5, 5, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6],
+          "suggested": {
+            "cantrips": [
+              "spell.light",
+              "spell.prestidigitation",
+              "spell.shocking-grasp",
+              "spell.sorcerous-burst"
+            ],
+            "spells": ["spell.burning-hands", "spell.detect-magic"]
+          }
         }
       }
     },
@@ -259,7 +834,59 @@
           "subclassLevel": 3,
           "improvementLevels": [4, 8, 12, 16, 19],
           "prepared": [2, 3, 4, 5, 6, 7, 8, 9, 10, 10, 11, 11, 12, 12, 13, 13, 14, 14, 15, 15],
-          "cantrips": true
+          "cantrips": true,
+          "start": {
+            "options": [
+              {
+                "id": "A",
+                "gold": 15,
+                "items": [
+                  {
+                    "id": "leather",
+                    "ref": "leather",
+                    "qty": 1,
+                    "equip": "body"
+                  },
+                  {
+                    "id": "sickle",
+                    "ref": "sickle",
+                    "qty": 1,
+                    "equip": "main_hand"
+                  },
+                  {
+                    "id": "dagger",
+                    "ref": "dagger",
+                    "qty": 2
+                  },
+                  {
+                    "id": "arcaneFocusOrb",
+                    "ref": "arcaneFocusOrb",
+                    "qty": 1
+                  },
+                  {
+                    "id": "book",
+                    "ref": "book",
+                    "qty": 1
+                  },
+                  {
+                    "id": "scholarsPack",
+                    "ref": "scholarsPack",
+                    "qty": 1
+                  }
+                ]
+              },
+              {
+                "id": "B",
+                "gold": 100,
+                "items": []
+              }
+            ]
+          },
+          "cantripCounts": [2, 2, 2, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4],
+          "suggested": {
+            "cantrips": ["spell.eldritch-blast", "spell.prestidigitation"],
+            "spells": ["spell.charm-person", "spell.hex"]
+          }
         }
       }
     },
@@ -286,7 +913,61 @@
           "subclassLevel": 3,
           "improvementLevels": [4, 8, 12, 16, 19],
           "prepared": [4, 5, 6, 7, 9, 10, 11, 12, 14, 15, 16, 16, 17, 18, 19, 21, 22, 23, 24, 25],
-          "cantrips": true
+          "cantrips": true,
+          "start": {
+            "options": [
+              {
+                "id": "A",
+                "gold": 5,
+                "items": [
+                  {
+                    "id": "dagger",
+                    "ref": "dagger",
+                    "qty": 2
+                  },
+                  {
+                    "id": "arcaneFocusStaff",
+                    "ref": "arcaneFocusStaff",
+                    "qty": 1,
+                    "equip": "main_hand"
+                  },
+                  {
+                    "id": "robe",
+                    "ref": "robe",
+                    "qty": 1
+                  },
+                  {
+                    "id": "scholarsPack",
+                    "ref": "scholarsPack",
+                    "qty": 1
+                  }
+                ]
+              },
+              {
+                "id": "B",
+                "gold": 55,
+                "items": []
+              }
+            ]
+          },
+          "cantripCounts": [3, 3, 3, 4, 4, 4, 4, 4, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5],
+          "suggested": {
+            "cantrips": ["spell.light", "spell.mage-hand", "spell.ray-of-frost"],
+            "spells": [
+              "spell.mage-armor",
+              "spell.magic-missile",
+              "spell.sleep",
+              "spell.thunderwave"
+            ],
+            "spellbook": [
+              "spell.detect-magic",
+              "spell.feather-fall",
+              "spell.mage-armor",
+              "spell.magic-missile",
+              "spell.sleep",
+              "spell.thunderwave"
+            ]
+          }
         }
       }
     }
@@ -296,73 +977,121 @@
       "key": "berserker",
       "name_en": "Path of the Berserker",
       "name_es": "Senda del berserker",
-      "data": { "index": { "class": "barbarian" } }
+      "data": {
+        "index": {
+          "class": "barbarian"
+        }
+      }
     },
     {
       "key": "lore",
       "name_en": "College of Lore",
       "name_es": "Colegio del conocimiento",
-      "data": { "index": { "class": "bard" } }
+      "data": {
+        "index": {
+          "class": "bard"
+        }
+      }
     },
     {
       "key": "life",
       "name_en": "Life Domain",
       "name_es": "Dominio de la vida",
-      "data": { "index": { "class": "cleric" } }
+      "data": {
+        "index": {
+          "class": "cleric"
+        }
+      }
     },
     {
       "key": "land",
       "name_en": "Circle of the Land",
       "name_es": "Círculo de la tierra",
-      "data": { "index": { "class": "druid" } }
+      "data": {
+        "index": {
+          "class": "druid"
+        }
+      }
     },
     {
       "key": "champion",
       "name_en": "Champion",
       "name_es": "Campeón",
-      "data": { "index": { "class": "fighter" } }
+      "data": {
+        "index": {
+          "class": "fighter"
+        }
+      }
     },
     {
       "key": "open-hand",
       "name_en": "Warrior of the Open Hand",
       "name_es": "Guerrero de la mano abierta",
-      "data": { "index": { "class": "monk" } }
+      "data": {
+        "index": {
+          "class": "monk"
+        }
+      }
     },
     {
       "key": "devotion",
       "name_en": "Oath of Devotion",
       "name_es": "Juramento de entrega",
-      "data": { "index": { "class": "paladin" } }
+      "data": {
+        "index": {
+          "class": "paladin"
+        }
+      }
     },
     {
       "key": "hunter",
       "name_en": "Hunter",
       "name_es": "Cazador",
-      "data": { "index": { "class": "ranger" } }
+      "data": {
+        "index": {
+          "class": "ranger"
+        }
+      }
     },
     {
       "key": "thief",
       "name_en": "Thief",
       "name_es": "Ladrón",
-      "data": { "index": { "class": "rogue" } }
+      "data": {
+        "index": {
+          "class": "rogue"
+        }
+      }
     },
     {
       "key": "draconic",
       "name_en": "Draconic Sorcery",
       "name_es": "Hechicería dracónica",
-      "data": { "index": { "class": "sorcerer" } }
+      "data": {
+        "index": {
+          "class": "sorcerer"
+        }
+      }
     },
     {
       "key": "fiend",
       "name_en": "Fiend Patron",
       "name_es": "Patrón infernal",
-      "data": { "index": { "class": "warlock" } }
+      "data": {
+        "index": {
+          "class": "warlock"
+        }
+      }
     },
     {
       "key": "evoker",
       "name_en": "Evoker",
       "name_es": "Evocador",
-      "data": { "index": { "class": "wizard" } }
+      "data": {
+        "index": {
+          "class": "wizard"
+        }
+      }
     }
   ]
 }

@@ -82,7 +82,7 @@ test('RYT-094 the bestiary reads the SRD pack, edits a creature in place and hid
 
   // The SRD creatures pack, loaded from the library at the campaign's version.
   await expect(page.getByText('330 criaturas', { exact: true })).toBeVisible({ timeout: 15_000 })
-  // The way to the packs: an entry of the `···` menu beside Filters, at every width.
+  // The way to the packs: the `···` menu by the panel's title, at every width.
   await page.getByRole('button', { name: 'Más acciones del bestiario' }).click()
   await expect(page.getByRole('menuitem', { name: 'Paquetes de criaturas' })).toHaveAttribute(
     'href',
@@ -338,7 +338,7 @@ test('RYT-184 a creature of another pack is used by its `<pack ref>--<key>` refe
   await expect(row).toBeVisible()
   await expect(row).toContainText('en un encuentro')
   // Several packs are enabled: the row names its pack.
-  await expect(row.locator('.bst-row-meta')).toContainText(/ · \S/)
+  await expect(row.locator('.bst-row-meta')).toContainText(/\s·\s\S/)
   await chooseSource(page, 'Todas')
   await expect(page.getByText('332 criaturas', { exact: true })).toBeVisible()
   await page.getByRole('searchbox', { name: 'Buscar criatura' }).fill('trol')

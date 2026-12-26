@@ -1,12 +1,15 @@
 import { useRef, useState, type MouseEvent, type ReactNode, type TouchEvent } from 'react'
 import { ActionIcon, Checkbox, Group, Text, UnstyledButton } from '@mantine/core'
-import { ArrowDown, ArrowUp, Crown, Hourglass } from 'lucide-react'
+import { ArrowDown, ArrowUp } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { PlateNumber } from '@/shared/ui/plate-number'
 import { useLongPress } from '@/shared/ui/use-long-press'
 import { moveWithinTie, type Combatant } from '../domain/combat'
 import { sideLabel } from './helpers'
 import { ConditionBadges, HpMeter, StateBadge } from './parts'
 import { CombatantToken } from './token'
+import { CrownGlyph } from '@/shared/ui/glyphs/drawings/crown'
+import { HourglassGlyph } from '@/shared/ui/glyphs/drawings/hourglass'
 
 type RailMode =
   | { kind: 'read' }
@@ -234,14 +237,15 @@ function RowBody({
   const { t } = useTranslation()
   return (
     <>
-      <span className="combat-init" title={t('combat.initiative.label')}>
-        {combatant.initiative !== null && combatant.initiative !== undefined && (
-          <span className="visually-hidden">{t('combat.initiative.label')} </span>
-        )}
-        {combatant.initiative ?? (
-          <Hourglass size={16} aria-label={t('combat.initiative.missing')} />
-        )}
-      </span>
+      <PlateNumber
+        className="combat-init"
+        value={combatant.initiative ?? null}
+        word={t('combat.initiative.label')}
+        acting={combatant.is_active}
+        size={large ? 'large' : 'row'}
+      >
+        <HourglassGlyph size={20} aria-label={t('combat.initiative.missing')} />
+      </PlateNumber>
       {/* The token's shape and rim carry the side (RYT-043 F2: no extra side glyph, so the skull
           only ever means defeated); the visually hidden line below names it. */}
       <CombatantToken combatant={combatant} />
@@ -258,23 +262,14 @@ function RowBody({
             </span>
           )}
           {tied && (
-            <Text
-              component="span"
-              size="xs"
-              className="combat-tie"
-              title={t('combat.initiative.tieNote')}
-            >
+            <span className="combat-mark-word" title={t('combat.initiative.tieNote')}>
               {t('combat.initiative.tie')}
-            </Text>
+            </span>
           )}
-          {combatant.is_own && (
-            <Text component="span" size="xs" className="combat-you">
-              {t('combat.you')}
-            </Text>
-          )}
+          {combatant.is_own && <span className="combat-mark-word is-you">{t('combat.you')}</span>}
           {combatant.legendary && combatant.legendary.max > 0 && (
             <span className="combat-legendary-mini" title={t('combat.legendary')}>
-              <Crown size={14} aria-hidden="true" />
+              <CrownGlyph size={16} aria-hidden="true" />
               {combatant.legendary.max - combatant.legendary.used}
             </span>
           )}
@@ -289,15 +284,15 @@ function RowBody({
           {combatant.is_active ? `, ${t('combat.turn.current')}` : ''}
         </span>
         {combatant.is_active && (
-          <Text component="span" size="xs" fw={700} className="combat-now" aria-hidden="true">
+          <span className="combat-now" aria-hidden="true">
             {t('combat.turn.current')}
-          </Text>
+          </span>
         )}
         <HpMeter combatant={combatant} compact={!large} large={large} />
-        <Group gap={6} wrap="wrap">
+        <span className="combat-badges">
           <StateBadge combatant={combatant} />
           <ConditionBadges combatant={combatant} limit={large ? undefined : 3} terms={terms} />
-        </Group>
+        </span>
       </span>
     </>
   )

@@ -8,9 +8,11 @@ import {
   listQuests,
   markQuestSeen,
   questsChannelKey,
+  reorderQuests,
   saveQuest,
   subscribeQuests,
 } from './data/repository'
+import { reorderWithin } from '@/shared/lib/reorder'
 import { questIsNew, type QuestDraft, type QuestList } from './domain/quest'
 
 export const questsScope = (userId: string, campaignId: string) =>
@@ -93,13 +95,48 @@ export function useSaveQuest(campaignId: string) {
         list
           ? {
               ...list,
-              quests: [saved, ...list.quests.filter((quest) => quest.id !== saved.id)],
+              // A saved quest keeps its place; a new one takes the top, as on the server.
+              quests: list.quests.some((quest) => quest.id === saved.id)
+                ? list.quests.map((quest) => (quest.id === saved.id ? saved : quest))
+                : [saved, ...list.quests],
             }
           : list,
       )
     },
     onError: async (error) => {
       if (same() && error.message === 'stale')
+        await cache.invalidateQueries({ queryKey: questsScope(userId!, campaignId) })
+    },
+  })
+}
+
+/** RYT-243: the DM reorders a group of quests; the journal shows the new order at once. */
+export function useReorderQuests(campaignId: string) {
+  const { userId, check, same } = useGuard()
+  const cache = useQueryClient()
+  return useMutation({
+    retry: false,
+    networkMode: 'always',
+    mutationFn: async (ordered: string[]) => {
+      check()
+      await reorderQuests(campaignId, ordered)
+    },
+    onMutate: async (ordered) => {
+      if (!userId) return
+      const key = questsScope(userId, campaignId)
+      await cache.cancelQueries({ queryKey: key })
+      cache.setQueryData<QuestList>(key, (list) => {
+        if (!list) return list
+        const byId = new Map(list.quests.map((quest) => [quest.id, quest]))
+        const ids = reorderWithin(
+          list.quests.map((quest) => quest.id),
+          ordered.filter((id) => byId.has(id)),
+        )
+        return { ...list, quests: ids.map((id) => byId.get(id)!) }
+      })
+    },
+    onSettled: async (_data, error) => {
+      if (same() && error)
         await cache.invalidateQueries({ queryKey: questsScope(userId!, campaignId) })
     },
   })

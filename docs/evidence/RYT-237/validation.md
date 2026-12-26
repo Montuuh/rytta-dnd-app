@@ -70,11 +70,62 @@ disconnecting and after a decision), mediums and lows all fixed. One low left op
   domain); a request without a token gets 401 pointing at
   `https://mcp.rytta.app/.well-known/oauth-protected-resource`, whose resource is
   `https://mcp.rytta.app` and whose authorization server is Supabase Auth.
-- Still to run once the web app with the consent page is released: a first real connection with
-  Claude and with ChatGPT against `https://mcp.rytta.app`, in a campaign whose DM switched the AI on.
+- First real connection (2026-12-17, after release #55): Claude connected through
+  `https://mcp.rytta.app` as a DM test account in a test campaign with the DM's AI on and all DM
+  toolsets. The server registered its key; `list_tools`, `my_campaigns`, `campaign_overview`,
+  `save_creature` and `list_my_creatures` answered; `set_party_level` queued a change that the
+  campaign home showed in the strip and the drawer with Rytta's preview ("Nivel del grupo:
+  ninguno → 3", visible to Players, expires in 24 h). ChatGPT not tried yet (its connectors need a
+  Business, Enterprise or Edu workspace).
+- Found in the logs of that walkthrough and fixed:
+  - Admin access (RYT-185) got Forbidden from the DM's External AI panel, which showed
+    "No se pudo guardar". `20270203120000_mcp_admin_access.sql` lets the panel's three RPCs accept
+    `private.is_campaign_dm` (owner: "rytta.dnd debe tener acceso siempre"); the MCP gate keeps
+    counting only seats. Security review PASS (three low test gaps, all covered:
+    expiry, the gate refusing an admin-accessed campaign, anon). Rehearsed in production inside a
+    rolled-back block, then applied (hosted version 20261217183732, stored md5 equal to the file,
+    `ea33e169eb86284ade8aa3c144051056`); verified on rytta.app with admin access to a real
+    campaign: the switches and connections load.
+  - The panel's load failure said "No se pudo guardar"; it now says it could not load.
+  - After a tool queued a change, the server tried to finish the call that `mcp_queue` had already
+    closed as pending and got 403 ("No open MCP call"). The server no longer finishes queued calls
+    (function test). Needs the `mcp` and `mcp-pre` functions redeployed.
 
 ## Not verified yet
 
-- Deployed functions and proxy, Supabase OAuth server switched on, a real first connection on PRE
-  with Claude and ChatGPT (including ChatGPT's current Plugins callback address).
+- A real connection with ChatGPT (including its current Plugins callback address).
 - The live notice with a real realtime signal (fixtures have no realtime).
+
+## Guide rework (17 December 2026, evening)
+
+Owner: "Rework guías de mcp, revisar hoy en día como crear y vincular un custom mcp [...] crea
+pestañas para ver en claude, chatgpt y gemini como crear custom mcps, añadiendo capturas de pantalla
+tambien." Answer: tabs Claude, ChatGPT, Gemini and Others.
+
+- `connect-guide-page.tsx`: each tab opens with who can use it, then numbered steps; captures of
+  the app (`public/guides/connect/*.webp`) sit under the step they show and open larger in the
+  picture window. Rytta's own permission screen (`rytta-consent-es/en.webp`, from the fixture
+  consent page in the member's language) closes the sequence for every app. What was checked in
+  each app is in `research.md` ("Checked in the apps themselves").
+- Gemini: `20270208120000_mcp_gemini_redirects.sql` allows Google's six redirect URIs. PGlite: the
+  six are allowed with the label Gemini (public and pre); a client that adds a lookalike host is
+  refused, as are `..`, dots, another first path segment, a query, a port, http, another
+  oauth-redirect host and the host inside a path.
+- e2e (`ai-connections.spec.ts`, 820 and 390): the ChatGPT tab shows its plans, a capture loads at
+  its natural width, opens in the picture window, closes on Escape and gives focus back; the Gemini
+  tab says US only; the permission section is present.
+- Not verified: a Gemini connection end to end (outside the US); the Claude add dialog capture.
+- UI review rounds (`docs/evidence/ui-review/ryt-243/review.md`, shared with RYT-243): the in-chat
+  captures blur every connector and plugin but Rytta; the tab row scrolls inside the page at 150%
+  text (asserted at 390 and 820); capture frames keep their size and shape when a file fails.
+- Production: `mcp_gemini_redirects` applied as hosted version 20261217201632; stored statement md5
+  `8bd1ade44eb23c88a2e788ba35cd62fe`, equal to the committed file; the stored pattern's md5 is the
+  same in `private` and `pre_private` and equal to the file's (`9a47d8ef…`);
+  `mcp_redirect_label` gives Gemini for a sandbox `/a/user_bound_custom-mcp-…` address and nothing
+  for `oauth-redirectXgoogleusercontent.com`.
+- Claude captures from the owner (18 December 2026): Plugins › Add › Add custom connector and the
+  server address window in steps 1 and 2 (the account's plugin rows blurred); step 3 shows Rytta's
+  own permission screen in the member's language, once, instead of after the tabs. UI review
+  rounds 4 and 5 (`docs/evidence/ui-review/ryt-243/review.md`): CHANGES_REQUIRED for a repeated,
+  English permission screen in step 3, fixed, then PASS. Open note: at 390 the Claude window
+  capture needs the picture window to be read.

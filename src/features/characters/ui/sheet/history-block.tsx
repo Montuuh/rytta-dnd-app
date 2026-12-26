@@ -1,7 +1,8 @@
 import { Button, Stack, Text } from '@mantine/core'
 import { useInfiniteQuery } from '@tanstack/react-query'
-import { ArrowUp, Coins, HeartPulse, ScrollText, Sparkles, UserRound } from 'lucide-react'
+import { ArrowUp, Sparkles, UserRound } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { useDistanceFormat } from '@/shared/lib/use-distance'
 import { useTrackerLabel } from '../resource-names'
 import { useAuth } from '@/features/auth'
 import { QueryFeedback } from '@/features/campaigns'
@@ -17,13 +18,17 @@ import {
 import { isBackgroundKey, isClassKey, isSpeciesKey } from '../../domain/rules'
 import type { Build, HistoryItem } from '../../domain/sheet'
 import { abilityKeys, conditionKeys } from '../../domain/srd'
+import { CoinsGlyph } from '@/shared/ui/glyphs/drawings/coins'
+import { HeartGlyph } from '@/shared/ui/glyphs/drawings/heart'
+import { ScrollGlyph } from '@/shared/ui/glyphs/drawings/scroll'
+import type { GlyphIcon } from '@/shared/ui/glyphs/create-glyph'
 
-const icons: Record<HistoryFamily, typeof HeartPulse> = {
-  hp: HeartPulse,
+const icons: Record<HistoryFamily, GlyphIcon> = {
+  hp: HeartGlyph,
   play: Sparkles,
-  sheet: ScrollText,
+  sheet: ScrollGlyph,
   identity: UserRound,
-  resources: Coins,
+  resources: CoinsGlyph,
   levelUp: ArrowUp,
 }
 
@@ -66,7 +71,7 @@ export function HistoryBlock({
           return (
             <li key={item.id} className="history-item">
               <span className="history-glyph" aria-hidden="true">
-                <Icon size={16} />
+                <Icon size={20} />
               </span>
               <div className="history-body">
                 <div className="history-head">
@@ -116,9 +121,10 @@ export function HistoryBlock({
 
 function useHistoryText(build: Build) {
   const { t, i18n } = useTranslation()
+  const { format: distance } = useDistanceFormat()
   const trackerLabel = useTrackerLabel()
-  const number = (value: number | null) =>
-    value === null ? '—' : value.toLocaleString(i18n.language)
+  const number = (field: string, value: number | null) =>
+    value === null ? '—' : field === 'speed' ? distance(value) : value.toLocaleString(i18n.language)
   const fieldLabel = (field: string) =>
     field.startsWith('trackerMax:')
       ? t('panel.history.trackerMax', { name: field.slice(11) })
@@ -167,8 +173,8 @@ function useHistoryText(build: Build) {
         case 'number':
           return t('panel.history.change', {
             field: fieldLabel(line.field),
-            before: number(line.before),
-            after: number(line.after),
+            before: number(line.field, line.before),
+            after: number(line.field, line.after),
           })
         case 'text':
           return t('panel.history.change', {

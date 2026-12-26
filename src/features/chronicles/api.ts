@@ -8,6 +8,7 @@ import {
   chroniclesChannelKey,
   deleteEpisode,
   deleteFact,
+  deleteMembership,
   getChronicles,
   listPersonHistory,
   redactRevision,
@@ -15,6 +16,7 @@ import {
   restoreRevision,
   saveEpisode,
   saveFact,
+  saveMembership,
   saveNote,
   savePerson,
   subscribeChronicles,
@@ -26,10 +28,12 @@ import type {
   Fact,
   FactDraft,
   GroupField,
+  Membership,
+  MembershipDraft,
   Person,
   PersonDraft,
 } from './domain/chronicle'
-import { groupNames, personDraft } from './domain/chronicle'
+import { groupNames, latestEpisode, personDraft } from './domain/chronicle'
 
 /** One write at a time per element: the next reads the revision the previous one left. */
 const chains = new Map<string, Promise<unknown>>()
@@ -114,7 +118,12 @@ export function useCachedCast() {
   const { campaign, userId, open } = useChronicleAccess()
   const { data } = useQuery({ ...chroniclesQuery(userId, campaign.id), enabled: open })
   // The DM previewing as a Player acts as one.
-  return { people: data?.people ?? [], dm: (data?.dm ?? false) && campaign.role === 'dm' }
+  return {
+    people: data?.people ?? [],
+    dm: (data?.dm ?? false) && campaign.role === 'dm',
+    memberships: data?.memberships ?? [],
+    latest: data ? latestEpisode(data) : 1,
+  }
 }
 
 export function usePersonHistory(personId: string | null) {
@@ -316,7 +325,40 @@ export function useChronicleWrites() {
       for (const person of moved) settle(person.id)
     },
   })
+  // RYT-240: a membership saved as main changes the person's other ones too: the cast reloads.
+  const membership = useMutation({
+    ...options,
+    mutationFn: async (input: { id: string; revision: number | null; draft: MembershipDraft }) => {
+      check()
+      return saveMembership(campaign.id, input.id, input.revision, input.draft)
+    },
+    onSuccess: async (saved) => {
+      if (!same()) return
+      cache.setQueryData<Chronicle>(scope, (list) =>
+        list
+          ? { ...list, memberships: [...list.memberships.filter((m) => m.id !== saved.id), saved] }
+          : list,
+      )
+      if (saved.main) await cache.invalidateQueries({ queryKey: scope, exact: true })
+    },
+  })
+  const removeMembership = useMutation({
+    ...options,
+    mutationFn: async (input: Membership) => {
+      check()
+      await deleteMembership(campaign.id, input.id, input.revision)
+      return input
+    },
+    onSuccess: (removed) => {
+      if (!same()) return
+      cache.setQueryData<Chronicle>(scope, (list) =>
+        list ? { ...list, memberships: list.memberships.filter((m) => m.id !== removed.id) } : list,
+      )
+    },
+  })
   return {
+    membership,
+    removeMembership,
     person,
     patchPerson,
     archive,

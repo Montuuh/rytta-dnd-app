@@ -1,13 +1,14 @@
 import { useId, useState, type ReactNode } from 'react'
 import { Checkbox, Collapse, Text, UnstyledButton } from '@mantine/core'
-import { Check, ChevronDown, PackageOpen } from 'lucide-react'
+import { ChevronDown, PackageOpen } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { ItemIcon, type BasicItem } from '@/features/inventory'
 import { cpToGp } from '@/shared/lib/money'
 import { shopTypes, type ShopType } from '../domain/shop-types'
 import { stockLanguage, typeItems } from '../domain/stocking'
-import { useGp } from './use-gp'
-import './shops.css'
+import { GoldAmount } from './visuals'
+import '@/shared/ui/rows.css'
+import './admin.css'
 
 /** '' is the empty shop. */
 export type TypeChoice = { key: string; excluded: string[] }
@@ -40,7 +41,7 @@ export function ShopTypePicker({
   const count = (type: ShopType) =>
     catalogue ? typeItems(type, catalogue).length : type.stock.length
   const tile = (key: string, label: string, meta: string, glyph: ReactNode) => (
-    <label key={key} className="type-tile" data-checked={value === key || undefined}>
+    <label key={key} className="type-tile">
       <input
         type="radio"
         className="type-radio"
@@ -51,16 +52,9 @@ export function ShopTypePicker({
         data-autofocus={(autoFocus && key === focusKey) || undefined}
         onChange={() => onChange(key)}
       />
-      <span className="type-tile-glyph" aria-hidden="true">
-        {glyph}
-      </span>
+      {glyph}
       <span className="type-tile-name">{label}</span>
       <span className="type-tile-meta">{meta}</span>
-      {value === key && (
-        <span className="type-tile-check" aria-hidden="true">
-          <Check size={14} />
-        </span>
-      )}
     </label>
   )
   return (
@@ -76,14 +70,14 @@ export function ShopTypePicker({
             '',
             t('admin.type.empty'),
             t('admin.type.emptyMeta'),
-            <PackageOpen size={26} strokeWidth={1.6} />,
+            <PackageOpen size={30} strokeWidth={1.6} aria-hidden="true" />,
           )}
         {shopTypes.map((type) =>
           tile(
             type.key,
             type.name[lang],
             t('admin.type.count', { count: count(type) }),
-            <ItemIcon icon={type.icon} size={26} />,
+            <ItemIcon icon={type.icon} size={30} />,
           ),
         )}
       </div>
@@ -107,7 +101,6 @@ export function StockReview({
   onChange: (excluded: string[]) => void
 }) {
   const { t, i18n } = useTranslation()
-  const gp = useGp()
   const lang = stockLanguage(i18n.language)
   const [open, setOpen] = useState(false)
   const panel = useId()
@@ -121,14 +114,13 @@ export function StockReview({
         onClick={() => setOpen(!open)}
       >
         <span>{t('admin.type.review', { count: chosen, total: items.length })}</span>
-        <ChevronDown size={18} aria-hidden="true" className="stock-review-chevron" />
+        <ChevronDown size={18} aria-hidden="true" className="stock-chevron" />
       </UnstyledButton>
       <Collapse expanded={open} id={panel}>
-        <ul className="stock-review-list">
+        <ul className="rows stock-review-list">
           {items.map((item) => (
-            <li key={item.key}>
+            <li key={item.key} className="rows-line">
               <Checkbox
-                className="touch-check"
                 disabled={disabled}
                 checked={!excluded.includes(item.key)}
                 onChange={(event) =>
@@ -141,9 +133,7 @@ export function StockReview({
                 label={
                   <span className="stock-review-item">
                     <span>{item.name[lang]}</span>
-                    <span className="stock-review-price">
-                      {t('gold.amount', { value: gp(cpToGp(item.costCp)) })}
-                    </span>
+                    <GoldAmount value={cpToGp(item.costCp)} />
                   </span>
                 }
               />
@@ -162,7 +152,7 @@ export function ShopKind({ kind, className }: { kind?: string | null; className?
   if (!type) return null
   return (
     <span className={className ? `shop-kind ${className}` : 'shop-kind'}>
-      <ItemIcon icon={type.icon} size={16} />
+      <ItemIcon icon={type.icon} size={18} />
       <span>{type.name[stockLanguage(i18n.language)]}</span>
     </span>
   )

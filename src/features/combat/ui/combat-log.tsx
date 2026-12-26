@@ -1,4 +1,4 @@
-import { Badge, Button, Group, Text, Title } from '@mantine/core'
+import { Button, Group, Text, Title } from '@mantine/core'
 import { Undo2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import type { CombatEvent } from '../domain/combat'
@@ -72,14 +72,10 @@ export function CombatLog({
                         </Text>
                       )}
                       {event.undone && (
-                        <Badge size="xs" variant="outline">
-                          {t('combat.log.undone')}
-                        </Badge>
+                        <span className="combat-mark-word">{t('combat.log.undone')}</span>
                       )}
                       {event.visible === false && (
-                        <Badge size="xs" variant="outline" color="gray">
-                          {t('combat.log.private')}
-                        </Badge>
+                        <span className="combat-mark-word">{t('combat.log.private')}</span>
                       )}
                     </Group>
                   </div>

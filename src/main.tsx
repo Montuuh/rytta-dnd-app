@@ -6,11 +6,17 @@ import { createRoot } from 'react-dom/client'
 // One face everywhere: the system faces differ in width (Windows, Android, Linux) and the layouts
 // are measured against this one.
 import '@fontsource-variable/inter/wght.css'
+// Titles. The browser fetches each file only when a letter of it is drawn, the italics too.
+import '@fontsource-variable/literata/wght.css'
+import '@fontsource-variable/literata/wght-italic.css'
 import '@mantine/core/styles.css'
 import '@mantine/notifications/styles.css'
 import './app/kit.css'
-import './app/styles.css'
+import './app/tokens.css'
+import './app/materials.css'
 import './app/class-themes.css'
+import './app/controls.css'
+import './app/styles.css'
 import { App } from './app/app'
 import { registerOfflineShell } from './shared/lib/offline-shell'
 import { legacyHashAddress } from './shared/lib/app-path'

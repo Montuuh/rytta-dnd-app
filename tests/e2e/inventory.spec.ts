@@ -1,7 +1,13 @@
 import { test, expect, type Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 import { identityFixture, campaignId } from './fixtures/identity.ts'
-import { expectTouchTargets, capture, limitMatrix, expectArtPrompt } from './fixtures/audit.ts'
+import {
+  expectNamesHoldText,
+  expectTouchTargets,
+  capture,
+  limitMatrix,
+  expectArtPrompt,
+} from './fixtures/audit.ts'
 import { forgeStep, forgeToEnd, giveItem, storeAction } from './fixtures/storeroom.ts'
 
 const url = `./campaign/${campaignId}/inventory`
@@ -130,6 +136,17 @@ test('equipping through the card and the paper doll updates AC and attacks', asy
   await capture(page, info.outputPath('doll-equipped.png'))
 })
 
+test('RYT-244 a satchel whose items are all equipped says so', async ({ page }, info) => {
+  const fixture = await identityFixture(page, { inventory: true, sheet: 'complete' })
+  const worn = fixture.inventory.stacks.filter((stack) => stack.equipped_slot)
+  fixture.inventory.stacks.splice(0, fixture.inventory.stacks.length, ...worn)
+  await page.goto(url)
+  await expect(page.getByText('La mochila está vacía.')).toBeVisible()
+  await expect(page.getByText('Lo que llevas está equipado: míralo en Equipo.')).toBeVisible()
+  await expect(page.getByText('Aún no llevas nada', { exact: false })).toHaveCount(0)
+  await audit(page, info.outputPath('satchel-equipped.png'))
+})
+
 test('hold-to-use needs a sustained press; a tap does nothing', async ({ page }) => {
   await identityFixture(page, { player: true, sheet: 'complete', inventory: true })
   await page.goto(url)
@@ -228,11 +245,15 @@ test('the DM forges from an existing item, gives it out and sees the hidden-modu
   await audit(page, info.outputPath('forge.png'))
   await forgeToEnd(page.getByRole('dialog'))
   await page.getByRole('dialog').getByRole('button', { name: 'Forjar objeto' }).click()
-  await expect(page.getByRole('status')).toContainText('Objeto guardado: Espada del alba')
+  await expect(page.getByRole('status').filter({ hasText: /./ })).toContainText(
+    'Objeto guardado: Espada del alba',
+  )
   // Row, Give, character, Give to: the storeroom's four taps, then a line on the list.
   await giveItem(page, 'Espada del alba', 'Arin')
   await expect(page.getByRole('dialog')).toHaveCount(0)
-  await expect(page.getByRole('status')).toContainText('Arin recibe Espada del alba.')
+  await expect(page.getByRole('status').filter({ hasText: /./ })).toContainText(
+    'Arin recibe Espada del alba.',
+  )
   await page.goto(url)
   await expect(
     page.getByRole('button', { name: /Espada del alba, (cantidad|quantity) 1/ }),
@@ -332,6 +353,35 @@ test('RYT-098 item pictures open the viewer from the item and the slot; the tile
   await audit(page, info.outputPath('slot-picture.png'))
 })
 
+test('RYT-271 the painting of what is worn is pressed with its line', async ({ page }) => {
+  await identityFixture(page, { player: true, sheet: 'complete', inventory: true })
+  await page.goto(url)
+  await page.locator('.view-switch').getByText('Equipo', { exact: true }).click()
+  await page.getByRole('button', { name: 'Torso: Armadura de cuero' }).click()
+  const slot = page.getByRole('dialog', { name: 'Torso' })
+  const art = (await slot.locator('.thing').boundingBox())!
+  await page.mouse.click(art.x + art.width / 2, art.y + art.height / 2)
+  await expect(slot).toHaveCount(0)
+  await expect(page.getByRole('button', { name: /^Torso/ })).not.toContainText('Armadura')
+  await expect(page.getByRole('button', { name: 'Torso: Armadura de cuero' })).toHaveCount(0)
+})
+
+test('RYT-271 without a connection an item whose picture never came is not a hole', async ({
+  page,
+  context,
+}) => {
+  const fixture = await identityFixture(page, { player: true, sheet: 'complete', inventory: true })
+  fixture.inventory.definitions.find((d) => d.name === 'Espada larga')!.image_path =
+    `pre/${campaignId}/items/sword.webp`
+  await page.goto(`${url}?view=equipment`)
+  await expect(page.locator('.paper-doll')).toBeVisible()
+  // The satchel, and the address of the picture, are asked for only now.
+  await context.setOffline(true)
+  await page.locator('.view-switch').getByText('Mochila', { exact: true }).click()
+  const tile = page.getByRole('button', { name: /^Espada larga/ })
+  await expect(tile.locator('.thing > :is(img, svg)')).toHaveCount(1)
+})
+
 test('J3-05 the purse shows in the header, and J3-11 a discard amount stops at the stack', async ({
   page,
 }) => {
@@ -424,4 +474,67 @@ test('RYT-149 tap, hold, keyboard and a double tap each spend exactly one unit',
   await expect(card.getByRole('alert')).toHaveCount(0)
   await expect(card.locator('.card-result')).toContainText('Usaste 1. Te queda 1')
   expect(uses).toHaveLength(4)
+})
+
+test('RYT-260 every stack is named with the words its tile or row shows', async ({ page }) => {
+  await identityFixture(page, { player: true, sheet: 'complete', inventory: true })
+  await page.goto(url)
+  await expect(page.locator('.item-tile').first()).toBeVisible()
+  await expectNamesHoldText(page, '#main-content')
+  await page.locator('.store-view label').nth(1).click()
+  await expect(page.locator('.satchel-list .store-row').first()).toBeVisible()
+  await expectNamesHoldText(page, '#main-content')
+})
+
+test('RYT-262 a loaded satchel names what weighs most and the penalty in the reader’s unit', async ({
+  page,
+}) => {
+  const fixture = await identityFixture(page, { player: true, sheet: 'complete', inventory: true })
+  const bow = fixture.inventory.definitions.find((d) => d.name === 'Espada larga')!
+  bow.properties = { ...(bow.properties as Record<string, unknown>), range: '150/600' }
+  const heavy = fixture.inventory.definitions.find((d) => d.name === 'Flecha')!
+  const load = page.locator('.balance')
+  await page.goto(url)
+  await expect(load).toContainText('Sin penalización')
+  await expect(load).not.toContainText('Lo que más pesa')
+  heavy.name = 'Paquete de explorador'
+  heavy.weight_lb =
+    90 / fixture.inventory.stacks.find((s) => s.definition_id === heavy.id)!.quantity
+  await page.reload()
+  await expect(load).toContainText('Cargado: −3 m')
+  await expect(load).toContainText(
+    'Lo que más pesa: Paquete de explorador, más que todo lo demás junto.',
+  )
+  // The announced line keeps to the load; the reason is said once, outside it.
+  await expect(load.locator('[aria-live]')).not.toContainText('pesa')
+  // A tie of weights names both.
+  bow.weight_lb = 90
+  await page.reload()
+  await expect(load).toContainText(/Lo que más pesa: .+ y .+\./)
+  await page.getByRole('button', { name: /^Espada larga/ }).click()
+  await expect(page.getByRole('dialog')).toContainText('45/180 m')
+})
+
+test('RYT-271 what is worn, what happened and what can be worn show the painting of each thing', async ({
+  page,
+}) => {
+  const f = await identityFixture(page, { player: true, sheet: 'complete', inventory: true })
+  const sword = f.inventory.definitions.find((d) => d.name === 'Espada larga')!
+  sword.basic_key = 'longsword'
+  await page.goto(url)
+  await page.getByText('Equipo', { exact: true }).click()
+  await page.getByRole('button', { name: /^Mano principal/ }).click()
+  const picker = page.getByRole('dialog', { name: 'Mano principal' })
+  const own = /items\/basic\/(thumbs\/)?longsword/
+  await expect(
+    picker.getByRole('button', { name: /^Espada larga/ }).locator('img'),
+  ).toHaveAttribute('src', own)
+  await picker.getByRole('button', { name: /^Espada larga/ }).click()
+  await expect(
+    page.getByRole('button', { name: /^Mano principal: Espada larga/ }).locator('img'),
+  ).toHaveAttribute('src', own)
+  await page.getByText('Bitácora', { exact: true }).click()
+  await expect(
+    page.locator('.ledger-entry').filter({ hasText: 'Espada larga' }).first().locator('img'),
+  ).toHaveAttribute('src', own)
 })

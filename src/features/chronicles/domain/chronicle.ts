@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { playerShelf, shelfSchema, type Held } from './shelf'
 
 export const personShapes = ['circle', 'square', 'diamond', 'hexagon'] as const
 export const statusValues = ['alive', 'dead', 'missing', 'other'] as const
@@ -26,9 +27,14 @@ export const factSchema = z.object({
 })
 export type Fact = z.infer<typeof factSchema>
 
+export const personKinds = ['person', 'faction'] as const
+export type PersonKind = (typeof personKinds)[number]
+
 export const personSchema = z.object({
   id: z.uuid(),
   name: z.string(),
+  /** RYT-238: a faction is a cast entry that people belong to (ADR 068). */
+  kind: z.enum(personKinds).default('person'),
   aliases: z.array(z.string()),
   role: z.string(),
   /** RYT-219: who they are, in a few sentences. */
@@ -70,11 +76,34 @@ export const episodeSchema = z.object({
 })
 export type Episode = z.infer<typeof episodeSchema>
 
+/** RYT-238: a person belongs to a faction from one episode until, not including, another. */
+export const membershipSchema = z.object({
+  id: z.uuid(),
+  person_id: z.uuid(),
+  faction_id: z.uuid(),
+  from_episode: z.number().int(),
+  until_episode: z.number().int().nullable(),
+  /** The faction that decides where the person is placed; at most one per person. */
+  main: z.boolean(),
+  dm_only: z.boolean(),
+  revision: z.number().int(),
+  updated_at: z.string(),
+  updated_by: authorSchema,
+})
+export type Membership = z.infer<typeof membershipSchema>
+export type MembershipDraft = Pick<
+  Membership,
+  'person_id' | 'faction_id' | 'from_episode' | 'until_episode' | 'main' | 'dm_only'
+>
+
 export const chronicleSchema = z.object({
   dm: z.boolean(),
   revision: z.number().int(),
   episodes: z.array(episodeSchema),
   people: z.array(personSchema),
+  memberships: z.array(membershipSchema).default([]),
+  /** RYT-258: the places and first steps; null in an answer from before the cover. */
+  shelf: shelfSchema.nullable().default(null),
 })
 export type Chronicle = z.infer<typeof chronicleSchema>
 
@@ -112,6 +141,7 @@ export const noteLimit = 4000
 export type PersonDraft = Pick<
   Person,
   | 'name'
+  | 'kind'
   | 'aliases'
   | 'role'
   | 'description'
@@ -207,6 +237,7 @@ export const episodeInUse = (chronicle: Chronicle, uses: EpisodeUses, number: nu
 
 export const personDraft = (person: Person): PersonDraft => ({
   name: person.name,
+  kind: person.kind,
   aliases: person.aliases,
   role: person.role,
   description: person.description,
@@ -221,6 +252,7 @@ export const personDraft = (person: Person): PersonDraft => ({
 
 export const newPerson = (name: string, extra: Partial<PersonDraft> = {}): PersonDraft => ({
   name,
+  kind: 'person',
   aliases: [],
   role: '',
   description: '',
@@ -256,6 +288,11 @@ export function latestEpisode(chronicle: Chronicle) {
       latest = Math.max(latest, fact.from_episode)
       if (fact.until_episode !== null) latest = Math.max(latest, fact.until_episode)
     }
+  // RYT-239: joining or leaving a faction is part of the story's time too.
+  for (const membership of chronicle.memberships) {
+    latest = Math.max(latest, membership.from_episode)
+    if (membership.until_episode !== null) latest = Math.max(latest, membership.until_episode)
+  }
   return Math.min(latest, 999)
 }
 
@@ -297,11 +334,24 @@ export function groupCast(people: Person[], by: 'place' | 'faction', none: strin
     }))
 }
 
-/** What a Player receives, for the DM previewing as a Player: no DM-only rows, no note. */
-export function playerView(chronicle: Chronicle): Chronicle {
+/**
+ * What a Player receives, for the DM previewing as a Player: no DM-only rows, no note, and no place
+ * that only DM-only things fill. The album and the map are other answers: `held` counts them.
+ */
+export function playerView(
+  chronicle: Chronicle,
+  held: { album?: Held; threads?: Held } = {},
+): Chronicle {
+  const hidden = new Set(chronicle.people.filter((p) => p.dm_only).map((p) => p.id))
+  const cast = { all: chronicle.people.length, seen: chronicle.people.length - hidden.size }
   return {
     ...chronicle,
     dm: false,
+    shelf: chronicle.shelf && playerShelf(chronicle.shelf, { ...held, cast }),
+    // RYT-238: a hidden membership, or one naming a hidden person or faction, stays with the DM.
+    memberships: chronicle.memberships.filter(
+      (m) => !m.dm_only && !hidden.has(m.person_id) && !hidden.has(m.faction_id),
+    ),
     people: chronicle.people
       .filter((person) => !person.dm_only)
       .map((person) => ({
@@ -397,12 +447,16 @@ export type ChronicleErrorCode =
   | 'inUse'
   | 'episodeTaken'
   | 'pen'
+  | 'factionInUse'
+  | 'overlaps'
   | 'unavailable'
 export function chronicleError(message: string): ChronicleErrorCode {
   if (/Forbidden|permission denied/i.test(message)) return 'forbidden'
   if (/Episode in use/i.test(message)) return 'inUse'
   if (/Episode taken/i.test(message)) return 'episodeTaken'
   if (/Pen taken/i.test(message)) return 'pen'
+  if (/Faction in use/i.test(message)) return 'factionInUse'
+  if (/Membership overlaps/i.test(message)) return 'overlaps'
   if (/Album taken/i.test(message)) return 'taken'
   if (/^Removed$/.test(message)) return 'removed'
   if (/Stale revision/i.test(message)) return 'stale'

@@ -423,16 +423,13 @@ describe('Oracle campaign tools as the asker sees them (RYT-199)', () => {
           {
             id: 'mate',
             name: 'Bera',
+            // A teammate: the function sends only the basic sheet (owner, 17 December 2026).
+            basic: true,
             level: 3,
             max_hp: 24,
             armor_class: 18,
-            build: {
-              classLabel: 'Clériga',
-              spells: [{ name: 'Bendición', level: 1, prepared: true, concentration: true }],
-              features: [],
-            },
-            vitals: null,
-            inventory: [],
+            build: { classLabel: 'Clériga', baseAbilities: { wis: 16 }, bonuses: { wis: 1 } },
+            vitals: { current_hp: 20, temp_hp: 0, conditions: [], concentration: 'Bendición' },
           },
         ]
       if (name === 'list_quests')
@@ -448,6 +445,57 @@ describe('Oracle campaign tools as the asker sees them (RYT-199)', () => {
           ],
         }
       if (name === 'get_shared_session_recap') return 'El grupo llegó a Brana.'
+      if (name === 'get_next_session')
+        return {
+          now: '2026-12-22T10:00:00Z',
+          dm: false,
+          can_answer: true,
+          next: {
+            id: 'n1',
+            day: '2027-01-07',
+            time: '19:00',
+            time_zone: 'Europe/Madrid',
+            place: 'Casa de Olga',
+            note: 'Traed dados',
+          },
+          people: [
+            {
+              me: true,
+              user_id: 'me',
+              name: 'sael_m',
+              character: { id: 'own', name: 'Sael', class_key: 'rogue' },
+              answer: 'yes',
+              note: 'Llego a las 20:00',
+            },
+            { me: false, user_id: null, name: 'bruna_m', character: null, answer: 'no', note: '' },
+            { me: false, user_id: null, name: null, character: null, answer: null, note: '' },
+          ],
+          last: null,
+        }
+      if (name === 'get_stash')
+        return {
+          gold: 146,
+          me: { character_id: 'own', name: 'Sael', gold: 3, here: true },
+          lots: [
+            {
+              quantity: 2,
+              custom_name: null,
+              notes: 'Del pozo',
+              definition: {
+                name: 'Rope',
+                translations: { es: { name: 'Cuerda' } },
+                description: 'Cáñamo.',
+              },
+            },
+            {
+              quantity: 1,
+              custom_name: null,
+              definition: { name: 'Rope', translations: { es: { name: 'Cuerda' } } },
+            },
+            { quantity: 1, custom_name: 'Alba', definition: { name: 'Lantern' } },
+          ],
+          moves: [{ kind: 'left', who: { name: 'Bruna' } }],
+        }
       if (name === 'search_campaign_items')
         return [
           { id: 'i1', name: 'Cuerda', category: 'gear', rarity: 'common', value_gp: 1 },
@@ -494,7 +542,74 @@ describe('Oracle campaign tools as the asker sees them (RYT-199)', () => {
       description: 'Minas y cultos.',
       party_level: 3,
       last_session_recap: 'El grupo llegó a Brana.',
+      // RYT-263: the date and which characters come.
+      next_session: {
+        day: '2027-01-07',
+        time: '19:00',
+        time_zone: 'Europe/Madrid',
+        people: [
+          { name: 'Sael', answer: 'yes' },
+          { name: null, answer: 'no' },
+          { name: null, answer: null },
+        ],
+      },
+      // RYT-265: what the group keeps together, by name.
+      stash: {
+        gold: 146,
+        items: [
+          { name: 'Cuerda', quantity: 3 },
+          { name: 'Alba (Lantern)', quantity: 1 },
+        ],
+      },
     })
+    // Neither where people play nor what they are called outside the game goes to a provider.
+    expect(await runTool(scope, 'campaign', {})).not.toMatch(
+      /Casa de Olga|dados|20:00|sael_m|bruna_m/,
+    )
+    // Nor the notes of a thing, nor who left it.
+    expect(await runTool(scope, 'campaign', {})).not.toMatch(/pozo|Bruna|Cáñamo/)
+  })
+
+  it('names at most eighty things of the stash, and answers without it where it cannot be read', async () => {
+    const withStash = async (answer: () => unknown) => {
+      const db: Db = {
+        ...player,
+        rpc: async (name, args) => (name === 'get_stash' ? answer() : player.rpc(name, args)),
+      }
+      return JSON.parse(await runTool({ ...scope, db }, 'campaign', {})) as { stash: unknown }
+    }
+    const lots = Array.from({ length: 90 }, (_, i) => ({
+      quantity: 1,
+      definition: { name: `Cosa ${i}` },
+    }))
+    const full = (await withStash(() => ({ gold: 0, lots }))).stash as {
+      items: unknown[]
+      more: number
+    }
+    expect([full.items.length, full.more]).toEqual([80, 10])
+    expect((await withStash(() => ({ gold: 0, lots: [] }))).stash).toEqual({ gold: 0, items: [] })
+    const failed = await withStash(() => {
+      throw new Error('unknown function')
+    })
+    expect(failed).toMatchObject({ name: 'Brana', stash: null })
+  })
+
+  it('has no next session without a date, or where it cannot be read', async () => {
+    const answers = [
+      () => ({ dm: true, next: null, people: [], last: { day: '2026-12-10', place: 'Casa' } }),
+      () => {
+        throw new Error('unknown function')
+      },
+    ]
+    for (const answer of answers) {
+      const db: Db = {
+        ...player,
+        rpc: async (name, args) =>
+          name === 'get_next_session' ? answer() : player.rpc(name, args),
+      }
+      const read = JSON.parse(await runTool({ ...scope, db }, 'campaign', {}))
+      expect(read).toMatchObject({ name: 'Brana', next_session: null })
+    }
   })
 
   it('shows party numbers only where the function returns them', async () => {
@@ -511,7 +626,7 @@ describe('Oracle campaign tools as the asker sees them (RYT-199)', () => {
     ])
   })
 
-  it('reads the party sheets, teammates included, with totals and short features (RYT-225)', async () => {
+  it('reads the own sheet in full and a teammate only basic, with totals and short features (RYT-225)', async () => {
     const all = JSON.parse(await runTool(scope, 'party_sheets', {}))
     expect(all.characters.map((c: { name: string }) => c.name)).toEqual(['Arin', 'Bera'])
     expect(all.characters[0]).toMatchObject({
@@ -540,9 +655,20 @@ describe('Oracle campaign tools as the asker sees them (RYT-199)', () => {
       },
     ])
     expect(all.characters[0].features[0].text).toHaveLength(161)
-    expect(all.characters[1].spells).toEqual([
-      { name: 'Bendición', level: 1, prepared: true, concentration: true },
-    ])
+    expect(all.characters[1]).toEqual({
+      name: 'Bera',
+      basic: true,
+      level: 3,
+      class: 'Clériga',
+      subclass: null,
+      species: null,
+      abilities: { str: 10, dex: 10, con: 10, int: 10, wis: 17, cha: 10 },
+      max_hp: 24,
+      armor_class: 18,
+      hp: '20/24',
+      conditions: [],
+      concentration: 'Bendición',
+    })
     const one = JSON.parse(await runTool(scope, 'party_sheets', { name: 'arin' }))
     expect(one.characters).toHaveLength(1)
     expect(one.characters[0].features[0].text).toHaveLength(400)

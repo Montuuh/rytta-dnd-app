@@ -2,7 +2,7 @@ import { createContext, useContext } from 'react'
 
 /**
  * RYT-210: where the reward sheet was asked for, so its closing action fits the place (from the
- * loot drawer it goes back to the loot; from the end of combat or the switcher it opens it).
+ * loot drawer it goes back to the loot; from the end of combat or the campaign search it opens it).
  */
 export type RewardSource = 'loot' | 'combat' | 'switcher'
 

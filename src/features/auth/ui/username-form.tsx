@@ -144,8 +144,6 @@ export function UsernameForm({
           }
           aria-busy={save.isPending || undefined}
           aria-disabled={unchanged || save.isPending || undefined}
-          data-inert={unchanged || undefined}
-          className="username-submit"
         >
           {submitLabel}
         </Button>

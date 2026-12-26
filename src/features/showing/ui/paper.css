@@ -1,0 +1,427 @@
+/* RYT-266 (M4): the papers. They look the same in both themes. Every length is in em of the paper, so
+   its size is one number: --paper-size. The grain and the torn edges are written by
+   scripts/show-papers.py. */
+.paper {
+  --paper-ink: #2a1a10;
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: calc(var(--paper-most, 34rem) * var(--paper-grow, 1));
+  margin: 0;
+  color: var(--paper-ink);
+  font-family:
+    'Literata Variable', Georgia, Cambria, serif; /* style-ok: measured by letter-width.ts */
+  font-size: var(--paper-size, 1.125rem); /* style-ok: the one size of a paper */
+  font-weight: 480;
+  line-height: 1.5;
+  text-align: start;
+  overflow-wrap: anywhere;
+  filter: drop-shadow(0 2px 2px rgb(0 0 0 / 50%)) drop-shadow(0 0.8em 1.1em rgb(0 0 0 / 50%));
+}
+/* Nothing in it moves, and its size is measured as it is set: the app's rule for reduced motion gives
+   everything a short transition, which would answer with the size of before. */
+.paper,
+.paper * {
+  transition-property: none;
+}
+.paper p,
+.paper h2 {
+  margin: 0;
+  color: inherit;
+  font-family: inherit;
+}
+.paper-sheet {
+  position: relative;
+  container: paper / inline-size;
+  background-image: var(--paper-rim, none), var(--paper-stock);
+  background-size: auto, 28em;
+}
+/* Every text asks for a size (--most) and takes less when its widest word would not fit the line: its
+   width in em is measured (letter-width.ts), and the room is the sheet's. What is written large may
+   shrink further, to --least, for the whole to take few lines (--line). Under --floor letters would be
+   too small to read, and only then may a word break. */
+.paper :is(p, h2)[style],
+.paper-text {
+  --fits: calc(var(--room, 100cqi) / var(--word, 1));
+  --few: calc(var(--room, 100cqi) / var(--line, 0.001));
+  font-size: max(
+    var(--floor, 0.85em),
+    min(var(--fits), max(var(--least, 0em), min(var(--most, 1em), var(--few))))
+  );
+}
+.paper[data-waiting] {
+  visibility: hidden;
+}
+.paper-text {
+  hyphens: auto;
+  hyphenate-limit-chars: 9 4 4;
+}
+.paper-text > p {
+  white-space: pre-line;
+}
+.paper-text > p + p {
+  margin-top: 0.65em;
+}
+
+/* The size of the letters: a tablet has room for larger ones. "Ampliar" makes them 1.4 times that. */
+.paper[data-size='full'] {
+  --paper-base: 1.125rem;
+  --paper-size: var(--paper-base);
+}
+@media (min-width: 48em) {
+  .paper[data-size='full'] {
+    --paper-base: 1.3125rem;
+  }
+}
+/* The sheet grows with its letters while there is room, so its lines stay as they were. */
+.paper[data-large] {
+  --paper-grow: 1.4;
+  --paper-size: calc(var(--paper-base) * var(--paper-grow));
+}
+
+/* Letter: laid paper folded in three, a greeting, the wax and the signature. */
+.paper[data-kind='letter'] {
+  --paper-rim:
+    linear-gradient(
+      90deg,
+      rgb(120 80 30 / 26%),
+      transparent 1.7em calc(100% - 1.7em),
+      rgb(120 80 30 / 26%)
+    ),
+    linear-gradient(
+      rgb(120 80 30 / 22%),
+      transparent 1.7em calc(100% - 1.7em),
+      rgb(120 80 30 / 26%)
+    );
+  --paper-most: 34rem;
+}
+.paper[data-kind='letter'] .paper-sheet {
+  /* The sides give way before the letters do. */
+  padding: 1.75em min(1.6em, 8vw) 1.35em;
+  clip-path: var(--paper-edge-letter);
+}
+.paper[data-kind='letter'] .paper-sheet::before,
+.paper[data-kind='letter'] .paper-sheet::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  height: 1.4em;
+  background: linear-gradient(
+    transparent,
+    rgb(110 70 25 / 16%) 46%,
+    rgb(80 45 10 / 30%) 50%,
+    rgb(255 248 226 / 75%) 53%,
+    rgb(255 248 226 / 16%) 74%,
+    transparent
+  );
+  pointer-events: none;
+}
+.paper[data-kind='letter'] .paper-sheet::before {
+  top: 34.5%;
+}
+.paper[data-kind='letter'] .paper-sheet::after {
+  top: 71%;
+}
+.paper[data-kind='letter'] .paper-sheet > * {
+  position: relative;
+  z-index: 1;
+}
+.paper-greeting {
+  --most: 1.22em;
+  margin-bottom: 0.6em !important;
+  font-weight: 650;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+.paper-end {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6em;
+  margin-top: 0.9em;
+}
+.paper-end[data-signed] {
+  justify-content: space-between;
+  margin-inline-start: -0.4em;
+}
+.paper-seal {
+  flex: none;
+  width: 4.9em;
+  height: 4.9em;
+  filter: drop-shadow(0 0.1em 0.1em rgb(50 15 5 / 55%));
+}
+.paper .paper-signature {
+  --most: max(2.05em, 1.75rem);
+  --floor: 1.2em;
+  /* Its own sides, and a tilt that takes a little more. */
+  --room: calc(100cqi - 1.2em);
+  /* Beside the wax while its longest word fits there; under it when it does not. */
+  flex: 1 1 min-content;
+  max-width: 100%;
+  padding-inline: 0.2em;
+  color: #2d2233;
+  font-family: 'Marck Script', 'Segoe Script', cursive;
+  font-weight: 400;
+  line-height: 1;
+  text-align: center;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+  rotate: -4deg;
+}
+
+/* Note: a torn piece, creased, with the ring a glass left on it. */
+.paper[data-kind='note'] {
+  --paper-ink: #20242c;
+  --paper-most: 28rem;
+  filter: drop-shadow(0 2px 2px rgb(0 0 0 / 50%)) drop-shadow(0 0.7em 0.9em rgb(0 0 0 / 50%));
+}
+.paper-fibre {
+  position: absolute;
+  inset: 0;
+  background: #f3f0e4;
+  clip-path: var(--paper-edge-note-fibre);
+}
+.paper[data-kind='note'] .paper-sheet {
+  padding: 2.1em min(2em, 9.5vw) 3em min(1.9em, 9vw);
+  overflow: hidden;
+  clip-path: var(--paper-edge-note);
+}
+.paper[data-kind='note'] .paper-sheet::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(
+      97deg,
+      transparent 38%,
+      rgb(70 62 46 / 14%) 47.5%,
+      rgb(70 62 46 / 26%) 48.3%,
+      rgb(255 253 244 / 80%) 49.2%,
+      rgb(255 253 244 / 12%) 56%,
+      transparent 62%
+    ),
+    linear-gradient(
+      171deg,
+      transparent 47%,
+      rgb(70 62 46 / 12%) 54%,
+      rgb(70 62 46 / 24%) 54.7%,
+      rgb(255 253 244 / 75%) 55.5%,
+      transparent 64%
+    ),
+    linear-gradient(
+      34deg,
+      transparent 12%,
+      rgb(70 62 46 / 18%) 17%,
+      rgb(255 253 244 / 65%) 17.7%,
+      transparent 25%
+    );
+}
+.paper[data-kind='note'] .paper-sheet::after {
+  content: '';
+  position: absolute;
+  right: -1.9em;
+  bottom: -1.7em;
+  width: 7.9em;
+  height: 7.9em;
+  border: 0.28em solid rgb(110 72 34 / 22%);
+  border-radius: 50%;
+  box-shadow:
+    inset 0 0 0 0.1em rgb(110 72 34 / 14%),
+    0 0 0 0.08em rgb(110 72 34 / 10%);
+}
+.paper[data-kind='note'] .paper-text {
+  position: relative;
+  z-index: 1;
+  line-height: 1.4;
+}
+.paper[data-written='short'] .paper-text {
+  --most: 1.42em;
+  line-height: 1.36;
+}
+.paper[data-written='medium'] .paper-text {
+  --most: 1.18em;
+}
+
+/* Poster: a sheet nailed to planks. */
+.paper[data-kind='poster'] {
+  --paper-ink: #2b1407;
+  --paper-rim:
+    linear-gradient(
+      90deg,
+      rgb(110 62 18 / 45%),
+      transparent 2em calc(100% - 2em),
+      rgb(110 62 18 / 45%)
+    ),
+    linear-gradient(rgb(110 62 18 / 40%), transparent 2em calc(100% - 2em), rgb(110 62 18 / 45%));
+  --paper-most: 27rem;
+  text-align: center;
+  filter: drop-shadow(0 2px 2px rgb(0 0 0 / 60%)) drop-shadow(0 0.6em 0.8em rgb(0 0 0 / 55%));
+}
+.paper[data-kind='poster'] .paper-sheet {
+  padding: 1.9em min(1.35em, 7vw) 1.4em;
+  clip-path: var(--paper-edge-poster);
+}
+.paper[data-kind='poster'] .paper-title,
+.paper-reward {
+  --most: 3.5em;
+  --least: 1.35em;
+  --floor: 0.6em;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+.paper .paper-who {
+  --most: 1.42em;
+  --least: 1em;
+  --floor: 0.6em;
+  margin-top: 0.2em;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+/* The frame hugs the picture, whatever its shape: it is never cropped. */
+.paper-frame {
+  margin: 0.75em 0 0;
+}
+.paper-frame > .paper-picture {
+  box-sizing: border-box;
+  width: min(100% - 0.6em, 15em * var(--ratio, 1));
+  max-width: 100%;
+  height: auto;
+  margin-inline: auto;
+  aspect-ratio: var(--ratio, auto);
+  border: 0.13em solid #43230f;
+  outline: 0.06em solid #43230f;
+  outline-offset: 0.16em;
+  /* Printed with the rest, and never multiplied by the paper: a night scene would go black. */
+  filter: sepia(0.35) saturate(0.7);
+}
+.paper[data-kind='poster'] .paper-text {
+  --most: 1.08em;
+  margin-top: 0.85em;
+  line-height: 1.34;
+  text-wrap: balance;
+}
+.paper[data-kind='poster'] .paper-text:empty {
+  display: none;
+}
+.paper .paper-reward {
+  --most: 2.8em;
+  margin-top: 0.25em;
+  font-variant-numeric: lining-nums;
+}
+.paper .paper-for {
+  --most: 1.08em;
+  --floor: 0.6em;
+  margin-top: 0.15em;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+.paper .paper-by {
+  --most: 0.95em;
+  --floor: 0.6em;
+  margin-top: 0.9em;
+  line-height: 1.3;
+}
+.paper-nail {
+  position: absolute;
+  top: 0.65em;
+  left: 0.8em;
+  width: 0.82em;
+  height: 0.82em;
+  border-radius: 50%;
+  background: radial-gradient(circle at 36% 30%, #b9b2a6, #57504a 42%, #211b17 75%);
+  box-shadow: 0.1em 0.22em 0.22em rgb(30 12 0 / 60%);
+}
+.paper-nail + .paper-nail {
+  right: 0.8em;
+  left: auto;
+}
+
+/* Story card: the plate of the table screen. */
+.paper[data-kind='card'] {
+  --paper-most: 34rem;
+}
+.paper[data-kind='card'] .paper-sheet {
+  display: grid;
+  gap: 1.2em;
+  padding: 1.5em min(1.45em, 7vw) 1.7em;
+  border-radius: 0.25em; /* style-ok: grows with its letter */
+}
+.paper[data-kind='card'] .paper-title {
+  --most: 1.5em;
+  margin-bottom: 0.4em;
+  font-weight: 650;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+.paper[data-kind='card'] .paper-picture {
+  justify-self: center;
+  width: min(100%, 20em * var(--ratio, 1));
+  height: auto;
+  aspect-ratio: var(--ratio, auto);
+  border-radius: 0.15em; /* style-ok: grows with its letter */
+}
+
+/* Held by hand, never set by a ruler; not at large text, where every pixel is for the letters. */
+@container shown (min-width: 20rem) {
+  .paper[data-size='full'][data-written='short'] {
+    rotate: -1.5deg;
+  }
+  .paper[data-kind='note'][data-size='full'] {
+    width: calc(100% - 1.25rem);
+  }
+  .paper[data-kind='poster'][data-size='full'] {
+    width: calc(100% - 0.5rem);
+  }
+}
+
+/* The small one: the same paper drawn to the width of its place, with the start of its text. */
+.paper-thumb {
+  container-type: inline-size;
+  width: 100%;
+  pointer-events: none;
+}
+.paper[data-size='thumb'] {
+  --paper-size: calc(100cqi / 19.4);
+  max-width: none;
+  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 50%));
+}
+.paper[data-size='thumb'] .paper-signature {
+  --most: 2.05em;
+}
+.paper[data-size='thumb'] .paper-text {
+  max-height: 9em;
+  overflow: hidden;
+}
+.paper[data-size='thumb'][data-kind='poster'] .paper-text {
+  max-height: 4.02em;
+}
+
+@media (forced-colors: active) {
+  .paper {
+    border: 2px solid CanvasText;
+    background: Canvas;
+    color: CanvasText;
+    filter: none;
+    rotate: none !important;
+  }
+  .paper-sheet,
+  .paper .paper-sheet {
+    background: none;
+    clip-path: none;
+  }
+  .paper .paper-sheet::before,
+  .paper .paper-sheet::after,
+  .paper-fibre,
+  .paper-nail {
+    display: none;
+  }
+  .paper .paper-signature {
+    color: CanvasText;
+  }
+  .paper-frame > .paper-picture {
+    filter: none;
+  }
+}

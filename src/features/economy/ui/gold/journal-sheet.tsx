@@ -1,10 +1,13 @@
 import { Button } from '@mantine/core'
-import { Coins, HandCoins } from 'lucide-react'
+import { HandCoins } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Drawer } from '@/shared/ui/overlays'
 import { usePhone } from '@/shared/ui/use-viewport'
 import { GoldMovements } from './gold-movements'
 import { GoldRiver } from './gold-river'
+import { CoinsGlyph } from '@/shared/ui/glyphs/drawings/coins'
+import '@/shared/ui/rows.css'
+import '../sheet.css'
 import './gold.css'
 
 /**
@@ -34,7 +37,7 @@ export function JournalSheet({
     closeButtonProps: { 'aria-label': t('common.close'), size: 44 },
   }
   const inner = (
-    <div className="gd-scroll">
+    <div className="eco-scroll">
       <div className="gd-journal-actions">
         <Button
           variant="default"
@@ -45,25 +48,20 @@ export function JournalSheet({
         </Button>
         <Button
           variant="default"
-          leftSection={<Coins size={18} aria-hidden="true" />}
+          leftSection={<CoinsGlyph size={20} aria-hidden="true" />}
           onClick={onCharge}
         >
           {t('gold.charge.title')}
         </Button>
       </div>
-      <section aria-labelledby="gd-river-title">
-        <h3 id="gd-river-title" className="gd-h">
-          {t('gold.river.title')}
-        </h3>
-        <GoldRiver campaignId={campaignId} />
-      </section>
+      <GoldRiver campaignId={campaignId} title={t('gold.river.title')} />
       <GoldMovements campaignId={campaignId} />
     </div>
   )
   return phone ? (
     <Drawer
       {...shared}
-      classNames={{ content: 'gd-drawer gd-sheet', body: 'gd-drawer-body' }}
+      classNames={{ content: 'eco-drawer', body: 'eco-drawer-body' }}
       position="bottom"
       size="92%"
     >
@@ -72,7 +70,7 @@ export function JournalSheet({
   ) : (
     <Drawer
       {...shared}
-      classNames={{ content: 'gd-drawer', body: 'gd-drawer-body' }}
+      classNames={{ content: 'eco-drawer', body: 'eco-drawer-body' }}
       position="right"
       size="34rem"
     >

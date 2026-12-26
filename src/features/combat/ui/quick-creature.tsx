@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { Button, Group, Stack, Text, TextInput, Textarea } from '@mantine/core'
 import { Modal } from '@/shared/ui/overlays'
-import { Crown, Heart, Shield, Zap } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { usePhone } from '@/shared/ui/use-viewport'
 import type { CombatantTemplate, TemplateInput } from '../domain/combat'
@@ -10,6 +9,8 @@ import { CreatureChanges } from './creature-changes'
 import { keepPicture, type PicturePick } from './creature-picture'
 import { CreaturePictureField } from './creature-picture-field'
 import { isCreatureType } from './creature-draft'
+import { CrownGlyph } from '@/shared/ui/glyphs/drawings/crown'
+import { resourceGlyphs } from '@/shared/ui/glyphs/resources'
 
 /** Quick creature: the numbers combat needs, nothing more (the RYT-036 dialog). */
 export function QuickDialog({
@@ -123,7 +124,7 @@ export function QuickDialog({
           <div className="combat-grid-2">
             <NumberDial
               label={t('combat.add.maxHp')}
-              icon={Heart}
+              icon={resourceGlyphs.hitPoints}
               min={1}
               max={99999}
               value={maxHp}
@@ -131,7 +132,7 @@ export function QuickDialog({
             />
             <NumberDial
               label={t('combat.add.ac')}
-              icon={Shield}
+              icon={resourceGlyphs.armorClass}
               min={0}
               max={99}
               value={ac}
@@ -139,7 +140,7 @@ export function QuickDialog({
             />
             <NumberDial
               label={t('combat.add.bonus')}
-              icon={Zap}
+              icon={resourceGlyphs.initiative}
               min={-20}
               max={30}
               value={bonus}
@@ -147,7 +148,7 @@ export function QuickDialog({
             />
             <NumberDial
               label={t('combat.add.legendary')}
-              icon={Crown}
+              icon={CrownGlyph}
               min={0}
               max={9}
               value={legendary}

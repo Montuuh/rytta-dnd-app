@@ -1,9 +1,11 @@
-import { Accordion, Table, Title } from '@mantine/core'
+import { Accordion, Title } from '@mantine/core'
 import type { Ref } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
 import { entryOriginById } from '@/shared/api/pack-origins'
 import { usePackOrigins } from '@/shared/ui/pack-origins-context'
+import { LedgerFrame } from '@/shared/ui/ledger-frame'
+import { PinSlot } from '@/shared/ui/pin-slot'
 import type { GlossaryEntry } from '../domain/catalog'
 import { homebrewParagraphs, type HomebrewEntry } from '../domain/homebrew'
 import { factKeys, type Block, type EntryBody, type FactKey } from '../domain/types'
@@ -11,9 +13,12 @@ import { EntryActions } from './entry-actions'
 import { useClassName } from './class-names'
 import { useGlossary } from './glossary-context'
 import { customFactIcon, factIcons } from './icon-maps'
-import { CategoryIcon } from './icons'
+import { EntryIcon } from './icons'
 import { entrySourceOf, type EntrySource } from './pack-mark'
 import { GlossaryTerm, GlossaryText, RulesText } from './term'
+import { damageGlyphs } from '@/shared/ui/glyphs/damage-types'
+import { ScrollGlyph } from '@/shared/ui/glyphs/drawings/scroll'
+import { WordGlyph } from '@/shared/ui/glyphs/word-glyph'
 
 const isFactKey = (key: string): key is FactKey => (factKeys as readonly string[]).includes(key)
 const capitalize = (value: string) => value.charAt(0).toLocaleUpperCase() + value.slice(1)
@@ -45,31 +50,38 @@ export function Blocks({ blocks, selfId }: { blocks: Block[]; selfId: string }) 
           )
         return (
           <div key={index} className="gl-table-wrap">
-            <Table className="gl-table" withRowBorders verticalSpacing={6}>
-              {block.caption && <caption>{block.caption}</caption>}
-              {block.head && (
-                <Table.Thead>
-                  <Table.Tr>
-                    {block.head.map((cell, i) => (
-                      <Table.Th key={i} scope="col">
-                        {cell}
-                      </Table.Th>
-                    ))}
-                  </Table.Tr>
-                </Table.Thead>
-              )}
-              <Table.Tbody>
-                {block.rows.map((row, r) => (
-                  <Table.Tr key={r}>
-                    {row.map((cell, c) => (
-                      <Table.Td key={c}>
-                        <RulesText text={cell} selfId={selfId} />
-                      </Table.Td>
-                    ))}
-                  </Table.Tr>
-                ))}
-              </Table.Tbody>
-            </Table>
+            {block.caption && (
+              <p className="gl-table-caption" aria-hidden="true">
+                {block.caption}
+              </p>
+            )}
+            <LedgerFrame label={block.caption ?? (block.head ?? block.rows[0] ?? []).join(', ')}>
+              <table className="ledger gl-table">
+                {block.caption && <caption className="visually-hidden">{block.caption}</caption>}
+                {block.head && (
+                  <thead>
+                    <tr>
+                      {block.head.map((cell, i) => (
+                        <th key={i} scope="col">
+                          {cell}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                )}
+                <tbody>
+                  {block.rows.map((row, r) => (
+                    <tr key={r}>
+                      {row.map((cell, c) => (
+                        <td key={c}>
+                          <RulesText text={cell} selfId={selfId} />
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </LedgerFrame>
           </div>
         )
       })}
@@ -94,7 +106,7 @@ function Facts({
           return (
             <div key={index} className="gl-fact">
               <dt>
-                <Icon size={16} aria-hidden="true" />
+                <Icon size={18} aria-hidden="true" />
                 {fact.label}
               </dt>
               <dd>
@@ -107,6 +119,8 @@ function Facts({
     </section>
   )
 }
+
+const isDamage = (type: string): type is keyof typeof damageGlyphs => type in damageGlyphs
 
 function SpellBlock({ entry, body }: { entry: GlossaryEntry; body: EntryBody }) {
   const { t } = useTranslation()
@@ -176,6 +190,7 @@ function SpellBlock({ entry, body }: { entry: GlossaryEntry; body: EntryBody }) 
         )}
         {stats.damage?.map((type) => (
           <li key={type}>
+            {isDamage(type) && <WordGlyph icon={damageGlyphs[type]} />}
             <GlossaryTerm id={`damage.${type}`}>{nameOf(`damage.${type}`)}</GlossaryTerm>
           </li>
         ))}
@@ -194,7 +209,7 @@ function HouseRule({ rule }: { rule: HomebrewEntry }) {
     <aside className="gl-house" aria-label={t('glossary.houseRule')}>
       <div className="gl-house-head">
         <p className="gl-house-title">
-          <ScrollIcon /> {t('glossary.houseRule')}:{' '}
+          <ScrollGlyph size={18} aria-hidden="true" /> {t('glossary.houseRule')}:{' '}
           <GlossaryTerm id={`homebrew.${rule.id}`}>{rule.name}</GlossaryTerm>
         </p>
         <EntryActions target={{ homebrew: rule }} />
@@ -212,7 +227,6 @@ function HouseRule({ rule }: { rule: HomebrewEntry }) {
     </aside>
   )
 }
-const ScrollIcon = () => <CategoryIcon category="lore" size={16} />
 
 export type EntryArticleProps = {
   entry: GlossaryEntry
@@ -281,7 +295,7 @@ export function EntryArticle({
     <article className="gl-entry" data-compact={compact || undefined} lang={i18n.resolvedLanguage}>
       <header className="gl-entry-head">
         <div className="gl-entry-kind">
-          <CategoryIcon category={entry.category} />
+          <EntryIcon entry={entry} size={entry.category === 'condition' ? 36 : 28} />
           <span>{t(`glossary.cat.${entry.category}`)}</span>
           {entry.edition === '2014' && (
             <span className="gl-edition">{t('glossary.edition2014')}</span>
@@ -290,6 +304,7 @@ export function EntryArticle({
             <span className="gl-edition">{t('glossary.homebrewTag')}</span>
           )}
           <div className="gl-entry-actions">
+            <PinSlot kind="rule" id={entry.id} name={entry.name} />
             {homebrew ? (
               <EntryActions target={{ homebrew }} />
             ) : (

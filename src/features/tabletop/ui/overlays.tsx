@@ -5,11 +5,13 @@ import { useAuth } from '@/features/auth'
 import { usePicture } from '@/shared/ui/use-picture'
 import { mediaQuery } from '../api'
 import { measurePath, routeMarks, type Point } from '../domain/geometry'
+import { useRouteText } from './distance'
 import type { Card } from '../domain/model'
 
 /**
  * The measuring tape (RYT-058): an amber line over a dark halo, a diamond at every counted square,
- * waypoint knots and a readout plate with feet (large) and squares near the end.
+ * waypoint knots and a readout plate near the end: the reader's unit large, squares small (or the
+ * reverse when squares are the choice).
  */
 export function MeasureTape({
   points,
@@ -21,7 +23,7 @@ export function MeasureTape({
   /** Multiplies the readout plate, so a board that is zoomed out keeps it readable (RYT-132). */
   plateScale?: number
 }) {
-  const { t } = useTranslation()
+  const routeText = useRouteText()
   if (points.length < 2) {
     if (points.length === 1)
       return (
@@ -32,12 +34,15 @@ export function MeasureTape({
     return null
   }
   const route = measurePath(points)
+  const text = routeText(route)
   const marks = routeMarks(points)
   const d = points.map(([x, y], i) => `${i ? 'L' : 'M'} ${x} ${y}`).join(' ')
   const [ex, ey] = points.at(-1)!
   const scale = large ? 1.5 : 1
   const w = 2.4 * scale
   const h = 1.05 * scale
+  // "120 squares" is longer than "150 ft": the type shrinks until the figure sits inside the plate.
+  const fit = (shown: string, size: number) => Math.min(size, (w * 0.92) / (shown.length * 0.56))
   return (
     <g className="tt-tape" aria-hidden="true">
       <path d={d} className="tt-tape-halo" />
@@ -59,18 +64,18 @@ export function MeasureTape({
           y={h * 0.55}
           textAnchor="middle"
           className="tt-tape-feet"
-          fontSize={0.52 * scale}
+          fontSize={fit(text.primary, 0.52 * scale)}
         >
-          {t('tabletop.measure.feetShort', { count: route.feet })}
+          {text.primary}
         </text>
         <text
           x={w / 2}
           y={h * 0.88}
           textAnchor="middle"
           className="tt-tape-squares"
-          fontSize={0.26 * scale}
+          fontSize={fit(text.secondary, 0.26 * scale)}
         >
-          {t('tabletop.measure.squares', { count: route.squares })}
+          {text.secondary}
         </text>
       </g>
     </g>

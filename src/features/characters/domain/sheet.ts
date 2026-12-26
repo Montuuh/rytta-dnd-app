@@ -116,6 +116,9 @@ export const buildSchema = z.object({
   /** RYT-110: the Metamagic options a Sorcerer knows; unknown values are kept but grant nothing
    * (see `metamagicKeys`). */
   metamagic: z.array(text(20)).max(10).optional(),
+  /** RYT-247: the class's suggested spells were offered to this draft once; a list the Player
+   * emptied stays empty when the draft is opened again. */
+  spellsSuggested: z.boolean().optional(),
 })
 export type Build = z.infer<typeof buildSchema>
 export type Feature = z.infer<typeof featureSchema>

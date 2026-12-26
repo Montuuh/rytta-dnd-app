@@ -8,6 +8,7 @@ import { RewardSheet } from '@/features/economy'
 import { formatGp } from '@/shared/lib/money'
 import { usePromiseTools } from '@/shared/ui/promise-context'
 import { RewardContext, type RewardSource } from '@/shared/ui/reward-context'
+import { PartBoundary } from '@/shared/ui/part-boundary'
 import { focusWhenReady } from '@/shared/ui/focus-when-ready'
 import { afterOverlayEntriesSettle } from '@/shared/ui/use-back-to-close'
 import { GoldHost } from './gold-host'
@@ -15,7 +16,7 @@ import { openerOf } from '@/shared/ui/opener'
 
 /**
  * RYT-210: the DM's reward sheet, available on every campaign page. The loot drawer and the end of
- * combat ask for it through `RewardContext` and the quick switcher through `?do=reward`, so none of
+ * combat ask for it through `RewardContext` and the campaign search through `?do=reward`, so none of
  * those places imports the economy. `campaignId` is null unless the reader is the campaign DM.
  */
 export function RewardHost({
@@ -55,7 +56,7 @@ function RewardLayer({ campaignId, children }: { campaignId: string | null; chil
     )
   }, [asked, setParams])
   // The sheet unmounts on close, so Mantine cannot return focus: the host does, to the control that
-  // opened it, or to the page when that control is gone (the quick switcher closes behind it).
+  // opened it, or to the page when that control is gone (the campaign search closes behind it).
   const opener = useRef<HTMLElement | null>(null)
   const tools = useMemo(
     () =>
@@ -81,48 +82,52 @@ function RewardLayer({ campaignId, children }: { campaignId: string | null; chil
     <RewardContext.Provider value={tools}>
       {children}
       {campaignId && source && (
-        <Suspense fallback={null}>
-          <RewardSheet
-            campaignId={campaignId}
-            opened
-            source={source}
-            onClose={close}
-            giveSlot={
-              gold
-                ? (suggestion) => (
-                    <Button
-                      leftSection={<HandCoins size={18} aria-hidden="true" />}
-                      onClick={() => {
-                        // Give gold returns focus to what opened the reward sheet, not to this
-                        // button, which leaves with the sheet.
-                        const back = opener.current
-                        suggestion.close()
-                        void afterOverlayEntriesSettle().then(() => {
-                          if (back?.isConnected) back.focus({ preventScroll: true })
-                          gold.give({
-                            amount: suggestion.amount,
-                            characterIds: suggestion.recipients,
-                            reason: t(`reward.moment.${suggestion.moment}` as 'reward.moment.low'),
+        <PartBoundary look="sheet" name={t('reward.title')} onClose={close}>
+          <Suspense fallback={null}>
+            <RewardSheet
+              campaignId={campaignId}
+              opened
+              source={source}
+              onClose={close}
+              giveSlot={
+                gold
+                  ? (suggestion) => (
+                      <Button
+                        leftSection={<HandCoins size={18} aria-hidden="true" />}
+                        onClick={() => {
+                          // Give gold returns focus to what opened the reward sheet, not to this
+                          // button, which leaves with the sheet.
+                          const back = opener.current
+                          suggestion.close()
+                          void afterOverlayEntriesSettle().then(() => {
+                            if (back?.isConnected) back.focus({ preventScroll: true })
+                            gold.give({
+                              amount: suggestion.amount,
+                              characterIds: suggestion.recipients,
+                              reason: t(
+                                `reward.moment.${suggestion.moment}` as 'reward.moment.low',
+                              ),
+                            })
                           })
-                        })
-                      }}
-                    >
-                      {t('gold.reward.give', {
-                        value: t('economy.gp', {
-                          value: formatGp(suggestion.amount, i18n.language),
-                        }),
-                      })}
-                    </Button>
-                  )
-                : undefined
-            }
-            onOpenLoot={() =>
-              void afterOverlayEntriesSettle().then(() =>
-                navigate(dmPlaceHref(campaignId, 'items', 'loot')),
-              )
-            }
-          />
-        </Suspense>
+                        }}
+                      >
+                        {t('gold.reward.give', {
+                          value: t('economy.gp', {
+                            value: formatGp(suggestion.amount, i18n.language),
+                          }),
+                        })}
+                      </Button>
+                    )
+                  : undefined
+              }
+              onOpenLoot={() =>
+                void afterOverlayEntriesSettle().then(() =>
+                  navigate(dmPlaceHref(campaignId, 'items', 'loot')),
+                )
+              }
+            />
+          </Suspense>
+        </PartBoundary>
       )}
     </RewardContext.Provider>
   )

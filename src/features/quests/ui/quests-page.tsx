@@ -1,28 +1,24 @@
-import { useEffect, useRef, useState } from 'react'
-import {
-  Alert,
-  Button,
-  Collapse,
-  Drawer,
-  Group,
-  Loader,
-  Paper,
-  Stack,
-  Text,
-  Title,
-} from '@mantine/core'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Alert, Button, Collapse, Drawer, Group, Loader, Stack, Text, Title } from '@mantine/core'
 import { ChevronDown, Plus } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate, useSearchParams } from 'react-router'
 import { useAuth } from '@/features/auth'
 import { StaleLine, useCampaign } from '@/features/campaigns'
+import { EmptyPage } from '@/shared/ui/empty-page'
 import { PageHead } from '@/shared/ui/page-head'
 import { RefreshControl } from '@/shared/ui/refresh-control'
 import { Modal } from '@/shared/ui/overlays'
+import { focusLost } from '@/shared/ui/focus-lost'
+import { focusWhenReady } from '@/shared/ui/focus-when-ready'
+import { useMovingFocus } from '@/shared/ui/use-moving-focus'
 import { useBackToClose } from '@/shared/ui/use-back-to-close'
 import { useLeaveGuard } from '@/shared/ui/use-leave-guard'
 import { usePhone } from '@/shared/ui/use-viewport'
-import { useQuests } from '../api'
+import { moveBefore } from '@/shared/lib/reorder'
+import { ReorderGrip } from '@/shared/ui/reorder-grip'
+import { useDragReorder } from '@/shared/ui/use-drag-reorder'
+import { useQuests, useReorderQuests } from '../api'
 import {
   doneCount,
   groupByStatus,
@@ -34,6 +30,8 @@ import {
 import { keepUnsaved } from '../domain/unsaved'
 import { QuestEditor } from './quest-editor'
 import { QuestReader } from './quest-reader'
+import '@/shared/ui/page-card.css'
+import '@/shared/ui/rows.css'
 import './quests.css'
 
 const NEW = 'new'
@@ -48,9 +46,7 @@ export function QuestsPage() {
     return (
       <Stack>
         <PageHead title={t('module.quests')} />
-        <Paper p="xl">
-          <Text>{t('quests.hiddenModule')}</Text>
-        </Paper>
+        <Text>{t('quests.hiddenModule')}</Text>
       </Stack>
     )
   return <Journal dmView={dmView} />
@@ -84,11 +80,17 @@ function Journal({ dmView }: { dmView: boolean }) {
   const [leaving, setLeaving] = useState<{ to: string | null; route?: string } | null>(null)
   const navigate = useNavigate()
   const dirty = editing && editor.dirty
+  // It stands in the empty page or in the head: the first quest and the last one move it.
+  const [newButtonRef, newButton] = useMovingFocus<HTMLButtonElement>()
+  const toNewButton = () => focusWhenReady(() => newButton.current, { leaving: '[role="dialog"]' })
   const go = (id: string | null) => {
     if (id === selected) return
     // Deferred: the key press that asked to close must not also reach the new dialog.
     if (dirty) window.setTimeout(() => setLeaving({ to: id }))
-    else select(id)
+    else {
+      select(id)
+      if (id === null && creating) toNewButton()
+    }
   }
   // Other destinations (navigation, links) and reloading ask too.
   useLeaveGuard(dirty, (route) => setLeaving({ to: selected, route }))
@@ -99,7 +101,11 @@ function Journal({ dmView }: { dmView: boolean }) {
         id={creating ? newId : quest!.id}
         quest={creating ? null : quest}
         onSaved={(id) => select(id)}
-        onDeleted={() => select(null)}
+        onDeleted={() => {
+          select(null)
+          toNewButton()
+        }}
+        onCancel={phone ? undefined : () => go(null)}
         onStateChange={setEditor}
       />
     ) : quest ? (
@@ -136,25 +142,27 @@ function Journal({ dmView }: { dmView: boolean }) {
     window.addEventListener('keydown', onKey, true)
     return () => window.removeEventListener('keydown', onKey, true)
   })
+  const nothing = list?.quests.length === 0
+  const newQuest = dm && (
+    <Button
+      ref={newButtonRef}
+      // With a quest open its own Publish or Save is the primary action.
+      variant={selected && !nothing ? 'default' : 'filled'}
+      leftSection={<Plus size={18} aria-hidden="true" />}
+      onClick={() => {
+        if (!(editing && editor.dirty)) setNewId(crypto.randomUUID())
+        go(NEW)
+      }}
+    >
+      {t('quests.new')}
+    </Button>
+  )
   return (
     <Stack gap="lg">
       <PageHead
         title={t('module.quests')}
-        actions={
-          dm ? (
-            <Button
-              // With a quest open its own Publish or Save is the primary action.
-              variant={selected ? 'default' : 'filled'}
-              leftSection={<Plus size={18} aria-hidden="true" />}
-              onClick={() => {
-                if (!(editing && editor.dirty)) setNewId(crypto.randomUUID())
-                go(NEW)
-              }}
-            >
-              {t('quests.new')}
-            </Button>
-          ) : undefined
-        }
+        // With nothing written yet it belongs to the invitation.
+        actions={nothing ? undefined : newQuest || undefined}
         refresh={
           <RefreshControl
             onRefresh={() => void query.refetch()}
@@ -176,14 +184,30 @@ function Journal({ dmView }: { dmView: boolean }) {
           </Stack>
         </Alert>
       ) : (
-        <div className="quests-layout" data-detail={detail && !phone ? true : undefined}>
-          <QuestList quests={list.quests} dm={dm} selected={selected} onSelect={(id) => go(id)} />
+        <div
+          className="quests-layout"
+          data-detail={detail && !phone ? true : undefined}
+          data-empty={nothing || undefined}
+        >
+          {!nothing ? (
+            <QuestList quests={list.quests} dm={dm} selected={selected} onSelect={(id) => go(id)} />
+          ) : (
+            // The first quest is written in its place where the editor stands on the page.
+            (phone || !detail) && (
+              <EmptyPage
+                painting="empty-pages/quests"
+                title={t('quests.emptyTitle')}
+                text={t(dm ? 'quests.emptyDm' : 'quests.emptyPlayer')}
+              >
+                {newQuest}
+              </EmptyPage>
+            )
+          )}
           {!phone &&
-            (detail ?? (
-              <Paper p="lg" className="quest-panel quest-placeholder">
+            (detail ??
+              (list.quests.length > 0 && (
                 <Text c="dimmed">{t(dm ? 'quests.pickDm' : 'quests.pick')}</Text>
-              </Paper>
-            ))}
+              )))}
         </div>
       )}
       {phone && (
@@ -191,15 +215,20 @@ function Journal({ dmView }: { dmView: boolean }) {
           opened={sheetOpen}
           onClose={() => go(null)}
           closeOnEscape={false}
+          // The first quest saved takes its button from the page to the head: the keyboard follows.
+          onExitTransitionEnd={() => {
+            if (focusLost()) newButton.current?.focus()
+          }}
           closeOnClickOutside={!editor.dialog && leaving === null}
           position="bottom"
           size="auto"
+          className="bottom-sheet"
           // The reader names the quest in its own heading; the editor needs the sheet's title.
           title={editing ? (creating ? t('quests.new') : (quest?.title ?? '')) : undefined}
           aria-label={editing ? undefined : (quest?.title ?? '')}
           closeButtonProps={{ 'aria-label': t('common.close'), size: 44 }}
           classNames={{
-            title: 'quest-sheet-title user-copy',
+            title: 'user-copy',
             body: 'quest-sheet-body',
             content: 'quest-sheet',
           }}
@@ -234,6 +263,7 @@ function Journal({ dmView }: { dmView: boolean }) {
                 }
                 if (to === NEW) setNewId(crypto.randomUUID())
                 select(to)
+                if (to === null) toNewButton()
               }}
             >
               {t('quests.discard')}
@@ -260,14 +290,9 @@ function QuestList({
 }) {
   const { t } = useTranslation()
   const groups = groupByStatus(quests)
-  const closed = [...groups.completed, ...groups.failed]
+  // Closed quests read as one list in the DM's order, completed and failed together.
+  const closed = quests.filter((quest) => quest.status === 'completed' || quest.status === 'failed')
   const [showClosed, setShowClosed] = useState(() => closed.some((quest) => quest.id === selected))
-  if (quests.length === 0)
-    return (
-      <Paper p="lg" className="quest-panel">
-        <Text c="dimmed">{t(dm ? 'quests.emptyDm' : 'quests.emptyPlayer')}</Text>
-      </Paper>
-    )
   return (
     <nav aria-label={t('quests.list')} className="quest-journal">
       {openStatuses.map((status) =>
@@ -275,51 +300,119 @@ function QuestList({
           <section key={status} aria-labelledby={`quests-${status}`}>
             <Title order={2} id={`quests-${status}`} className="quest-section">
               <span>{t(`quests.status.${status}`)}</span>
-              <span className="quest-section-count">{groups[status].length}</span>
+              <span className="tabular">{groups[status].length}</span>
             </Title>
-            <ul className="quest-entries">
-              {groups[status].map((quest) => (
-                <QuestEntry
-                  key={quest.id}
-                  quest={quest}
-                  dm={dm}
-                  selected={quest.id === selected}
-                  onSelect={() => onSelect(quest.id)}
-                />
-              ))}
-            </ul>
+            <QuestGroup quests={groups[status]} dm={dm} selected={selected} onSelect={onSelect} />
           </section>
         ) : null,
       )}
       {closed.length > 0 && (
-        <section>
-          <button
-            type="button"
-            className="quest-closed-toggle"
-            aria-expanded={showClosed}
-            aria-controls="quests-closed"
-            onClick={() => setShowClosed((value) => !value)}
-          >
-            <span>{t('quests.closed', { count: closed.length })}</span>
-            <ChevronDown size={18} aria-hidden="true" data-open={showClosed || undefined} />
-          </button>
+        <section className="quest-closed">
+          <div className="rows">
+            <div className="rows-line">
+              <button
+                type="button"
+                className="rows-press quest-closed-toggle"
+                aria-expanded={showClosed}
+                aria-controls="quests-closed"
+                onClick={() => setShowClosed((value) => !value)}
+              >
+                <span className="rows-words">{t('quests.closed', { count: closed.length })}</span>
+                <ChevronDown size={18} aria-hidden="true" data-open={showClosed || undefined} />
+              </button>
+            </div>
+          </div>
           <Collapse expanded={showClosed} id="quests-closed">
-            <ul className="quest-entries">
-              {closed.map((quest) => (
-                <QuestEntry
-                  key={quest.id}
-                  quest={quest}
-                  dm={dm}
-                  selected={quest.id === selected}
-                  onSelect={() => onSelect(quest.id)}
-                  showStatus
-                />
-              ))}
-            </ul>
+            <QuestGroup
+              quests={closed}
+              dm={dm}
+              selected={selected}
+              onSelect={onSelect}
+              showStatus
+            />
           </Collapse>
         </section>
       )}
     </nav>
+  )
+}
+
+/** One group of the journal; the DM orders it with a grip on each quest (RYT-243). */
+function QuestGroup({
+  quests,
+  dm,
+  selected,
+  onSelect,
+  showStatus,
+}: {
+  quests: Quest[]
+  dm: boolean
+  selected: string | null
+  onSelect: (id: string) => void
+  showStatus?: boolean
+}) {
+  const { t } = useTranslation()
+  const campaign = useCampaign()
+  const reorder = useReorderQuests(campaign.id)
+  const list = useRef<HTMLUListElement>(null)
+  // Where a moved quest landed, for screen readers ("«Brannoc’s debt», 1 of 2").
+  const [moved, setMoved] = useState('')
+  const move = (id: string, before: number) => {
+    const ids = quests.map((quest) => quest.id)
+    const next = moveBefore(ids, id, before)
+    if (next.join() === ids.join()) return
+    reorder.mutate(next)
+    const title = quests.find((quest) => quest.id === id)?.title ?? ''
+    setMoved(
+      t('common.movedTo', { name: title, position: next.indexOf(id) + 1, count: next.length }),
+    )
+  }
+  const drag = useDragReorder(list, move)
+  // The failure stays until the DM does something else, at most a few seconds.
+  const { isError, reset } = reorder
+  useEffect(() => {
+    if (!isError) return
+    const timer = window.setTimeout(reset, 8000)
+    return () => window.clearTimeout(timer)
+  }, [isError, reset])
+  return (
+    <>
+      <ul className="rows" ref={list}>
+        {quests.map((quest, index) => (
+          <QuestEntry
+            key={quest.id}
+            quest={quest}
+            dm={dm}
+            selected={quest.id === selected}
+            onSelect={() => {
+              reorder.reset()
+              onSelect(quest.id)
+            }}
+            showStatus={showStatus}
+            row={drag.rowState(quest.id, index, quests.length)}
+            grip={
+              dm ? (
+                <ReorderGrip
+                  label={t('quests.move', { title: quest.title })}
+                  index={index}
+                  count={quests.length}
+                  onDragStart={drag.start(quest.id)}
+                  onMove={(before) => move(quest.id, before)}
+                />
+              ) : null
+            }
+          />
+        ))}
+      </ul>
+      <p className="visually-hidden" role="status">
+        {moved}
+      </p>
+      {reorder.isError && (
+        <Text size="sm" role="alert" px="sm" className="quest-order-error">
+          {t('quests.orderFailed')}
+        </Text>
+      )}
+    </>
   )
 }
 
@@ -329,42 +422,49 @@ function QuestEntry({
   selected,
   onSelect,
   showStatus,
+  row,
+  grip,
 }: {
   quest: Quest
   dm: boolean
   selected: boolean
   onSelect: () => void
   showStatus?: boolean
+  row?: Record<string, boolean | undefined>
+  grip?: ReactNode
 }) {
   const { t } = useTranslation()
   const fresh = questIsNew(quest, dm)
   const total = quest.objectives.length
   const done = doneCount(quest)
   return (
-    <li>
+    <li className="rows-line quest-row" {...row}>
+      {grip}
       <button
         type="button"
-        className="quest-entry"
+        className="rows-press quest-entry"
         data-new={fresh || undefined}
         data-draft={(dm && !quest.published) || undefined}
         aria-current={selected || undefined}
         onClick={onSelect}
       >
-        <span className="quest-entry-title user-copy">{quest.title}</span>
-        <span className="quest-entry-meta">
-          {total > 0 && (
-            <>
-              <span className="quest-ticks" aria-hidden="true">
-                {quest.objectives.map((objective) => (
-                  <i key={objective.id} data-done={objective.done || undefined} />
-                ))}
-              </span>
-              <span>{t('quests.progress', { done, total })}</span>
-            </>
-          )}
-          {showStatus && <span>{t(`quests.statusOne.${quest.status}`)}</span>}
-          {dm && !quest.published && <span className="quest-draft">{t('quests.draft')}</span>}
-          {fresh && <span className="quest-new">{t('quests.changed')}</span>}
+        <span className="rows-words">
+          <span className="rows-name user-copy">{quest.title}</span>
+          <span className="rows-note quest-entry-meta">
+            {total > 0 && (
+              <>
+                <span className="quest-ticks" aria-hidden="true">
+                  {quest.objectives.map((objective) => (
+                    <i key={objective.id} data-done={objective.done || undefined} />
+                  ))}
+                </span>
+                <span>{t('quests.progress', { done, total })}</span>
+              </>
+            )}
+            {showStatus && <span>{t(`quests.statusOne.${quest.status}`)}</span>}
+            {dm && !quest.published && <span className="quest-draft">{t('quests.draft')}</span>}
+            {fresh && <span className="quest-new">{t('quests.changed')}</span>}
+          </span>
         </span>
       </button>
     </li>

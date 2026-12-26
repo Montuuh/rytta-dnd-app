@@ -1,4 +1,4 @@
-/* Generated from src/shared/theme/class-themes.ts (RYT-033, RYT-069). Do not edit by hand. */
+/* Generated from src/shared/theme/class-themes.ts (RYT-033, RYT-069, RYT-270, RYT-272). Do not edit by hand. */
 html[data-rytta-theme='bard']:not([data-mantine-color-scheme='light']) {
   --app-bg: #140d11;
   --app-surface: #1d1419;
@@ -17,6 +17,38 @@ html[data-rytta-theme='bard']:not([data-mantine-color-scheme='light']) {
   --mantine-color-dark-6: #2a1d24;
   --mantine-color-dark-7: #1d1419;
   --mantine-color-dark-8: #140d11;
+  --metal-1: #fdcfe3;
+  --metal-2: #fc91c6;
+  --metal-3: #d76aa2;
+  --metal-edge: #a05279;
+  --metal-lip: #5c2441;
+  --metal-ink: #1a0b12;
+  --metal-hi: rgb(255 255 255 / 0.65);
+  --metal-letter: 0 1px 0 rgb(253 227 238 / 0.45);
+  --metal-knob: #fc91c6;
+  --leather-1: #45303c;
+  --leather-2: #32222b;
+  --leather-edge: #836274;
+  --leather-lip: #060204;
+  --leather-hi: rgb(248 234 241 / 0.18);
+  --leather-cut: #130a0f;
+  --sunk-1: #0c0509;
+  --sunk-2: #1b1016;
+  --sunk-ink: #f8eaf1;
+  --wax-1: #a33a29;
+  --wax-2: #7c2417;
+  --wax-edge: #c9695a;
+  --wax-lip: #3d0f08;
+  --wax-ink: #fff1e2;
+  --hollow: #0a0508;
+  --hollow-edge: #826574;
+  --page-1: #25181f;
+  --page-2: #1d1218;
+  --rule: #9b647e;
+  --hairline: rgb(211 184 198 / 0.18);
+  --quiet-line: #b36c8f;
+  --mark: #fc91c6;
+  --cast: #000000;
 }
 html[data-rytta-theme='cleric']:not([data-mantine-color-scheme='light']) {
   --app-bg: #110f0b;
@@ -36,6 +68,38 @@ html[data-rytta-theme='cleric']:not([data-mantine-color-scheme='light']) {
   --mantine-color-dark-6: #252119;
   --mantine-color-dark-7: #1a1711;
   --mantine-color-dark-8: #110f0b;
+  --metal-1: #f3dca8;
+  --metal-2: #dab45d;
+  --metal-3: #bb8d30;
+  --metal-edge: #846927;
+  --metal-lip: #533207;
+  --metal-ink: #160f02;
+  --metal-hi: rgb(255 255 255 / 0.65);
+  --metal-letter: 0 1px 0 rgb(249 234 199 / 0.45);
+  --metal-knob: #dab45d;
+  --leather-1: #3d372a;
+  --leather-2: #2c271d;
+  --leather-edge: #766c57;
+  --leather-lip: #040302;
+  --leather-hi: rgb(242 238 229 / 0.18);
+  --leather-cut: #0f0d08;
+  --sunk-1: #090704;
+  --sunk-2: #16130d;
+  --sunk-ink: #f2eee5;
+  --wax-1: #a33a29;
+  --wax-2: #7c2417;
+  --wax-edge: #c9695a;
+  --wax-lip: #3d0f08;
+  --wax-ink: #fff1e2;
+  --hollow: #080604;
+  --hollow-edge: #746d5a;
+  --page-1: #201c14;
+  --page-2: #19160f;
+  --rule: #8a7544;
+  --hairline: rgb(199 192 175 / 0.18);
+  --quiet-line: #9f823c;
+  --mark: #dab45d;
+  --cast: #000000;
 }
 html[data-rytta-theme='druid']:not([data-mantine-color-scheme='light']) {
   --app-bg: #0c110b;
@@ -55,6 +119,38 @@ html[data-rytta-theme='druid']:not([data-mantine-color-scheme='light']) {
   --mantine-color-dark-6: #1c241a;
   --mantine-color-dark-7: #131911;
   --mantine-color-dark-8: #0c110b;
+  --metal-1: #c8eab7;
+  --metal-2: #96cb79;
+  --metal-3: #71a752;
+  --metal-edge: #51773b;
+  --metal-lip: #284316;
+  --metal-ink: #0b1306;
+  --metal-hi: rgb(255 255 255 / 0.65);
+  --metal-letter: 0 1px 0 rgb(221 244 209 / 0.45);
+  --metal-knob: #96cb79;
+  --leather-1: #2f3c2c;
+  --leather-2: #202b1e;
+  --leather-edge: #5d7359;
+  --leather-lip: #020402;
+  --leather-hi: rgb(232 242 230 / 0.18);
+  --leather-cut: #0a0f09;
+  --sunk-1: #050904;
+  --sunk-2: #0f160e;
+  --sunk-ink: #e8f2e6;
+  --wax-1: #a33a29;
+  --wax-2: #7c2417;
+  --wax-edge: #c9695a;
+  --wax-lip: #3d0f08;
+  --wax-ink: #fff1e2;
+  --hollow: #040804;
+  --hollow-edge: #60725c;
+  --page-1: #171f16;
+  --page-2: #111810;
+  --rule: #638253;
+  --hairline: rgb(181 199 178 / 0.18);
+  --quiet-line: #6b9455;
+  --mark: #96cb79;
+  --cast: #000000;
 }
 html[data-rytta-theme='fighter']:not([data-mantine-color-scheme='light']) {
   --app-bg: #0c1013;
@@ -74,6 +170,38 @@ html[data-rytta-theme='fighter']:not([data-mantine-color-scheme='light']) {
   --mantine-color-dark-6: #1c2228;
   --mantine-color-dark-7: #13181c;
   --mantine-color-dark-8: #0c1013;
+  --metal-1: #cee1f1;
+  --metal-2: #a0bdd6;
+  --metal-3: #7c99b3;
+  --metal-edge: #5b7082;
+  --metal-lip: #2d3c4a;
+  --metal-ink: #0c1116;
+  --metal-hi: rgb(255 255 255 / 0.65);
+  --metal-letter: 0 1px 0 rgb(225 237 248 / 0.45);
+  --metal-knob: #a0bdd6;
+  --leather-1: #2f3942;
+  --leather-2: #202830;
+  --leather-edge: #5f6e7c;
+  --leather-lip: #020405;
+  --leather-hi: rgb(233 239 245 / 0.18);
+  --leather-cut: #0a0e11;
+  --sunk-1: #05080b;
+  --sunk-2: #0f1419;
+  --sunk-ink: #e9eff5;
+  --wax-1: #a33a29;
+  --wax-2: #7c2417;
+  --wax-edge: #c9695a;
+  --wax-lip: #3d0f08;
+  --wax-ink: #fff1e2;
+  --hollow: #040709;
+  --hollow-edge: #606e79;
+  --page-1: #171d23;
+  --page-2: #11161b;
+  --rule: #697a89;
+  --hairline: rgb(182 195 206 / 0.18);
+  --quiet-line: #72899e;
+  --mark: #a0bdd6;
+  --cast: #000000;
 }
 html[data-rytta-theme='monk']:not([data-mantine-color-scheme='light']) {
   --app-bg: #0a1111;
@@ -93,6 +221,38 @@ html[data-rytta-theme='monk']:not([data-mantine-color-scheme='light']) {
   --mantine-color-dark-6: #182424;
   --mantine-color-dark-7: #0f1919;
   --mantine-color-dark-8: #0a1111;
+  --metal-1: #ffd79a;
+  --metal-2: #ebac3d;
+  --metal-3: #c98504;
+  --metal-edge: #926500;
+  --metal-lip: #592e01;
+  --metal-ink: #180f02;
+  --metal-hi: rgb(255 255 255 / 0.65);
+  --metal-letter: 0 1px 0 rgb(255 232 197 / 0.45);
+  --metal-knob: #ebac3d;
+  --leather-1: #283c3b;
+  --leather-2: #1b2b2a;
+  --leather-edge: #507372;
+  --leather-lip: #010404;
+  --leather-hi: rgb(228 242 241 / 0.18);
+  --leather-cut: #080f0f;
+  --sunk-1: #030908;
+  --sunk-2: #0c1616;
+  --sunk-ink: #e4f2f1;
+  --wax-1: #a33a29;
+  --wax-2: #7c2417;
+  --wax-edge: #c9695a;
+  --wax-lip: #3d0f08;
+  --wax-ink: #fff1e2;
+  --hollow: #030807;
+  --hollow-edge: #557271;
+  --page-1: #131f1f;
+  --page-2: #0e1818;
+  --rule: #91713e;
+  --hairline: rgb(173 199 198 / 0.18);
+  --quiet-line: #a77e39;
+  --mark: #ebac3d;
+  --cast: #000000;
 }
 html[data-rytta-theme='paladin']:not([data-mantine-color-scheme='light']) {
   --app-bg: #0e1011;
@@ -112,6 +272,38 @@ html[data-rytta-theme='paladin']:not([data-mantine-color-scheme='light']) {
   --mantine-color-dark-6: #1f2225;
   --mantine-color-dark-7: #15171a;
   --mantine-color-dark-8: #0e1011;
+  --metal-1: #ebdfa4;
+  --metal-2: #cfb954;
+  --metal-3: #b2921c;
+  --metal-edge: #7c6d1f;
+  --metal-lip: #4f3500;
+  --metal-ink: #141002;
+  --metal-hi: rgb(255 255 255 / 0.65);
+  --metal-letter: 0 1px 0 rgb(244 236 197 / 0.45);
+  --metal-knob: #cfb954;
+  --leather-1: #34383e;
+  --leather-2: #25282c;
+  --leather-edge: #666e77;
+  --leather-lip: #030304;
+  --leather-hi: rgb(235 239 243 / 0.18);
+  --leather-cut: #0c0d0f;
+  --sunk-1: #060709;
+  --sunk-2: #121417;
+  --sunk-ink: #ebeff3;
+  --wax-1: #a33a29;
+  --wax-2: #7c2417;
+  --wax-edge: #c9695a;
+  --wax-lip: #3d0f08;
+  --wax-ink: #fff1e2;
+  --hollow: #060708;
+  --hollow-edge: #676e76;
+  --page-1: #1b1d20;
+  --page-2: #141619;
+  --rule: #84783f;
+  --hairline: rgb(187 194 201 / 0.18);
+  --quiet-line: #968638;
+  --mark: #cfb954;
+  --cast: #000000;
 }
 html[data-rytta-theme='ranger']:not([data-mantine-color-scheme='light']) {
   --app-bg: #0f100a;
@@ -131,6 +323,38 @@ html[data-rytta-theme='ranger']:not([data-mantine-color-scheme='light']) {
   --mantine-color-dark-6: #202318;
   --mantine-color-dark-7: #161810;
   --mantine-color-dark-8: #0f100a;
+  --metal-1: #c1eacb;
+  --metal-2: #8acb9b;
+  --metal-3: #63a777;
+  --metal-edge: #477755;
+  --metal-lip: #20432b;
+  --metal-ink: #08140b;
+  --metal-hi: rgb(255 255 255 / 0.65);
+  --metal-letter: 0 1px 0 rgb(216 243 222 / 0.45);
+  --metal-knob: #8acb9b;
+  --leather-1: #353a28;
+  --leather-2: #26291b;
+  --leather-edge: #687054;
+  --leather-lip: #030401;
+  --leather-hi: rgb(237 240 228 / 0.18);
+  --leather-cut: #0c0e08;
+  --sunk-1: #070803;
+  --sunk-2: #13150c;
+  --sunk-ink: #edf0e4;
+  --wax-1: #a33a29;
+  --wax-2: #7c2417;
+  --wax-edge: #c9695a;
+  --wax-lip: #3d0f08;
+  --wax-ink: #fff1e2;
+  --hollow: #060703;
+  --hollow-edge: #696f58;
+  --page-1: #1b1e13;
+  --page-2: #15170e;
+  --rule: #5c8266;
+  --hairline: rgb(190 196 174 / 0.18);
+  --quiet-line: #60946e;
+  --mark: #8acb9b;
+  --cast: #000000;
 }
 html[data-rytta-theme='rogue']:not([data-mantine-color-scheme='light']) {
   --app-bg: #0f0f11;
@@ -150,6 +374,38 @@ html[data-rytta-theme='rogue']:not([data-mantine-color-scheme='light']) {
   --mantine-color-dark-6: #212124;
   --mantine-color-dark-7: #171719;
   --mantine-color-dark-8: #0f0f11;
+  --metal-1: #cf3a58;
+  --metal-2: #b3213f;
+  --metal-3: #8c1430;
+  --metal-edge: #d9576f;
+  --metal-lip: #4a0a1a;
+  --metal-ink: #ffffff;
+  --metal-hi: rgb(255 205 212 / 0.5);
+  --metal-letter: 0 -1px 0 rgb(74 10 26 / 0.5);
+  --metal-knob: #ff9aa9;
+  --leather-1: #37373c;
+  --leather-2: #27272b;
+  --leather-edge: #6c6c73;
+  --leather-lip: #030304;
+  --leather-hi: rgb(238 238 241 / 0.18);
+  --leather-cut: #0d0d0f;
+  --sunk-1: #070709;
+  --sunk-2: #131316;
+  --sunk-ink: #eeeef1;
+  --wax-1: #451a15;
+  --wax-2: #2a0d0a;
+  --wax-edge: #d9685a;
+  --wax-lip: #120504;
+  --wax-ink: #ffd9cf;
+  --hollow: #060608;
+  --hollow-edge: #6d6d72;
+  --page-1: #1c1c1f;
+  --page-2: #151518;
+  --rule: #a1636b;
+  --hairline: rgb(192 192 197 / 0.18);
+  --quiet-line: #ba6c76;
+  --mark: #ff748b;
+  --cast: #000000;
 }
 html[data-rytta-theme='sorcerer']:not([data-mantine-color-scheme='light']) {
   --app-bg: #150d0c;
@@ -169,6 +425,38 @@ html[data-rytta-theme='sorcerer']:not([data-mantine-color-scheme='light']) {
   --mantine-color-dark-6: #2b1e1b;
   --mantine-color-dark-7: #1f1412;
   --mantine-color-dark-8: #150d0c;
+  --metal-1: #fed4c1;
+  --metal-2: #fe9d70;
+  --metal-3: #df733e;
+  --metal-edge: #a55834;
+  --metal-lip: #5f280a;
+  --metal-ink: #1b0c06;
+  --metal-hi: rgb(255 255 255 / 0.65);
+  --metal-letter: 0 1px 0 rgb(255 229 218 / 0.45);
+  --metal-knob: #fe9d70;
+  --leather-1: #47322e;
+  --leather-2: #34231f;
+  --leather-edge: #88635b;
+  --leather-lip: #060202;
+  --leather-hi: rgb(250 234 231 / 0.18);
+  --leather-cut: #130b09;
+  --sunk-1: #0c0604;
+  --sunk-2: #1c110e;
+  --sunk-ink: #faeae7;
+  --wax-1: #a33a29;
+  --wax-2: #7c2417;
+  --wax-edge: #c9695a;
+  --wax-lip: #3d0f08;
+  --wax-ink: #fff1e2;
+  --hollow: #0b0504;
+  --hollow-edge: #86665f;
+  --page-1: #261917;
+  --page-2: #1e1311;
+  --rule: #9f684f;
+  --hairline: rgb(215 185 179 / 0.18);
+  --quiet-line: #b87252;
+  --mark: #fe9d70;
+  --cast: #000000;
 }
 html[data-rytta-theme='barbarian'][data-mantine-color-scheme='light'] {
   --app-bg: #fcf1ef;
@@ -183,6 +471,38 @@ html[data-rytta-theme='barbarian'][data-mantine-color-scheme='light'] {
   --app-accent-secondary: #873d02;
   --app-focus: #c9302d;
   --app-on-accent: #ffffff;
+  --metal-1: #be2323;
+  --metal-2: #ac0311;
+  --metal-3: #8a010b;
+  --metal-edge: #650005;
+  --metal-lip: #500002;
+  --metal-ink: #ffffff;
+  --metal-hi: rgb(255 255 255 / 0.4);
+  --metal-letter: 0 -1px 0 rgb(80 0 2 / 0.5);
+  --metal-knob: #ffffff;
+  --leather-1: #f4d6d3;
+  --leather-2: #e8c2be;
+  --leather-edge: #95706c;
+  --leather-lip: #b08682;
+  --leather-hi: rgb(255 255 255 / 0.75);
+  --leather-cut: #b08682;
+  --sunk-1: #c69c97;
+  --sunk-2: #d8afab;
+  --sunk-ink: #22100f;
+  --wax-1: #4a1b15;
+  --wax-2: #2d0e0a;
+  --wax-edge: #1c0705;
+  --wax-lip: #120504;
+  --wax-ink: #ffe3da;
+  --hollow: #fffdfd;
+  --hollow-edge: #8f6e6b;
+  --page-1: #fefefe;
+  --page-2: #fffdfd;
+  --rule: #9a645f;
+  --hairline: rgb(106 64 60 / 0.24);
+  --quiet-line: #d33b36;
+  --mark: #ac0311;
+  --cast: #502825;
 }
 html[data-rytta-theme='warlock'][data-mantine-color-scheme='light'] {
   --app-bg: #f4f2fb;
@@ -197,6 +517,38 @@ html[data-rytta-theme='warlock'][data-mantine-color-scheme='light'] {
   --app-accent-secondary: #026548;
   --app-focus: #9466d8;
   --app-on-accent: #ffffff;
+  --metal-1: #8c5ccf;
+  --metal-2: #7d4dbe;
+  --metal-3: #6937a7;
+  --metal-edge: #512486;
+  --metal-lip: #421b6f;
+  --metal-ink: #ffffff;
+  --metal-hi: rgb(255 255 255 / 0.4);
+  --metal-letter: 0 -1px 0 rgb(66 27 111 / 0.5);
+  --metal-knob: #ffffff;
+  --leather-1: #e2d9f2;
+  --leather-2: #d1c6e6;
+  --leather-edge: #7f7492;
+  --leather-lip: #988baf;
+  --leather-hi: rgb(255 255 255 / 0.75);
+  --leather-cut: #988baf;
+  --sunk-1: #ada0c5;
+  --sunk-2: #c0b4d6;
+  --sunk-ink: #181322;
+  --wax-1: #a33a29;
+  --wax-2: #7c2417;
+  --wax-edge: #5a170d;
+  --wax-lip: #3d0f08;
+  --wax-ink: #fff1e2;
+  --hollow: #fefdff;
+  --hollow-edge: #7b728c;
+  --page-1: #fefefe;
+  --page-2: #fefdff;
+  --rule: #7b6b98;
+  --hairline: rgb(83 69 105 / 0.24);
+  --quiet-line: #8c5ccf;
+  --mark: #7d4dbe;
+  --cast: #3b2e4f;
 }
 html[data-rytta-theme='wizard'][data-mantine-color-scheme='light'] {
   --app-bg: #eff4fc;
@@ -211,4 +563,134 @@ html[data-rytta-theme='wizard'][data-mantine-color-scheme='light'] {
   --app-accent-secondary: #036169;
   --app-focus: #3967c1;
   --app-on-accent: #ffffff;
+  --metal-1: #305eb7;
+  --metal-2: #224fa7;
+  --metal-3: #0e3a90;
+  --metal-edge: #012570;
+  --metal-lip: #00195a;
+  --metal-ink: #ffffff;
+  --metal-hi: rgb(255 255 255 / 0.4);
+  --metal-letter: 0 -1px 0 rgb(0 25 90 / 0.5);
+  --metal-knob: #ffffff;
+  --leather-1: #d3def6;
+  --leather-2: #beccea;
+  --leather-edge: #6c7a98;
+  --leather-lip: #8292b3;
+  --leather-hi: rgb(255 255 255 / 0.75);
+  --leather-cut: #8292b3;
+  --sunk-1: #97a8ca;
+  --sunk-2: #abbbdb;
+  --sunk-ink: #0f1624;
+  --wax-1: #a33a29;
+  --wax-2: #7c2417;
+  --wax-edge: #5a170d;
+  --wax-lip: #3d0f08;
+  --wax-ink: #fff1e2;
+  --hollow: #fdfdff;
+  --hollow-edge: #6b7791;
+  --page-1: #fefefe;
+  --page-2: #fdfdff;
+  --rule: #5f74a0;
+  --hairline: rgb(61 77 110 / 0.24);
+  --quiet-line: #4677d2;
+  --mark: #224fa7;
+  --cast: #263454;
+}
+[data-theme-tile='default'] {
+  --pv-metal: linear-gradient(180deg, #f9d999, #e6a94f 34%, #c98533);
+  --pv-metal-edge: #966124;
+  --pv-metal-lip: #5a340f;
+  --pv-metal-ink: #1d1006;
+  --pv-mark: #e6a94f;
+}
+[data-theme-tile='bard'] {
+  --pv-metal: linear-gradient(180deg, #fdcfe3, #fc91c6 34%, #d76aa2);
+  --pv-metal-edge: #a05279;
+  --pv-metal-lip: #5c2441;
+  --pv-metal-ink: #1a0b12;
+  --pv-mark: #fc91c6;
+}
+[data-theme-tile='cleric'] {
+  --pv-metal: linear-gradient(180deg, #f3dca8, #dab45d 34%, #bb8d30);
+  --pv-metal-edge: #846927;
+  --pv-metal-lip: #533207;
+  --pv-metal-ink: #160f02;
+  --pv-mark: #dab45d;
+}
+[data-theme-tile='druid'] {
+  --pv-metal: linear-gradient(180deg, #c8eab7, #96cb79 34%, #71a752);
+  --pv-metal-edge: #51773b;
+  --pv-metal-lip: #284316;
+  --pv-metal-ink: #0b1306;
+  --pv-mark: #96cb79;
+}
+[data-theme-tile='fighter'] {
+  --pv-metal: linear-gradient(180deg, #cee1f1, #a0bdd6 34%, #7c99b3);
+  --pv-metal-edge: #5b7082;
+  --pv-metal-lip: #2d3c4a;
+  --pv-metal-ink: #0c1116;
+  --pv-mark: #a0bdd6;
+}
+[data-theme-tile='monk'] {
+  --pv-metal: linear-gradient(180deg, #ffd79a, #ebac3d 34%, #c98504);
+  --pv-metal-edge: #926500;
+  --pv-metal-lip: #592e01;
+  --pv-metal-ink: #180f02;
+  --pv-mark: #ebac3d;
+}
+[data-theme-tile='paladin'] {
+  --pv-metal: linear-gradient(180deg, #ebdfa4, #cfb954 34%, #b2921c);
+  --pv-metal-edge: #7c6d1f;
+  --pv-metal-lip: #4f3500;
+  --pv-metal-ink: #141002;
+  --pv-mark: #cfb954;
+}
+[data-theme-tile='ranger'] {
+  --pv-metal: linear-gradient(180deg, #c1eacb, #8acb9b 34%, #63a777);
+  --pv-metal-edge: #477755;
+  --pv-metal-lip: #20432b;
+  --pv-metal-ink: #08140b;
+  --pv-mark: #8acb9b;
+}
+[data-theme-tile='rogue'] {
+  --pv-metal: linear-gradient(180deg, #cf3a58, #b3213f 34%, #8c1430);
+  --pv-metal-edge: #d9576f;
+  --pv-metal-lip: #4a0a1a;
+  --pv-metal-ink: #ffffff;
+  --pv-mark: #ff748b;
+}
+[data-theme-tile='sorcerer'] {
+  --pv-metal: linear-gradient(180deg, #fed4c1, #fe9d70 34%, #df733e);
+  --pv-metal-edge: #a55834;
+  --pv-metal-lip: #5f280a;
+  --pv-metal-ink: #1b0c06;
+  --pv-mark: #fe9d70;
+}
+[data-theme-tile='parchment'] {
+  --pv-metal: linear-gradient(180deg, #fbe0a2, #e9b154 34%, #cf8f38);
+  --pv-metal-edge: #7d4c18;
+  --pv-metal-lip: #7a4b1a;
+  --pv-metal-ink: #1d1006;
+  --pv-mark: #7d4c18;
+}
+[data-theme-tile='barbarian'] {
+  --pv-metal: linear-gradient(180deg, #be2323, #ac0311 34%, #8a010b);
+  --pv-metal-edge: #650005;
+  --pv-metal-lip: #500002;
+  --pv-metal-ink: #ffffff;
+  --pv-mark: #ac0311;
+}
+[data-theme-tile='warlock'] {
+  --pv-metal: linear-gradient(180deg, #8c5ccf, #7d4dbe 34%, #6937a7);
+  --pv-metal-edge: #512486;
+  --pv-metal-lip: #421b6f;
+  --pv-metal-ink: #ffffff;
+  --pv-mark: #7d4dbe;
+}
+[data-theme-tile='wizard'] {
+  --pv-metal: linear-gradient(180deg, #305eb7, #224fa7 34%, #0e3a90);
+  --pv-metal-edge: #012570;
+  --pv-metal-lip: #00195a;
+  --pv-metal-ink: #ffffff;
+  --pv-mark: #224fa7;
 }

@@ -1,0 +1,93 @@
+.cart-line {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  padding: 0.625rem 0;
+}
+.cart-line + .cart-line {
+  border-top: 1px solid var(--hairline);
+}
+.cart-line-what {
+  display: grid;
+  min-width: 0;
+  line-height: 1.3;
+}
+.cart-line-amounts {
+  display: flex;
+  grid-column: 1 / -1;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0 1rem;
+}
+.cart-line-amounts > .amount-stepper {
+  flex: 0 1 10rem;
+}
+/* The line's own sum ends where every other figure of the cart ends. */
+.cart-line-sum {
+  display: flex;
+  flex: 1 0 auto;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  margin: 0;
+  padding-block: 0.625rem;
+  color: var(--app-muted);
+  font-size: var(--fs-meta);
+}
+.cart-line-sum > .gold-amount {
+  color: var(--app-text);
+}
+.cart-offer-note {
+  grid-column: 1 / -1;
+  color: var(--warn);
+}
+
+.cart-summary > dl {
+  margin: 0;
+  border-block: 3px double var(--rule);
+}
+.cart-summary > dl > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 1rem;
+  padding: 0.5rem 0.25rem;
+}
+.cart-summary > dl > div + div {
+  border-top: 1px solid var(--hairline);
+}
+.cart-summary dt {
+  color: var(--app-muted);
+}
+.cart-summary dd {
+  margin: 0 0 0 auto;
+}
+.cart-total > dt {
+  color: var(--app-text);
+  font-weight: 600;
+}
+.balance-change {
+  font-variant-numeric: lining-nums tabular-nums;
+  text-align: end;
+}
+.balance-change:not(:has(.gold-amount)) {
+  font-size: var(--fs-meta);
+}
+.balance-change > svg {
+  margin-inline: 6px;
+  color: var(--app-muted);
+  vertical-align: -3px;
+}
+.cart-line-list {
+  border-bottom: 0;
+}
+.load-encumbered,
+.load-heavy {
+  color: var(--warn);
+}
+.load-over,
+.balance-change.is-short {
+  color: var(--danger);
+}

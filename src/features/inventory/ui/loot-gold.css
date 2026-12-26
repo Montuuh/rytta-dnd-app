@@ -1,5 +1,21 @@
-/* RYT-211: the gold line of the loot drawer, under the item lines. */
+/* RYT-211: the gold, one more line of the loot view. */
 .loot-gold {
-  display: grid;
-  gap: 12px;
+  gap: 4px;
+}
+.loot-gold > .mantine-TextInput-root {
+  margin-top: 4px;
+}
+.loot-gold-amount {
+  width: 8.25rem;
+}
+/* Room for seven figures, cents and the unit: with large text it has a row of its own. */
+@container loot-view (min-width: 24rem) or (max-width: 19rem) {
+  .loot-gold-amount {
+    width: 10rem;
+  }
+}
+.loot-gold-amount input {
+  min-height: 46px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }

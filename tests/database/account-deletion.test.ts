@@ -150,8 +150,11 @@ describe('foreign keys to auth.users', () => {
     // RYT-218 adds opened_by and closed_by on chronicle_sessions and created_by on
     // chronicle_session_notes.
     // RYT-234 adds mcp_pending_signals.user_id (cascade).
-    expect(bySchema('public')).toBe(63)
-    expect(bySchema('pre')).toBe(63)
+    // RYT-247 adds owner_id, granted_by and undone_by on starting_kits (set null).
+    // RYT-254 adds news_signals.user_id (cascade).
+    // RYT-266 adds show_signals.user_id (cascade).
+    expect(bySchema('public')).toBe(70)
+    expect(bySchema('pre')).toBe(70)
     expect(
       keys
         .filter((k) => k.action === 'c')
@@ -161,38 +164,65 @@ describe('foreign keys to auth.users', () => {
       'campaign_members',
       'campaign_rolls',
       'mcp_pending_signals',
+      // RYT-254: a Player's news, module visits and signals leave with the account.
+      'news_signals',
       'pre.campaign_members',
       'pre.campaign_rolls',
       'pre.mcp_pending_signals',
+      'pre.news_signals',
       'pre.profiles',
+      'pre.show_signals',
       // RYT-153: the role, admin accesses and favourites go with the account; campaign requests
       // now reference the account instead of the membership.
       'pre_private.admin_campaign_access',
       'pre_private.admin_favourites',
       // RYT-196: AI refusal counts leave with the account (no cost, no text).
       'pre_private.ai_refusals',
+      // RYT-246: campaign creation requests leave with the account.
+      'pre_private.campaign_create_requests',
+      // RYT-245: join requests and code attempts leave with the account.
+      'pre_private.campaign_join_requests',
       'pre_private.campaign_requests',
+      'pre_private.cheat_sheets',
       // RYT-216: the chapters someone wrote stop naming them.
       'pre_private.chronicle_chapter_authors',
       'pre_private.content_editors',
+      'pre_private.join_code_attempts',
       // RYT-233: AI connections and their action log leave with the account.
       'pre_private.mcp_actions',
       'pre_private.mcp_connections',
       'pre_private.mcp_pending',
+      // RYT-263: answers to the next session leave with the account.
+      'pre_private.next_session_answers',
+      'pre_private.player_news',
+      'pre_private.player_news_reads',
+      // RYT-264: the devices that get notices leave with the account.
+      'pre_private.push_devices',
       'pre_private.quest_reads',
       'pre_private.super_admins',
+      'pre_private.table_show_people',
       'private.admin_campaign_access',
       'private.admin_favourites',
       'private.ai_refusals',
+      'private.campaign_create_requests',
+      'private.campaign_join_requests',
       'private.campaign_requests',
+      'private.cheat_sheets',
       'private.chronicle_chapter_authors',
       'private.content_editors',
+      'private.join_code_attempts',
       'private.mcp_actions',
       'private.mcp_connections',
       'private.mcp_pending',
+      'private.next_session_answers',
+      'private.player_news',
+      'private.player_news_reads',
+      'private.push_devices',
       'private.quest_reads',
       'private.super_admins',
+      'private.table_show_people',
       'profiles',
+      'show_signals',
     ])
   })
 

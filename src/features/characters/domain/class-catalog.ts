@@ -9,6 +9,7 @@ import {
   type HitDie,
   type Skill,
 } from './srd'
+import { classKitFields, type KitStart, type SuggestedSpells } from './starting-kit'
 
 /**
  * RYT-168: classes and subclasses come from the campaign's packs (ADR 051). A class's table is
@@ -35,6 +36,10 @@ export type ClassDef = {
   /** Spells prepared or known at each level (index 0 = level 1); null for non-casters. */
   prepared: readonly number[] | null
   cantrips: boolean
+  /** RYT-247: starting equipment, cantrips known by level and recommended spells. */
+  start?: KitStart
+  cantripCounts?: readonly number[] | null
+  suggested?: SuggestedSpells
   pack?: { title_en: string; title_es: string }
   /** No longer offered by the campaign; characters that have it keep it. */
   hidden?: boolean
@@ -82,6 +87,7 @@ export const classIndexSchema = z
       .default([...defaultImprovementLevels]),
     prepared: z.array(z.number().int().min(0).max(40)).length(20).nullable().default(null),
     cantrips: z.boolean().default(false),
+    ...classKitFields,
   })
   .refine((index) => index.caster === 'none' || index.spellAbility !== null, {
     path: ['spellAbility'],

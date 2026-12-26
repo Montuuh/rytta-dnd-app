@@ -3,6 +3,7 @@ import { Undo2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { UNDO_WINDOW_MS } from '../domain/item'
 import { useFuseLeft } from './use-fuse-left'
+import './item-card.css'
 
 export type FuseEntry = { eventId: string; message: string; startedAt: number }
 
@@ -31,7 +32,7 @@ export function UndoFuse({
       <Text size="sm" className="undo-fuse-message user-copy">
         {entry.message}
       </Text>
-      <UnstyledButton className="undo-seal" disabled={pending} onClick={onUndo}>
+      <UnstyledButton className="btn btn-leather undo-button" disabled={pending} onClick={onUndo}>
         <Undo2 size={18} aria-hidden="true" />
         <span>{t('inventory.undo.action')}</span>
         <span className="visually-hidden">{t('inventory.undo.left', { minutes })}</span>

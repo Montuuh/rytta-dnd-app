@@ -1,4 +1,5 @@
 import type { legalEn } from '@/shared/i18n/legal-en'
+import { glyphAuthors } from '@/shared/ui/glyphs/credits'
 
 export type LegalKey = keyof typeof legalEn
 
@@ -7,11 +8,12 @@ export type LegalKey = keyof typeof legalEn
  * on 2026-11-17) shows the effective date. This is the only switch. The privacy policy changed on
  * 2026-11-21 (RYT-157: email sign-in, Brevo and Cloudflare Turnstile) and again on 2026-11-26, when
  * the owner approved the aggregate activation counts (RYT-147) and the offline shell's files
- * (RYT-128); its date moved with each.
+ * (RYT-128), and on 2026-12-23, when they approved the notices on the phone (RYT-264), what the
+ * Oracle reads of the campaign (RYT-263) and what a DM shows (RYT-266); its date moved with each.
  */
 export const LEGAL_DRAFT = false
 /** The day both documents take effect (ISO date, shown in the visitor's language). */
-export const LEGAL_EFFECTIVE_DATE = '2026-11-26'
+export const LEGAL_EFFECTIVE_DATE = '2026-12-23'
 
 export type LegalKind = 'privacy' | 'terms'
 export type LegalBlock =
@@ -21,6 +23,8 @@ export type LegalBlock =
   | { type: 'who' }
   /** The SRD attribution is the app's existing licence text, quoted as is. */
   | { type: 'quote'; key: 'glossary.license' }
+  /** The people who drew the silhouettes, from the data written with them. */
+  | { type: 'glyph-authors' }
 export type LegalSection = { id: string; title: LegalKey; blocks: LegalBlock[] }
 export type LegalDocument = { title: LegalKey; intro: LegalKey; sections: LegalSection[] }
 
@@ -40,6 +44,34 @@ export function legalSegments(text: string, email: string | undefined): LegalSeg
   })
   return out
 }
+
+/** What a text names with a page of its own; the names are the same in both languages. */
+const linked = {
+  source: { text: 'game-icons.net', href: 'https://game-icons.net' },
+  licence: {
+    text: 'Creative Commons Attribution 3.0 (CC BY 3.0)',
+    href: 'https://creativecommons.org/licenses/by/3.0/',
+  },
+}
+export const legalNames = { source: linked.source.text, licence: linked.licence.text }
+
+export type LegalPart = { text: string; href?: string }
+/** A filled text in pieces: the contact address and the names above lead somewhere. */
+export function legalParts(text: string, email: string | undefined): LegalPart[] {
+  return legalSegments(text, email).flatMap(({ text, mailto }): LegalPart[] => {
+    if (mailto) return [{ text, href: `mailto:${mailto}` }]
+    const link = Object.values(linked).find((item) => text.includes(item.text))
+    if (!link) return [{ text }]
+    const at = text.indexOf(link.text)
+    return [{ text: text.slice(0, at) }, link, { text: text.slice(at + link.text.length) }].filter(
+      (part) => part.text,
+    )
+  })
+}
+
+export const legalGlyphAuthors: LegalPart[] = Object.values(glyphAuthors).map(({ name, link }) =>
+  link ? { text: name, href: link } : { text: name },
+)
 
 const p = (key: LegalKey): LegalBlock => ({ type: 'p', key })
 const ul = (...keys: LegalKey[]): LegalBlock => ({ type: 'ul', keys })
@@ -64,6 +96,7 @@ export const legalDocuments: Record<LegalKind, LegalDocument> = {
             'legal.privacy.collect.l2',
             'legal.privacy.collect.l3',
             'legal.privacy.collect.l4',
+            'legal.privacy.collect.l5',
           ),
           p('legal.privacy.collect.p2'),
           p('legal.privacy.collect.p3'),
@@ -106,7 +139,11 @@ export const legalDocuments: Record<LegalKind, LegalDocument> = {
       },
       { id: 'rights', title: 'legal.privacy.rights.title', blocks: [p('legal.privacy.rights.p1')] },
       { id: 'age', title: 'legal.privacy.age.title', blocks: [p('legal.privacy.age.p1')] },
-      { id: 'third', title: 'legal.privacy.third.title', blocks: [p('legal.privacy.third.p1')] },
+      {
+        id: 'third',
+        title: 'legal.privacy.third.title',
+        blocks: [p('legal.privacy.third.p1'), p('legal.privacy.third.p2')],
+      },
       {
         id: 'changes',
         title: 'legal.privacy.changes.title',
@@ -144,6 +181,15 @@ export const legalDocuments: Record<LegalKind, LegalDocument> = {
         blocks: [p('legal.terms.srd.p1'), { type: 'quote', key: 'glossary.license' }],
       },
       { id: 'art', title: 'legal.terms.art.title', blocks: [p('legal.terms.art.p1')] },
+      {
+        id: 'credits',
+        title: 'legal.terms.credits.title',
+        blocks: [
+          p('legal.terms.credits.p1'),
+          { type: 'glyph-authors' },
+          p('legal.terms.credits.p2'),
+        ],
+      },
       { id: 'end', title: 'legal.terms.end.title', blocks: [p('legal.terms.end.p1')] },
       {
         id: 'liability',

@@ -298,10 +298,10 @@ test('RYT-007 action errors stay in view next to the action and floating ones le
   const bar = await page.getByRole('region', { name: 'Controles de turno' }).boundingBox()
   const box = await toast.boundingBox()
   expect(box!.y + box!.height <= bar!.y || box!.y >= bar!.y + bar!.height).toBe(true)
-  // RYT-218: on phones the toast spans the width, so it also clears the Note button.
-  const note = await page.locator('.live-quill').boundingBox()
-  if (note && box!.x < note.x + note.width && note.x < box!.x + box!.width)
-    expect(box!.y + box!.height).toBeLessThanOrEqual(note.y)
+  // RYT-262: the Note button is one of the turn's controls, so clearing the bar clears it too.
+  await expect(
+    page.getByRole('region', { name: 'Controles de turno' }).locator('.live-quill'),
+  ).toBeVisible()
   await audit(page)
   await evidence(page, info.project.name, 'error-toast')
   await expect(toast).toBeHidden({ timeout: 12_000 })
@@ -467,7 +467,7 @@ test("RYT-039 an effect's condition opens its definition and removing the effect
   await expect(effects).toContainText('Telaraña')
   const term = effects.getByRole('button', { name: 'Apresado: ver definición' })
   await expect(term).toBeVisible()
-  await expect(page.locator('.combat-tag', { hasText: 'Apresado' })).toBeVisible()
+  await expect(page.locator('.combat-detail .combat-badge', { hasText: 'Apresado' })).toBeVisible()
 
   await term.focus()
   await page.keyboard.press('Enter')
@@ -480,7 +480,7 @@ test("RYT-039 an effect's condition opens its definition and removing the effect
   // Removing the effect ends the condition it granted.
   await effects.getByRole('button', { name: 'Quitar Telaraña' }).click()
   await expect(effects).toHaveCount(0)
-  await expect(page.locator('.combat-tag', { hasText: 'Apresado' })).toHaveCount(0)
+  await expect(page.locator('.combat-detail .combat-badge', { hasText: 'Apresado' })).toHaveCount(0)
   expect(errors).toEqual([])
 })
 
@@ -1440,8 +1440,8 @@ test('RYT-043 Players read enemy health as named bands and see tokens, never num
   expect(sizes.band).toBeLessThan(sizes.name)
   // UI review F2: the skull means defeated only; side is the token's shape, not a skull.
   for (const name of ['Goblin 1', 'Goblin 2', 'Goblin 3'])
-    await expect(row(page, name).locator('svg.lucide-skull')).toHaveCount(0)
-  await expect(row(page, 'Goblin 4').locator('svg.lucide-skull')).toHaveCount(1)
+    await expect(row(page, name).locator('svg.glyph-skull')).toHaveCount(0)
+  await expect(row(page, 'Goblin 4').locator('svg.glyph-skull')).toHaveCount(1)
   // UI review F6: the lair is a keep with a castle glyph, never a letter.
   const lair = row(page, 'Guarida').locator('.combat-token')
   await expect(lair).toHaveClass(/shape-lair/)
@@ -2387,6 +2387,55 @@ test('RYT-126 what the DM does to the own character reaches the Player and the t
   expect(errors).toEqual([])
 })
 
+test('RYT-260 an initiative below zero reads with one minus sign: typed, announced and in the log', async ({
+  page,
+  browser,
+}, info) => {
+  const server = combatServer()
+  const options = { party: true, sheet: 'complete', modules: ['party', 'combat'] } as const
+  await identityFixture(page, { ...options, modules: [...options.modules], player: true })
+  await server.install(page)
+  server.seedInitiative()
+  await page.goto(`./campaign/${campaignId}/combat`)
+  const entry = page.getByRole('region', { name: 'Tu iniciativa' })
+  const total = entry.getByRole('textbox', { name: 'Total de iniciativa de Arin' })
+  await total.click()
+  // The sign as the app writes it, typed; then pasted over; both are the number below zero.
+  await page.keyboard.insertText('\u2212')
+  await page.keyboard.type('3')
+  await expect(total).toHaveValue('-3')
+  await total.fill('')
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
+  await page.evaluate(() => navigator.clipboard.writeText('\u22123'))
+  await total.focus()
+  await page.keyboard.press('Control+V')
+  await expect(total).toHaveValue('-3')
+  await entry.getByRole('button', { name: 'Guardar iniciativa' }).click()
+  await expect(row(page, 'Arin').locator('.combat-init')).toContainText('\u22123')
+  await expect(page.locator('[aria-live], [role="status"]')).toContainText([
+    'Arin: iniciativa \u22123 guardada.',
+  ])
+
+  dmSets(server, { Bea: 12, 'Goblin 1': 9, 'Goblin 2': 8 })
+  server.act('set_encounter_status', {
+    target_encounter: server.encounters[0]!.id,
+    new_status: 'active',
+    request_id: 'start',
+  })
+  const context = await browser.newContext({
+    baseURL: info.project.use.baseURL,
+    viewport: page.viewportSize(),
+  })
+  const dm = await context.newPage()
+  await identityFixture(dm, { ...options, modules: [...options.modules] })
+  await server.install(dm)
+  await dm.goto(`./campaign/${campaignId}/combat/${server.encounters[0]!.id}`)
+  await view(dm, 'Consola del DM')
+  await dm.getByRole('tab', { name: 'Registro del combate' }).click()
+  await expect(dm.locator('.combat-log-list')).toContainText('Arin: iniciativa \u22123')
+  await context.close()
+})
+
 test('RYT-126 initiative entry rolls for the Player, warns on odd totals and marks ties', async ({
   browser,
 }, info) => {
@@ -2426,7 +2475,7 @@ test('RYT-126 initiative entry rolls for the Player, warns on odd totals and mar
   await expect(entry.getByRole('button', { name: 'Guardar' })).toBeEnabled()
   await entry.getByRole('button', { name: 'Guardar' }).click()
   // 25 and 25: both rows say so while initiative is being collected.
-  await expect(arin.locator('.combat-tie')).toHaveCount(2, { timeout: 15_000 })
+  await expect(arin.locator('.combat-mark-word[title]')).toHaveCount(2, { timeout: 15_000 })
   expect(errors).toEqual([])
 })
 

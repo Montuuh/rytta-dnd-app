@@ -484,7 +484,7 @@ function OptionRow({
         <GlossaryTerm id={option.feature}>{name}</GlossaryTerm>
       </Text>
       <UnstyledButton
-        className="resource-spend"
+        className="resource-spend btn btn-leather"
         aria-disabled={blocked || undefined}
         aria-label={
           next === null && canEdit

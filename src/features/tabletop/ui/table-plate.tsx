@@ -118,7 +118,7 @@ export function TurnPlate({
         </p>
         <button
           type="button"
-          className="tt-turnplate-key"
+          className="tt-turnplate-key btn btn-leather"
           aria-label={t('tabletop.plate.move')}
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
@@ -139,7 +139,7 @@ export function TurnPlate({
         </button>
         <button
           type="button"
-          className="tt-turnplate-key"
+          className="tt-turnplate-key btn btn-leather"
           aria-label={t(small ? 'tabletop.plate.grow' : 'tabletop.plate.shrink')}
           onClick={() => update({ size: small ? 'full' : 'small' })}
         >

@@ -189,3 +189,52 @@ and [RYT-005 verification](evidence/RYT-005/validation.md).
     the AI acts as the member through the existing RPCs, a core and toolsets by role, switched on
     by the DM per campaign, sensitive writes confirmed by a person, every call logged
     (RYT-233–237).
+83. [ADR 068: factions in Crónicas, one thread for a whole faction](decisions/068-chronicle-factions.md):
+    factions are cast entries with memberships over episodes, a thread to a faction stands for each
+    member while they are one, a member's own thread wins, a frame with a banner on the map that can
+    fold, and repeated threads converted on request (RYT-238–240).
+84. [ADR 069: joining a table by link, QR or table code](decisions/069-joining-a-table-by-code.md):
+    one code per campaign, a request the DM accepts, limits against guessing and live updates
+    without names (RYT-245).
+85. [ADR 070: a new campaign is ready to play](decisions/070-a-new-campaign-is-ready-to-play.md):
+    Player modules by preset at creation, the basic items in the same transaction with an undo, and
+    a preparation list (RYT-246).
+86. [ADR 071: starting equipment and gold, once per character](decisions/071-starting-equipment-and-gold.md):
+    a server-computed kit from the SRD 5.2.1 with an undo for the DM (RYT-247).
+87. [ADR 072: Player news written by observers](decisions/072-player-news-written-by-observers.md):
+    one record per recipient written by observers on the tables operations already fill, names and
+    visibility resolved at read, the DM blind to a Player's tray, and a release gate (RYT-254).
+88. [ADR 073: the DM landing shows what is going on now](decisions/073-the-dm-landing-shows-what-is-going-on-now.md):
+    one pure function for "Ahora", requests waiting in one place and settled after five seconds, one
+    read for the landing and the preparation list for older campaigns (RYT-255).
+89. [ADR 074: one search over what the reader already has](decisions/074-one-search-over-what-the-reader-already-has.md):
+    no server index, visibility decided by the answers the pages already read, hidden things never
+    counted, the last searches on the device, loaded on first touch, the glossary still a module
+    (RYT-257).
+90. [ADR 075: Crónicas opens on a cover and grows with the table](decisions/075-chronicles-opens-on-a-cover-and-grows-with-the-table.md):
+    one home for each session's summary, a record of the places in use, sharing that belongs to the
+    text, no draft state and the old recap kept whole (RYT-258).
+91. [ADR 076: distances are stored in feet and read in the reader's unit](decisions/076-distances-are-stored-in-feet-and-read-in-the-readers-unit.md):
+    metres, feet or squares with the conversion of the Spanish rulebooks, the language decides until
+    the reader chooses, texts keep what their book says (RYT-262).
+92. [ADR 077: the page has its shape before the application runs](decisions/077-the-page-has-its-shape-before-the-application-runs.md):
+    one pure function written into the static page by the build, nothing private kept or drawn, the
+    compass for the first visit (RYT-262).
+93. [ADR 078: the next session is one row, and an answer belongs to its day](decisions/078-the-next-session-is-one-row-and-an-answer-belongs-to-its-day.md):
+    a key that makes a late answer impossible, days compared where the table plays, a date that starts
+    and ends with the game, and an address with one home (RYT-263).
+94. [ADR 079: notices on the phone leave from the database, and no operation waits for them](decisions/079-notices-on-the-phone.md):
+    a queue of ids that is judged again when it leaves, observers that cannot fail what they watch, a
+    signing pair nobody sees and a gate that applies closed (RYT-264).
+95. [ADR 080: the stash is a place of its own](decisions/080-the-stash-is-a-place-of-its-own.md): what
+    belongs to the whole group lives in its own tables, keeps its name and picture, and has a journal
+    for things and gold (RYT-265).
+96. [ADR 081: what the DM shows is a copy, for the people chosen, one at a time for each](decisions/081-what-the-dm-shows-is-a-copy-for-chosen-people.md):
+    a snapshot for the people chosen, one at a time for each, whose file has an address that says
+    nothing, and which nobody else can tell was shown (RYT-266).
+97. [ADR 082: the cheat sheet carries its rules and opens where no campaign can be read](decisions/082-the-cheat-sheet-carries-its-rules.md):
+    a closed exception to ADR 051 with the text of 41 entries, a mark on the device that holds nothing of
+    a campaign, and a place in the app's frame (RYT-268).
+98. [ADR 083: materials of the interface](decisions/083-materials-of-the-interface.md): metal, leather, wax,
+    hollow and page in fourteen themes, titles in Literata, silhouettes for the things of the game, and a
+    check that refuses literal measures and colours (RYT-270).

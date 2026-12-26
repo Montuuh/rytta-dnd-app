@@ -2,6 +2,10 @@
 
 Date: 2026-10-27. Status: accepted for RYT-001 and RYT-002.
 
+Amended by [ADR 069](069-joining-a-table-by-code.md) (RYT-245): a table code, a link and a QR let
+people ask to join, and the DM accepts each request. The email invitations described below stay
+as they are.
+
 ## Context
 
 The user approved Google-only sign-in, a campaign hub, email-addressed in-app invitations,

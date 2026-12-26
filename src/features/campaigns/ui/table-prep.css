@@ -1,0 +1,52 @@
+/* RYT-246 "Prepara tu mesa": a ruled list with its count. Done lines stay, muted and struck through,
+   with a check mark (never colour alone); the next one carries the mark. */
+.table-prep {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.table-prep-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 10px;
+}
+.table-prep-title {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.table-prep-count {
+  flex: none;
+  color: var(--app-muted);
+}
+.table-prep-hide {
+  flex: none;
+  /* At large text it wraps under the title and still ends the row. */
+  margin-inline-start: auto;
+  padding-inline: 8px;
+}
+.table-prep-mark {
+  flex: none;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 24px;
+  height: 24px;
+  border: 1.5px solid var(--app-muted);
+  border-radius: 50%;
+}
+.table-prep-line[data-state='next'] .table-prep-mark {
+  border-color: var(--mark);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--mark) 24%, transparent);
+}
+.table-prep-line[data-state='done'] .table-prep-mark {
+  border-color: transparent;
+}
+.table-prep-line[data-state='done'] :is(.table-prep-mark, .rows-name) {
+  color: var(--app-muted);
+}
+.table-prep-line[data-state='done'] .rows-name {
+  font-weight: 400;
+  text-decoration: line-through;
+  text-decoration-color: color-mix(in srgb, var(--app-muted) 70%, transparent);
+}

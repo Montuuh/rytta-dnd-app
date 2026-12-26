@@ -1,7 +1,6 @@
 import { useContext, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import {
   ActionIcon,
-  Alert,
   Button,
   Loader,
   Menu,
@@ -13,11 +12,11 @@ import {
   Tabs,
   Text,
   TextInput,
-  Title,
   UnstyledButton,
 } from '@mantine/core'
 import { useElementSize } from '@mantine/hooks'
 import { Drawer } from '@/shared/ui/overlays'
+import { DmPanelTitle } from '@/features/campaigns'
 import { usePhone } from '@/shared/ui/use-viewport'
 import { FilterLine, StatusRail } from '@/shared/ui/rail-line'
 import { useQuery } from '@tanstack/react-query'
@@ -28,7 +27,6 @@ import {
   Copy,
   Ellipsis,
   FileInput,
-  Gift,
   GitMerge,
   ImageDown,
   Inbox,
@@ -55,7 +53,7 @@ import {
   DeleteItemDialog,
   filterCount,
   filterItems,
-  ItemIcon,
+  ItemThing,
   ItemSheet,
   itemCategories,
   MergeItems,
@@ -72,6 +70,7 @@ import {
   sortItems,
   storeSorts,
   StoreFilters,
+  StarterNotice,
   useItemTemplate,
   useItemText,
   usePendingProposalCount,
@@ -89,6 +88,10 @@ import { newRequestId } from '@/shared/lib/request-id'
 import { rankSearch } from '@/shared/lib/search-rank'
 import { localizedName } from '@/shared/lib/translations'
 import { StoreCards, StoreList, StoreTable } from './item-store-views'
+import { GiftGlyph } from '@/shared/ui/glyphs/drawings/gift'
+import { LoadError } from '@/shared/ui/load-error'
+import { tabRow } from '@/shared/ui/tab-row'
+import { footRoom } from '@/shared/ui/foot-room'
 import './item-store.css'
 
 const viewKey = 'rytta-store-view'
@@ -266,8 +269,6 @@ export function ItemStore({ campaignId }: { campaignId: string }) {
   const twoRows = phone || (width > 0 && width < oneRowFrom)
   // Narrow two-row toolbars (tablets, phones) show Sort as its glyph and New item as "New".
   const compact = phone || (width > 0 && width < compactBelow)
-  // The table needs a tablet or a wider screen; a phone shows the list instead.
-  const shownView: StoreView = phone && view === 'table' ? 'list' : view
   // Overlays opened from a menu would otherwise "restore" focus to a menu item that no longer
   // exists. Remember the visible trigger and return focus there (RYT-027 F1).
   const trigger = useRef<HTMLElement | null>(null)
@@ -380,6 +381,38 @@ export function ItemStore({ campaignId }: { campaignId: string }) {
     remember(orderKey, JSON.stringify(next))
   }
   const all = useMemo(() => (query.data ?? []).filter((item) => !item.archived), [query.data])
+  // RYT-257: `?item=` opens one item. The address drops it first and the sheet opens after, so Back
+  // closes the sheet (never opens it again) and the same link works twice.
+  const askedItem = params.get('item')
+  const [wanted, setWanted] = useState<string | null>(null)
+  if (askedItem && askedItem !== wanted) setWanted(askedItem)
+  useEffect(() => {
+    if (!askedItem) return
+    trigger.current = null
+    setParams(
+      (current) => {
+        const next = new URLSearchParams(current)
+        next.delete('item')
+        next.delete('view')
+        return next
+      },
+      { replace: true },
+    )
+  }, [askedItem, setParams])
+  if (wanted && !askedItem && query.data) {
+    const found = all.some((item) => item.id === wanted)
+    if (found || !query.isFetching) {
+      setWanted(null)
+      if (found) setSheetId(wanted)
+      else
+        setNoticeState((last) => ({
+          text: t('items.change.gone'),
+          tone: 'warn',
+          // Between two of the counter's numbers: never the serial of another message.
+          serial: (last?.serial ?? 0) + 0.5,
+        }))
+    }
+  }
   // RYT-223: pack items brought in before pictures were copied still show the pack's by key.
   const packPictures = useContext(PackImagesContext).item
   const copyPictures = useCopyPackPictures(campaignId)
@@ -541,6 +574,13 @@ export function ItemStore({ campaignId }: { campaignId: string }) {
       value={search}
       onChange={(event) => setSearch(event.currentTarget.value)}
       onKeyDown={(event) => {
+        // Escape clears the search first, then closes the open pane; focus stays here.
+        if (event.key === 'Escape' && (search || (pane && sheetItem))) {
+          event.preventDefault()
+          if (search) setSearch('')
+          else setSheetId(null)
+          return
+        }
         // Enter opens the best match.
         if (event.key !== 'Enter' || event.nativeEvent.isComposing || !items[0]) return
         event.preventDefault()
@@ -564,26 +604,23 @@ export function ItemStore({ campaignId }: { campaignId: string }) {
     />
   )
   const viewToggle = all.length > 0 && (
-    <div className="store-views" role="group" aria-label={t('store.view')}>
-      {(['list', 'table', 'cards'] as const)
-        .filter((key) => !(phone && key === 'table'))
-        .map((key) => {
-          const Icon = viewIcons[key]
-          return (
-            <ActionIcon
-              key={key}
-              variant="subtle"
-              size={44}
-              className="store-view-option"
-              aria-pressed={shownView === key}
-              aria-label={t(viewLabels[key])}
-              title={t(viewLabels[key])}
-              onClick={() => setView(key)}
-            >
-              <Icon size={18} aria-hidden="true" />
-            </ActionIcon>
-          )
-        })}
+    <div ref={tabRow} className="key-strip" role="group" aria-label={t('store.view')}>
+      {(['list', 'table', 'cards'] as const).map((key) => {
+        const Icon = viewIcons[key]
+        return (
+          <ActionIcon
+            key={key}
+            variant="subtle"
+            size={44}
+            aria-pressed={view === key}
+            aria-label={t(viewLabels[key])}
+            title={t(viewLabels[key])}
+            onClick={() => setView(key)}
+          >
+            <Icon size={18} aria-hidden="true" />
+          </ActionIcon>
+        )
+      })}
     </div>
   )
   const sortMenu = all.length > 0 && (
@@ -617,7 +654,7 @@ export function ItemStore({ campaignId }: { campaignId: string }) {
     <Button
       variant="default"
       className="store-tool store-loot"
-      leftSection={<Gift size={16} aria-hidden="true" />}
+      leftSection={<GiftGlyph size={18} aria-hidden="true" />}
       onClick={(event) => {
         rememberTrigger(event.currentTarget)
         setGive(true)
@@ -628,7 +665,7 @@ export function ItemStore({ campaignId }: { campaignId: string }) {
   )
   // P3 B: New item, with the other ways to create one beside it.
   const createButton = (
-    <div className="store-create">
+    <div className="btn-split store-create">
       <Button
         className="store-create-main"
         leftSection={<Plus size={18} aria-hidden="true" />}
@@ -783,8 +820,8 @@ export function ItemStore({ campaignId }: { campaignId: string }) {
         setGive(item)
       }}
       reference={<ItemReference campaignId={campaignId} definitionId={item.id} />}
-      onGiven={(character, quantity) => {
-        setSheetId(null)
+      onGiven={(character, quantity, onScreen) => {
+        if (onScreen) setSheetId(null)
         setNotice({
           tone: 'ok',
           text:
@@ -792,7 +829,7 @@ export function ItemStore({ campaignId }: { campaignId: string }) {
               ? t('store.givenMany', { name: nameOf(item), character, count: quantity })
               : t('store.givenOne', { name: nameOf(item), character }),
         })
-        returnFocus()
+        if (onScreen) returnFocus()
       }}
     />
   )
@@ -804,9 +841,7 @@ export function ItemStore({ campaignId }: { campaignId: string }) {
       className="item-store"
       style={{ '--store-sticky-h': `${Math.round(stickyHeight) + 16}px` } as CSSProperties}
     >
-      <Title order={2} id="store-heading" className="store-title">
-        {t('catalogue.title')}
-      </Title>
+      <DmPanelTitle panel="items" id="store-heading" />
       <Tabs value={tab} onChange={switchTab} keepMounted className="store-tabs">
         <Tabs.List aria-label={t('store.view.label')}>
           <Tabs.Tab value="store">{t('store.view.store')}</Tabs.Tab>
@@ -827,6 +862,15 @@ export function ItemStore({ campaignId }: { campaignId: string }) {
           )}
         </Tabs.Panel>
         <Tabs.Panel value="store">
+          {/* RYT-246: the basic set a new campaign started with, with Deshacer, until closed. */}
+          <StarterNotice
+            campaignId={campaignId}
+            onLeave={(said) => {
+              if (said) setNotice({ tone: 'ok', text: said })
+              // The line held focus: the storeroom's heading takes it (no keyboard pops up).
+              requestAnimationFrame(() => document.getElementById('store-heading')?.focus())
+            }}
+          />
           <div className="store-sticky" ref={stickyRef}>
             {twoRows ? (
               <>
@@ -856,13 +900,17 @@ export function ItemStore({ campaignId }: { campaignId: string }) {
               </div>
             )}
             {presentCategories.length > 1 && (
-              <div className="store-categories" role="group" aria-label={t('store.categories')}>
+              <div
+                ref={tabRow}
+                className="key-strip store-categories"
+                role="group"
+                aria-label={t('store.categories')}
+              >
                 {(['all', ...presentCategories] as const)
                   .filter((key) => key === 'all' || key === category || counts.has(key))
                   .map((key) => (
                     <UnstyledButton
                       key={key}
-                      className="store-category"
                       aria-pressed={category === key}
                       onClick={() => setCategory(key)}
                     >
@@ -917,15 +965,19 @@ export function ItemStore({ campaignId }: { campaignId: string }) {
               {t('common.loading')}
             </Text>
           )}
-          {query.isError && (
-            <Alert color="red" role="alert" mt="md">
-              {t('query.error')}{' '}
-              <Button variant="subtle" onClick={() => void query.refetch()}>
-                {t('common.retry')}
-              </Button>
-            </Alert>
+          {query.isError && <LoadError error={query.error} onRetry={() => void query.refetch()} />}
+          {/* Nothing asked for: the first key above says how many there are. */}
+          {query.data && all.length > 0 && (
+            <p
+              className={
+                filtersActive || presentCategories.length < 2
+                  ? 'store-count'
+                  : 'store-count visually-hidden'
+              }
+            >
+              {countText}
+            </p>
           )}
-          {query.data && all.length > 0 && <p className="store-count">{countText}</p>}
           <div
             className="store-work"
             data-pane={(pane && sheetItem && 'open') || undefined}
@@ -941,7 +993,17 @@ export function ItemStore({ campaignId }: { campaignId: string }) {
             <div className="store-results">
               {query.data && items.length === 0 && !(packSearch && packsShown) && (
                 <Stack align="center" gap="xs" py="xl" className="store-empty">
-                  <ItemIcon icon="package" size={36} />
+                  {all.length === 0 && (
+                    <ItemThing
+                      item={{
+                        icon: 'package',
+                        category: 'gear',
+                        basic_key: 'chest',
+                        image_path: null,
+                      }}
+                      size={128}
+                    />
+                  )}
                   <Text>
                     {t(
                       all.length
@@ -973,11 +1035,11 @@ export function ItemStore({ campaignId }: { campaignId: string }) {
                   )}
                 </Stack>
               )}
-              {items.length > 0 && shownView === 'list' && <StoreList {...viewProps} />}
-              {items.length > 0 && shownView === 'table' && (
+              {items.length > 0 && view === 'list' && <StoreList {...viewProps} />}
+              {items.length > 0 && view === 'table' && (
                 <StoreTable {...viewProps} order={order} onOrder={setOrder} />
               )}
-              {items.length > 0 && shownView === 'cards' && <StoreCards {...viewProps} />}
+              {items.length > 0 && view === 'cards' && <StoreCards {...viewProps} />}
               {packSearch && query.data && (
                 <PackFinds
                   campaignId={campaignId}
@@ -1003,7 +1065,11 @@ export function ItemStore({ campaignId }: { campaignId: string }) {
             </div>
             {sheetItem && pane && renderSheet(sheetItem, 'pane')}
           </div>
-          {phone && lootButton && <div className="store-loot-dock">{lootButton}</div>}
+          {phone && lootButton && (
+            <div className="store-loot-dock" data-page-foot="" ref={footRoom}>
+              {lootButton}
+            </div>
+          )}
         </Tabs.Panel>
       </Tabs>
 

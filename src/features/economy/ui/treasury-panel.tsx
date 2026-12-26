@@ -1,9 +1,9 @@
 import { useRef, useState } from 'react'
 import { Alert, Button } from '@mantine/core'
-import { Coins, TriangleAlert } from 'lucide-react'
+import { TriangleAlert } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
-import { dmPlaceHref, partyLevelHref } from '@/features/campaigns'
+import { DmPanelTitle, dmPlaceHref, partyLevelHref } from '@/features/campaigns'
 import {
   Empty,
   EmptyContent,
@@ -28,6 +28,9 @@ import { PriceRuler } from './price-ruler'
 import { PurseBands } from './purse-bands'
 import { TreasuryGold } from './treasury-gold'
 import { tierLevels } from '../domain/curves'
+import { CoinsGlyph } from '@/shared/ui/glyphs/drawings/coins'
+import { LoadError } from '@/shared/ui/load-error'
+import './sheet.css'
 import './treasury.css'
 
 /**
@@ -48,9 +51,7 @@ export function TreasuryPanel({ campaignId }: { campaignId: string }) {
 
   const head = (
     <header className="tr-head">
-      <h2 id="dm-treasury-title" tabIndex={-1} className="dm-subheading dm-panel-title">
-        {t('economy.title')}
-      </h2>
+      <DmPanelTitle panel="treasury" id="dm-treasury-title" />
     </header>
   )
 
@@ -58,7 +59,7 @@ export function TreasuryPanel({ campaignId }: { campaignId: string }) {
     return (
       <section aria-labelledby="dm-treasury-title" className="tr-panel" aria-busy="true">
         {head}
-        <div role="status" className="tr-loading">
+        <div role="status" className="eco-loading">
           <span className="visually-hidden">{t('economy.loading')}</span>
           <Skeleton className="tw:h-11 tw:w-full" />
           <Skeleton className="tw:h-40 tw:w-full" />
@@ -71,14 +72,12 @@ export function TreasuryPanel({ campaignId }: { campaignId: string }) {
     return (
       <section aria-labelledby="dm-treasury-title" className="tr-panel">
         {head}
-        <Alert color="red" role="alert" icon={<TriangleAlert size={18} aria-hidden="true" />}>
-          <p>{t(query.error?.message === 'forbidden' ? 'economy.forbidden' : 'economy.error')}</p>
-          {query.error?.message !== 'forbidden' && (
-            <Button variant="default" mt="sm" onClick={() => void query.refetch()}>
-              {t('common.retry')}
-            </Button>
-          )}
-        </Alert>
+        <LoadError
+          error={query.error}
+          title={t('economy.error')}
+          forbidden={t('economy.forbidden')}
+          onRetry={() => void query.refetch()}
+        />
       </section>
     )
 
@@ -120,7 +119,7 @@ export function TreasuryPanel({ campaignId }: { campaignId: string }) {
         {level ?? (
           <>
             {t('economy.levelNone')}{' '}
-            <Link to={levelHref} className="tr-link">
+            <Link to={levelHref} className="quiet-word tr-link">
               {t('economy.levelSet')}
             </Link>
           </>
@@ -141,10 +140,10 @@ export function TreasuryPanel({ campaignId }: { campaignId: string }) {
       </div>
 
       {analysis.empty ? (
-        <Empty className="tr-empty tw:border tw:border-border">
+        <Empty className="eco-empty">
           <EmptyHeader>
             <EmptyMedia variant="icon">
-              <Coins aria-hidden="true" />
+              <CoinsGlyph aria-hidden="true" />
             </EmptyMedia>
             <EmptyTitle>{t('economy.emptyTitle')}</EmptyTitle>
             <EmptyDescription>{t('economy.emptyBody')}</EmptyDescription>
@@ -204,11 +203,16 @@ export function TreasuryPanel({ campaignId }: { campaignId: string }) {
             <TreasuryGold />
             {pursesShown && analysis.level !== null && (
               <section aria-labelledby="tr-purses-title" className="tr-group">
-                <h3 id="tr-purses-title" className="tr-h">
+                <h3 id="tr-purses-title" className="eco-h">
                   {t('economy.purses.title')}
                 </h3>
                 <PurseBands
+                  campaignId={campaignId}
                   purses={analysis.purses}
+                  stash={{
+                    gold: analysis.stashGoldGp,
+                    things: analysis.stashGp - analysis.stashGoldGp,
+                  }}
                   level={analysis.level}
                   findings={purseFindings}
                   onAccept={accept}
@@ -217,7 +221,7 @@ export function TreasuryPanel({ campaignId }: { campaignId: string }) {
             )}
             {analysis.budget && (
               <section aria-labelledby="tr-budget-title" className="tr-group">
-                <h3 id="tr-budget-title" className="tr-h">
+                <h3 id="tr-budget-title" className="eco-h">
                   {t('economy.budget.title', { level: analysis.budget.nextLevel })}
                 </h3>
                 <LevelBudget budget={analysis.budget} />
@@ -225,7 +229,7 @@ export function TreasuryPanel({ campaignId }: { campaignId: string }) {
             )}
             {analysis.allotment && analysis.tier && analysis.tierRange && (
               <section aria-labelledby="tr-magic-title" className="tr-group">
-                <h3 id="tr-magic-title" className="tr-h">
+                <h3 id="tr-magic-title" className="eco-h">
                   {analysis.tierRange[0] === analysis.tierRange[1]
                     ? t('economy.magic.titleOne', { level: analysis.tierRange[0] })
                     : t('economy.magic.title', {

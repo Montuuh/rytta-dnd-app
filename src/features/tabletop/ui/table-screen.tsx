@@ -1,18 +1,16 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import {
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+} from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { useLocation, useNavigate } from 'react-router'
-import {
-  Compass,
-  LogOut,
-  Maximize,
-  Minimize,
-  Ruler,
-  Volume2,
-  VolumeX,
-  Wifi,
-  WifiOff,
-} from 'lucide-react'
+import { LogOut, Maximize, Minimize, Ruler, Volume2, VolumeX, Wifi, WifiOff } from 'lucide-react'
 import { useAuth } from '@/features/auth'
 import {
   combatStateQuery,
@@ -24,6 +22,8 @@ import {
   useCombatRealtime,
   useFreshness,
 } from '@/features/combat'
+import { TableShow } from '@/features/showing'
+import { PartBoundary } from '@/shared/ui/part-boundary'
 import { mediaQuery, tabletopQuery, useTabletopRealtime } from '../api'
 import { tabletopPollMs } from '../domain/model'
 import { turnMark } from '../domain/table-order'
@@ -37,6 +37,7 @@ import { MeasureTape, PingRipple, StoryPlate } from './overlays'
 import { TableOrder } from './table-order'
 import { TurnPlate } from './table-plate'
 import { useTurnAnnouncement } from './use-turn-announcement'
+import { CompassGlyph } from '@/shared/ui/glyphs/drawings/compass'
 
 /**
  * The one table screen (ADR 032, ADR 046): without app chrome and read-only, for every member of the
@@ -303,8 +304,8 @@ export function TableScreen({ campaignId }: { campaignId: string }) {
       style={{ '--tt-sq': `${square}px`, '--tt-sq-bar': `${barSquare}px` } as CSSProperties}
     >
       {failed || forbidden ? (
-        <div className="tt-table-empty" role="alert">
-          <Compass size={48} aria-hidden="true" />
+        <div className="tt-table-empty dark-ground" role="alert">
+          <CompassGlyph size={48} aria-hidden="true" />
           <p>
             {t(
               forbidden
@@ -317,7 +318,7 @@ export function TableScreen({ campaignId }: { campaignId: string }) {
           {!forbidden && (
             <button
               type="button"
-              className="tt-status-button"
+              className="tt-status-button btn btn-leather"
               aria-disabled={retrying || undefined}
               onClick={() => !retrying && void retry()}
             >
@@ -326,7 +327,7 @@ export function TableScreen({ campaignId }: { campaignId: string }) {
           )}
         </div>
       ) : waiting ? (
-        <div className="tt-table-empty">
+        <div className="tt-table-empty dark-ground">
           <p>{t('tabletop.loading')}</p>
         </div>
       ) : !scene && fight && encounter ? (
@@ -343,8 +344,8 @@ export function TableScreen({ campaignId }: { campaignId: string }) {
           width={size.w}
         />
       ) : !scene || !view ? (
-        <div className="tt-table-empty">
-          <Compass size={56} aria-hidden="true" />
+        <div className="tt-table-empty dark-ground">
+          <CompassGlyph size={56} aria-hidden="true" />
           <p className="tt-table-empty-title">
             {t(mapForbidden ? 'tabletop.table.noFight' : 'tabletop.table.nothing')}
           </p>
@@ -393,12 +394,18 @@ export function TableScreen({ campaignId }: { campaignId: string }) {
         />
       )}
       {view?.card && <StoryPlate card={view.card} fit />}
+      {/* RYT-266 (M9): what the DM shows to everybody. The map does not wait for it, nor fails with it. */}
+      <PartBoundary fallback={null}>
+        <Suspense fallback={null}>
+          <TableShow campaignId={campaignId} />
+        </Suspense>
+      </PartBoundary>
       {ruler && calibration && (
         <div className="tt-ruler-wrap">
           <TableRuler square={square} baseMm={calibration.baseMm} />
         </div>
       )}
-      <div className="tt-status" role="status" ref={statusBar}>
+      <div className={`tt-status${orderMode ? '' : ' dark-ground'}`} role="status" ref={statusBar}>
         {scene && <span className="tt-status-scene">{scene.name}</span>}
         {stale ? (
           <span className="tt-status-net is-offline">
@@ -419,7 +426,7 @@ export function TableScreen({ campaignId }: { campaignId: string }) {
             )}
             <button
               type="button"
-              className="tt-status-button"
+              className="tt-status-button btn btn-leather"
               aria-disabled={retrying || undefined}
               onClick={() => !retrying && void retry()}
             >
@@ -441,7 +448,7 @@ export function TableScreen({ campaignId }: { campaignId: string }) {
           <>
             <button
               type="button"
-              className="tt-status-button"
+              className="tt-status-button btn btn-leather"
               onClick={() => setRuler((r) => !r)}
               aria-pressed={ruler}
               ref={rulerButton}
@@ -450,7 +457,11 @@ export function TableScreen({ campaignId }: { campaignId: string }) {
               <Ruler size={14} aria-hidden="true" />
               {t('tabletop.table.ruler')}
             </button>
-            <button type="button" className="tt-status-button" onClick={() => setMuted((m) => !m)}>
+            <button
+              type="button"
+              className="tt-status-button btn btn-leather"
+              onClick={() => setMuted((m) => !m)}
+            >
               {muted ? (
                 <Volume2 size={14} aria-hidden="true" />
               ) : (
@@ -461,7 +472,11 @@ export function TableScreen({ campaignId }: { campaignId: string }) {
           </>
         )}
         {orderMode && (
-          <button type="button" className="tt-status-button" onClick={toggleFullscreen}>
+          <button
+            type="button"
+            className="tt-status-button btn btn-leather"
+            onClick={toggleFullscreen}
+          >
             {fullscreen ? (
               <Minimize size={14} aria-hidden="true" />
             ) : (
@@ -470,7 +485,7 @@ export function TableScreen({ campaignId }: { campaignId: string }) {
             {t(fullscreen ? 'tabletop.table.exitFullscreen' : 'tabletop.table.fullscreen')}
           </button>
         )}
-        <button type="button" className="tt-status-button tt-leave" onClick={leave}>
+        <button type="button" className="tt-status-button tt-leave btn btn-leather" onClick={leave}>
           <LogOut size={14} aria-hidden="true" />
           {t('tabletop.table.leave')}
         </button>
@@ -486,10 +501,10 @@ export function TableScreen({ campaignId }: { campaignId: string }) {
           aria-labelledby="tt-start-title"
           onClick={start}
         >
-          <div className="tt-start-card">
+          <div className="tt-start-card dark-ground">
             <h1 id="tt-start-title">{t('tabletop.table.startTitle')}</h1>
             <p>{t('tabletop.table.startBody')}</p>
-            <button type="button" className="tt-start-button" autoFocus>
+            <button type="button" className="tt-start-button btn btn-metal" autoFocus>
               {t('tabletop.table.start')}
             </button>
           </div>

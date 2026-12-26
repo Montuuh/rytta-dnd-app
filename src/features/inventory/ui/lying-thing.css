@@ -1,0 +1,85 @@
+/* RYT-271: a thing as it lies on `.wood`, in the satchel and in the stash. */
+.lying-grid {
+  --thing-size: 104px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(6.5rem, 100%), 1fr));
+  gap: 6px 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lying {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  width: 100%;
+  padding: 2px 4px 8px;
+  border-radius: var(--r-2);
+  color: var(--wood-ink);
+  text-align: center;
+}
+.lying:focus-visible {
+  outline: 3px solid var(--app-focus);
+  outline-offset: -3px;
+}
+.lying-art {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: var(--thing-size);
+}
+.lying-name {
+  display: -webkit-box;
+  overflow: hidden;
+  max-width: 100%;
+  font-size: var(--fs-meta);
+  font-weight: 600;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  text-shadow: var(--wood-letter);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+.lying-rarity {
+  margin-top: 3px;
+  color: var(--wood-ink-soft);
+  font-size: var(--fs-13);
+  line-height: 1.25;
+  text-shadow: var(--wood-letter);
+}
+/* On the foot of the painting, at its side. */
+.lying-quantity {
+  position: absolute;
+  top: calc(var(--thing-size) - 1.625rem);
+  right: max(2px, calc(50% - var(--thing-size) / 2 - 2px));
+}
+/* The place of what is not there yet. */
+.lying-place {
+  display: grid;
+  place-items: center;
+  width: 76px;
+  height: 76px;
+  margin: calc((var(--thing-size) - 76px) / 2) 0;
+  border: 1.5px dashed var(--wood-line);
+  border-radius: var(--r-3);
+}
+@media (hover: hover) {
+  .lying:hover .lying-name {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .lying:hover .lying-place {
+    border-color: var(--wood-gold);
+  }
+}
+@media (min-width: 48em) {
+  .lying-grid {
+    --thing-size: 116px;
+    grid-template-columns: repeat(auto-fill, minmax(min(7.5rem, 100%), 1fr));
+  }
+  .lying-name {
+    font-size: var(--fs-15);
+  }
+}

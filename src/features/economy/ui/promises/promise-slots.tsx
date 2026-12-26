@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
 import { Alert, Button, UnstyledButton } from '@mantine/core'
-import { ChevronDown, Plus, ScrollText, TriangleAlert } from 'lucide-react'
+import { ChevronDown, Plus } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import {
   usePromiseTools,
@@ -14,6 +14,10 @@ import { usePromises, useSetPromiseStatus } from '../../gold-api'
 import { PromiseEditor } from './promise-editor'
 import { PromiseRows } from './promise-rows'
 import { openerOf } from '@/shared/ui/opener'
+import { ScrollGlyph } from '@/shared/ui/glyphs/drawings/scroll'
+import { LoadError } from '@/shared/ui/load-error'
+import '@/shared/ui/quiet-link.css'
+import '../sheet.css'
 import './promises.css'
 
 /** The Pay now button leaves with the open promise: focus moves to the heading that names the list. */
@@ -76,22 +80,19 @@ function Feedback({
   const { t } = useTranslation()
   if (query.isPending)
     return (
-      <p role="status" className="pm-quiet">
+      <p role="status" className="eco-quiet">
         {t('promises.loading')}
       </p>
     )
   if (query.isError)
     return (
-      <Alert color="red" role="alert" icon={<TriangleAlert size={18} aria-hidden="true" />}>
-        <p>
-          {t(query.error?.message === 'forbidden' ? 'promises.forbidden' : 'promises.error.load')}
-        </p>
-        {query.error?.message !== 'forbidden' && (
-          <Button variant="default" mt="sm" onClick={() => void query.refetch()}>
-            {t('common.retry')}
-          </Button>
-        )}
-      </Alert>
+      <LoadError
+        look="line"
+        error={query.error}
+        title={t('promises.error.load')}
+        forbidden={t('promises.forbidden')}
+        onRetry={() => void query.refetch()}
+      />
     )
   if (failed)
     return (
@@ -137,15 +138,15 @@ export function QuestPromises({
     <section className="pm" aria-labelledby={`pm-title-${questId}`}>
       <div className="pm-head">
         <h3 id={`pm-title-${questId}`} ref={heading} tabIndex={-1} className="pm-title">
-          <ScrollText size={18} aria-hidden="true" />
+          <ScrollGlyph size={20} aria-hidden="true" />
           {t('promises.title')}
         </h3>
         {list.isSuccess && <AddLink onClick={() => actions.setEditing('new')} />}
       </div>
-      <p className="pm-hint">{t('promises.hint')}</p>
+      <p className="eco-quiet">{t('promises.hint')}</p>
       <Feedback query={list} failed={actions.status.isError} />
       {list.isSuccess && open.length === 0 && (
-        <p className="pm-quiet">{t(settled.length > 0 ? 'promises.noneOpen' : 'promises.none')}</p>
+        <p className="eco-quiet">{t(settled.length > 0 ? 'promises.noneOpen' : 'promises.none')}</p>
       )}
       {open.length > 0 && (
         <PromiseRows
@@ -159,7 +160,7 @@ export function QuestPromises({
       {settled.length > 0 && (
         <details className="pm-settled">
           <summary>
-            <ChevronDown size={18} aria-hidden="true" className="pm-chev" />
+            <ChevronDown size={18} aria-hidden="true" className="eco-chev" />
             {t('promises.settled', { count: settled.length })}
           </summary>
           <PromiseRows
@@ -198,14 +199,14 @@ export function SessionPromises({ campaignId, encounterId, readOnly }: SessionPr
     <section className="pm" aria-labelledby="pm-session-title">
       <div className="pm-head">
         <h2 id="pm-session-title" ref={heading} tabIndex={-1} className="pm-title">
-          <ScrollText size={18} aria-hidden="true" />
+          <ScrollGlyph size={20} aria-hidden="true" />
           {t('promises.session.title')}
         </h2>
         {!readOnly && list.isSuccess && <AddLink onClick={() => actions.setEditing('new')} />}
       </div>
       <Feedback query={list} failed={actions.status.isError} />
       {list.isSuccess && open.length === 0 && (
-        <p className="pm-quiet">{t('promises.session.none')}</p>
+        <p className="eco-quiet">{t('promises.session.none')}</p>
       )}
       {open.length > 0 && (
         <PromiseRows

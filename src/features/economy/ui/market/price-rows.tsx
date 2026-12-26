@@ -45,7 +45,7 @@ function Groups({
   )
   if (groups.size <= 1 && !alwaysShop)
     return (
-      <ul className="mk-rows" aria-label={label}>
+      <ul className="rows" aria-label={label}>
         {lines.map(row)}
       </ul>
     )
@@ -54,7 +54,7 @@ function Groups({
       {[...groups].map(([shopId, rows]) => (
         <section key={shopId} className="mk-group">
           <h4 className="mk-row-shop user-copy">{shops.get(shopId) ?? '—'}</h4>
-          <ul className="mk-rows">{rows.map(row)}</ul>
+          <ul className="rows">{rows.map(row)}</ul>
         </section>
       ))}
     </div>
@@ -96,11 +96,10 @@ export function PriceRows({
       {rows.length > FIRST && (
         <Button
           variant="subtle"
-          color="gray"
-          className="mk-more"
+          className="eco-more"
           aria-expanded={all}
           aria-controls={listId}
-          rightSection={<ChevronDown size={16} aria-hidden="true" className="mk-chevron" />}
+          rightSection={<ChevronDown size={16} aria-hidden="true" className="eco-chev" />}
           onClick={() => setAll((open) => !open)}
         >
           {all

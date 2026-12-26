@@ -1,22 +1,17 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router'
 import {
   ActionIcon,
-  Alert,
   Button,
   Group,
   Modal,
   NativeSelect,
-  Paper,
   SegmentedControl,
   Stack,
-  Switch,
   Text,
-  TextInput,
 } from '@mantine/core'
-import { useForm } from '@mantine/form'
 import { useQuery } from '@tanstack/react-query'
-import { Ellipsis, Eye, Lock, LogOut, UserPlus } from 'lucide-react'
+import { Ellipsis, LogOut, UserPlus } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/features/auth'
 import {
@@ -27,22 +22,26 @@ import {
   type CampaignAction,
 } from '../api'
 import { useCampaign } from '../campaign-context'
-import { inviteEmailSchema, MembershipError, type Member } from '../domain/campaign'
+import type { Member } from '../domain/campaign'
 import { parseDmPanel, type DmPanel } from '../domain/dm-panels'
 import { useCampaignView } from '../view-context'
+import { DmPanelTitle } from './dm-panel-title'
 import { ActionFeedback, QueryFeedback } from './feedback'
 import { AuditTimeline } from './audit-timeline'
+import { LetterFace } from './letter-face'
 import { auditCharacterNames, filterAudit, type AuditFilter } from '../domain/audit'
 import { RefreshControl } from '@/shared/ui/refresh-control'
 import { PageHead } from '@/shared/ui/page-head'
-import { campaignModules, implementedModuleKeys } from './module-catalog'
+import { ModulesPanel } from './modules-panel'
 import { LeaveCampaignDialog } from './leave'
 import { closeOnEscapeWhileOpening } from '@/shared/ui/escape-while-opening'
 import { focusWhenReady } from '@/shared/ui/focus-when-ready'
 import { useBackToClose } from '@/shared/ui/use-back-to-close'
 import { DiceSettingsControl } from './dice-settings'
 import { DmCenterShell } from './dm-shell'
-import { InviteInstructions } from './invite-instructions'
+import { InviteScreen } from './invite/lazy'
+import { JoinRequestCards } from './invite/join-requests'
+import { useOpenJoinRequests } from './invite/use-join-requests'
 import {
   ActionSheet,
   InvitationActions,
@@ -50,12 +49,17 @@ import {
   MemberActions,
   type MemberSheetView,
 } from './member-sheet'
+import { PartBoundary } from '@/shared/ui/part-boundary'
+import { useStashTools } from '@/shared/ui/stash-context'
+import { SackGlyph } from '@/shared/ui/glyphs/drawings/sack'
+import '@/shared/ui/rows.css'
 import './dm-center.css'
 import './members.css'
 import './settings-panels.css'
 import './audit.css'
 
-type Confirmation = { action: CampaignAction; message: string }
+type Removed = { name: string; characters: { id: string; name: string }[] }
+type Confirmation = { action: CampaignAction; message: string; removes?: Removed }
 /** What the sheet is open on: a member, or a sent invitation. */
 type SheetTarget = { kind: 'member'; userId: string } | { kind: 'invitation'; id: string }
 
@@ -65,6 +69,7 @@ type SheetTarget = { kind: 'member'; userId: string } | { kind: 'invitation'; id
 export function CampaignMembers({
   itemsPanel,
   bestiaryPanel,
+  bestiaryMenu,
   contentPanel,
   treasuryPanel,
   aiPanel,
@@ -72,10 +77,14 @@ export function CampaignMembers({
   rosterFeedback,
   memberCharacters,
   memberCharacterSheet,
+  memberFace,
+  characterFace,
   pendingProposals,
 }: {
   itemsPanel?: ReactNode
   bestiaryPanel?: ReactNode
+  /** RYT-262: the bestiary's `···`, for the phone bar that names the panel. */
+  bestiaryMenu?: ReactNode
   /** RYT-162: the packs this campaign uses, composed by the page like the bestiary. */
   contentPanel?: ReactNode
   /** RYT-208: the Treasury, composed by the page like the bestiary (DM only). */
@@ -92,6 +101,10 @@ export function CampaignMembers({
     member: Member,
     sheet: { view: MemberSheetView; setView: (view: MemberSheetView) => void; close: () => void },
   ) => ReactNode
+  /** RYT-272: the face of a member's active character, or null for the first letter of the member. */
+  memberFace?: (member: Member) => ReactNode
+  /** RYT-272: the face of a character the audit names. */
+  characterFace?: (characterId: string, name: string) => ReactNode
   pendingProposals?: number
 } = {}) {
   const { t, i18n } = useTranslation()
@@ -116,6 +129,9 @@ export function CampaignMembers({
   const members = useQuery({ ...membersQuery(user.id, campaign.id), enabled: dm })
   const invitations = useQuery({ ...sentInvitationsQuery(user.id, campaign.id), enabled: dm })
   const auditEvents = useQuery({ ...auditEventsQuery(user.id, campaign.id), enabled: dm })
+  // RYT-245 (I6 B): who asks to join, above the member list; it follows the request signals.
+  const joinRequests = useOpenJoinRequests(campaign.id, dm && activePanel === 'members')
+  const asking = joinRequests.data ?? []
   const action = useCampaignAction()
   const trigger = useRef<HTMLElement | null>(null)
   const inviteButton = useRef<HTMLButtonElement>(null)
@@ -124,19 +140,14 @@ export function CampaignMembers({
   const [inviteRecipient, setInviteRecipient] = useState<string | null>(null)
   // RYT-095: the same confirmation as My campaigns and the profile menu.
   const [leaving, setLeaving] = useState(false)
+  // RYT-265: who was just removed, and the characters that stay behind with their things.
+  const stash = useStashTools()
+  const [removed, setRemoved] = useState<Removed | null>(null)
+  const removedLine = useRef<HTMLDivElement>(null)
   const leaveButton = useRef<HTMLButtonElement>(null)
   // RYT-180: the sheet a row's `···` opens, and the list of characters it shows, if any.
   const [sheet, setSheet] = useState<SheetTarget | null>(null)
   const [sheetView, setSheetView] = useState<MemberSheetView>(null)
-  const inviteForm = useForm({
-    initialValues: { email: '' },
-    validate: {
-      email: (value) =>
-        inviteEmailSchema.safeParse(value.trim().toLowerCase()).success
-          ? null
-          : t('members.invalidEmail'),
-    },
-  })
   // An Escape pressed in the same frame as the control that opens a dialog closes it too.
   const stopEarlyEscape = useRef<() => void>(() => {})
   // The dialogs made inert while they leave, so only those are let work again (and on leaving the page).
@@ -182,12 +193,9 @@ export function CampaignMembers({
     restoreTriggerFocus()
   }
   const closeInvite = () => {
-    if (!action.isPending) {
-      setInviteOpen(false)
-      setInviteRecipient(null)
-      inviteForm.reset()
-      restoreTriggerFocus()
-    }
+    setInviteOpen(false)
+    setInviteRecipient(null)
+    restoreTriggerFocus()
   }
   // The sheet closes by itself when a choice in it opens a dialog; every other way back is here.
   const closeSheet = () => {
@@ -204,19 +212,6 @@ export function CampaignMembers({
   }
   useBackToClose(inviteOpen, closeInvite)
   useBackToClose(!!confirmation, closeConfirmation)
-  const handleInviteSubmit = inviteForm.onSubmit((values) => {
-    const email = values.email.trim().toLowerCase()
-    action.mutate(
-      { kind: 'invite', campaignId: campaign.id, email },
-      {
-        onSuccess: () => {
-          setInviteRecipient(email)
-          focusWhenReady('[data-invite-instructions]')
-        },
-      },
-    )
-  })
-  const enabledModules = new Set(campaign.player_modules ?? ['party'])
   const showInstructions = (email: string) => {
     setSheet(null)
     setInviteRecipient(email)
@@ -227,7 +222,7 @@ export function CampaignMembers({
   const openInvite = (target: HTMLElement) => {
     trigger.current = target
     action.reset()
-    inviteForm.reset()
+    setInviteRecipient(null)
     setInviteOpen(true)
     stopEarlyEscape.current()
     stopEarlyEscape.current = closeOnEscapeWhileOpening(() => closeInvite())
@@ -292,9 +287,9 @@ export function CampaignMembers({
 
   // The Player's Members page keeps its own leave box; the DM leaves from the sheet of their row.
   const leaveBox = (
-    <Paper p="lg" className="leave-box">
-      <Group justify="space-between" align="center" gap="sm">
-        <Text size="sm" c="dimmed" className="leave-box-text">
+    <div className="rows">
+      <div className="rows-line">
+        <Text size="sm" c="dimmed" className="rows-words">
           {t('members.leaveHint')}
         </Text>
         <Button
@@ -310,8 +305,8 @@ export function CampaignMembers({
         >
           {t('members.leave')}
         </Button>
-      </Group>
-    </Paper>
+      </div>
+    </div>
   )
 
   const roleConfirmation = (member: Member): Confirmation => {
@@ -339,15 +334,15 @@ export function CampaignMembers({
   const membersPanel = (
     <section aria-labelledby="dm-members-title">
       <Stack gap="sm">
-        <h2 id="dm-members-title" className="dm-subheading dm-panel-title">
-          {t('dm.panelMembers')}
-        </h2>
+        <DmPanelTitle panel="members" id="dm-members-title" />
         <div className="members-head">
           <Text size="sm" c="dimmed">
             {members.data ? t('members.count', { count: members.data.length }) : ''}
           </Text>
           <Button
             ref={inviteButton}
+            variant={asking.length > 0 ? 'default' : 'filled'}
+            aria-haspopup="dialog"
             leftSection={<UserPlus size={18} aria-hidden="true" />}
             onClick={(event) => openInvite(event.currentTarget)}
           >
@@ -369,8 +364,34 @@ export function CampaignMembers({
           retry={() => void invitations.refetch()}
         />
         {rosterFeedback}
+        <div ref={removedLine} tabIndex={-1} className="member-removed" role="status">
+          {removed && (
+            <>
+              <p className="user-copy">{t('members.removed', { name: removed.name })}</p>
+              {removed.characters
+                .filter(({ id }) => stash && !stash.nothingOf(id))
+                .map((character) => (
+                  <Button
+                    key={character.id}
+                    variant="default"
+                    leftSection={<SackGlyph size={20} aria-hidden="true" />}
+                    onClick={() => stash?.passAll(character)}
+                  >
+                    {t('roster.passNamed', { name: character.name })}
+                  </Button>
+                ))}
+            </>
+          )}
+        </div>
+        <JoinRequestCards
+          campaignId={campaign.id}
+          requests={asking}
+          failed={joinRequests.isError}
+          retry={() => void joinRequests.refetch()}
+          fallbackFocus={() => inviteButton.current}
+        />
         {!members.isError && !!members.data?.length && (
-          <ul className="member-list">
+          <ul className="rows member-list">
             <li className="member-list-head" aria-hidden="true">
               <span>{t('members.colMember')}</span>
               <span>{t('members.colCharacter')}</span>
@@ -382,13 +403,16 @@ export function CampaignMembers({
               const line = memberCharacters?.(member)
               const more = t('members.more', { name: member.display_name })
               return (
-                <li key={member.user_id} className="member-row">
+                <li key={member.user_id} className="rows-line member-row">
+                  <div className="member-face" aria-hidden="true">
+                    {memberFace?.(member) ?? <LetterFace name={member.display_name} />}
+                  </div>
                   <div className="member-identity">
-                    <span className="member-name user-copy">
+                    <span className="rows-name user-copy">
                       {member.display_name}
                       {you ? ` · ${t('members.you')}` : ''}
                     </span>
-                    <span className="member-email user-copy">{member.email}</span>
+                    <span className="rows-note member-email user-copy">{member.email}</span>
                   </div>
                   <div className="member-second">
                     <span className="member-role" data-role={member.role}>
@@ -421,10 +445,13 @@ export function CampaignMembers({
               invitations.data?.map((item, index) => {
                 const more = t('activation.invite.options', { email: item.email })
                 return (
-                  <li key={item.id} className="member-row" data-invitation>
+                  <li key={item.id} className="rows-line member-row" data-invitation>
+                    <div className="member-face">
+                      <LetterFace name={item.email} />
+                    </div>
                     <div className="member-identity">
                       <span
-                        className="member-name user-copy"
+                        className="rows-name member-name user-copy"
                         tabIndex={index === 0 ? -1 : undefined}
                         data-sent-first={index === 0 || undefined}
                       >
@@ -457,58 +484,12 @@ export function CampaignMembers({
     </section>
   )
 
-  const modulesPanel = (
-    <section aria-labelledby="dm-modules-title" className="dm-settings-panel">
-      <Stack>
-        <h2 id="dm-modules-title" className="dm-subheading dm-panel-title">
-          {t('dm.panelModules')}
-        </h2>
-        <Text size="sm" c="dimmed" className="tabular">
-          {t('dm.modulesSeen', {
-            seen: [...enabledModules].filter((key) => implementedModuleKeys.has(key)).length,
-            total: campaignModules.length,
-          })}
-        </Text>
-        <ul className="module-switch-list">
-          {campaignModules.map(({ key, label, icon: Icon }) => {
-            const active = enabledModules.has(key)
-            return (
-              <li key={key} className="module-switch-row" data-active={active || undefined}>
-                <Icon size={20} className="feature-icon" aria-hidden="true" />
-                <span className="module-switch-name">{t(label)}</span>
-                <Switch
-                  size="lg"
-                  checked={active}
-                  aria-disabled={action.isPending || undefined}
-                  aria-label={t('dm.moduleSwitch', { module: t(label) })}
-                  onLabel={<Eye size={14} aria-hidden="true" />}
-                  offLabel={<Lock size={14} aria-hidden="true" />}
-                  onChange={() => {
-                    if (action.isPending) return
-                    const next = new Set(enabledModules)
-                    if (active) next.delete(key)
-                    else next.add(key)
-                    action.mutate({
-                      kind: 'modules',
-                      campaignId: campaign.id,
-                      modules: [...next],
-                    })
-                  }}
-                />
-              </li>
-            )
-          })}
-        </ul>
-      </Stack>
-    </section>
-  )
+  const modulesPanel = <ModulesPanel action={action} />
 
   const auditPanel = (
     <section aria-labelledby="dm-audit-title" className="dm-settings-panel">
       <Stack>
-        <h2 id="dm-audit-title" className="dm-subheading dm-panel-title">
-          {t('dm.panelAudit')}
-        </h2>
+        <DmPanelTitle panel="audit" id="dm-audit-title" />
         {(() => {
           const events = auditEvents.data
           const names = events ? auditCharacterNames(events) : new Map<string, string>()
@@ -539,7 +520,7 @@ export function CampaignMembers({
                   value={auditFilter}
                   onChange={(value) => setAuditFilter(value as AuditFilter)}
                   aria-label={t('dm.auditTimeline')}
-                  className="ink-seg audit-filter"
+                  className="audit-filter"
                   data={[
                     { value: 'all', label: t('dm.auditFilterAll') },
                     { value: 'characters', label: t('dm.auditFilterCharacters') },
@@ -585,6 +566,7 @@ export function CampaignMembers({
                       context={events}
                       memberNames={memberNames}
                       now={auditEvents.dataUpdatedAt}
+                      face={characterFace}
                       characterHref={(id) => `/campaign/${campaign.id}/party/${id}`}
                     />
                   )
@@ -619,6 +601,7 @@ export function CampaignMembers({
         <DmCenterShell
           current={activePanel}
           pendingProposals={pendingProposals}
+          panelMenu={activePanel === 'bestiary' ? bestiaryMenu : undefined}
           refresh={
             activePanel === 'treasury'
               ? treasuryRefresh
@@ -683,6 +666,11 @@ export function CampaignMembers({
                       role: null,
                     },
                     message: t('members.confirmRemove', { name: sheetMember.display_name }),
+                    // Asked now: once they are gone nothing says which characters were theirs.
+                    removes: {
+                      name: sheetMember.display_name,
+                      characters: stash?.charactersOf(sheetMember.user_id) ?? [],
+                    },
                   },
                   trigger.current!,
                 ),
@@ -709,54 +697,20 @@ export function CampaignMembers({
           />
         )}
       </ActionSheet>
-      <Modal
-        opened={inviteOpen}
-        onClose={closeInvite}
-        title={t('members.invite')}
-        returnFocus={false}
-        centered
-        closeButtonProps={{ 'aria-label': t('action.cancel'), size: 44 }}
-      >
-        {inviteRecipient ? (
-          <InviteInstructions
-            email={inviteRecipient}
-            campaign={campaign.name}
-            onClose={closeInvite}
-          />
-        ) : (
-          <form onSubmit={handleInviteSubmit}>
-            <Stack>
-              <Text size="sm" c="dimmed">
-                {t('members.inviteHint')}
-              </Text>
-              <TextInput
-                label={t('members.email')}
-                type="email"
-                data-autofocus
-                {...inviteForm.getInputProps('email')}
-              />
-              <Text size="sm" c="dimmed">
-                {t('members.membershipInvite')}
-              </Text>
-              {action.isError && (
-                <Alert role="alert" color="red" title={t('action.error')}>
-                  {t(
-                    `action.${action.error instanceof MembershipError ? action.error.reason : 'unavailable'}`,
-                  )}
-                </Alert>
-              )}
-              <Group justify="flex-end">
-                <Button variant="subtle" onClick={closeInvite} disabled={action.isPending}>
-                  {t('action.cancel')}
-                </Button>
-                <Button type="submit" loading={action.isPending}>
-                  {t('members.invite')}
-                </Button>
-              </Group>
-            </Stack>
-          </form>
-        )}
-      </Modal>
+      {dm && (
+        // Asked for ahead of the press; what failed then is asked for again, and told, at the opening.
+        <PartBoundary
+          look="sheet"
+          name={t('invite.title')}
+          at={inviteOpen ? 'open' : 'ahead'}
+          fallback={inviteOpen ? undefined : null}
+          onClose={closeInvite}
+        >
+          <Suspense fallback={null}>
+            <InviteScreen opened={inviteOpen} onClose={closeInvite} recipient={inviteRecipient} />
+          </Suspense>
+        </PartBoundary>
+      )}
       <Modal
         opened={!!confirmation}
         onClose={closeConfirmation}
@@ -773,7 +727,17 @@ export function CampaignMembers({
             </Button>
             <Button
               onClick={() => {
-                if (confirmation) action.mutate(confirmation.action)
+                const removes = confirmation?.removes
+                setRemoved(null)
+                if (confirmation)
+                  action.mutate(confirmation.action, {
+                    onSuccess: () => {
+                      if (!removes) return
+                      setRemoved(removes)
+                      // Their row went with them, and its button with it.
+                      focusWhenReady(() => removedLine.current, { from: trigger.current })
+                    },
+                  })
                 closeConfirmation()
               }}
             >

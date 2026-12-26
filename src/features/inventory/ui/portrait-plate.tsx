@@ -1,12 +1,15 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
-import { Alert, Button, Loader, Text, UnstyledButton } from '@mantine/core'
+import { Alert, Button, Text, UnstyledButton, useComputedColorScheme } from '@mantine/core'
 import { useQuery } from '@tanstack/react-query'
-import { Camera, ImageUp, Trash2 } from 'lucide-react'
+import { Camera, ImageUp, SmartphoneNfc, Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/features/auth'
 import type { ArtSubject } from '@/shared/lib/art-prompt'
+import type { FaceEmblem } from '@/shared/lib/class-emblem'
+import { firstRead } from '@/shared/lib/first-read'
 import { CopyArtPrompt } from '@/shared/ui/copy-art-prompt'
 import { PictureWindow } from '@/shared/ui/picture-window'
+import { useShow } from '@/shared/ui/show-context'
 import { usePicture } from '@/shared/ui/use-picture'
 import { portraitQuery, usePortraitRemove, usePortraitUpload } from '../api'
 import { initials } from './initials'
@@ -19,8 +22,9 @@ const confirmDelay = 400
 
 /** RYT-090: a character's portrait as a plate that fills its box. Tapping it opens the picture
  * window over the page (RYT-230), where editors change it, copy the art prompt or remove it;
- * without a portrait it shows the monogram and, for editors, a camera that opens the same window
- * with "Add portrait" and the prompt. Children are overlays the consumer positions over the plate. */
+ * without a portrait the class emblem fills the plate in its place (RYT-269), or the monogram when
+ * there is none, and editors get a camera that opens the same window with "Add portrait" and the
+ * prompt. Children are overlays the consumer positions over the plate. */
 export function PortraitPlate({
   campaignId,
   characterId,
@@ -36,13 +40,14 @@ export function PortraitPlate({
   campaignId: string
   characterId: string
   name: string
-  path: string | null
+  /** `undefined` while it is not known whether there is one. */
+  path: string | null | undefined
   editable?: boolean
   /** 'whole' never crops: the square portrait sits on a soft copy of itself (RYT-099). */
   fit?: 'cover' | 'whole'
   className?: string
-  /** RYT-112: painted class emblem shown instead of the monogram; initials when absent. */
-  emblem?: { thumb: string; full: string } | null
+  /** RYT-112, RYT-269: the class emblem that fills the plate until there is a portrait. */
+  emblem?: FaceEmblem
   /** RYT-230: what the art prompt says about the character; its name alone by default. */
   artSubject?: ArtSubject
   children?: ReactNode
@@ -51,11 +56,11 @@ export function PortraitPlate({
   const errorText = usePortraitErrorText()
   const { state } = useAuth()
   const inputId = useId()
-  const url = useQuery(portraitQuery(state.user!.id, path))
+  const url = useQuery(portraitQuery(state.user!.id, path ?? null))
   const upload = usePortraitUpload(campaignId, characterId)
   const remove = usePortraitRemove(campaignId, characterId)
   const portrait = usePicture(url.data)
-  const badge = usePicture(emblem?.full)
+  const badge = usePicture(emblem === 'waiting' ? null : emblem?.full)
   const [viewer, setViewer] = useState(false)
   const [asking, setAsking] = useState(false)
   const [file, setFile] = useState<File | null>(null)
@@ -80,7 +85,11 @@ export function PortraitPlate({
     requestAnimationFrame(() => (next ? keep : removeButton).current?.focus())
   }
   const src = portrait.src
-  const loading = Boolean(path) && url.isPending
+  const loading = path === undefined || firstRead(url) || (!src && emblem === 'waiting')
+  // A portrait on its way is preceded by nothing that would then give way to it.
+  const painted = src || loading ? null : badge.src
+  // An emblem is painted on dark: in the light themes what lies on it takes the dark materials.
+  const dark = useComputedColorScheme('dark') === 'light' && !!painted
   // Focus goes back to the plate, or to the camera once the portrait is gone; after a change it
   // waits for the new picture to load.
   const wantFocus = useRef(false)
@@ -96,6 +105,40 @@ export function PortraitPlate({
     wantFocus.current = false
     requestAnimationFrame(() => target.focus())
   }, [src, loading, focusRequest])
+  // RYT-266: the DM shows the portrait alone; whose it is never leaves with it.
+  const tools = useShow()
+  const showButton = tools && path && src && (
+    <Button
+      leftSection={<SmartphoneNfc size={18} aria-hidden="true" />}
+      onClick={() =>
+        tools.show({
+          source: { bucket: 'character-portraits', full: path },
+          src,
+          title: '',
+          alt: '',
+          label: name,
+        })
+      }
+    >
+      {t('showing.show')}
+    </Button>
+  )
+  const cameraButton = editable && (
+    <UnstyledButton
+      ref={camera}
+      className="portrait-plate-camera"
+      data-pending={upload.isPending || undefined}
+      aria-haspopup="dialog"
+      title={t(path ? 'inventory.portrait.replace' : 'inventory.portrait.add')}
+      onClick={() => setViewer(true)}
+    >
+      <Camera size={18} aria-hidden="true" />
+      {/* A portrait that cannot be shown can still be replaced. */}
+      <span className="visually-hidden">
+        {t(path ? 'inventory.portrait.replace' : 'inventory.portrait.add')}
+      </span>
+    </UnstyledButton>
+  )
   const closeViewer = () => {
     setViewer(false)
     setAsking(false)
@@ -107,13 +150,19 @@ export function PortraitPlate({
   }
   return (
     <div
-      className={`portrait-plate ${className ?? ''}`}
+      className={`portrait-plate${dark ? ' dark-ground' : ''} ${className ?? ''}`}
       data-empty={!src || undefined}
+      data-emblem={painted ? '' : undefined}
       data-fit={fit}
     >
       <div className="portrait-plate-art">
-        {src && fit === 'whole' && (
-          <img className="portrait-plate-backdrop" src={src} alt="" aria-hidden="true" />
+        {(src ?? painted) && fit === 'whole' && (
+          <img
+            className="portrait-plate-backdrop"
+            src={(src ?? painted)!}
+            alt=""
+            aria-hidden="true"
+          />
         )}
         {src ? (
           <button
@@ -126,52 +175,33 @@ export function PortraitPlate({
           >
             <img src={src} alt="" onError={portrait.onError} />
           </button>
+        ) : painted ? (
+          <img
+            className="portrait-plate-emblem"
+            src={painted}
+            alt=""
+            aria-hidden="true"
+            loading="lazy"
+            decoding="async"
+            draggable={false}
+            onError={badge.onError}
+          />
         ) : (
           <div className="portrait-plate-empty" />
         )}
       </div>
       <div className="portrait-plate-content">
-        {!src && (
+        {painted && cameraButton}
+        {!src && !painted && (
           <div className="portrait-plate-blank" aria-busy={loading || undefined}>
             {/* J2-41: the camera is a quiet badge on the face, not a second primary button. */}
             <span className="portrait-plate-face">
-              {badge.src ? (
-                // Sized like the monogram it replaces (1.75em of the consumer's font size), round.
-                <img
-                  className="portrait-plate-monogram portrait-plate-emblem"
-                  src={badge.src}
-                  alt=""
-                  aria-hidden="true"
-                  loading="lazy"
-                  decoding="async"
-                  draggable={false}
-                  onError={badge.onError}
-                />
-              ) : (
+              {!loading && (
                 <span className="portrait-plate-monogram" aria-hidden="true">
                   {initials(name)}
                 </span>
               )}
-              {loading ? (
-                <Loader size="sm" aria-hidden="true" className="portrait-plate-loading" />
-              ) : (
-                editable && (
-                  <UnstyledButton
-                    ref={camera}
-                    className="portrait-plate-camera"
-                    data-pending={upload.isPending || undefined}
-                    aria-haspopup="dialog"
-                    title={t(path ? 'inventory.portrait.replace' : 'inventory.portrait.add')}
-                    onClick={() => setViewer(true)}
-                  >
-                    <Camera size={18} aria-hidden="true" />
-                    {/* A portrait that cannot be shown can still be replaced. */}
-                    <span className="visually-hidden">
-                      {t(path ? 'inventory.portrait.replace' : 'inventory.portrait.add')}
-                    </span>
-                  </UnstyledButton>
-                )
-              )}
+              {!loading && cameraButton}
             </span>
           </div>
         )}
@@ -209,9 +239,13 @@ export function PortraitPlate({
           src={src}
           alt={t('inventory.portrait.alt', { name })}
           empty={
-            <span className="portrait-window-empty" aria-hidden="true">
-              {initials(name)}
-            </span>
+            badge.src ? (
+              <img className="portrait-window-emblem" src={badge.src} alt="" />
+            ) : (
+              <span className="portrait-window-empty" aria-hidden="true">
+                {initials(name)}
+              </span>
+            )
           }
           onClose={closeViewer}
           notice={
@@ -255,7 +289,7 @@ export function PortraitPlate({
                     </Button>
                     <Button
                       ref={keep}
-                      variant="default"
+                      variant="subtle"
                       aria-describedby={askId}
                       onClick={() => ask(false)}
                     >
@@ -275,6 +309,7 @@ export function PortraitPlate({
                     >
                       {t(path ? 'inventory.portrait.replace' : 'inventory.portrait.add')}
                     </Button>
+                    {showButton}
                     {path && (
                       <Button
                         ref={removeButton}
@@ -292,7 +327,9 @@ export function PortraitPlate({
                     exactly where Remove was. */}
                 <CopyArtPrompt subject={artSubject ?? { kind: 'character', name }} />
               </>
-            ) : undefined
+            ) : (
+              showButton || undefined
+            )
           }
         />
       )}

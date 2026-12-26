@@ -35,12 +35,14 @@ function fixture(initialize: () => Promise<Identity | null> = async () => a, rec
     cache.clear()
   })
   const forget = vi.fn()
-  const controller = new AuthController(adapter, clear, forget)
+  const before = vi.fn(async () => {})
+  const controller = new AuthController(adapter, clear, forget, before)
   return {
     controller,
     adapter,
     clear,
     forget,
+    before,
     cache,
     event: (user: Identity | null) => event(user),
   }
@@ -96,6 +98,45 @@ describe('identity lifecycle', () => {
       user: null,
       issue: 'sign-out',
     })
+  })
+  it('RYT-264 ends the notices once the screen has changed and before the session ends', async () => {
+    const f = fixture()
+    await f.controller.start()
+    expect(f.before).not.toHaveBeenCalled()
+    let release: () => void = () => {}
+    f.before.mockImplementation(() => new Promise<void>((resolve) => (release = resolve)))
+    const leaving = f.controller.signOut()
+    expect(f.controller.getSnapshot().status).toBe('signed-out')
+    expect(f.before).toHaveBeenCalledTimes(1)
+    await Promise.resolve()
+    expect(f.adapter.signOut).not.toHaveBeenCalled()
+    release()
+    await leaving
+    expect(f.adapter.signOut).toHaveBeenCalledTimes(1)
+  })
+  it('RYT-264 signs out although the notices could not be ended', async () => {
+    const f = fixture()
+    await f.controller.start()
+    f.before.mockRejectedValue(new Error('no'))
+    await f.controller.signOut()
+    expect(f.adapter.signOut).toHaveBeenCalledTimes(1)
+    expect(f.controller.getSnapshot().issue).toBeNull()
+  })
+  it('RYT-264 ends the notices of a session that is over, not of one it cannot check', async () => {
+    const f = fixture()
+    await f.controller.start()
+    f.event(null)
+    expect(f.before).toHaveBeenCalledTimes(1)
+    f.event(null)
+    expect(f.before).toHaveBeenCalledTimes(1)
+    const closed = fixture(async () => null)
+    await closed.controller.start()
+    expect(closed.before).toHaveBeenCalledTimes(1)
+    const offline = fixture(async () => {
+      throw new AuthFailure('connection')
+    })
+    await offline.controller.start()
+    expect(offline.before).not.toHaveBeenCalled()
   })
   it('keeps the newest identity if initialization finishes after an auth event', async () => {
     let finish: (user: Identity) => void = () => {}

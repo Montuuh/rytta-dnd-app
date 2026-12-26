@@ -8,6 +8,7 @@ export {
   charactersQuery,
   partyOverviewQuery,
   sheetQuery,
+  useAbsentAction,
   useCharacterAction,
 } from './api'
 // RYT-007: the combat screen reads the initiative bonus of the Player's own sheet.
@@ -17,14 +18,23 @@ export { isClassKey } from './domain/rules'
 export { classKeys } from './domain/srd'
 export type { PartyMember } from './domain/party'
 // RYT-112: characters without a portrait wear their class emblem.
-export { classEmblem, useClassEmblemOf, useClassEmblems, type ClassEmblem } from './ui/class-emblem'
+export {
+  useClassEmblemOf,
+  useClassEmblems,
+  useFaceEmblemOf,
+  useFaceEmblems,
+} from './ui/class-emblem'
+export { PartyFace } from './ui/party-face'
 
 export {
   MemberCharacterLine,
   MemberCharacterSheet,
   type MemberCharacterView,
 } from './ui/member-characters'
-export { hasActiveCharacter } from './domain/roster'
+export { hasActiveCharacter, rosterOf } from './domain/roster'
+// RYT-268: the DM's cheat sheet works out the party's passive values as the sheet does.
+export { skillBonus, spellcasting } from './domain/rules'
+export { buildSchema } from './domain/sheet'
 // RYT-168: the library edits classes and subclasses.
 export { classIndexSchema, subclassIndexSchema } from './domain/class-catalog'
 export {
@@ -34,3 +44,5 @@ export {
   speciesIndexSchema,
   speciesSizes,
 } from './domain/origin-catalog'
+// RYT-255: the party at a glance on the DM's landing.
+export { PartyGlance, type PartyGlanceVariant } from './ui/party-glance'

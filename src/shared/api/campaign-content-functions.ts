@@ -88,10 +88,29 @@ export type CampaignContentFunctions = {
   get_srd_rule_pack: { Args: { target_category: string; part: string }; Returns: Json }
   // 20261222120000_campaign_content_choice (RYT-167).
   get_content_choices: { Args: Record<string, never>; Returns: Json }
+  // RYT-246 (20270211120000_campaign_ready_to_play): five defaulted arguments.
   create_campaign_with_content: {
-    Args: { campaign_name: string; campaign_description: string; chosen: Json }
+    Args: {
+      campaign_name: string
+      campaign_description: string
+      chosen: Json
+      /** Null keeps the column default (party only). */
+      modules?: string[] | null
+      cover?: string | null
+      basic_items?: boolean
+      item_language?: 'en' | 'es'
+      request_id?: string | null
+    }
     Returns: string
   }
+  count_basic_items: { Args: { chosen: Json }; Returns: number }
+  /** Null for campaigns created without the new arguments. */
+  get_campaign_start: { Args: { target_campaign: string }; Returns: Json }
+  update_campaign_start: {
+    Args: { target_campaign: string; change: 'close_notice' | 'hide_prep' }
+    Returns: Json
+  }
+  undo_starter_items: { Args: { target_campaign: string; request_id: string }; Returns: Json }
   get_srd_creature_pack: { Args: { part: string }; Returns: Json }
   // 20261221120000_pack_items_private_packs (RYT-166, RYT-163).
   get_campaign_item_packs: { Args: { target_campaign: string }; Returns: Json }

@@ -255,7 +255,7 @@ export function FactComposer({
         )}
         <Group gap="xs" ml="auto">
           {(editing || cancellable) && (
-            <Button variant="default" onClick={() => onDone(undefined, body.trim())}>
+            <Button variant="subtle" onClick={() => onDone(undefined, body.trim())}>
               {t('chronicles.add.cancel')}
             </Button>
           )}

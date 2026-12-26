@@ -2,20 +2,16 @@
    more), category tabs, then the items and, on wide panels, the open item beside them. */
 .item-store {
   min-width: 0;
+  container: item-store / inline-size;
 }
-.store-title {
+.item-store > .dm-panel-title {
   margin-bottom: 8px;
-}
-/* RYT-228: the storeroom and the packs, two views of one place. */
-.store-tabs .mantine-Tabs-tab {
-  min-height: 44px;
-  font-weight: 600;
 }
 
 /* The toolbar, the tabs and the status stay at the top while the items scroll. */
 .store-sticky {
   position: sticky;
-  top: 0;
+  top: var(--notices-h);
   z-index: 6;
   display: grid;
   gap: 8px;
@@ -24,11 +20,11 @@
   background: var(--app-bg);
 }
 .store-sticky:has(.status-rail:not([data-empty])) {
-  box-shadow: 0 8px 12px -12px color-mix(in srgb, var(--app-text) 45%, transparent);
+  box-shadow: var(--lift-2);
 }
 /* A row reached by Shift+Tab scrolls clear of the sticky toolbar (WCAG 2.4.11). */
 html:has(.item-store) {
-  scroll-padding-top: 11rem;
+  scroll-padding-top: calc(var(--notices-h) + 11rem);
 }
 
 /* Every control of the toolbar shares one height: 48px, or the field's own height at large text.
@@ -50,7 +46,7 @@ html:has(.item-store) {
 }
 .store-search input {
   min-height: var(--store-control);
-  font-size: 1.0625rem;
+  font-size: var(--fs-17);
 }
 .store-search input::-webkit-search-cancel-button,
 .store-search input::-webkit-search-decoration {
@@ -72,29 +68,17 @@ html:has(.item-store) {
   min-width: 0;
 }
 
-/* The view toggle: three icons in one frame; the one in force reads as set. */
-.store-views {
-  display: flex;
-  flex: none;
-  border: 1px solid var(--app-border);
-  border-radius: 10px;
-  background: var(--app-surface);
+/* The strip of views is as tall as the rest, its edge included. */
+.store-find .key-strip > * {
+  min-height: calc(var(--store-control) - 2px);
 }
-.store-find .store-views .mantine-ActionIcon-root {
-  --ai-size: max(44px, calc(var(--store-control) - 2px)) !important;
-  color: var(--app-muted);
-}
-.store-view-option[aria-pressed='true'] {
-  background: var(--app-select-tint);
-  box-shadow: var(--select-underline);
-  color: var(--app-accent) !important;
+/* A key with a drawing and no text does not widen with it: the search takes that room. */
+.store-find .key-strip > .mantine-ActionIcon-root {
+  width: 46px;
+  min-width: 44px;
 }
 
-/* Filters in force: the button reads as set, with its count as a numeral. */
-.store-filters-button[data-active] {
-  color: var(--app-accent);
-  box-shadow: var(--select-underline);
-}
+/* Filters in force: their count is a numeral on the button. */
 .store-filters-count {
   margin-inline-start: 6px;
   font-weight: 700;
@@ -132,19 +116,11 @@ html:has(.item-store) {
   cursor: pointer;
 }
 
-/* New item and its other ways to create: one filled control split by a hairline. */
+/* New item and its other ways to create: one plate (`.btn-split`). */
 .store-create {
-  display: flex;
   flex: none;
 }
-.store-create-main {
-  border-start-end-radius: 0;
-  border-end-end-radius: 0;
-}
 .store-find .store-create .store-create-more {
-  border-start-start-radius: 0;
-  border-end-start-radius: 0;
-  border-inline-start: 1px solid color-mix(in srgb, var(--mantine-color-white) 35%, transparent);
   --ai-size: var(--store-control) !important;
   width: 44px;
   min-width: 44px;
@@ -159,8 +135,13 @@ html:has(.item-store) {
   flex: 1;
 }
 @media (max-width: 47.99em) {
-  .store-search {
-    min-width: 6rem;
+  .store-find {
+    /* Two over the 44 of a key: the strip of views has an edge around it. */
+    --store-control: max(46px, 2.25rem);
+  }
+  .store-sticky {
+    gap: 6px;
+    padding-block: 6px 4px;
   }
   .store-find-second {
     gap: 6px;
@@ -171,41 +152,12 @@ html:has(.item-store) {
   }
 }
 
-/* Category tabs with their counts; a phone slides them sideways. */
-.store-categories {
-  display: flex;
-  gap: 2px 4px;
-  overflow-x: auto;
-  scrollbar-width: none;
-  border-bottom: 1px solid var(--app-border);
-  margin-inline: -4px;
-  padding-inline: 4px;
-}
-.store-categories::-webkit-scrollbar {
-  display: none;
-}
-.store-category {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: 6px;
-  min-height: 44px;
-  padding: 0 10px;
-  border-radius: 8px 8px 0 0;
-  color: var(--app-muted);
-  white-space: nowrap;
-}
-.store-category:hover {
-  color: var(--app-text);
-}
-.store-category[aria-pressed='true'] {
-  color: var(--app-accent);
-  font-weight: 600;
-  box-shadow: var(--select-underline);
-}
 .store-category-count {
-  font-size: var(--fs-tag);
-  opacity: 0.8;
+  color: var(--app-muted);
+  font-size: var(--fs-13);
+}
+[aria-pressed='true'] > .store-category-count {
+  color: inherit;
 }
 .store-filter-line {
   padding-top: 2px;
@@ -220,8 +172,7 @@ html:has(.item-store) {
   min-height: 48px;
   margin-top: 8px;
   padding: 0 4px;
-  border-block: 1px solid var(--app-border);
-  color: var(--app-text);
+  border-block: 1px solid var(--rule);
   font-weight: 600;
 }
 .store-proposals > span {
@@ -229,18 +180,37 @@ html:has(.item-store) {
   min-width: 0;
   text-align: start;
 }
-.store-proposals:hover {
-  background: var(--app-raised);
-}
 .store-proposals > svg {
   flex: none;
   color: var(--app-muted);
 }
+@media (hover: hover) {
+  .store-proposals:hover {
+    background: color-mix(in srgb, var(--rule) 12%, transparent);
+  }
+}
 .store-count {
-  margin: 10px 0 6px;
+  margin: 12px 0 8px;
   color: var(--app-muted);
   font-size: var(--fs-meta);
   font-variant-numeric: tabular-nums;
+}
+
+/* On a phone what is over the first item gives its room to the list: five of them in sight (RYT-271). */
+@media (max-width: 47.99em) {
+  .store-proposals {
+    min-height: 44px;
+    margin-top: 0;
+    /* The rule of the list under it closes it. */
+    border-bottom: 0;
+  }
+  .store-row,
+  .store-row > .rows-press {
+    min-height: 3.5rem;
+  }
+  .store-row > .rows-press {
+    padding-block: 0.375rem;
+  }
 }
 
 /* The items and, when an item is open on a wide panel, the pane beside them. */
@@ -253,250 +223,124 @@ html:has(.item-store) {
 .store-work[data-pane] {
   grid-template-columns: minmax(0, 1fr) minmax(22rem, 26rem);
 }
+/* The container is a ground of its own, so the paintings melt into it and not into nothing. */
 .store-results {
   min-width: 0;
+  background: var(--app-bg);
   container: store-results / inline-size;
 }
-
-/* List rows: about 60px, one button, the price at the end. */
-.store-lists {
-  border: 1px solid var(--app-border);
-  border-radius: 12px;
-  background: var(--app-surface);
-  overflow: hidden;
-}
-.store-lists .store-list {
+.store-list {
   margin: 0;
-  border: 0;
-  border-radius: 0;
+  padding: 0;
+  list-style: none;
 }
-.store-lists > div:last-child .store-row:last-child {
-  border-bottom: 0;
-}
-.store-row {
-  padding-right: 0;
+/* Each run of rows is a list; the rule between two runs is the one between two rows. */
+.store-lists > div + div > .store-list {
+  border-top: 1px solid var(--hairline);
 }
 .store-row-main {
-  min-height: 60px;
-  gap: 12px;
-  padding: 8px 14px 8px 10px;
-  border-radius: 0;
-}
-.store-row-main[aria-current='true'],
-.store-card-main[aria-current='true'] {
-  background: color-mix(in srgb, var(--app-accent) 12%, var(--app-surface));
-  box-shadow: inset 3px 0 0 var(--app-accent);
+  flex-wrap: nowrap;
 }
 .store-row-name {
-  color: var(--app-text);
-}
-/* The muted line drops its last segment whole when the row is narrow; it never cuts a number. */
-.item-store .store-row-meta {
-  display: flex;
-  flex-wrap: wrap;
-  max-height: 1.4em;
-  line-height: 1.4;
-  white-space: nowrap;
+  display: -webkit-box;
   overflow: hidden;
-  text-overflow: clip;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
-.store-meta-part {
-  flex: none;
+/* The quiet line drops its last part whole when the row is narrow; it never cuts a number. */
+.store-lists .item-note {
+  overflow: hidden;
+  max-height: 1.4em;
 }
-.store-meta-part + .store-meta-part::before {
-  content: '·';
-  margin-inline: 0.4em;
+.store-value {
+  color: var(--app-text);
+  font-family: var(--font-title);
+  font-variant-numeric: lining-nums tabular-nums;
+  font-weight: 700;
+  white-space: nowrap;
 }
-.store-row-main .store-value {
-  margin-left: auto;
+.store-value[data-empty] {
+  color: var(--app-muted);
+  font-family: inherit;
   font-size: var(--fs-meta);
-  font-weight: 600;
+  font-weight: 400;
+}
+.store-template-mark {
+  display: inline-flex;
+  margin-inline-start: 6px;
+  color: var(--app-muted);
+  vertical-align: -1px;
 }
 
-/* Table: columns that line up, every heading a sort button. */
-.store-table-wrap {
-  overflow-x: auto;
-  border: 1px solid var(--app-border);
-  border-radius: 12px;
-  background: var(--app-surface);
-}
+/* Table (ledger-table.css). Its head stops under the sticky toolbar. */
 .store-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: var(--fs-meta);
+  /* The page's number has the 16px that part the pane from the toolbar. */
+  --ledger-top: calc(var(--notices-h) + var(--store-sticky-h, 120px) - 16px);
 }
-.store-table th {
-  padding: 0;
-  text-align: start;
-  background: var(--app-raised);
-  border-bottom: 1px solid var(--app-border);
+/* On a phone the column that stays holds the painting and the longest word of most names. */
+.store-table[data-slides] table.ledger > * > tr > :first-child {
+  min-width: 12rem;
+  max-width: 13rem;
+  overflow-wrap: break-word;
 }
-.store-th {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  width: 100%;
-  min-height: 44px;
-  padding: 0 12px;
-  color: var(--app-muted);
-  font-weight: 600;
-  white-space: nowrap;
-}
-.store-num .store-th {
-  justify-content: flex-end;
-}
-.store-th[data-current] {
-  color: var(--app-accent);
-}
-.store-table td {
-  padding: 4px 12px;
-  border-bottom: 1px solid var(--app-border);
-  white-space: nowrap;
-}
-.store-table tbody tr:last-child td {
-  border-bottom: 0;
-}
-.store-table tbody tr:hover {
-  background: var(--app-raised);
-}
-.store-table tr[data-current] {
-  background: color-mix(in srgb, var(--app-accent) 12%, var(--app-surface));
-  box-shadow: inset 3px 0 0 var(--app-accent);
-}
-.store-table td:first-child {
-  width: 100%;
-  min-width: 12em;
-  padding-inline-start: 6px;
-  white-space: normal;
-}
-.store-table td.store-col-category {
-  white-space: normal;
-}
-/* A narrow table (tablets at large text) drops the category column: the tabs above say it. */
+/* A narrow table drops the category: the keys above say it. */
 @container store-results (max-width: 40em) {
   .store-col-category {
     display: none;
   }
 }
-.store-num {
-  text-align: end;
-  font-variant-numeric: tabular-nums;
-}
-.store-table td.store-num:last-child {
-  color: var(--gold-accent);
-  font-weight: 700;
-}
-.store-table td[data-empty] {
-  color: var(--app-muted) !important;
-  font-weight: 500 !important;
-}
-.store-rarity {
-  color: var(--rarity, var(--app-text));
-  font-weight: 600;
-}
 .store-cell-name {
   display: flex;
   align-items: center;
   gap: 10px;
-  min-height: 44px;
-  padding: 4px 6px;
-  border-radius: 8px;
-  color: var(--app-text);
-  font-weight: 600;
+  width: 100%;
+  min-height: 48px;
+  padding: 2px 0;
+  border-radius: var(--r-1);
   overflow-wrap: break-word;
-}
-.store-cell-text {
-  min-width: 0;
-}
-.store-cell-text .store-template-mark {
-  display: inline-flex;
-  margin-inline-start: 6px;
-  vertical-align: -2px;
 }
 .store-cell-name:focus-visible {
   outline-offset: -2px;
 }
-.store-glyph-small {
-  width: 32px;
-  height: 32px;
-  border-radius: 8px;
+.store-cell-text {
+  min-width: 0;
 }
 
-/* Cards: the picture large on a glow of its rarity, the rarity as the card's top edge and in
-   words under the name. */
+/* Cards: the shelves. */
+.store-cards {
+  padding: 12px 6px 14px;
+}
 .store-card-grid {
-  list-style: none;
-  margin: 0 0 12px;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(11.5rem, 100%), 1fr));
-  gap: 12px;
-}
-.store-card {
-  --rarity: var(--rarity-common);
-  border: 1px solid var(--app-border);
-  border-radius: 14px;
-  background: var(--app-surface);
-  box-shadow: inset 0 3px 0 color-mix(in srgb, var(--rarity) 80%, transparent);
-  overflow: hidden;
-}
-.store-card:hover {
-  border-color: color-mix(in srgb, var(--rarity) 45%, var(--app-border));
+  --thing-size: 128px;
+  grid-template-columns: repeat(auto-fill, minmax(min(9rem, 100%), 1fr));
+  gap: 10px 0;
 }
 .store-card-main {
-  display: grid;
-  width: 100%;
   height: 100%;
-  grid-template-rows: auto 1fr;
-  text-align: start;
 }
-.store-card-art {
-  position: relative;
-  display: grid;
-  place-items: center;
-  aspect-ratio: 4 / 3;
-  background: radial-gradient(
-    circle at 50% 45%,
-    color-mix(in srgb, var(--rarity) 20%, var(--app-raised)),
-    var(--app-surface) 78%
-  );
-  color: var(--app-accent);
-}
-.store-card-art img {
-  width: 62%;
-  height: auto;
-  aspect-ratio: 1;
-  object-fit: cover;
-  border-radius: 12px;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
-}
-.store-card-body {
-  display: grid;
-  align-content: start;
-  gap: 2px;
-  padding: 10px 12px 12px;
-}
-.store-card-name {
-  font-family: Georgia, Cambria, serif;
-  font-size: 1.05rem;
-  line-height: 1.25;
-  color: var(--app-text);
-  overflow-wrap: anywhere;
+.store-card-main .lying-name {
+  font-size: var(--fs-15);
 }
 .store-card-kind {
-  color: var(--app-muted);
-  font-size: var(--fs-meta);
+  flex: 1 0 100%;
+}
+.store-card-main[aria-current='true'] {
+  background: var(--app-select-tint);
+  box-shadow: var(--select-underline);
 }
 .store-card-foot {
   display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  margin-top: 8px;
-  padding-top: 6px;
-  border-top: 1px solid var(--app-border);
-  color: var(--app-muted);
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 10px;
+  margin-top: 2px;
+  color: var(--wood-ink-soft);
   font-size: var(--fs-meta);
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: lining-nums tabular-nums;
+  text-shadow: var(--wood-letter);
+}
+.store-card-foot > .store-value:not([data-empty]) {
+  font-size: var(--fs-15);
 }
 
 .store-empty {
@@ -506,38 +350,39 @@ html:has(.item-store) {
 /* Phones: Share loot rides above the bottom bar, always in reach. */
 .store-loot-dock {
   position: sticky;
-  bottom: calc(var(--bottom-nav-h) + 8px + env(safe-area-inset-bottom));
+  bottom: calc(var(--bottom-nav-h) + env(safe-area-inset-bottom));
   z-index: 5;
   display: grid;
   margin-top: 12px;
+  padding: 8px 0 10px;
+  background: linear-gradient(to top, var(--app-bg) 82%, transparent);
 }
 .store-loot-dock .store-loot {
   height: 48px;
-  background: var(--app-raised);
-  border-color: var(--app-accent);
-  color: var(--app-accent);
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+}
+/* Forced colours take the fade away: the list would be read through it. */
+@media (forced-colors: active) {
+  .store-loot-dock {
+    background: Canvas;
+  }
+}
+/* With large text it would hide a row of the few that fit: it ends the list instead. */
+@container item-store (max-width: 16rem) {
+  .store-loot-dock {
+    position: static;
+  }
 }
 
-/* RYT-184 "In your packs": a continuation of the list, not a box. A muted serif heading like the
-   command centre's sub-headings, hairlines between rows, no card. */
+/* RYT-184 "In your packs": the list goes on, under a heading like the command centre's. */
 .store-packs {
   margin-top: 20px;
 }
 .store-packs-heading {
-  margin: 0 0 4px;
+  margin: 0 0 6px;
   color: var(--app-muted);
   font-size: var(--fs-h3);
   font-weight: 500;
 }
-.item-store .pack-find-meta {
-  display: block;
-  line-height: 1.4;
-  /* A larger text size wraps the line instead of cutting it; the parts break at their spaces. */
-  white-space: normal;
-  overflow-wrap: anywhere;
-  color: var(--app-muted);
-}
-.item-store .pack-find-meta .store-meta-part {
-  display: inline;
+.pack-find.rows-line {
+  flex-wrap: nowrap;
 }

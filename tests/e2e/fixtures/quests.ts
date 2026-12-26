@@ -144,7 +144,9 @@ function sample(): Quest[] {
   ]
 }
 
-export function questServer(options: { dm?: boolean; empty?: boolean; stale?: boolean } = {}) {
+export function questServer(
+  options: { dm?: boolean; empty?: boolean; stale?: boolean; reorderFails?: boolean } = {},
+) {
   const dm = options.dm ?? false
   const calls: { method: string; body: Json }[] = []
   let quests = options.empty ? [] : sample()
@@ -169,7 +171,7 @@ export function questServer(options: { dm?: boolean; empty?: boolean; stale?: bo
     quests: () => quests,
     async install(page: Page) {
       await page.route(
-        /\/rest\/v1\/rpc\/(list_quests|save_quest|delete_quest|mark_quest_seen)$/,
+        /\/rest\/v1\/rpc\/(list_quests|save_quest|delete_quest|mark_quest_seen|reorder_quests)$/,
         async (route) => {
           const method = new URL(route.request().url()).pathname.split('/').at(-1)!
           let body: Json = {}
@@ -190,6 +192,16 @@ export function questServer(options: { dm?: boolean; empty?: boolean; stale?: bo
             const now = new Date().toISOString()
             quests = quests.map((q) => (q.id === body.target_quest ? { ...q, seen_at: now } : q))
             return respond(now)
+          }
+          if (method === 'reorder_quests') {
+            if (options.reorderFails) return respond({ message: 'Service unavailable' }, 503)
+            // The listed quests take the places they already hold among themselves.
+            const ordered = body.ordered as string[]
+            const listed = new Set(ordered)
+            let at = 0
+            const byId = new Map(quests.map((q) => [q.id, q]))
+            quests = quests.map((q) => (listed.has(q.id) ? byId.get(ordered[at++]!)! : q))
+            return respond({ ids: ordered })
           }
           if (method === 'delete_quest') {
             quests = quests.filter((q) => q.id !== body.target_quest)
@@ -212,7 +224,7 @@ export function questServer(options: { dm?: boolean; empty?: boolean; stale?: bo
             seen_at: null,
             objectives: (payload.objectives as Objective[]).map((o) => ({ ...o, changed_at: now })),
           }
-          quests = [saved, ...quests.filter((q) => q.id !== saved.id)]
+          quests = current ? quests.map((q) => (q.id === saved.id ? saved : q)) : [saved, ...quests]
           return respond(dmQuest(saved))
         },
       )

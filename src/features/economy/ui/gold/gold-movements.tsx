@@ -1,9 +1,11 @@
 import { useRef, useState } from 'react'
 import { Alert, Button, NativeSelect } from '@mantine/core'
 import { useQuery } from '@tanstack/react-query'
-import { ChevronDown, Coins, TriangleAlert, Undo2 } from 'lucide-react'
+import { ChevronDown, TriangleAlert, Undo2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/features/auth'
+import { StartingKitUndo } from '@/features/inventory'
+import { MINUS } from '@/shared/lib/signed'
 import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from '@/shared/ui/kit/empty'
 import { Skeleton } from '@/shared/ui/kit/skeleton'
 import { economySnapshotQuery } from '../../api'
@@ -11,6 +13,10 @@ import { goldError } from '../../data/gold-repository'
 import type { Movement } from '../../domain/gold'
 import { useGoldMovements, useUndoGold } from '../../gold-api'
 import { formatGold } from '../format'
+import { CoinsGlyph } from '@/shared/ui/glyphs/drawings/coins'
+import { LoadError } from '@/shared/ui/load-error'
+import '@/shared/ui/rows.css'
+import '../sheet.css'
 import './gold.css'
 
 type Entry = { key: string; group: string | null; rows: Movement[] }
@@ -44,7 +50,8 @@ const foldable = (entry: Entry) => {
     !row.undone &&
     row.kind !== 'undo' &&
     row.kind !== 'opening' &&
-    row.kind !== 'unattributed'
+    row.kind !== 'unattributed' &&
+    row.kind !== 'starting'
   )
 }
 const sameRun = (a: Entry, b: Entry) =>
@@ -129,7 +136,7 @@ type Format = {
 }
 
 const signed = (value: number, gp: (value: number) => string) =>
-  `${value > 0 ? '+' : '−'}${gp(Math.abs(value))}`
+  `${value > 0 ? '+' : MINUS}${gp(Math.abs(value))}`
 
 function EntryItem({
   campaignId,
@@ -150,7 +157,11 @@ function EntryItem({
   const reason =
     (first.kind === 'undo' && first.reason
       ? t('gold.moves.undoOf', { reason: first.reason })
-      : first.reason) ||
+      : first.kind === 'starting' && first.reason
+        ? t('gold.moves.starting', { reason: first.reason })
+        : first.kind === 'stash'
+          ? t(first.delta < 0 ? 'economy.moves.toStash' : 'economy.moves.fromStash')
+          : first.reason) ||
     (first.kind === 'opening'
       ? t('gold.moves.opening')
       : first.reconstructed
@@ -159,7 +170,9 @@ function EntryItem({
   const kind = t(`gold.kind.${first.kind}` as 'gold.kind.award')
   // The kind is not said twice: "Venta 41" already says it is a sale.
   const kindShown =
-    first.kind !== 'undo' && !reason.toLocaleLowerCase().startsWith(kind.toLocaleLowerCase())
+    first.kind !== 'undo' &&
+    first.kind !== 'stash' &&
+    !reason.toLocaleLowerCase().startsWith(kind.toLocaleLowerCase())
   const undone = entry.rows.every((row) => row.undone)
   const net = entry.rows.reduce((sum, row) => sum + row.delta, 0)
   const meta = [
@@ -181,7 +194,7 @@ function EntryItem({
       </p>
       <p className="gd-entry-meta user-copy">{meta.join(' · ')}</p>
       {first.reason && first.reconstructed && (
-        <p className="gd-quiet">{t('gold.moves.rebuiltNote')}</p>
+        <p className="eco-quiet">{t('gold.moves.rebuiltNote')}</p>
       )}
       {!single && (
         <ul className="gd-entry-lines">
@@ -200,6 +213,16 @@ function EntryItem({
             </li>
           ))}
         </ul>
+      )}
+      {/* RYT-247: a starting kit is undone whole (items and gold) by its own undo. */}
+      {first.kind === 'starting' && single && first.group_id && (
+        <StartingKitUndo
+          campaignId={campaignId}
+          characterId={first.character_id}
+          characterName={first.character_name}
+          kitId={first.group_id}
+          gold={first.delta}
+        />
       )}
       {undoable(entry) && (
         <UndoButton
@@ -234,7 +257,7 @@ function RunItem({
       <details>
         <summary className="gd-run-summary">
           <span className="gd-entry-reason gd-run-title user-copy">
-            <ChevronDown size={18} aria-hidden="true" className="gd-chev" />
+            <ChevronDown size={18} aria-hidden="true" className="eco-chev" />
             {t('gold.moves.run', {
               name: first.character_name,
               count: run.entries.length,
@@ -245,7 +268,7 @@ function RunItem({
             {signed(total, format.gp)}
           </span>
         </summary>
-        <ol className="gd-entries gd-run-entries">
+        <ol className="rows gd-run-entries">
           {run.entries.map((entry) => (
             <EntryItem
               key={entry.key}
@@ -302,7 +325,7 @@ export function GoldMovements({ campaignId }: { campaignId: string }) {
   return (
     <section className="gd-moves" aria-labelledby="gd-moves-title">
       <div className="gd-moves-head">
-        <h3 id="gd-moves-title" className="gd-h">
+        <h3 id="gd-moves-title" className="eco-h">
           {t('gold.moves.title')}
         </h3>
         {people.data && (
@@ -319,7 +342,7 @@ export function GoldMovements({ campaignId }: { campaignId: string }) {
         )}
       </div>
       {list.isPending && (
-        <div role="status" className="gd-loading">
+        <div role="status" className="eco-loading">
           <span className="visually-hidden">{t('gold.moves.loading')}</span>
           <Skeleton className="tw:h-16 tw:w-full" />
           <Skeleton className="tw:h-16 tw:w-full" />
@@ -327,31 +350,30 @@ export function GoldMovements({ campaignId }: { campaignId: string }) {
         </div>
       )}
       {list.isError && (
-        <Alert color="red" role="alert" icon={<TriangleAlert size={18} aria-hidden="true" />}>
-          <p>{t('gold.moves.error')}</p>
-          <Button variant="default" mt="sm" onClick={() => void list.refetch()}>
-            {t('common.retry')}
-          </Button>
-        </Alert>
+        <LoadError
+          error={list.error}
+          title={t('gold.moves.error')}
+          onRetry={() => void list.refetch()}
+        />
       )}
       {list.isSuccess && entries.length === 0 && (
-        <Empty className="gd-empty tw:border tw:border-border">
+        <Empty className="eco-empty">
           <EmptyHeader>
             <EmptyMedia variant="icon">
-              <Coins aria-hidden="true" />
+              <CoinsGlyph aria-hidden="true" />
             </EmptyMedia>
             <EmptyTitle>{t('gold.moves.emptyTitle')}</EmptyTitle>
           </EmptyHeader>
         </Empty>
       )}
       {/* Said here, not in a toast: on a tablet the toast would cover this sheet's close button. */}
-      <p className="gd-quiet" role="status">
+      <p className="eco-quiet" role="status">
         {undone}
       </p>
       {days.map((day) => (
         <div key={day.key} className="gd-day">
           <h4 className="gd-day-h">{day.label}</h4>
-          <ol className="gd-entries">
+          <ol className="rows">
             {day.items.map((item) =>
               item.type === 'run' ? (
                 <RunItem

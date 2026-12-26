@@ -182,15 +182,22 @@ describe('super admin role (RYT-153)', () => {
     expect(summary.viewer_role).toBeNull()
   })
 
-  it('gives DM access only to the entered campaign, for two hours, never as a member', async () => {
+  it('gives DM access only to the entered campaign, until the super admin leaves, never as a member', async () => {
     await asUser(admin)
     expect(await scalar<boolean>('select private.is_campaign_dm($1) result', [campaignA])).toBe(
       false,
     )
     const entered = await scalar<Json>('select public.admin_enter_campaign($1) result', [campaignA])
-    const hours = (new Date(String(entered.expires_at)).getTime() - Date.now()) / (60 * 60 * 1000)
-    expect(hours).toBeGreaterThan(1.9)
-    expect(hours).toBeLessThanOrEqual(2)
+    // Owner, 2026-12-17: admin access no longer expires; leaving or losing the role ends it.
+    expect(entered.expires_at).toBe('infinity')
+    await asSystem()
+    expect(
+      await scalar<boolean>(
+        "select expires_at = 'infinity'::timestamptz result from private.admin_campaign_access where campaign_id = $1 and ended_at is null",
+        [campaignA],
+      ),
+    ).toBe(true)
+    await asUser(admin)
     expect(await scalar<boolean>('select private.is_campaign_dm($1) result', [campaignA])).toBe(
       true,
     )
@@ -380,7 +387,7 @@ describe('super admin role (RYT-153)', () => {
     await db.query('rollback')
   })
 
-  it('ends access when it expires or the role is withdrawn', async () => {
+  it('ends access when it expires, the super admin leaves or the role is withdrawn', async () => {
     await asUser(admin)
     await db.query('select public.admin_enter_campaign($1)', [campaignB])
     expect(await scalar<boolean>('select private.is_campaign_dm($1) result', [campaignB])).toBe(
@@ -395,6 +402,24 @@ describe('super admin role (RYT-153)', () => {
     expect(await scalar<boolean>('select private.is_campaign_dm($1) result', [campaignB])).toBe(
       false,
     )
+    // An access without expiry ends when the super admin leaves, with the time spent audited.
+    await db.query('select public.admin_enter_campaign($1)', [campaignB])
+    expect(
+      await scalar<Json>('select public.admin_exit_campaign($1) result', [campaignB]),
+    ).toMatchObject({
+      ended: true,
+    })
+    expect(await scalar<boolean>('select private.is_campaign_dm($1) result', [campaignB])).toBe(
+      false,
+    )
+    await asSystem()
+    expect(
+      await scalar<boolean>(
+        "select (detail ? 'seconds') result from private.admin_audit where action = 'exit' and campaign_id = $1 order by created_at desc limit 1",
+        [campaignB],
+      ),
+    ).toBe(true)
+    await asUser(admin)
     await db.query('select public.admin_enter_campaign($1)', [campaignB])
     await asSystem()
     await db.query('delete from private.super_admins where user_id = $1', [admin])

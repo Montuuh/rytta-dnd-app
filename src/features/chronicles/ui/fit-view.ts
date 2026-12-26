@@ -94,18 +94,72 @@ function wrap(ink: CanvasRenderingContext2D, pieces: string[], room: number) {
   return { lines: Math.max(1, lines.length), widest: Math.max(0, ...lines) }
 }
 
-/** A zone's name up close, as threads.css .thr-zone-label draws it: 0.9rem bold, 12 px aside. */
+/**
+ * RYT-272: the shortest way to move a view that already reads well so that nobody it shows lies under a
+ * tool: beside or over one of them, or both at once. In this order: the fewest stay covered; whoever was
+ * whole in the pane stays whole; whoever was covered ends in sight or out of it, not as a sliver at its
+ * edge; the shortest way. It moves `reach` at most each way, so what the view was set on stays in it.
+ * In screen px.
+ */
+export function clearOf(
+  everyone: Box[],
+  tools: Box[],
+  room: { width: number; height: number },
+  reach = 160,
+) {
+  const grown = (b: Box, by: number, x = 0, y = 0): Box => ({
+    left: b.left - by + x,
+    top: b.top - by + y,
+    right: b.right + by + x,
+    bottom: b.bottom + by + y,
+  })
+  const pane = { left: 0, top: 0, right: room.width, bottom: room.height }
+  const people = everyone.filter((b) => meets(b, grown(pane, reach)))
+  const whole = (b: Box) =>
+    b.left >= 0 && b.top >= 0 && b.right <= room.width && b.bottom <= room.height
+  const under = (b: Box) => tools.some((tool) => meets(grown(b, air), tool))
+  const kept = people.filter(whole)
+  const covered = people.filter(under)
+  if (covered.length === 0) return { x: 0, y: 0 }
+  const xs = [0]
+  const ys = [0]
+  for (const tool of tools)
+    for (const b of people) {
+      xs.push(tool.right + air - b.left, tool.left - air - b.right)
+      ys.push(tool.bottom + air - b.top, tool.top - air - b.bottom)
+    }
+  for (const b of covered) {
+    xs.push(room.width + 1 - b.left, -1 - b.right)
+    ys.push(room.height + 1 - b.top, -1 - b.bottom)
+  }
+  const near = (steps: number[]) => [...new Set(steps)].filter((step) => Math.abs(step) <= reach)
+  let best = { x: 0, y: 0, score: [Infinity] }
+  for (const x of near(xs))
+    for (const y of near(ys)) {
+      const at = (b: Box) => grown(b, 0, x, y)
+      const score = [
+        people.filter((b) => under(at(b))).length,
+        kept.filter((b) => !whole(at(b))).length,
+        covered.filter((b) => !whole(at(b)) && meets(at(b), pane)).length,
+        Math.abs(x) + Math.abs(y),
+      ]
+      if (before(score, best.score)) best = { x, y, score }
+    }
+  return { x: best.x, y: best.y }
+}
+
+/** A zone's name up close, as threads.css .thr-zone-label draws it: 15 px bold, 12 px aside. */
 function labelWidth(name: string) {
   const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
   const ink = document.createElement('canvas').getContext('2d')
   if (!ink) return name.length * 0.6 * rem + 30
-  ink.font = `700 ${0.9 * rem}px ${getComputedStyle(document.body).fontFamily}`
+  ink.font = `700 ${0.9375 * rem}px ${getComputedStyle(document.body).fontFamily}`
   return ink.measureText(name).width + 30
 }
 
 /** Far away a zone is a card at its middle: its size estimated from its words, as it is drawn
- * (threads.css .thr-zone-card: 13/16/10 px padding, the name in Literata 1.05rem, the counts
- * 0.8rem below, never narrower than 160 px, 9 or 10rem (threads.css), nor wider than nine tenths of the zone). */
+ * (threads.css .thr-zone-card: 13/16/10 px padding, the name in Literata at 17 px, the counts
+ * at 13 px below, never narrower than 160 px, 9 or 10rem (threads.css), nor wider than nine tenths of the zone). */
 function cardSize(node: Node, zoom: number, counts: string[], column: boolean) {
   const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
   const zone = (node.data as Zoned).zone
@@ -117,9 +171,9 @@ function cardSize(node: Node, zoom: number, counts: string[], column: boolean) {
   const room = Math.max(least, 0.9 * (zone?.width ?? 600) * zoom) - 34
   const ink = document.createElement('canvas').getContext('2d')
   if (!ink) return { width: room + 34, height: 25 + 2.6 * rem + 2.5 * rem }
-  ink.font = `700 ${1.05 * rem}px 'Literata Variable', Georgia, serif`
+  ink.font = `700 ${1.0625 * rem}px 'Literata Variable', Georgia, serif`
   const name = wrap(ink, keepShortWords(zone?.name ?? '').split(/(?<= )/), room)
-  ink.font = `400 ${0.8 * rem}px ${getComputedStyle(document.body).fontFamily}`
+  ink.font = `400 ${0.8125 * rem}px ${getComputedStyle(document.body).fontFamily}`
   const told = wrap(
     ink,
     counts.map((part, i) => (i > 0 ? `, ${part}` : part)),
@@ -128,7 +182,7 @@ function cardSize(node: Node, zoom: number, counts: string[], column: boolean) {
   return {
     // Words that wrap leave the card at its widest, as a max-content box held by its max-width.
     width: (name.lines > 1 || told.lines > 1 ? room : Math.max(name.widest, told.widest)) + 34,
-    height: 27 + name.lines * 1.3125 * rem + told.lines * 1.25 * rem,
+    height: 27 + name.lines * 1.328 * rem + told.lines * 1.26 * rem,
   }
 }
 

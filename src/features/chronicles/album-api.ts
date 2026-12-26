@@ -29,13 +29,13 @@ export const albumScope = (userId: string, campaignId: string) =>
  * RYT-009: the album. It sits under the chronicle's key, so the chronicle signal that refreshes
  * the cast refreshes it too; polling is the fallback.
  */
-export function useAlbum() {
+export function useAlbum(enabled = true) {
   const { campaign, userId, open } = useChronicleAccess()
   return useQuery(
     queryOptions({
       queryKey: albumScope(userId, campaign.id),
       queryFn: ({ signal }) => getAlbum(campaign.id, signal),
-      enabled: open,
+      enabled: open && enabled,
       // DM-only changes move no signal, so the DM's other device polls as the cast does.
       refetchInterval: () =>
         campaign.role === 'dm'

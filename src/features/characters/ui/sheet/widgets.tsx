@@ -1,10 +1,9 @@
-import type { ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import { SheetLayer } from './sheet-layer'
-import { ActionIcon, Drawer, Group, Text } from '@mantine/core'
-import { Minus, Plus } from 'lucide-react'
+import { Drawer, Group, Text } from '@mantine/core'
 import { useTranslation } from 'react-i18next'
 import { usePhone } from '@/shared/ui/use-viewport'
-import { useLongPress } from '@/shared/ui/use-long-press'
+import { StepRow } from '@/shared/ui/step-row'
 import { useBackToClose } from '@/shared/ui/use-back-to-close'
 
 /** RYT-073: a block's detail opens over the sheet: a bottom sheet on phones, a side sheet from
@@ -16,6 +15,8 @@ export function BlockSheet({
   children,
   alert,
   closeOnEscape = true,
+  className,
+  onExited,
 }: {
   opened: boolean
   onClose: () => void
@@ -25,6 +26,10 @@ export function BlockSheet({
   alert?: ReactNode
   /** Mantine closes every open modal on Escape; a sheet under the library keeps open. */
   closeOnEscape?: boolean
+  /** Marks this sheet's root, so a caller can tell when it has left the page. */
+  className?: string
+  /** Called once the sheet has finished closing (its exit transition ended). */
+  onExited?: () => void
 }) {
   const { t } = useTranslation()
   const phone = usePhone()
@@ -36,7 +41,8 @@ export function BlockSheet({
       position={phone ? 'bottom' : 'right'}
       size={phone ? 'auto' : 'md'}
       title={<span className="block-sheet-title">{title}</span>}
-      className="block-sheet"
+      className={className ? `block-sheet ${className}` : 'block-sheet'}
+      onExitTransitionEnd={onExited}
       // Phones: as tall as the content needs, never over the whole screen.
       styles={phone ? { content: { maxHeight: '88dvh' } } : undefined}
       closeOnEscape={closeOnEscape}
@@ -75,40 +81,48 @@ export function Stepper({
   const named = name ?? label
   const set = (next: number) => {
     const clamped = Math.min(max, Math.max(min, next))
-    if (!disabled && clamped !== value) onChange(clamped)
+    if (clamped !== value) onChange(clamped)
   }
-  const down = useLongPress(
-    () => set(value - 1),
-    () => set(value - 5),
-  )
-  const up = useLongPress(
-    () => set(value + 1),
-    () => set(value + 5),
-  )
   return (
-    <Group gap={4} wrap="nowrap" className="stepper" role="group" aria-label={label}>
-      <ActionIcon
-        size={44}
-        variant="default"
-        aria-label={t('panel.decrease', { label: named })}
-        aria-disabled={disabled || value <= min || undefined}
-        {...down}
-      >
-        <Minus size={18} aria-hidden="true" />
-      </ActionIcon>
-      <output className="stepper-value" aria-live="polite">
-        {format ? format(value) : value}
-      </output>
-      <ActionIcon
-        size={44}
-        variant="default"
-        aria-label={t('panel.increase', { label: named })}
-        aria-disabled={disabled || value >= max || undefined}
-        {...up}
-      >
-        <Plus size={18} aria-hidden="true" />
-      </ActionIcon>
-    </Group>
+    <StepRow
+      label={label}
+      value={format ? format(value) : value}
+      less={{
+        label: t('panel.decrease', { label: named }),
+        off: disabled || value <= min,
+        onStep: () => set(value - 1),
+        onHold: () => set(value - 5),
+      }}
+      more={{
+        label: t('panel.increase', { label: named }),
+        off: disabled || value >= max,
+        onStep: () => set(value + 1),
+        onHold: () => set(value + 5),
+      }}
+    />
+  )
+}
+
+/** What is left of a resource, cut into its uses while they can be told apart. The figures beside it
+ * say it in words. */
+export function UseMeter({
+  left,
+  max,
+  className,
+}: {
+  left: number
+  max: number
+  className?: string
+}) {
+  const style = { '--uses': max <= 12 ? Math.max(1, max) : 1 } as CSSProperties
+  return (
+    <span
+      className={className ? `use-meter ${className}` : 'use-meter'}
+      style={style}
+      aria-hidden="true"
+    >
+      <span style={{ width: `${(left / Math.max(1, max)) * 100}%` }} />
+    </span>
   )
 }
 
@@ -130,39 +144,27 @@ export function Counter({
   const left = Math.max(0, max - used)
   const set = (next: number) => {
     const clamped = Math.min(max, Math.max(0, next))
-    if (!disabled && clamped !== used) onChange(clamped)
+    if (clamped !== used) onChange(clamped)
   }
-  const spend = useLongPress(
-    () => set(used + 1),
-    () => set(used + 5),
-  )
-  const restore = useLongPress(
-    () => set(used - 1),
-    () => set(used - 5),
-  )
   return (
     <Group gap="xs" wrap="nowrap" className="counter">
-      <ActionIcon
-        size={44}
-        variant="default"
-        aria-label={t('sheet.useOne', { name })}
-        aria-disabled={disabled || left === 0 || undefined}
-        {...spend}
+      <StepRow
+        className="counter-row"
+        less={{
+          label: t('sheet.useOne', { name }),
+          off: disabled || left === 0,
+          onStep: () => set(used + 1),
+          onHold: () => set(used + 5),
+        }}
+        more={{
+          label: t('sheet.restoreOne', { name }),
+          off: disabled || used === 0,
+          onStep: () => set(used - 1),
+          onHold: () => set(used - 5),
+        }}
       >
-        <Minus size={18} aria-hidden="true" />
-      </ActionIcon>
-      <div className="counter-meter" aria-hidden="true">
-        <span style={{ width: `${(left / Math.max(1, max)) * 100}%` }} />
-      </div>
-      <ActionIcon
-        size={44}
-        variant="default"
-        aria-label={t('sheet.restoreOne', { name })}
-        aria-disabled={disabled || used === 0 || undefined}
-        {...restore}
-      >
-        <Plus size={18} aria-hidden="true" />
-      </ActionIcon>
+        <UseMeter left={left} max={max} className="counter-meter" />
+      </StepRow>
       <Text className="counter-value" aria-live="polite">
         {t('sheet.usesLeft', { left, max })}
       </Text>

@@ -3,7 +3,6 @@ import {
   Accordion,
   Button,
   Group,
-  Paper,
   Stack,
   Text,
   TextInput,
@@ -51,8 +50,8 @@ export function CreatureConsole({
     <Stack gap="md">
       <Alias combatant={combatant} run={run} pending={pending} />
       {trackers.length > 0 && (
-        <section className="combat-panel-plain" aria-labelledby={`trackers-${combatant.id}`}>
-          <Title order={4} className="combat-panel-title" id={`trackers-${combatant.id}`}>
+        <section className="combat-part" aria-labelledby={`trackers-${combatant.id}`}>
+          <Title order={4} className="combat-part-title" id={`trackers-${combatant.id}`}>
             {t('combat.creature.trackers')}
           </Title>
           <Text size="sm" c="dimmed" mb={6}>
@@ -74,15 +73,13 @@ export function CreatureConsole({
         </section>
       )}
       {block && (
-        <Accordion variant="contained" className="combat-statblock-accordion">
+        <Accordion className="combat-part">
           <Accordion.Item value="block">
             <Accordion.Control>
               {t('combat.creature.statBlock', { name: block.name })}
             </Accordion.Control>
             <Accordion.Panel>
-              <div className="combat-statblock">
-                <StatBlockView block={block} level={4} hideName />
-              </div>
+              <StatBlockView block={block} level={4} hideName />
             </Accordion.Panel>
           </Accordion.Item>
         </Accordion>
@@ -106,7 +103,7 @@ function Alias({ combatant, run, pending }: { combatant: Combatant; run: Run; pe
   }, [alias, inputId, revealId])
   if (alias)
     return (
-      <Paper className="combat-panel" p="sm">
+      <section className="combat-part">
         <Group justify="space-between" wrap="wrap" gap="xs">
           <Text size="sm" className="combat-alias">
             <Tag size={16} aria-hidden="true" /> {t('combat.creature.aliasShown', { alias })}
@@ -124,11 +121,11 @@ function Alias({ combatant, run, pending }: { combatant: Combatant; run: Run; pe
             {t('combat.creature.reveal', { name: combatant.name })}
           </Button>
         </Group>
-      </Paper>
+      </section>
     )
   return (
     <form
-      className="combat-alias-form"
+      className="combat-part"
       onSubmit={async (event) => {
         event.preventDefault()
         const next = value.trim()
@@ -218,7 +215,7 @@ function TrackerControl({
             <button
               key={i}
               type="button"
-              className="combat-use"
+              className="combat-use btn btn-leather"
               disabled={locked}
               aria-disabled={busy || undefined}
               aria-pressed={spent}

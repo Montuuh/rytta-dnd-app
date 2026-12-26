@@ -1,10 +1,9 @@
-/* RYT-104/105 catalogue: second language, proposals and merges. */
+/* RYT-104/105: proposals, their review and merges. */
 
 /* RYT-224: a change proposal, the item as it is beside the item as proposed. */
 .change-diff {
   display: grid;
   gap: 6px;
-  margin-top: 12px;
 }
 .change-diff-list {
   display: grid;
@@ -14,7 +13,7 @@
   display: grid;
   gap: 2px;
   padding: 8px 0;
-  border-top: 1px solid var(--app-border);
+  border-top: 1px solid var(--hairline);
 }
 .change-diff-line dt {
   font-size: var(--fs-meta);
@@ -32,7 +31,7 @@
   text-decoration: line-through;
   text-decoration-thickness: 1px;
 }
-.change-diff-before:has(.item-icon, img) {
+.change-diff-before:has(img) {
   text-decoration: none;
 }
 .change-diff-after {
@@ -45,100 +44,17 @@
 
 /* RYT-221: the proposer's word on why the item is fair. */
 .balance-note {
-  margin-top: 12px;
-  padding: 8px 12px;
-  border: 1px solid var(--app-border);
-  border-radius: 6px;
-  background: var(--app-raised);
+  padding-top: 12px;
+  border-top: 1px solid var(--hairline);
 }
 
-/* RYT-222: a labelled switch: a 44px row, the off track ringed in the theme's muted ink. */
+/* RYT-222: a labelled switch: a 44px row. */
 .take-switch .mantine-Switch-body {
   align-items: center;
   min-height: 44px;
 }
-.take-switch .mantine-Switch-input:not(:checked) + .mantine-Switch-track {
-  box-shadow: inset 0 0 0 1.5px var(--app-muted);
-}
-.take-switch .mantine-Switch-input:not(:checked) + .mantine-Switch-track .mantine-Switch-thumb {
-  background-color: var(--app-muted);
-  border-color: var(--app-muted);
-}
 
-/* RYT-224: the Player's notes on their own copy, under the item's description. */
-.item-card-notes {
-  display: grid;
-  gap: 2px;
-  margin-bottom: 14px;
-}
-
-/* "Start from an existing item" results. */
-.start-option {
-  gap: 10px;
-}
-.start-option-name {
-  flex: 1;
-  min-width: 0;
-}
-.start-option-kind {
-  color: var(--app-muted);
-  font-size: var(--fs-tag);
-}
-
-/* The optional second language: a quiet disclosure, closed until it holds text. */
-.forge-second {
-  border-top: 1px solid var(--app-border);
-  padding-top: 6px;
-}
-.forge-second-toggle {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  min-height: 52px;
-  padding: 6px 4px;
-  border-radius: 10px;
-  color: var(--app-text);
-  text-align: start;
-}
-.forge-second-toggle:hover {
-  background: var(--app-raised);
-}
-.forge-second-copy {
-  display: grid;
-  flex: 1;
-  min-width: 0;
-}
-.forge-second-title {
-  font-weight: 600;
-}
-.forge-second-hint {
-  color: var(--app-muted);
-  font-size: var(--fs-meta);
-}
-.forge-second-chevron {
-  flex-shrink: 0;
-  color: var(--app-muted);
-  transition: transform 160ms ease;
-}
-.forge-second-toggle[aria-expanded='true'] .forge-second-chevron {
-  transform: rotate(180deg);
-}
-
-/* Player add: description of the pick above the amount, and the route to a proposal. */
-.pick-description {
-  display: -webkit-box;
-  margin-bottom: 8px;
-  overflow: hidden;
-  color: var(--app-muted);
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 4;
-}
-.propose-link {
-  align-self: flex-start;
-}
-
-/* The Player's proposals beside the satchel: a short ledger, the status in words. */
+/* The Player's proposals beside the satchel, the status in words. */
 .proposal-shelf {
   display: grid;
   gap: 8px;
@@ -146,41 +62,13 @@
 .shelf-title {
   font-size: var(--fs-h3);
 }
-.proposal-list,
-.review-list {
-  display: grid;
-  margin: 0;
-  padding: 0;
-  border: 1px solid var(--app-border);
-  border-radius: 12px;
-  background: var(--app-surface);
-  list-style: none;
-  overflow: hidden;
-}
 .proposal-row {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  padding: 8px 12px;
-  border-bottom: 1px solid var(--app-border);
-}
-.proposal-row:last-child,
-.review-list > li:last-child .review-row {
-  border-bottom: 0;
-}
-.proposal-body {
-  display: grid;
-  flex: 1;
-  min-width: 0;
-  gap: 2px;
-}
-.proposal-name {
-  font-weight: 600;
+  flex-wrap: nowrap !important;
 }
 .proposal-qty {
   color: var(--app-muted);
   font-weight: 400;
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: lining-nums tabular-nums;
 }
 .proposal-status {
   display: inline-flex;
@@ -189,8 +77,7 @@
   color: var(--app-muted);
   font-size: var(--fs-meta);
 }
-.proposal-row[data-status='accepted'] .proposal-status,
-.proposal-row[data-status='merged'] .proposal-status {
+.proposal-row:is([data-status='accepted'], [data-status='merged']) .proposal-status {
   color: var(--success);
 }
 .proposal-row[data-status='rejected'] .proposal-status {
@@ -199,62 +86,57 @@
 .proposal-note {
   font-style: italic;
 }
-
-/* DM review rows: the whole row opens the proposal. */
+.proposal-withdraw {
+  flex: none;
+  min-height: 44px;
+  padding-inline: 8px;
+}
 .review-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  min-height: 56px;
-  padding: 8px 12px;
-  border-bottom: 1px solid var(--app-border);
-  color: var(--app-text);
+  flex-wrap: nowrap;
 }
-.review-row:hover {
-  background: var(--app-raised);
+.review-row > svg {
+  flex: none;
+  color: var(--app-muted);
 }
-.review-row:focus-visible {
-  outline-offset: -3px;
+.review-name {
+  margin: 0;
+  font-family: var(--font-title);
+  font-size: var(--fs-h2);
+  font-weight: 600;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
 }
-
-.store-template-mark {
-  display: inline-flex;
-  margin-inline-start: 6px;
-  color: var(--app-accent-secondary);
-  vertical-align: -1px;
+/* The answer to the last proposal, said above what is left (the shared rail line). */
+.review-result {
+  margin: 0 0 var(--mantine-spacing-sm);
+  font-weight: 600;
 }
 
-/* Merge: what goes and what stays, then the impact in plain lines. */
+/* Merge: what goes and what stays, then what it touches in plain lines. */
 .merge-pair {
   display: grid;
-  grid-template-columns: 1fr auto 1fr;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
   gap: 8px;
 }
 .merge-side {
-  display: flex;
-  align-items: center;
-  gap: 10px;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
   min-width: 0;
-  padding: 10px;
-  border: 1px solid var(--app-border);
-  border-radius: 12px;
-  background: var(--app-surface);
+  text-align: center;
 }
-.merge-side[data-role='source'] {
-  border-style: dashed;
-}
-.merge-side[data-role='target'] {
-  border-color: var(--app-accent);
-}
-.merge-side > span {
+.merge-side > span:last-child {
   display: grid;
   min-width: 0;
 }
+.merge-side[data-role='source'] .merge-side-name {
+  text-decoration: line-through;
+  text-decoration-color: var(--app-muted);
+}
 .merge-side-label {
   color: var(--app-muted);
-  font-size: var(--fs-tag);
+  font-size: var(--fs-meta);
 }
 .merge-side-name {
   font-weight: 600;
@@ -263,296 +145,30 @@
 .merge-arrow {
   color: var(--app-muted);
 }
-.merge-impact {
+/* What deleting or merging an item touches, one ruled part. */
+.item-impact {
   display: grid;
-  gap: 6px;
+  gap: 8px;
   margin: 0;
-  padding-inline-start: 1.1rem;
-}
-
-/* Load bar: the container that lightens the load, named under the track. */
-.balance-relief {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-top: 1.6em;
-  color: var(--app-muted);
-}
-.balance-relief svg {
-  flex-shrink: 0;
-  color: var(--success);
-}
-.balance-relief.is-idle svg {
-  color: var(--app-muted);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .forge-second-chevron {
-    transition: none;
-  }
-}
-
-/* The answer to the last proposal, said above what is left (the shared rail line). */
-.review-result {
-  margin: 0 0 var(--mantine-spacing-sm);
-  font-weight: 600;
-}
-
-/* RYT-206: the item form as a wide window in three steps, the live card in a column beside it on
-   wide screens; a full screen on phones with the card as one row above the steps. */
-.forge-modal-body {
-  padding-bottom: 0;
-  container: forge-body / inline-size;
-}
-.forge-layout {
-  display: grid;
-  gap: 24px;
-  align-items: start;
-}
-.forge-layout[data-aside] {
-  grid-template-columns: minmax(12rem, 15rem) minmax(0, 1fr);
-}
-.forge-main {
-  min-width: 0;
-  container: forge-main / inline-size;
-}
-/* The card beside the form needs room: below about 52em of window the card becomes one row above
-   the steps, as on phones. Em units follow the text size. */
-.forge-compact-preview:not([data-phone]) {
-  display: none;
-}
-@container forge-body (max-width: 52em) {
-  .forge-layout[data-aside] {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .forge-aside {
-    display: none;
-  }
-  .forge-compact-preview:not([data-phone]) {
-    display: block;
-  }
-}
-.forge-aside {
-  position: sticky;
-  top: calc(var(--mantine-spacing-md) * 2 + 44px);
-}
-.forge-aside .forge-preview {
-  position: static;
-  flex-direction: column;
-  align-items: stretch;
-}
-.forge-preview[data-large] .forge-preview-glyph {
-  width: 100%;
-  height: auto;
-  aspect-ratio: 1;
-  border-radius: 12px;
-}
-.forge-preview[data-large] .forge-preview-glyph img {
-  width: 100%;
-  height: 100%;
-}
-.forge-preview[data-large] .forge-preview-text {
-  -webkit-line-clamp: 6;
-}
-
-/* The steps: numbered because they are a sequence; the current one in accent ink. */
-.forge-steps {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 4px;
-  margin: 0;
-  padding: 0 0 6px;
+  padding: 12px 0;
+  border-block: 1px solid var(--rule);
   list-style: none;
-  border-bottom: 1px solid var(--app-border);
 }
-.forge-step {
+.item-impact.is-plain {
+  padding-inline-start: 1.1rem;
+  list-style: disc;
+}
+.item-impact > li:has(> svg) {
   display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  min-height: 44px;
-  padding: 4px 6px;
-  border-radius: 10px;
-  color: var(--app-muted);
-  font-size: var(--fs-meta);
-  line-height: 1.2;
-  text-align: start;
+  gap: 10px;
 }
-.forge-step:not(:disabled):hover {
-  background: var(--app-raised);
-  color: var(--app-text);
-}
-.forge-step:disabled {
-  opacity: 0.55;
-  cursor: default;
-}
-.forge-step[aria-current='step'] {
-  color: var(--app-text);
-  font-weight: 700;
-}
-.forge-step-mark {
-  display: grid;
-  place-items: center;
+.item-impact svg {
   flex: none;
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  border: 1.5px solid var(--app-border);
-  font-variant-numeric: tabular-nums;
-}
-.forge-step[aria-current='step'] .forge-step-mark {
-  border-color: var(--app-accent);
-  color: var(--app-accent);
-}
-.forge-step[data-done] .forge-step-mark:has(svg) {
-  background: var(--app-accent);
-  border-color: var(--app-accent);
-  color: var(--app-on-accent);
-}
-.forge-step-name {
-  min-width: 0;
-  overflow-wrap: break-word;
-  hyphens: auto;
-}
-/* Narrow: the three numbers stay, and only the current step says its name. */
-@container forge-main (max-width: 30em) {
-  .forge-step:not([aria-current='step']) .forge-step-name {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-  .forge-steps {
-    display: flex;
-  }
-  .forge-steps > li {
-    flex: none;
-  }
-  .forge-steps > li:has([aria-current='step']) {
-    flex: 1 1 auto;
-    min-width: 0;
-  }
-  .forge-step:not([aria-current='step']) {
-    justify-content: center;
-    min-width: 44px;
-  }
-}
-.forge-step-body {
-  padding-top: 4px;
-}
-/* One height for every step: the fields scroll and the footer stays put, so a second tap on Next
-   never lands on the next step's fields or outside the window. */
-.forge-form {
-  display: flex;
-  flex-direction: column;
-  height: min(46rem, calc(90dvh - 6.5rem));
-}
-.forge-modal[data-full-screen] .forge-form {
-  height: calc(100dvh - 5.5rem);
-}
-.forge-form > .forge-layout {
-  /* Holds the hidden step names, so they never spill past the dialog and scroll the page. */
-  position: relative;
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding-inline: 2px;
-}
-.forge-form .forge-aside {
-  top: 0;
-}
-
-/* Both languages side by side, each under its own name. */
-.forge-languages {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 20px;
-}
-@container forge-main (max-width: 34em) {
-  .forge-languages {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-.forge-language > legend {
-  margin-bottom: 8px;
-  font-family: Georgia, Cambria, serif;
-  font-size: var(--fs-h3);
-}
-.forge-language-tabs .mantine-Tabs-tab {
-  min-height: 44px;
-}
-
-/* The footer: the step count, then Back, Next and the save on the right. */
-.forge-dock-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 8px;
-}
-.forge-dock-reason {
-  flex: 1 1 12rem;
-  min-width: 0;
-}
-.forge-modal .forge-dock {
-  position: static;
-  flex: none;
-  margin-top: 12px;
-  padding: 12px 0 16px;
-  border-top: 1px solid var(--app-border);
-  background: var(--mantine-color-body);
-}
-
-/* How a new item starts: three rows that read as choices, not buttons. */
-.forge-way {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  min-height: 64px;
-  padding: 10px 14px;
-  border: 1px solid var(--app-border);
-  border-radius: 12px;
-  background: var(--app-surface);
-  color: var(--app-accent);
-}
-.forge-way:hover {
-  border-color: color-mix(in srgb, var(--app-accent) 55%, var(--app-border));
-  background: var(--app-raised);
-}
-.forge-way-copy {
-  display: grid;
-  gap: 2px;
-  min-width: 0;
-}
-.forge-way-title {
-  color: var(--app-text);
-  font-weight: 700;
-}
-.forge-way-hint {
+  margin-top: 2px;
   color: var(--app-muted);
-  font-size: var(--fs-meta);
 }
-@media (max-width: 47.99em) {
-  .forge-step-name {
-    font-size: var(--fs-tag);
-  }
-  .forge-dock-reason:empty {
-    display: none;
-  }
-  .forge-dock-row > .mantine-Button-root {
-    flex: 1 1 auto;
-  }
-}
-/* Six rarities in one row need room; a narrow form (or large text) takes them in two rows. */
-@container forge-main (max-width: 36em) {
-  .forge-rarity-row {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-/* RYT-224, RYT-220: the DM's choices on a proposal, each a 44px card with its own hint. */
+
+/* RYT-224, RYT-220: the DM's choices on a proposal, each with its own hint. */
 .apply-choices {
   display: grid;
   gap: 8px;
@@ -566,7 +182,7 @@
   cursor: pointer;
 }
 .apply-choice:focus-visible {
-  outline: 2px solid var(--app-focus, var(--app-accent));
+  outline: 3px solid var(--app-focus);
   outline-offset: 2px;
 }
 .apply-choice-text {

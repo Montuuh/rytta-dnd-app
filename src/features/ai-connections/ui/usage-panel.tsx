@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/features/auth'
 import { usageQuery } from '../api'
 import { byTool } from '../domain/usage'
+import '@/shared/ui/rows.css'
 import './ai-connections.css'
 
 const ranges = [7, 30, 90] as const
@@ -61,40 +62,39 @@ export function McpUsagePanel() {
           ) : (
             <>
               <h3 className="ai-campaign-subtitle">{t('superAdmin.mcp.byTool')}</h3>
-              <ul className="ai-usage-list">
+              <ul className="rows">
                 {tools.map((tool) => (
-                  <li key={tool.tool} className="ai-usage-row">
-                    <code className="ai-usage-tool">{tool.tool}</code>
-                    <span className="ai-usage-meta">
-                      {t('superAdmin.mcp.inCampaigns', { count: tool.campaigns })}
+                  <li key={tool.tool} className="rows-line">
+                    <span className="rows-words">
+                      <code className="ai-usage-tool">{tool.tool}</code>
+                      <span className="rows-note">
+                        {t('superAdmin.mcp.inCampaigns', { count: tool.campaigns })}
+                      </span>
                     </span>
-                    <span className="ai-usage-calls tabular">{number.format(tool.calls)}</span>
+                    <span className="rows-value">{number.format(tool.calls)}</span>
                   </li>
                 ))}
               </ul>
               <h3 className="ai-campaign-subtitle">{t('superAdmin.mcp.byCampaign')}</h3>
-              <ul className="ai-usage-list">
+              <ul className="rows">
                 {usage.data.rows.map((row) => (
-                  <li
-                    key={`${row.tool}-${row.campaign_id ?? 'none'}`}
-                    className="ai-usage-row ai-usage-row-wide"
-                  >
-                    <span className="ai-usage-name">
+                  <li key={`${row.tool}-${row.campaign_id ?? 'none'}`} className="rows-line">
+                    <span className="rows-words">
                       <code className="ai-usage-tool">{row.tool}</code>
-                      <span className="ai-usage-meta user-copy">
+                      <span className="rows-note user-copy">
                         {row.campaign_name || t('superAdmin.mcp.noCampaign')}
                       </span>
+                      <span className="rows-note tabular">
+                        {t('superAdmin.mcp.outcomes', {
+                          ok: row.ok,
+                          pending: row.pending,
+                          refused: row.refused,
+                          limited: row.rate_limited,
+                          errors: row.errors,
+                        })}
+                      </span>
                     </span>
-                    <span className="ai-usage-meta tabular">
-                      {t('superAdmin.mcp.outcomes', {
-                        ok: row.ok,
-                        pending: row.pending,
-                        refused: row.refused,
-                        limited: row.rate_limited,
-                        errors: row.errors,
-                      })}
-                    </span>
-                    <span className="ai-usage-calls tabular">{number.format(row.calls)}</span>
+                    <span className="rows-value">{number.format(row.calls)}</span>
                   </li>
                 ))}
               </ul>

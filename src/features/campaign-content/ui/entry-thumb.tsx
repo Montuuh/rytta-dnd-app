@@ -1,11 +1,15 @@
 import { useQuery } from '@tanstack/react-query'
-import { PawPrint, ScrollText, Shield, Sparkles, Swords } from 'lucide-react'
 import { creatureArtQuery, creatureArtUrl } from '@/features/bestiary'
 import { isPackImagePath, packImageOptions } from '@/shared/api/pack-images'
 import { ItemMedia } from '@/shared/ui/kit/item'
 import { paintingUrl } from '@/shared/lib/paintings'
 import { artUrl, itemPaintingUrl } from '@/shared/ui/art-url'
 import { usePicture } from '@/shared/ui/use-picture'
+import { ChestGlyph } from '@/shared/ui/glyphs/drawings/chest'
+import { DragonGlyph } from '@/shared/ui/glyphs/drawings/dragon'
+import { HelmGlyph } from '@/shared/ui/glyphs/drawings/helm'
+import { ScrollGlyph } from '@/shared/ui/glyphs/drawings/scroll'
+import { WandGlyph } from '@/shared/ui/glyphs/drawings/wand'
 
 // The classes the app has a painted emblem for. Kept here: importing the characters feature
 // from this panel closes an import cycle through campaigns and inventory.
@@ -24,7 +28,12 @@ const paintedClasses = new Set([
   'wizard',
 ])
 
-const glyph = { creature: PawPrint, spell: Sparkles, class: Shield, item: Swords } as const
+const glyph = {
+  creature: DragonGlyph,
+  spell: WandGlyph,
+  class: HelmGlyph,
+  item: ChestGlyph,
+} as const
 
 /**
  * RYT-184: the picture beside an entry: its own (published with the pack), else the app's painting
@@ -55,7 +64,7 @@ export function EntryThumb({
   // While its own picture is being signed nothing shows, so the painting never flashes first.
   const waiting = Boolean(own) && signed.isPending
   const picture = usePicture(...(waiting ? [] : [signed.data, painting, category]))
-  const Glyph = (glyph as Record<string, typeof ScrollText>)[entry.kind] ?? ScrollText
+  const Glyph = (glyph as Record<string, typeof ScrollGlyph>)[entry.kind] ?? ScrollGlyph
   return (
     <ItemMedia
       variant="image"

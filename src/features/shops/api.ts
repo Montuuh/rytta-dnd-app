@@ -1,3 +1,4 @@
+import { useSyncExternalStore } from 'react'
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '@/features/auth'
 import { useCampaign, useCampaignView } from '@/features/campaigns'
@@ -11,7 +12,7 @@ import {
   listOrders,
   shopImageUrl,
 } from './data/repository'
-import { ShopError, type ShopAction } from './domain/shops'
+import { intentOf, knownAfter, ShopError, type ShopAction } from './domain/shops'
 
 export const storefrontQuery = (userId: string, campaignId: string, characterId: string) =>
   queryOptions({
@@ -46,7 +47,41 @@ export const ordersQuery = (userId: string, campaignId: string, characterId: str
  */
 export const liveOrders = { refetchInterval: 5_000, refetchIntervalInBackground: false } as const
 
-/** Every shop mutation refreshes campaign-scoped data: gold, stock and inventory move together. */
+type Sent = { scope: string; action: ShopAction }
+// What left and has no answer yet. It outlives the screen that sent it, which shows it again.
+let unanswered: readonly Sent[] = []
+const watchers = new Set<() => void>()
+const setUnanswered = (next: readonly Sent[]) => {
+  unanswered = next
+  for (const tell of watchers) tell()
+}
+const watch = (tell: () => void) => {
+  watchers.add(tell)
+  return () => void watchers.delete(tell)
+}
+/** The sale or the purchase of a character that nobody knows whether it was done. */
+export function useUnansweredOrder<Kind extends 'sell' | 'checkout'>(
+  campaignId: string,
+  characterId: string | undefined,
+  kind: Kind,
+) {
+  const { state } = useAuth()
+  const scope = `${state.user?.id}:${campaignId}`
+  const all = useSyncExternalStore(watch, () => unanswered)
+  const found = all.find(
+    (sent) =>
+      sent.scope === scope &&
+      sent.action.kind === kind &&
+      'characterId' in sent.action &&
+      sent.action.characterId === characterId,
+  )
+  return (found?.action as Extract<ShopAction, { kind: Kind }> | undefined) ?? null
+}
+
+/**
+ * Every shop mutation refreshes campaign-scoped data: gold, stock and inventory move together. The
+ * same thing asked again before the server has answered is the same request, so it is done once.
+ */
 export function useShopAction(campaignId: string) {
   const { state, controller } = useAuth()
   const userId = state.user?.id
@@ -55,9 +90,27 @@ export function useShopAction(campaignId: string) {
     retry: false,
     networkMode: 'always',
     mutationFn: async (action: ShopAction) => {
-      if (!navigator.onLine || !userId || controller?.getSnapshot().user?.id !== userId)
-        throw new ShopError('unavailable')
-      return changeShop(campaignId, action)
+      const scope = `${userId}:${campaignId}`
+      const intent = intentOf(action)
+      const prior = unanswered.find(
+        (sent) => sent.scope === scope && intentOf(sent.action) === intent,
+      )
+      const sent = prior ?? { scope, action }
+      const settle = () => setUnanswered(unanswered.filter((other) => other !== sent))
+      try {
+        if (!navigator.onLine || !userId || controller?.getSnapshot().user?.id !== userId)
+          throw new ShopError('unavailable')
+        if (!prior && 'requestId' in action) setUnanswered([...unanswered, sent])
+        const result = await changeShop(campaignId, sent.action)
+        settle()
+        return result
+      } catch (error) {
+        const code = error instanceof ShopError ? error.code : 'unavailable'
+        const known = knownAfter(Boolean(prior), code)
+        if (known === 'lost') throw new ShopError('lost')
+        settle()
+        throw error
+      }
     },
     onSettled: async (_data, error) => {
       if (controller?.getSnapshot().user?.id !== userId) return

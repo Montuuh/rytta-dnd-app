@@ -60,6 +60,13 @@ describe('RYT-008 glossary search', () => {
     expect(conditions.every((h) => h.entry.category === 'condition')).toBe(true)
   })
 
+  it('matches every word on its own, with a small mistake in each (RYT-257)', () => {
+    expect(ids(searchGlossary(es, 'bola fuego'))[0]).toBe('spell.fireball')
+    expect(ids(searchGlossary(es, 'bola de fugo'))[0]).toBe('spell.fireball')
+    expect(ids(searchGlossary(es, 'fire wall'))[0]).toBe('spell.wall-of-fire')
+    expect(ids(searchGlossary(es, 'bola de fuego'))).not.toContain('spell.wall-of-fire')
+  })
+
   it('returns nothing for blank queries and unknown words', () => {
     expect(searchGlossary(es, '   ')).toEqual([])
     expect(searchGlossary(es, 'zzzqqq')).toEqual([])

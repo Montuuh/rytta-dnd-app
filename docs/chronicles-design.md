@@ -1,7 +1,8 @@
 # Chronicles: design analysis
 
 Status: agreed with the owner. All seven rounds are answered (2026-12-03 and 2026-12-04, sections 2, 4,
-5, 6, 7, 8 and 9). RYT-213 (the cast), RYT-009 (the album), RYT-214/215 (Hilos) and RYT-216 (the Libro) are built. ADR 065 records the decisions. The deliveries are RYT-213 to RYT-219, plus RYT-009,
+5, 6, 7, 8 and 9). Section 11 has the entry to the module, answered on 2026-12-21 (RYT-258, ADR 075); it
+revises R4 and R8. RYT-213 (the cast), RYT-009 (the album), RYT-214/215 (Hilos) and RYT-216 (the Libro) are built. ADR 065 records the decisions. The deliveries are RYT-213 to RYT-219, plus RYT-009,
 which becomes the album. They replace RYT-009 as first written and the relationship half of
 RYT-012.
 
@@ -134,17 +135,17 @@ note.
 The third options page had a working cast list and person card at tablet and phone width, checked
 in a browser. The owner accepted every recommendation:
 
-| Question                    | Decision                                                                                                                                               |
-| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| R1 The cast list            | Rows grouped by place or by faction: shape and faction colour, name, status after the chosen episode and role; search also matches aliases             |
-| R2 Where the card opens     | Beside the list on tablet and as a bottom sheet on the phone, as in the quest journal; Back or Escape closes the sheet                                 |
-| R3 Adding a status or event | A composer under the life line: status or milestone, the episode already set to the one shown, certainty and DM only, without leaving the card         |
-| R4 The moment in the story  | A stepper "After ep. N" above the cast that changes every status in the list and the card; it starts at the latest episode                             |
-| R5 History and restore      | A history panel per person covering the person, the life line and the note, with author and time; restoring writes a new change                        |
-| R6 Removing someone         | Archive from the card menu, with Undo; "Archived (n)" at the end of the list brings people back; mentions keep working                                 |
-| R7 DM secrets               | A person, a status or a milestone can be DM only; the DM note sits in a dashed box at the end of the card; "View as player" checks what the table sees |
-| R8 Moving between places    | Tabs under the title for Book, Threads, Album and Cast, each with its own address; the module opens on Cast while the others are not built             |
-| R9 Episodes                 | Episode numbers are free: writing "ep. 10" is enough; the title and date of an episode are optional and can be added at any time                       |
+| Question                    | Decision                                                                                                                                                          |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| R1 The cast list            | Rows grouped by place or by faction: shape and faction colour, name, status after the chosen episode and role; search also matches aliases                        |
+| R2 Where the card opens     | Beside the list on tablet and as a bottom sheet on the phone, as in the quest journal; Back or Escape closes the sheet                                            |
+| R3 Adding a status or event | A composer under the life line: status or milestone, the episode already set to the one shown, certainty and DM only, without leaving the card                    |
+| R4 The moment in the story  | A stepper "After ep. N" above the cast that changes every status in the list and the card; it starts at the latest episode. Revised in section 11                 |
+| R5 History and restore      | A history panel per person covering the person, the life line and the note, with author and time; restoring writes a new change                                   |
+| R6 Removing someone         | Archive from the card menu, with Undo; "Archived (n)" at the end of the list brings people back; mentions keep working                                            |
+| R7 DM secrets               | A person, a status or a milestone can be DM only; the DM note sits in a dashed box at the end of the card; "View as player" checks what the table sees            |
+| R8 Moving between places    | Tabs under the title for Book, Threads, Album and Cast, each with its own address; the module opens on Cast while the others are not built. Revised in section 11 |
+| R9 Episodes                 | Episode numbers are free: writing "ep. 10" is enough; the title and date of an episode are optional and can be added at any time                                  |
 
 ## 6. Round four: the album (2026-12-03)
 
@@ -263,3 +264,36 @@ Tab still reaches the notice's Undo. Undo and Redo in the phone's More tools say
 what they did under their buttons. Far away, a line between two zones around the
 party bows away from the party zone and is lighter: the lines that cross the middle are the ones
 that end there.
+
+## 11. The cover and one summary per session (2026-12-21)
+
+The audit found that Crónicas received everyone on an empty cast without saying where to start. The
+owner answered a new options page with the recommended option of every question:
+
+| Question               | Decision                                                                                                                                                  |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| H1 The entry           | A cover: the campaign's painting, "La última vez" with the last summary and the earlier episodes on a thread; the other places one touch away             |
+| H2 An empty cover      | Three first steps for the whole table that tick themselves: tell the first session, note who you met, upload a picture                                    |
+| H3 Growing             | At first only the cover; Cast, Album and Threads appear with their first element or from "+", and the Book when an episode grows into a chapter           |
+| H4 Existing chronicles | Complete as they were, with the cover in front                                                                                                            |
+| H5 One home            | The summary of a session is the summary of its episode's chapter; the close writes it there and the next close does not overwrite it                      |
+| H6 Who writes it       | Anyone at the table; at the close the DM checks a draft                                                                                                   |
+| H7 How                 | One box with three optional prompts, a title and an optional picture                                                                                      |
+| H8 Episodes            | "Episodio 3" written out; the selector shows from the second episode on and reads "Cómo estaba todo tras el episodio 3" ("Tras el episodio 3" in Threads) |
+| H9 Party               | "La última vez" as one line at the top of Party that opens the cover, only when there is a summary                                                        |
+
+The decisions on the technical plan (T1 to T7) are in [the ticket's design](evidence/RYT-258/design.md) and
+the result in [ADR 075](decisions/075-chronicles-opens-on-a-cover-and-grows-with-the-table.md).
+
+## 12. What the DM showed (2026-12-23)
+
+"Mostrado" is a wall inside the Album with what the DM put on the phones (RYT-266): pictures, letters, notes,
+posters and story cards, by episode. Each Player has their own, and nothing there says what others were
+shown. The DM sees all of it with who opened each one, shows it again or takes it away. Without a title it is
+named by its hour. What the DM sent without "Se lo quedan" never comes here.
+
+What this module called "Mostrar a la mesa", which stops hiding an entry, is "Revelar": the entry was always in
+the module, and now the table reads it. "Mostrar" is for the phones.
+
+The decisions are in [the ticket's design](evidence/RYT-266/design.md) and the result in
+[ADR 081](decisions/081-what-the-dm-shows-is-a-copy-for-chosen-people.md).

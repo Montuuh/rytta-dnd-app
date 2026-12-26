@@ -1,0 +1,62 @@
+/* RYT-265 (G3): the table the group's things lie on. Its wood is shared/ui/wood.css. */
+.stash-table {
+  padding: 0 6px 14px;
+}
+.stash-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 12px;
+  min-height: 68px;
+  padding: 0 6px 0 12px;
+}
+.stash-title {
+  margin: 0;
+  font-family: var(--font-title);
+  font-size: var(--fs-h2);
+  font-weight: 600;
+  line-height: 1.2;
+  text-shadow: var(--wood-letter);
+}
+.stash-title:focus {
+  outline: none;
+}
+.stash-place {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 14px;
+  min-height: calc(var(--thing-size) + 4.25rem);
+  padding-top: 14px;
+}
+.stash-place > span {
+  width: 76px;
+  height: 76px;
+  border-radius: 40%; /* style-ok: the shape of what is to come, not a corner */
+  background: var(--wood-light);
+}
+.stash-place > span + span {
+  width: 64px;
+  height: 12px;
+  border-radius: var(--r-2);
+}
+@media (min-width: 48em) {
+  .stash-table {
+    padding: 0 12px 18px;
+  }
+  .stash-head {
+    min-height: 80px;
+    padding: 0 10px 0 14px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .stash-table[aria-busy] .stash-place {
+    animation: stash-wait 1.6s ease-in-out infinite alternate;
+  }
+  @keyframes stash-wait {
+    to {
+      opacity: 0.45;
+    }
+  }
+}

@@ -5,9 +5,11 @@ import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/features/auth'
 import { Modal } from '@/shared/ui/overlays'
 import { usePhone } from '@/shared/ui/use-viewport'
+import { LoadError } from '@/shared/ui/load-error'
 import { removalImpactQuery } from '../api'
 import type { ItemDefinition } from '../domain/item'
-import { ItemIcon } from './item-icon'
+import { ItemThing } from './item-thing'
+import '@/shared/ui/rows.css'
 import { useItemText } from './item-text'
 
 /**
@@ -79,30 +81,24 @@ export function RemovalConfirm({
           </Group>
         )}
         {impact.isError && (
-          <Alert color="red" role="alert">
-            {t('query.error')}{' '}
-            <Button variant="subtle" onClick={() => void impact.refetch()}>
-              {t('common.retry')}
-            </Button>
-          </Alert>
+          <LoadError look="line" error={impact.error} onRetry={() => void impact.refetch()} />
         )}
-        <ul className="pick-confirm-list">
+        <ul className="rows pick-confirm-list">
           {items.map((item) => {
             const line = consequence(item)
             const open = (byId.get(item.id)?.open_orders ?? 0) > 0
             return (
-              <li key={item.id} className="pick-confirm-row" data-blocked={open || undefined}>
-                <ItemIcon
-                  icon={item.icon}
-                  imagePath={item.image_path}
-                  category={item.category}
-                  basicKey={item.basic_key}
-                  size={40}
-                  frame={`store-glyph rarity-${item.rarity}`}
-                />
-                <span className="pick-confirm-body">
-                  <span className="pick-row-name user-copy">{text.nameOf(item)}</span>
-                  {line && <span className="pick-confirm-line user-copy">{line}</span>}
+              <li
+                key={item.id}
+                className="rows-line pick-confirm-row"
+                data-blocked={open || undefined}
+              >
+                <span className="rows-face" aria-hidden="true">
+                  <ItemThing item={item} size={44} />
+                </span>
+                <span className="rows-words">
+                  <span className="rows-name user-copy">{text.nameOf(item)}</span>
+                  {line && <span className="rows-note pick-confirm-line user-copy">{line}</span>}
                 </span>
               </li>
             )
@@ -117,7 +113,7 @@ export function RemovalConfirm({
         )}
         <Stack gap="xs">
           <Button
-            className="danger-solid"
+            color="red"
             size="md"
             disabled={!impact.data || blocked.length > 0}
             leftSection={<PackageMinus size={18} aria-hidden="true" />}

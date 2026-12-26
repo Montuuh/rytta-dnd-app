@@ -3,6 +3,7 @@ import { Loader, Text, Tooltip, UnstyledButton } from '@mantine/core'
 import { ArrowLeftRight } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { formatWhen } from '@/features/inventory'
+import '@/shared/ui/rows.css'
 import { useTrades } from './context'
 import { SummaryList } from './dialogs'
 
@@ -72,7 +73,7 @@ export function TradeHistory() {
       <h2 id="trade-history-heading" className="trade-history-title">
         {t('trade.history.title')}
       </h2>
-      <ol className="trade-history-list">
+      <ol className="rows">
         {history.map((entry) => (
           <li key={entry.id} className="trade-history-entry">
             <div className="trade-history-head">

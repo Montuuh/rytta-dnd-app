@@ -1,5 +1,28 @@
 /* ADR 032 tabletop. Field-journal tokens around a map drawn in the same journal (design-flow.md). */
 
+/* What is drawn over a map is the same in every theme: the map does not change with it. */
+:root {
+  --tt-night: #140f0b;
+  --tt-void: #0b0806;
+  --tt-mat: #1b1712;
+  --tt-stone: #6e655a;
+  --tt-amber: #eda145;
+  --tt-gold: #f6c478;
+  --tt-cream: #f5ebd6;
+  --tt-sand: #cbb699;
+  --tt-parchment: #f2e6cc;
+  --tt-parchment-edge: #c9b48a;
+  --tt-sepia: #2b1d10;
+  --tt-card: #ecdfc4;
+}
+/* The screens that stay dark take Hearth's materials (`.dark-ground`) and these inks. */
+.tt-table .dark-ground {
+  --app-text: var(--tt-cream);
+  --app-muted: var(--tt-sand);
+  --app-focus: var(--tt-gold);
+  --warn: var(--tt-gold);
+}
+
 .tt-library {
   display: grid;
   gap: 1.25rem;
@@ -11,8 +34,9 @@
    panels and the scene plates use the room (RYT-063). Phones keep the app's own gutters. */
 @media (min-width: 48em) {
   .app-layout:has(.tt-editor, .tt-library) main {
+    --page-pad: clamp(16px, 1.5vw, 32px);
     max-width: none;
-    padding-inline: clamp(16px, 1.5vw, 32px);
+    padding-inline: var(--page-pad);
   }
 }
 
@@ -48,9 +72,8 @@
   place-items: center;
   width: 44px;
   height: 44px;
-  border-radius: 10px;
+  border-radius: var(--r-2);
   color: var(--app-text);
-  border: 1px solid var(--app-border);
 }
 .tt-back:hover {
   background: var(--app-hover);
@@ -60,7 +83,7 @@
 }
 .tt-title {
   margin: 0;
-  font-family: Georgia, Cambria, serif;
+  font-family: var(--font-title);
   font-size: var(--fs-h2);
   font-weight: 600;
   min-width: 0;
@@ -69,10 +92,35 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* RYT-262: "Nota" sits right after the title (about 92px, 44px high). While it is there the title
+   asks for less room, so the note stays on the title's row at 360px and at 150% text; the other
+   actions wrap under it as they always did. */
+.tt-head-note {
+  flex: none;
+}
+.tt-head-note:empty {
+  display: none;
+}
+.tt-head:has(.tt-head-note:not(:empty)) .tt-title {
+  flex-basis: 6rem;
+}
 .tt-head-actions {
   display: flex;
   gap: 0.5rem;
   flex-wrap: wrap;
+}
+/* A phone's title takes a second line before it is cut, also lying down. */
+.tt-editor:is(.is-phone, .is-compact) .tt-title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+/* On a phone each action finds its own room, so the map starts one row higher. */
+.tt-editor.is-phone .tt-head-actions {
+  display: contents;
 }
 .tt-seal-line {
   display: inline-flex;
@@ -88,18 +136,14 @@
   width: 1.75rem;
   height: 1.75rem;
   border-radius: 50%;
-  background: var(--app-accent);
-  color: var(--app-on-accent);
-  box-shadow:
-    0 0 0 3px var(--app-surface),
-    0 0 0 4px var(--app-accent);
+  background: var(--metal-body);
+  color: var(--metal-ink);
+  box-shadow: 0 0 0 1px var(--metal-edge);
 }
 .tt-seal.is-struck {
-  background: var(--app-raised);
+  background: none;
   color: var(--app-muted);
-  box-shadow:
-    0 0 0 3px var(--app-surface),
-    0 0 0 4px var(--app-border);
+  box-shadow: inset 0 0 0 1px var(--hollow-edge);
 }
 .tt-stale,
 .tt-hint-line {
@@ -141,124 +185,74 @@
   grid-template-columns: minmax(0, 1fr);
   gap: 0.375rem;
 }
-.tt-editor.is-compact .tt-tabs {
-  flex-direction: row;
-}
-.tt-editor.is-compact .tt-tab {
-  flex: 1 1 0;
-  width: auto;
-  min-height: 3rem;
-  grid-auto-flow: column;
-  align-items: center;
-  justify-content: center;
-  gap: 0.375rem;
-  border-right: 1px solid var(--app-border);
-  border-radius: 10px;
-  font-size: var(--fs-meta);
-}
 .tt-editor.is-compact .tt-dock .tt-sheet {
   position: static;
   width: auto;
   max-height: 38dvh;
-  border-radius: 14px;
-  box-shadow: none;
 }
 
 /* ------------------------------------------------------------------ the kit */
 
-.tt-kit.is-rail {
-  display: flex;
-  flex-direction: column;
-  gap: 0.375rem;
-  padding: 0.375rem;
-  border-radius: 14px;
-  background: var(--app-surface);
-  border: 1px solid var(--app-border);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
-  overflow-y: auto;
+/* One strip of leather with the tool in hand sunk; `.key-strip` gives the body and the marks. */
+.tt-kit.key-strip {
+  width: auto;
 }
-.tt-kit.is-tray {
+.tt-kit.is-rail {
+  flex-direction: column;
+  overflow: hidden auto;
+}
+.tt-kit.is-tray,
+.tt-kit.is-row {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 0.25rem;
-  padding: 0.25rem;
-  border-radius: 14px;
-  background: var(--app-surface);
-  border: 1px solid var(--app-border);
 }
-.tt-key {
+.tt-kit.is-row {
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+}
+.tt-kit.key-strip > .tt-key {
   position: relative;
   display: grid;
   justify-items: center;
   align-content: center;
   gap: 0.125rem;
-  min-width: 3.75rem;
-  min-height: 3.5rem;
-  padding: 0.375rem 0.25rem;
-  border: 1px solid transparent;
-  border-radius: 10px;
-  background: transparent;
-  color: var(--app-muted);
-  font: inherit;
-  cursor: pointer;
-  transition:
-    background 120ms ease,
-    color 120ms ease,
-    border-color 120ms ease;
-}
-.tt-kit.is-tray .tt-key,
-.tt-kit.is-row .tt-key {
   min-width: 0;
-  min-height: 3.25rem;
+  min-height: 3.375rem;
+  padding: 0.375rem 0.125rem;
 }
-.tt-kit.is-row {
-  display: grid;
-  grid-template-columns: repeat(9, minmax(0, 1fr));
-  gap: 0.25rem;
-  padding: 0.25rem;
-  border-radius: 14px;
-  background: var(--app-surface);
-  border: 1px solid var(--app-border);
+.tt-kit.is-rail.key-strip > .tt-key {
+  min-width: 4.25rem;
+  min-height: 3.625rem;
 }
-.tt-key:hover {
-  background: var(--app-hover);
-  color: var(--app-text);
+/* Keys one over another are cut across. */
+.tt-kit.is-rail > .tt-key + .tt-key:not([aria-checked='true']),
+.tt-editor:not(.is-compact) .tt-tabs > .tt-tab + .tt-tab:not([aria-expanded='true']) {
+  box-shadow:
+    inset 0 1px 0 var(--leather-cut),
+    inset 0 2px 0 var(--leather-hi);
 }
-.tt-key.is-active {
-  background: var(--app-raised);
-  color: var(--app-text);
-  border-color: var(--app-accent);
-  box-shadow: inset 0 0 0 1px var(--app-accent);
-}
-.tt-key.is-active svg {
-  color: var(--app-accent);
-}
-.tt-key:focus-visible {
-  outline: 2px solid var(--app-focus);
-  outline-offset: 2px;
+/* The tool chosen in the menu of the last key. */
+.tt-kit.key-strip > .tt-key[data-chosen],
+.tt-tabs.key-strip > .tt-tab[aria-expanded='true'] {
+  background: var(--sunk-body);
+  box-shadow: var(--sunk-shadow);
+  color: var(--sunk-ink);
 }
 .tt-key-word {
   max-width: 100%;
-  font-size: 0.75rem;
+  font-size: var(--fs-tag);
   line-height: 1.1;
   text-align: center;
   /* Hyphenate rather than cut a word in two when large text runs out of room. */
   hyphens: auto;
   overflow-wrap: break-word;
 }
-.tt-kit.is-tray .tt-key {
-  padding-inline: 0.125rem;
-}
-.tt-kit.is-tray .tt-key-word {
-  font-size: 0.6875rem;
-}
 .tt-key-letter {
   position: absolute;
   top: 0.15rem;
   right: 0.3rem;
-  font-size: 0.75rem;
-  font-family: Georgia, Cambria, serif;
-  color: var(--app-muted);
+  font-size: var(--fs-tag);
+  font-family: var(--font-title);
+  opacity: 0.75;
 }
 .tt-kit.is-tray .tt-key-letter {
   display: none;
@@ -274,10 +268,7 @@
   flex-wrap: wrap;
   gap: 0.5rem 0.875rem;
   min-height: 3rem;
-  padding: 0.375rem 0.75rem;
-  border-radius: 12px;
-  border: 1px solid var(--app-border);
-  background: var(--app-surface);
+  padding: 0.25rem 0.125rem 0.375rem;
   overflow-x: auto;
 }
 .tt-readout {
@@ -286,11 +277,10 @@
   gap: 0.5rem;
 }
 .tt-readout-feet {
-  font-family: Georgia, Cambria, serif;
+  font-family: var(--font-title);
   font-size: var(--fs-stat);
   font-weight: 600;
-  color: var(--app-accent);
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: lining-nums tabular-nums;
 }
 .tt-readout-squares,
 .tt-readout-hint {
@@ -302,11 +292,12 @@
   padding: 0 0.5rem;
   border: 0;
   background: none;
-  color: var(--app-accent);
+  color: var(--app-text);
   font: inherit;
   font-size: var(--fs-meta);
-  text-decoration: underline;
-  text-underline-offset: 3px;
+  font-weight: 600;
+  text-decoration: underline 1px var(--quiet-line);
+  text-underline-offset: 4px;
   cursor: pointer;
 }
 .tt-text-action:disabled {
@@ -319,6 +310,7 @@
   gap: 0.375rem;
 }
 .tt-tiles-compact .bst-tile {
+  align-items: center;
   min-height: 44px;
   padding: 0.375rem 0.625rem;
 }
@@ -337,7 +329,7 @@
   font-size: var(--fs-meta);
 }
 .tt-shape-glyph {
-  fill: color-mix(in srgb, var(--app-accent) 22%, transparent);
+  fill: color-mix(in srgb, currentColor 22%, transparent);
   stroke: currentColor;
   stroke-width: 1.6;
 }
@@ -346,13 +338,13 @@
   width: 0.875rem;
   height: 0.875rem;
   border-radius: 50%;
-  border: 1px solid rgba(0, 0, 0, 0.45);
+  border: 1px solid color-mix(in srgb, black 45%, transparent);
 }
 .tt-swatch.is-ink {
-  background: linear-gradient(135deg, #f2e6cc 50%, #3a2816 50%);
+  background: linear-gradient(135deg, var(--tt-parchment) 50%, var(--tt-sepia) 50%);
 }
 .tt-swatch.is-painted {
-  background: linear-gradient(135deg, #6e655a 50%, #2b241d 50%);
+  background: linear-gradient(135deg, var(--tt-stone) 50%, var(--tt-mat) 50%);
 }
 .tt-strip .tt-dial,
 .tt-dial {
@@ -376,7 +368,7 @@
 .tt-banner {
   position: absolute;
   z-index: 6;
-  top: 0.5rem;
+  top: calc(var(--notices-h) + 0.5rem);
   left: 0.5rem;
   right: 4.25rem;
   display: flex;
@@ -385,11 +377,11 @@
   flex-wrap: wrap;
   max-width: 34rem;
   padding: 0.25rem 0.25rem 0.25rem 0.875rem;
-  border-radius: 12px;
-  border: 1px solid var(--app-border);
+  border-radius: var(--r-3);
+  border: 1px solid var(--rule);
   background: var(--app-raised);
   color: var(--app-text);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  box-shadow: var(--lift-2);
 }
 .tt-banner p {
   flex: 1 1 12rem;
@@ -414,10 +406,9 @@
   inset: 0;
   /* clip, not hidden: focusing an item must never scroll the viewport under its transform. */
   overflow: clip;
-  border-radius: 14px;
-  border: 1px solid var(--app-border);
-  background:
-    radial-gradient(circle at 50% 40%, rgba(255, 255, 255, 0.025), transparent 60%), #0e0a07;
+  border-radius: var(--r-3);
+  border: 1px solid var(--rule);
+  background: var(--tt-void);
   touch-action: none;
   overscroll-behavior: contain;
   user-select: none;
@@ -455,7 +446,7 @@
 /* The keyboard cursor shows only while the board itself has keyboard focus. */
 .tt-cursor-halo {
   fill: none;
-  stroke: #140f0b;
+  stroke: var(--tt-night);
   stroke-width: calc(0.11px / var(--tt-z, 1));
   pointer-events: none;
 }
@@ -493,10 +484,10 @@
 }
 /* Universal VTT preview: area numbers in parchment plates' colours. */
 .tt-align-area {
-  font-family: Georgia, Cambria, serif;
+  font-family: var(--font-title);
   font-weight: 700;
-  fill: #f2e6cc;
-  stroke: #2b1d10;
+  fill: var(--tt-parchment);
+  stroke: var(--tt-sepia);
   paint-order: stroke;
   stroke-linejoin: round;
 }
@@ -509,15 +500,15 @@
   color: var(--app-muted);
 }
 .tt-room-numbers rect {
-  fill: rgba(242, 230, 204, 0.92);
-  stroke: rgba(43, 29, 16, 0.6);
+  fill: color-mix(in srgb, var(--tt-parchment) 92%, transparent);
+  stroke: color-mix(in srgb, var(--tt-sepia) 60%, transparent);
   stroke-width: 0.035px;
 }
 .tt-room-numbers text {
-  font-family: Georgia, Cambria, serif;
-  font-size: 0.56px;
+  font-family: var(--font-title);
+  font-size: 0.56px; /* style-ok: in px, as the box around it */
   font-weight: 700;
-  fill: #2b1d10;
+  fill: var(--tt-sepia);
 }
 .tt-map-failed {
   position: absolute;
@@ -526,7 +517,7 @@
   place-items: center;
   margin: 0;
   padding: 1em;
-  color: #f2e6cc;
+  color: var(--tt-parchment);
   text-align: center;
 }
 .tt-world-wrap {
@@ -538,7 +529,7 @@
 }
 .tt-world {
   position: relative;
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.45);
+  box-shadow: var(--lift-3);
 }
 .tt-ground {
   position: absolute;
@@ -547,8 +538,16 @@
 }
 .tt-ground[data-ground='parchment'] {
   background-image:
-    radial-gradient(circle at 20% 30%, rgba(91, 65, 40, 0.08), transparent 40%),
-    radial-gradient(circle at 80% 70%, rgba(91, 65, 40, 0.07), transparent 45%) !important;
+    radial-gradient(
+      circle at 20% 30%,
+      color-mix(in srgb, var(--tt-sepia) 8%, transparent),
+      transparent 40%
+    ),
+    radial-gradient(
+      circle at 80% 70%,
+      color-mix(in srgb, var(--tt-sepia) 7%, transparent),
+      transparent 45%
+    ) !important;
 }
 .tt-map {
   position: absolute;
@@ -594,27 +593,27 @@
   }
 }
 .tt-door-mark {
-  font-family: Georgia, Cambria, serif;
+  font-family: var(--font-title);
   pointer-events: none;
 }
 .tt-pin-disc {
   fill: var(--app-surface);
-  stroke: var(--app-accent);
+  stroke: var(--mark);
   stroke-width: 0.05;
 }
 .tt-pin.is-event .tt-pin-disc {
-  fill: var(--app-accent);
+  fill: var(--metal-2);
   stroke: var(--app-surface);
 }
 .tt-pin-glyph {
   fill: none;
-  stroke: var(--app-accent);
+  stroke: var(--app-text);
   stroke-width: 0.045;
   stroke-linejoin: round;
 }
 .tt-pin.is-event .tt-pin-glyph {
-  fill: var(--app-on-accent);
-  stroke: var(--app-on-accent);
+  fill: var(--metal-ink);
+  stroke: var(--metal-ink);
 }
 .tt-pin.is-fired .tt-pin-disc {
   fill: var(--app-raised);
@@ -656,11 +655,11 @@ button.tt-token:focus-visible {
   outline: calc(3px / var(--tt-z, 1)) solid var(--app-focus);
   outline-offset: calc(2px / var(--tt-z, 1));
   border-radius: 50%;
-  box-shadow: 0 0 0 calc(6px / var(--tt-z, 1)) rgba(20, 15, 11, 0.75);
+  box-shadow: 0 0 0 calc(6px / var(--tt-z, 1)) color-mix(in srgb, var(--tt-night) 75%, transparent);
 }
 .tt-token.is-dragging {
   cursor: grabbing;
-  filter: drop-shadow(0 8px 10px rgba(0, 0, 0, 0.55));
+  filter: drop-shadow(0 8px 10px color-mix(in srgb, black 55%, transparent));
   z-index: 2;
 }
 .tt-token.is-selected::before {
@@ -679,10 +678,10 @@ button.tt-token:focus-visible {
   position: absolute;
   inset: -6px;
   border-radius: 50%;
-  border: 3px solid #eda145;
+  border: 3px solid var(--tt-amber);
   box-shadow:
-    0 0 0 3px rgba(20, 15, 11, 0.85),
-    0 0 18px 4px rgba(237, 161, 69, 0.55);
+    0 0 0 3px color-mix(in srgb, var(--tt-night) 85%, transparent),
+    0 0 18px 4px color-mix(in srgb, var(--tt-amber) 55%, transparent); /* style-ok: whose turn it is, lit on the map */
   pointer-events: none;
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -692,9 +691,10 @@ button.tt-token:focus-visible {
 }
 @keyframes tt-breathe {
   50% {
+    /* style-ok: whose turn it is, lit on the map */
     box-shadow:
-      0 0 0 3px rgba(20, 15, 11, 0.85),
-      0 0 26px 8px rgba(237, 161, 69, 0.35);
+      0 0 0 3px color-mix(in srgb, var(--tt-night) 85%, transparent),
+      0 0 26px 8px color-mix(in srgb, var(--tt-amber) 35%, transparent);
   }
 }
 .tt-free-token {
@@ -709,11 +709,11 @@ button.tt-token:focus-visible {
     var(--tt-token-color)
   );
   border: 4px solid color-mix(in srgb, var(--tt-token-color) 55%, black);
-  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.5);
-  font-family: Georgia, Cambria, serif;
+  box-shadow: 0 3px 6px color-mix(in srgb, black 50%, transparent); /* style-ok: it stands on the map */
+  font-family: var(--font-title);
   font-weight: 700;
-  font-size: 22px;
-  color: #1a120b;
+  font-size: 22px; /* style-ok: in px, as the box around it */
+  color: var(--tt-night);
 }
 .tt-token-name {
   position: absolute;
@@ -722,10 +722,10 @@ button.tt-token:focus-visible {
   transform: translateX(-50%);
   max-width: 128px;
   padding: 1px 6px;
-  border-radius: 6px;
-  background: rgba(20, 15, 11, 0.85);
-  color: #f5ebd6;
-  font-size: 13px;
+  border-radius: var(--r-2);
+  background: color-mix(in srgb, var(--tt-night) 85%, transparent);
+  color: var(--tt-cream);
+  font-size: 13px; /* style-ok: in px, as the box around it */
   line-height: 1.35;
   white-space: nowrap;
   overflow: hidden;
@@ -740,8 +740,8 @@ button.tt-token:focus-visible {
   height: 20px;
   padding: 2px;
   border-radius: 50%;
-  background: rgba(20, 15, 11, 0.85);
-  color: #f6c478;
+  background: color-mix(in srgb, var(--tt-night) 85%, transparent);
+  color: var(--tt-gold);
 }
 .tt-token-mark {
   top: 40%;
@@ -776,72 +776,72 @@ button.tt-token:focus-visible {
   opacity: 0.4;
 }
 .tt-fog-stroke.is-reveal {
-  stroke: #f6c478;
+  stroke: var(--tt-gold);
 }
 .tt-fog-stroke.is-hide {
-  stroke: #0d0a07;
+  stroke: var(--tt-void);
 }
 .tt-fog-box {
-  fill: rgba(246, 196, 120, 0.18);
-  stroke: #f6c478;
+  fill: color-mix(in srgb, var(--tt-gold) 18%, transparent);
+  stroke: var(--tt-gold);
   stroke-width: 0.05;
   stroke-dasharray: 0.2 0.12;
 }
 .tt-fog-box.is-hide {
-  fill: rgba(13, 10, 7, 0.45);
+  fill: color-mix(in srgb, var(--tt-void) 45%, transparent);
 }
 
 /* Measuring tape. */
 .tt-tape-halo {
   fill: none;
-  stroke: rgba(20, 15, 11, 0.7);
+  stroke: color-mix(in srgb, var(--tt-night) 70%, transparent);
   stroke-width: 0.18;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 .tt-tape-line {
   fill: none;
-  stroke: #eda145;
+  stroke: var(--tt-amber);
   stroke-width: 0.08;
   stroke-dasharray: 0.32 0.14;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 .tt-tape-mark {
-  fill: #f6c478;
-  stroke: rgba(20, 15, 11, 0.8);
+  fill: var(--tt-gold);
+  stroke: color-mix(in srgb, var(--tt-night) 80%, transparent);
   stroke-width: 0.025;
 }
 .tt-tape-knot {
-  fill: #eda145;
-  stroke: #140f0b;
+  fill: var(--tt-amber);
+  stroke: var(--tt-night);
   stroke-width: 0.06;
 }
 .tt-tape-plate {
-  fill: rgba(20, 15, 11, 0.9);
-  stroke: #eda145;
+  fill: color-mix(in srgb, var(--tt-night) 90%, transparent);
+  stroke: var(--tt-amber);
   stroke-width: 0.04;
 }
 .tt-tape-feet {
-  fill: #f6c478;
-  font-family: Georgia, Cambria, serif;
+  fill: var(--tt-gold);
+  font-family: var(--font-title);
   font-weight: 700;
 }
 .tt-tape-squares {
-  fill: #cbb699;
+  fill: var(--tt-sand);
   font-family: system-ui, sans-serif;
 }
 
 /* Ping. */
 .tt-ping-ring {
   fill: none;
-  stroke: #f6c478;
+  stroke: var(--tt-gold);
   stroke-width: 0.08;
   opacity: 0.9;
 }
 .tt-ping-core {
-  fill: #eda145;
-  stroke: #140f0b;
+  fill: var(--tt-amber);
+  stroke: var(--tt-night);
   stroke-width: 0.05;
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -868,17 +868,17 @@ button.tt-token:focus-visible {
 /* The table frame on the DM's board. */
 .tt-frame-rect {
   fill: none;
-  stroke: #f6c478;
+  stroke: var(--tt-gold);
   stroke-width: 0.07;
   stroke-dasharray: 0.5 0.25;
 }
 .tt-frame-tab {
-  fill: rgba(20, 15, 11, 0.85);
-  stroke: #f6c478;
+  fill: color-mix(in srgb, var(--tt-night) 85%, transparent);
+  stroke: var(--tt-gold);
   stroke-width: 0.03;
 }
 .tt-frame-label {
-  fill: #f6c478;
+  fill: var(--tt-gold);
   font-family: system-ui, sans-serif;
 }
 /* RYT-075: the tab is the frame's handle with Select: drag it, or tap it and then a square. */
@@ -893,17 +893,17 @@ button.tt-token:focus-visible {
   cursor: grabbing;
 }
 .tt-frame-grip {
-  fill: #f6c478;
+  fill: var(--tt-gold);
 }
 .tt-frame-handle:hover .tt-frame-tab,
 .tt-frame.is-drag .tt-frame-tab,
 .tt-frame.is-wait .tt-frame-tab {
-  fill: rgba(60, 40, 18, 0.95);
+  fill: color-mix(in srgb, var(--tt-sepia) 96%, var(--tt-gold));
   stroke-width: 0.05;
 }
 /* While the frame moves, what the table will not show is dimmed. */
 .tt-frame-outside {
-  fill: rgba(10, 7, 5, 0.42);
+  fill: color-mix(in srgb, var(--tt-void) 42%, transparent);
 }
 .tt-frame.is-drag .tt-frame-rect,
 .tt-frame.is-wait .tt-frame-rect {
@@ -934,12 +934,12 @@ button.tt-token:focus-visible {
 /* Its footprint sits above the fog: a constant 2px dashed line on a dark halo, on any ground. */
 .tt-ghost-halo {
   fill: none;
-  stroke: rgba(10, 7, 5, 0.7);
+  stroke: color-mix(in srgb, var(--tt-void) 70%, transparent);
   stroke-width: 5px;
 }
 .tt-ghost-mark {
-  fill: rgba(246, 196, 120, 0.16);
-  stroke: #f6c478;
+  fill: color-mix(in srgb, var(--tt-gold) 16%, transparent);
+  stroke: var(--tt-gold);
   stroke-width: 2px;
   stroke-dasharray: 6px 4px;
 }
@@ -947,7 +947,7 @@ button.tt-token:focus-visible {
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  font-family: Georgia, Cambria, serif;
+  font-family: var(--font-title);
 }
 .tt-prop-strip {
   display: flex;
@@ -969,12 +969,19 @@ button.tt-token:focus-visible {
   position: absolute;
   right: 0.5rem;
   bottom: 0.5rem;
-  display: grid;
-  gap: 0.25rem;
-  padding: 0.25rem;
-  border-radius: 12px;
-  background: color-mix(in srgb, var(--app-surface) 92%, transparent);
-  border: 1px solid var(--app-border);
+}
+.tt-zoom.key-strip {
+  flex-direction: column;
+  overflow: visible;
+}
+.tt-zoom.key-strip > .tt-icon-button {
+  width: 46px;
+  padding: 0;
+}
+.tt-zoom.key-strip > .tt-icon-button + .tt-icon-button {
+  box-shadow:
+    inset 0 1px 0 var(--leather-cut),
+    inset 0 2px 0 var(--leather-hi);
 }
 .tt-icon-button {
   display: inline-grid;
@@ -982,7 +989,7 @@ button.tt-token:focus-visible {
   width: 44px;
   height: 44px;
   border: 0;
-  border-radius: 10px;
+  border-radius: var(--r-2);
   background: transparent;
   color: var(--app-text);
   cursor: pointer;
@@ -1001,73 +1008,55 @@ button.tt-token:focus-visible {
   position: relative;
   display: grid;
   grid-template-columns: auto auto;
+  gap: 0.625rem;
   align-items: start;
   min-height: 0;
 }
-/* Below 75em the sheet floats over the board instead of narrowing it. */
-@media (max-width: 74.99em) {
+/* Without the room of 75em (the editor says when: `is-roomy`) the sheet floats over the board instead
+   of narrowing it. */
+:where(.tt-editor:not(.is-roomy)) {
   .tt-dock {
     grid-template-columns: auto;
   }
   .tt-dock .tt-sheet {
     position: absolute;
     top: 0;
-    right: calc(100% - 1px);
+    right: calc(100% + 0.5rem);
     z-index: 5;
     max-height: 100%;
     width: min(var(--tt-dock), 70vw);
-    border-radius: 14px 0 14px 14px;
-    box-shadow: -12px 12px 32px rgba(0, 0, 0, 0.45);
-  }
-  .tt-tab {
-    border-right: 1px solid var(--app-border);
-    border-radius: 10px;
+    box-shadow: var(--lift-3);
   }
 }
-.tt-tabs {
-  display: flex;
+/* Beside the board one key over another; under it, in a row across its width. */
+.tt-tabs.key-strip > .tt-tab {
+  min-height: 3rem;
+  padding: 0.375rem 0.125rem;
+  font-size: var(--fs-meta);
+}
+.tt-editor:not(.is-compact) .tt-tabs.key-strip {
   flex-direction: column;
-  gap: 0.25rem;
+  overflow: hidden auto;
 }
-.tt-tab {
-  display: grid;
-  justify-items: center;
+.tt-editor:not(.is-compact) .tt-tabs.key-strip > .tt-tab {
+  flex-direction: column;
   gap: 0.125rem;
   width: 4.25rem;
-  min-height: 3.5rem;
-  padding: 0.375rem 0.125rem;
-  border: 1px solid var(--app-border);
-  border-right: 0;
-  border-radius: 10px 0 0 10px;
-  background: var(--app-surface);
-  color: var(--app-muted);
-  font: inherit;
-  font-size: 0.75rem;
-  cursor: pointer;
-}
-.tt-tab.is-active {
-  background: var(--app-raised);
-  color: var(--app-text);
-  border-color: var(--app-accent);
-}
-.tt-tab.is-active svg {
-  color: var(--app-accent);
-}
-.tt-tab:focus-visible {
-  outline: 2px solid var(--app-focus);
+  min-height: 3.75rem;
+  font-size: var(--fs-tag);
 }
 .tt-sheet {
   width: var(--tt-dock);
   max-height: 100%;
   overflow-y: auto;
   padding: 0.875rem;
-  border-radius: 0 14px 14px 14px;
-  background: var(--app-surface);
-  border: 1px solid var(--app-border);
+  border-radius: var(--r-3);
+  background: var(--page-body);
+  box-shadow: var(--page-lift);
 }
 .tt-sheet-title {
   margin: 0 0 0.75rem;
-  font-family: Georgia, Cambria, serif;
+  font-family: var(--font-title);
   font-size: var(--fs-h3);
 }
 .tt-panel-body,
@@ -1080,7 +1069,7 @@ button.tt-token:focus-visible {
   display: grid;
   gap: 0.625rem;
   padding-top: 0.75rem;
-  border-top: 1px solid var(--app-border);
+  border-top: 1px solid var(--hairline);
 }
 .tt-section:first-child {
   border-top: 0;
@@ -1088,7 +1077,7 @@ button.tt-token:focus-visible {
 }
 .tt-section-title {
   margin: 0;
-  font-family: Georgia, Cambria, serif;
+  font-family: var(--font-title);
   font-size: var(--fs-h3);
   font-weight: 600;
 }
@@ -1116,19 +1105,18 @@ button.tt-token:focus-visible {
   display: grid;
   gap: 0.625rem;
   margin: 0;
-  padding: 0.75rem;
-  border: 1px solid var(--app-border);
-  border-radius: 12px;
+  padding: 0.75rem 0 0;
+  border: 0;
+  border-top: 1px solid var(--hairline);
 }
 .tt-fieldset > legend {
-  /* Floated: a long legend wraps inside the box instead of across its border. */
+  /* Floated: a long legend wraps under the rule instead of across it. */
   float: left;
   width: 100%;
 }
 .tt-fieldset legend {
-  padding: 0 0.25rem;
-  font-size: var(--fs-meta);
-  color: var(--app-muted);
+  padding: 0;
+  font-weight: 600;
 }
 .tt-list {
   display: grid;
@@ -1143,7 +1131,10 @@ button.tt-token:focus-visible {
   gap: 0.625rem;
   min-height: 48px;
   padding: 0.25rem 0;
-  border-bottom: 1px solid color-mix(in srgb, var(--app-border) 60%, transparent);
+  border-bottom: 1px solid var(--hairline);
+}
+.tt-list-row:last-child {
+  border-bottom: 0;
 }
 .tt-list-name {
   display: grid;
@@ -1174,17 +1165,17 @@ button.tt-token:focus-visible {
   width: 100%;
   min-height: 5rem;
   padding: 0.5rem 0.25rem;
-  border: 1px solid var(--app-border);
-  border-radius: 10px;
-  background: #ecdfc4;
-  color: #2a1c11;
+  border: 0;
+  border-radius: var(--r-2);
+  background: var(--tt-card);
+  color: var(--tt-sepia);
   font: inherit;
-  font-size: 0.75rem;
+  font-size: var(--fs-tag);
   cursor: pointer;
 }
 .tt-prop-card.is-chosen {
-  outline: 3px solid var(--app-accent);
-  outline-offset: -1px;
+  outline: 3px solid var(--mark);
+  outline-offset: 1px;
 }
 .tt-prop-card:focus-visible {
   outline: 3px solid var(--app-focus);
@@ -1193,20 +1184,8 @@ button.tt-token:focus-visible {
   display: grid;
   place-items: center;
   padding: 0.5rem;
-  border-radius: 10px;
-  background: #ecdfc4;
-}
-.tt-card-row {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.375rem 0;
-  border-bottom: 1px solid color-mix(in srgb, var(--app-border) 60%, transparent);
-}
-.tt-card-row.is-shown {
-  padding-inline: 0.5rem;
-  border-radius: 10px;
-  background: color-mix(in srgb, var(--app-accent) 12%, transparent);
+  border-radius: var(--r-2);
+  background: var(--tt-card);
 }
 .tt-card-open {
   display: grid;
@@ -1222,7 +1201,7 @@ button.tt-token:focus-visible {
   cursor: pointer;
 }
 .tt-card-title {
-  font-family: Georgia, Cambria, serif;
+  font-family: var(--font-title);
   font-weight: 600;
 }
 .tt-card-excerpt {
@@ -1236,8 +1215,7 @@ button.tt-token:focus-visible {
   width: 4rem;
   height: 3rem;
   object-fit: cover;
-  border-radius: 6px;
-  border: 1px solid var(--app-border);
+  border-radius: var(--r-1);
 }
 .tt-now {
   display: flex;
@@ -1249,27 +1227,11 @@ button.tt-token:focus-visible {
 .tt-effects {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.375rem;
+  gap: 0.625rem 0.5rem;
 }
-.tt-effect {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-  min-height: 44px;
+.tt-effect.btn {
   padding: 0 0.75rem;
-  border: 1px solid var(--app-border);
-  border-radius: 10px;
-  background: var(--app-raised);
-  color: var(--app-text);
-  font: inherit;
   font-size: var(--fs-meta);
-  cursor: pointer;
-}
-.tt-effect:hover {
-  border-color: var(--app-accent);
-}
-.tt-effect-glyph {
-  color: var(--app-accent);
 }
 .tt-slider-label {
   margin: 0;
@@ -1281,7 +1243,7 @@ button.tt-token:focus-visible {
 }
 .tt-danger-zone {
   padding-top: 0.75rem;
-  border-top: 1px solid var(--app-border);
+  border-top: 1px solid var(--rule);
 }
 .tt-drawer .mantine-Drawer-body {
   padding-bottom: calc(1rem + env(safe-area-inset-bottom));
@@ -1304,7 +1266,7 @@ button.tt-token:focus-visible {
 }
 .tt-inspector-title {
   margin: 0;
-  font-family: Georgia, Cambria, serif;
+  font-family: var(--font-title);
   font-size: var(--fs-h3);
   overflow-wrap: anywhere;
 }
@@ -1314,7 +1276,7 @@ button.tt-token:focus-visible {
   justify-content: space-between;
   gap: 0.5rem;
   padding-top: 0.75rem;
-  border-top: 1px solid var(--app-border);
+  border-top: 1px solid var(--rule);
 }
 .tt-caught {
   display: grid;
@@ -1354,22 +1316,27 @@ button.tt-token:focus-visible {
   gap: 0.5rem;
   align-items: center;
   padding-bottom: 0.5rem;
-  border-bottom: 1px solid var(--app-border);
+  border-bottom: 1px solid var(--rule);
 }
 .tt-device-edit h2 {
   margin: 0;
-  font-family: Georgia, Cambria, serif;
+  font-family: var(--font-title);
   font-size: var(--fs-h3);
 }
 .tt-projection-trigger {
   max-width: 100%;
-  min-height: 44px;
-  height: auto;
-  padding-block: 0.5rem;
 }
 .tt-projection-trigger .mantine-Button-label {
+  line-height: 1.25;
   white-space: normal;
   text-align: start;
+}
+.tt-projection-short {
+  display: none;
+}
+.tt-head-keys .tt-projection-trigger {
+  flex: none;
+  padding-inline: 12px;
 }
 .tt-projection-status {
   display: flex;
@@ -1381,7 +1348,7 @@ button.tt-token:focus-visible {
 .tt-projection-status[data-stale] {
   padding: 0.5rem 0.75rem;
   border: 1px solid var(--warn);
-  border-radius: var(--mantine-radius-md);
+  border-radius: var(--r-2);
   background: var(--warn-soft);
 }
 .tt-projection-message {
@@ -1396,10 +1363,8 @@ button.tt-token:focus-visible {
 .tt-projection-preview {
   display: grid;
   gap: 0.5rem;
-  padding: 0.75rem;
-  border: 1px solid var(--app-border);
-  border-radius: var(--mantine-radius-md);
-  background: var(--app-surface);
+  padding: 0.75rem 0;
+  border-block: 1px solid var(--rule);
   overflow-wrap: anywhere;
 }
 .tt-projection-preview:empty {
@@ -1458,13 +1423,12 @@ button.tt-token:focus-visible {
   gap: 0.25rem;
   padding: 2.5rem 1rem;
   text-align: center;
-  border: 1px dashed var(--app-border);
-  border-radius: 14px;
+  border-block: 1px solid var(--rule);
   color: var(--app-muted);
 }
 .tt-empty-title {
   margin: 0;
-  font-family: Georgia, Cambria, serif;
+  font-family: var(--font-title);
   font-size: var(--fs-h3);
   color: var(--app-text);
 }
@@ -1486,33 +1450,39 @@ button.tt-token:focus-visible {
   display: grid;
   gap: 0.375rem;
   width: 100%;
-  padding: 0.625rem;
-  border: 1px solid var(--app-border);
-  border-radius: 14px;
-  background: var(--app-surface);
+  padding: 0 0 0.75rem;
+  border: 0;
+  border-radius: var(--r-3);
+  overflow: hidden;
+  background: var(--page-body);
+  box-shadow: var(--page-lift);
   color: var(--app-text);
   font: inherit;
   text-align: left;
   cursor: pointer;
 }
-.tt-plate-open:hover {
-  border-color: var(--app-accent);
+.tt-plate-open > :not(.tt-plate-mat) {
+  margin-inline: 0.75rem 3rem;
+}
+@media (hover: hover) {
+  .tt-plate-open:hover {
+    background: linear-gradient(var(--lit), var(--lit)), var(--page-body);
+  }
 }
 .tt-plate-open:focus-visible {
   outline: 2px solid var(--app-focus);
   outline-offset: 2px;
 }
 .tt-plate.is-live .tt-plate-open {
-  border-color: var(--app-accent);
-  box-shadow: 0 0 0 1px var(--app-accent);
+  box-shadow:
+    0 0 0 2px var(--mark),
+    var(--page-lift);
 }
 .tt-plate-mat {
   display: block;
   aspect-ratio: 16 / 10;
-  border-radius: 8px;
   overflow: hidden;
-  background: #1b1712;
-  box-shadow: inset 0 0 0 6px var(--app-raised);
+  background: var(--tt-mat);
 }
 .tt-plate-image {
   width: 100%;
@@ -1521,10 +1491,9 @@ button.tt-token:focus-visible {
   display: block;
 }
 .tt-plate-name {
-  font-family: Georgia, Cambria, serif;
-  font-size: 1.05rem;
+  font-family: var(--font-title);
+  font-size: var(--fs-17);
   font-weight: 600;
-  padding-right: 2.5rem;
 }
 .tt-plate-meta {
   font-size: var(--fs-meta);
@@ -1532,12 +1501,12 @@ button.tt-token:focus-visible {
 }
 .tt-plate-seal {
   position: absolute;
-  top: 1.15rem;
-  left: 1.15rem;
+  top: 0.5rem;
+  left: 0.5rem;
   padding: 0.25rem 0.625rem 0.25rem 0.25rem;
-  border-radius: 8px;
-  background: rgba(20, 15, 11, 0.88);
-  color: #f5ebd6;
+  border-radius: var(--r-2);
+  background: color-mix(in srgb, var(--tt-night) 88%, transparent);
+  color: var(--tt-cream);
 }
 .tt-plate-menu {
   position: absolute;
@@ -1553,33 +1522,21 @@ button.tt-token:focus-visible {
     grid-template-columns: repeat(3, 1fr);
   }
 }
-.tt-choice {
+.tt-choice.btn {
   display: grid;
   gap: 0.375rem;
   justify-items: start;
   padding: 1rem;
   min-height: 8rem;
-  border: 1px solid var(--app-border);
-  border-radius: 14px;
-  background: var(--app-raised);
-  color: var(--app-text);
-  font: inherit;
   text-align: left;
-  cursor: pointer;
-}
-.tt-choice svg {
-  color: var(--app-accent);
-}
-.tt-choice:hover {
-  border-color: var(--app-accent);
 }
 .tt-choice:focus-visible {
   outline: 2px solid var(--app-focus);
   outline-offset: 2px;
 }
 .tt-choice-title {
-  font-family: Georgia, Cambria, serif;
-  font-size: 1.1rem;
+  font-family: var(--font-title);
+  font-size: var(--fs-18);
   font-weight: 600;
 }
 .tt-choice-help {
@@ -1589,8 +1546,8 @@ button.tt-token:focus-visible {
 .tt-align-preview {
   max-height: 50vh;
   overflow: auto;
-  border-radius: 10px;
-  border: 1px solid var(--app-border);
+  border-radius: var(--r-2);
+  border: 1px solid var(--rule);
 }
 .tt-align-frame {
   position: relative;
@@ -1605,7 +1562,7 @@ button.tt-token:focus-visible {
 }
 .tt-align-grid {
   fill: none;
-  stroke: #f6c478;
+  stroke: var(--tt-gold);
   stroke-width: 1;
   opacity: 0.85;
 }
@@ -1621,9 +1578,8 @@ button.tt-token:focus-visible {
   display: flex;
   gap: 0.5rem;
   align-items: flex-start;
-  padding: 0.6rem 0.75rem;
-  border-radius: var(--radius-sm, 6px);
-  background: color-mix(in srgb, var(--danger) 14%, transparent);
+  padding: 0.6rem 0;
+  border-block: 1px solid var(--danger);
   color: var(--app-text);
 }
 .tt-confirm .tt-dialog-foot {
@@ -1638,10 +1594,6 @@ button.tt-token:focus-visible {
 /* A destructive menu item in the theme's own danger colour (AA in both themes). */
 .tt-menu-danger {
   color: var(--danger);
-}
-.tt-confirm .tt-dialog-foot [data-disabled] {
-  opacity: 0.7;
-  cursor: progress;
 }
 /* After a deletion: the library says so in words, visibly. */
 .tt-said:empty {
@@ -1679,7 +1631,7 @@ button.tt-token:focus-visible {
     margin-inline: -0.25rem;
     padding: 0.625rem 0.25rem;
     background: var(--mantine-color-body);
-    border-top: 1px solid var(--app-border);
+    border-top: 1px solid var(--rule);
   }
   .tt-generator-preview {
     position: sticky;
@@ -1695,12 +1647,12 @@ button.tt-token:focus-visible {
   line-height: 1.4;
 }
 .tt-room-numbers .is-passage rect {
-  fill: rgba(242, 230, 204, 0.78);
+  fill: color-mix(in srgb, var(--tt-parchment) 78%, transparent);
   stroke-dasharray: 0.08 0.06;
 }
 .tt-room-numbers .is-passage text {
   font-style: italic;
-  font-size: 0.46px;
+  font-size: 0.46px; /* style-ok: in px, as the box around it */
 }
 .tt-generator-preview {
   display: grid;
@@ -1731,10 +1683,9 @@ button.tt-token:focus-visible {
 }
 .tt-preview-frame {
   position: relative;
-  border-radius: 10px;
+  border-radius: var(--r-2);
   overflow: hidden;
-  border: 1px solid var(--app-border);
-  background: #1b1712;
+  background: var(--tt-mat);
 }
 .tt-preview-canvas {
   display: block;
@@ -1762,7 +1713,7 @@ button.tt-token:focus-visible {
 }
 /* RYT-068: the place in serif like a map's title, then what it holds, then the DM's part. */
 .tt-preview-title {
-  font-family: Georgia, Cambria, serif;
+  font-family: var(--font-title);
   font-size: var(--fs-h3);
   color: var(--app-text);
 }
@@ -1790,14 +1741,13 @@ button.tt-token:focus-visible {
   flex: none;
 }
 .tt-mark-plate {
-  fill: #2b241d;
+  fill: var(--tt-mat);
 }
 .tt-preview-wait {
   position: absolute;
   inset: auto 0.5rem 0.5rem auto;
   padding: 0.25rem 0.625rem;
-  border: 1px solid var(--app-border);
-  border-radius: 6px;
+  border-radius: var(--r-2);
   background: color-mix(in srgb, var(--app-surface) 92%, transparent);
   color: var(--app-text);
   font-size: var(--fs-meta);
@@ -1809,10 +1759,10 @@ button.tt-token:focus-visible {
 .tt-shortcut {
   min-width: 1.375rem;
   padding: 0 0.3rem;
-  border: 1px solid var(--app-border);
-  border-radius: 4px;
-  font-family: Georgia, Cambria, serif;
-  font-size: 0.75rem;
+  border: 1px solid var(--rule);
+  border-radius: var(--r-1);
+  font-family: var(--font-title);
+  font-size: var(--fs-tag);
   line-height: 1.25rem;
   text-align: center;
   color: var(--app-muted);
@@ -1844,13 +1794,6 @@ button.tt-token:focus-visible {
 .tt-foot-status.is-error {
   color: var(--danger);
 }
-.tt-dialog-foot [data-disabled] {
-  opacity: 0.6;
-  cursor: progress;
-}
-.tt-back-key[data-disabled] {
-  opacity: 0.5;
-}
 /* Every choice reads at one size, whatever the tile holds. */
 .tt-generator .bst-tile {
   font-size: var(--fs-meta);
@@ -1879,9 +1822,6 @@ button.tt-token:focus-visible {
     padding-block: 0.375rem;
     text-align: center;
   }
-}
-.tt-kind-tile svg {
-  color: var(--app-accent);
 }
 .tt-kind-tiles .tt-kind-tile {
   padding-inline-start: 0.5rem;
@@ -1914,16 +1854,20 @@ button.tt-token:focus-visible {
   flex: none;
   width: 2rem;
   height: 2rem;
-  border: 1px solid rgba(0, 0, 0, 0.5);
-  border-radius: 5px;
+  border: 1px solid color-mix(in srgb, black 50%, transparent);
+  border-radius: var(--r-1);
   background-size: 4rem;
   background-position: center;
 }
 .tt-look-sample.is-ink {
-  background-color: #efe3c6;
+  background-color: var(--tt-parchment);
   background-image:
-    linear-gradient(#2e2014, #2e2014),
-    repeating-linear-gradient(135deg, rgba(66, 45, 26, 0.55) 0 1px, transparent 1px 4px);
+    linear-gradient(var(--tt-sepia), var(--tt-sepia)),
+    repeating-linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--tt-sepia) 55%, transparent) 0 1px,
+      transparent 1px 4px
+    );
   background-size:
     100% 2px,
     auto;
@@ -1938,8 +1882,8 @@ button.tt-token:focus-visible {
   width: 100%;
   height: 2.75rem;
   overflow: hidden;
-  border: 1px solid rgba(0, 0, 0, 0.5);
-  border-radius: 6px;
+  border: 1px solid color-mix(in srgb, black 50%, transparent);
+  border-radius: var(--r-2);
   background-size: 5.5rem;
   background-position: center;
 }
@@ -1951,9 +1895,10 @@ button.tt-token:focus-visible {
 .tt-theme-sample .is-wall {
   inset: 0 0 auto 0;
   height: 28%;
+  /* style-ok: the shade of the wall on its floor */
   box-shadow:
-    0 1px 0 rgba(8, 6, 4, 0.85),
-    0 3px 4px rgba(0, 0, 0, 0.45);
+    0 1px 0 var(--tt-void),
+    0 3px 4px color-mix(in srgb, black 45%, transparent);
 }
 /* A pool of the theme's water or lava in the corner. */
 .tt-theme-sample .is-pool {
@@ -1962,19 +1907,16 @@ button.tt-token:focus-visible {
   width: 2.25rem;
   height: 1.75rem;
   border-radius: 50%;
-  box-shadow: 0 0 0 2px rgba(12, 10, 8, 0.55);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--tt-void) 55%, transparent);
 }
 /* Outside a tavern (its yard) or along a wood's trail. */
 .tt-theme-sample .is-ground {
   inset: auto 0 0 0;
   height: 26%;
-  box-shadow: 0 -1px 0 rgba(8, 6, 4, 0.6);
+  box-shadow: 0 -1px 0 color-mix(in srgb, var(--tt-void) 60%, transparent);
 }
 .tt-theme-sample.is-ink {
   filter: sepia(0.85) saturate(0.55) brightness(1.05);
-}
-.tt-theme-tiles .bst-tile:has(input:checked) .tt-theme-sample {
-  border-color: var(--app-accent);
 }
 
 /* ------------------------------------------------------------------ calibration */
@@ -1984,22 +1926,19 @@ button.tt-token:focus-visible {
   width: calc(var(--mm) * 0.06rem);
   height: calc(var(--mm) * 0.06rem);
   border-radius: 50%;
-  background: #2b241d;
-  border: 2px solid var(--app-accent);
+  background: var(--tt-mat);
+  border: 2px solid var(--hollow-edge);
 }
 .tt-result {
   display: grid;
   gap: 0.25rem;
-  padding: 0.75rem 1rem;
-  border-radius: 12px;
-  background: var(--app-raised);
-  border-left: 0;
-  box-shadow: inset 0 0 0 1px var(--app-border);
+  padding: 0.75rem 0;
+  border-block: 3px double var(--rule);
 }
 .tt-result-main {
   margin: 0;
-  font-family: Georgia, Cambria, serif;
-  font-size: 1.1rem;
+  font-family: var(--font-title);
+  font-size: var(--fs-18);
   font-weight: 600;
 }
 .tt-result-meta {
@@ -2009,34 +1948,35 @@ button.tt-token:focus-visible {
 .tt-ruler-wrap {
   position: fixed;
   left: 50%;
-  bottom: 3.5rem;
+  /* Clear of the status bar, however many lines it takes. */
+  bottom: calc(var(--tt-bar, 2.75rem) + 1rem);
   transform: translateX(-50%);
   z-index: 5;
 }
 .tt-ruler {
   margin: 0;
   padding: 0.75rem;
-  border-radius: 10px;
-  background: rgba(20, 15, 11, 0.9);
-  color: #f5ebd6;
+  border-radius: var(--r-2);
+  background: color-mix(in srgb, var(--tt-night) 90%, transparent);
+  color: var(--tt-cream);
   text-align: center;
 }
 .tt-ruler figcaption {
-  font-size: 16px;
+  font-size: 16px; /* style-ok: in px, as the box around it */
 }
 .tt-ruler-square {
-  fill: rgba(246, 196, 120, 0.08);
-  stroke: #f6c478;
+  fill: color-mix(in srgb, var(--tt-gold) 8%, transparent);
+  stroke: var(--tt-gold);
   stroke-width: 2;
 }
 .tt-ruler-base {
   fill: none;
-  stroke: #f5ebd6;
+  stroke: var(--tt-cream);
   stroke-width: 2;
   stroke-dasharray: 6 4;
 }
 .tt-ruler-tick {
-  stroke: #cbb699;
+  stroke: var(--tt-sand);
   stroke-width: 1;
 }
 
@@ -2045,7 +1985,7 @@ button.tt-token:focus-visible {
 html.tt-table-mode,
 html.tt-table-mode body {
   overflow: hidden;
-  background: #0b0806;
+  background: var(--tt-void);
 }
 /* Full screen means all of it: no reserved scrollbar strip beside the map or the order. */
 html.tt-table-mode {
@@ -2055,8 +1995,8 @@ html.tt-table-mode {
   position: fixed;
   inset: 0;
   overflow: hidden;
-  background: #0b0806;
-  color: #f5ebd6;
+  background: var(--tt-void);
+  color: var(--tt-cream);
 }
 .tt-table.is-flipped {
   transform: rotate(180deg);
@@ -2075,19 +2015,16 @@ html.tt-table-mode {
   justify-items: center;
   gap: 0.75rem;
   text-align: center;
-  font-size: 1.5rem;
-  color: #cbb699;
+  font-size: var(--fs-24);
+  color: var(--app-muted);
 }
 .tt-table-empty p {
   margin: 0;
 }
-.tt-table-empty svg {
-  color: #eda145;
-}
 .tt-table-empty-title {
-  font-family: Georgia, Cambria, serif;
-  font-size: 2.5rem;
-  color: #f5ebd6;
+  font-family: var(--font-title);
+  font-size: var(--fs-40);
+  color: var(--app-text);
 }
 .tt-status {
   position: fixed;
@@ -2099,16 +2036,20 @@ html.tt-table-mode {
   gap: 0.5rem 1rem;
   max-width: calc(100vw - 1.5rem);
   padding: 0.375rem 0.75rem;
-  border-radius: 10px;
-  background: rgba(11, 8, 6, 0.78);
-  color: #cbb699;
-  font-size: clamp(15px, calc(var(--tt-sq-bar, 40px) * 0.4), 30px);
+  border-radius: var(--r-2);
+  background: color-mix(in srgb, var(--tt-void) 82%, transparent);
+  color: var(--app-muted);
+  font-size: clamp(
+    15px,
+    calc(var(--tt-sq-bar, 40px) * 0.4),
+    30px
+  ); /* style-ok: follows the square of the map */
   /* Above the story dimmer: the connection state stays readable while a card is shown. */
   z-index: 9;
 }
 .tt-status-scene {
-  font-family: Georgia, Cambria, serif;
-  color: #f5ebd6;
+  font-family: var(--font-title);
+  color: var(--app-text);
 }
 .tt-status-net {
   display: inline-flex;
@@ -2116,31 +2057,19 @@ html.tt-table-mode {
   gap: 0.3rem;
 }
 .tt-status-warn {
-  color: #f6c478;
+  color: var(--warn);
 }
-.tt-status-button {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3rem;
-  min-height: 44px;
-  padding: 0 0.625rem;
-  border: 1px solid rgba(203, 182, 153, 0.35);
-  border-radius: 8px;
-  background: transparent;
-  color: #cbb699;
-  font: inherit;
-  cursor: pointer;
-}
-.tt-status-button[aria-pressed='true'] {
-  color: #f6c478;
-  border-color: #f6c478;
+.tt-status-button.btn {
+  gap: 0.4rem;
+  padding: 0 0.75rem;
+  line-height: 1;
 }
 .tt-start {
   position: fixed;
   inset: 0;
   display: grid;
   place-items: center;
-  background: rgba(11, 8, 6, 0.72);
+  background: color-mix(in srgb, var(--tt-void) 72%, transparent);
   z-index: 10;
   cursor: pointer;
 }
@@ -2150,36 +2079,26 @@ html.tt-table-mode {
   justify-items: center;
   max-width: 34rem;
   padding: 2rem 2.5rem;
-  border-radius: 18px;
-  background: #1e1610;
-  border: 1px solid #4d3828;
+  border-radius: var(--r-3);
+  background: var(--page-body);
+  box-shadow: var(--page-lift);
+  color: var(--app-text);
   text-align: center;
 }
 .tt-start-card h1 {
   margin: 0;
-  font-family: Georgia, Cambria, serif;
-  font-size: 2.5rem;
+  font-family: var(--font-title);
+  font-size: var(--fs-40);
 }
 .tt-start-card p {
   margin: 0;
-  font-size: 1.25rem;
-  color: #cbb699;
+  font-size: var(--fs-20);
+  color: var(--app-muted);
 }
-.tt-start-button {
+.tt-start-button.btn {
   min-width: 12rem;
   min-height: 64px;
-  border: 0;
-  border-radius: 14px;
-  background: #eda145;
-  color: #181009;
-  font: inherit;
-  font-size: 1.5rem;
-  font-weight: 700;
-  cursor: pointer;
-}
-.tt-start-button:focus-visible {
-  outline: 3px solid #f6c478;
-  outline-offset: 3px;
+  font-size: var(--fs-24);
 }
 
 /* Story card on the table: a parchment plate set for reading across the table. */
@@ -2189,7 +2108,7 @@ html.tt-table-mode {
   display: grid;
   place-items: center;
   padding: 2rem;
-  background: rgba(11, 8, 6, 0.55);
+  background: color-mix(in srgb, var(--tt-void) 55%, transparent);
   z-index: 8;
   pointer-events: none;
 }
@@ -2200,14 +2119,23 @@ html.tt-table-mode {
   max-height: 86vh;
   overflow: hidden;
   padding: clamp(1.5rem, 3vw, 3rem);
-  border-radius: 6px;
+  border-radius: var(--r-2);
   background:
-    radial-gradient(circle at 15% 20%, rgba(91, 65, 40, 0.12), transparent 50%),
-    radial-gradient(circle at 85% 80%, rgba(91, 65, 40, 0.1), transparent 55%), #efe3cb;
-  color: #2a1c11;
+    radial-gradient(
+      circle at 15% 20%,
+      color-mix(in srgb, var(--tt-sepia) 9%, transparent),
+      transparent 50%
+    ),
+    radial-gradient(
+      circle at 85% 80%,
+      color-mix(in srgb, var(--tt-sepia) 8%, transparent),
+      transparent 55%
+    ),
+    var(--tt-parchment);
+  color: var(--tt-sepia);
   box-shadow:
-    0 0 0 1px #c9b48a,
-    0 24px 60px rgba(0, 0, 0, 0.6);
+    0 0 0 1px var(--tt-parchment-edge),
+    var(--lift-3);
   pointer-events: auto;
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -2229,12 +2157,12 @@ html.tt-table-mode {
   width: 100%;
   max-height: 70vh;
   object-fit: contain;
-  border-radius: 4px;
+  border-radius: var(--r-1);
 }
 .tt-story-title {
   margin: 0 0 0.75rem;
-  font-family: Georgia, Cambria, serif;
-  /* --tt-story-k shrinks a long card until all of it shows (StoryPlate fit). */
+  font-family: var(--font-title);
+  /* style-ok: --tt-story-k shrinks a long card until all of it shows (StoryPlate fit) */
   font-size: calc(
     clamp(2rem, min(calc(var(--tt-sq, 48px) * 1.1), 8vh), 6rem) * var(--tt-story-k, 1)
   );
@@ -2242,7 +2170,8 @@ html.tt-table-mode {
 }
 .tt-story-text p {
   margin: 0 0 0.75em;
-  font-family: Georgia, Cambria, serif;
+  font-family: var(--font-title);
+  /* style-ok: as the title of the card */
   font-size: calc(
     clamp(1.25rem, min(calc(var(--tt-sq, 48px) * 0.6), 4.5vh), 3.25rem) * var(--tt-story-k, 1)
   );
@@ -2259,16 +2188,16 @@ html.tt-table-mode {
 .mantine-Drawer-body .tt-story-plate {
   max-width: 100%;
   max-height: none;
-  box-shadow: 0 0 0 1px #c9b48a;
+  box-shadow: 0 0 0 1px var(--tt-parchment-edge);
 }
 .mantine-Drawer-body .tt-story-plate.has-image {
   grid-template-columns: 1fr;
 }
 .mantine-Drawer-body .tt-story-title {
-  font-size: 1.75rem;
+  font-size: var(--fs-28);
 }
 .mantine-Drawer-body .tt-story-text p {
-  font-size: 1.15rem;
+  font-size: var(--fs-20);
 }
 .tt-story-close {
   justify-self: end;
@@ -2338,7 +2267,7 @@ html.tt-table-mode {
 }
 .tt-angle-value {
   min-width: 3ch;
-  font-family: Georgia, Cambria, serif;
+  font-family: var(--font-title);
   font-variant-numeric: tabular-nums;
   text-align: center;
 }
@@ -2346,7 +2275,7 @@ html.tt-table-mode {
   display: grid;
   gap: 0.5rem;
   padding-bottom: 0.75rem;
-  border-bottom: 1px solid var(--app-border);
+  border-bottom: 1px solid var(--rule);
 }
 .tt-event-summary {
   margin: 0;
@@ -2354,33 +2283,27 @@ html.tt-table-mode {
   color: var(--app-muted);
 }
 .tt-disclosure {
-  border: 1px solid var(--app-border);
-  border-radius: 12px;
+  border-block: 1px solid var(--hairline);
 }
 .tt-disclosure > summary {
   display: flex;
   align-items: center;
   min-height: 44px;
-  padding: 0 0.75rem;
   font-size: var(--fs-meta);
+  font-weight: 600;
   cursor: pointer;
 }
 .tt-disclosure > summary:focus-visible {
   outline: 2px solid var(--app-focus);
   outline-offset: 2px;
-  border-radius: 10px;
+  border-radius: var(--r-2);
 }
 .tt-disclosure-body {
   display: grid;
   gap: 0.625rem;
-  padding: 0 0.75rem 0.75rem;
+  padding: 0 0 0.75rem;
 }
 
-/* Selection seals sit in reserved room, never over the words. */
-.tt-tiles-compact .bst-tile,
-.tt-kind-tiles .bst-tile {
-  padding-right: 1.5rem;
-}
 .tt-ambience-tiles .bst-tiles-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -2391,12 +2314,9 @@ html.tt-table-mode {
   justify-items: center;
   gap: 0.25rem;
   width: 100%;
-  padding: 0.5rem 1.25rem;
+  padding: 0.5rem;
   font-size: var(--fs-meta);
   text-align: center;
-}
-.tt-ambience-tiles .bst-tile:has(input:checked) svg {
-  color: var(--app-accent);
 }
 /* Phones: the preview stays in view while the options scroll, and Create stays reachable.
    Focus never hides under either sticky part. */
@@ -2417,7 +2337,7 @@ html.tt-table-mode {
     padding-bottom: 0.5rem;
     background: var(--mantine-color-body);
     /* Options scroll under the preview: a soft edge says where it ends. */
-    box-shadow: 0 10px 12px -10px rgba(0, 0, 0, 0.55);
+    box-shadow: var(--lift-2);
   }
   .tt-generator .tt-preview-canvas {
     max-height: 22dvh;
@@ -2449,7 +2369,7 @@ html.tt-table-mode {
     z-index: 3;
     padding-block: 0.625rem;
     background: var(--mantine-color-body);
-    border-top: 1px solid var(--app-border);
+    border-top: 1px solid var(--rule);
   }
 }
 
@@ -2457,7 +2377,7 @@ html.tt-table-mode {
 .tt-world[data-mode='table'] .tt-token-name {
   bottom: -14px;
   max-width: 176px;
-  font-size: 18px;
+  font-size: 18px; /* style-ok: in px, as the box around it */
 }
 
 .tt-status svg {
@@ -2484,10 +2404,10 @@ html.tt-table-mode {
   max-width: calc(100% - 4.75rem);
   margin: 0;
   padding: 0.375rem 0.5rem 0.375rem 0.75rem;
-  border-radius: 12px;
-  border: 1px solid var(--app-border);
+  border-radius: var(--r-3);
+  border: 1px solid var(--rule);
   background: var(--app-raised);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  box-shadow: var(--lift-2);
 }
 .tt-placebar.is-hint {
   padding-block: 0.5rem;
@@ -2612,10 +2532,14 @@ html.tt-table-mode {
   translate: -50% 0;
   z-index: 5;
   padding: 0.35em 0.65em;
-  border-radius: 8px;
+  border-radius: var(--r-2);
   background: var(--app-surface);
   color: var(--app-text);
-  font-size: clamp(1.25rem, calc(var(--tt-sq, 40px) * 0.45), 2rem);
+  font-size: clamp(
+    1.25rem,
+    calc(var(--tt-sq, 40px) * 0.45),
+    2rem
+  ); /* style-ok: follows the square of the map */
   font-variant-numeric: tabular-nums;
   pointer-events: none;
 }
@@ -2635,15 +2559,6 @@ html.tt-table-mode {
   align-items: center;
 }
 
-/* Zero scenes: one explanation and one action. */
-.tt-empty-body {
-  max-width: 34rem;
-  margin-inline: auto !important;
-}
-.tt-empty-action {
-  justify-self: center;
-  margin-top: 0.75rem;
-}
 /* RYT-126 player journey fixes ------------------------------------------------------------- */
 
 /* The acting ring sits under the name plate, never over it (J4-16); names take two lines (J4-12). */
@@ -2676,12 +2591,11 @@ html.tt-table-mode {
 }
 /* Stale data is said once, in the status bar (J4-03). */
 .tt-status-net.is-offline {
-  color: #f6c478;
+  color: var(--warn);
   font-weight: 700;
 }
 .tt-table-empty .tt-status-button {
-  font-size: 1.25rem;
-  color: #f5ebd6;
+  font-size: var(--fs-20);
 }
 .tt-effect-error {
   margin-top: 0.5rem;
@@ -2708,11 +2622,11 @@ html.tt-table-mode {
   gap: 0.5rem;
   width: clamp(15rem, 26vw, 24rem);
   padding: 0.5rem 0.75rem 0.75rem;
-  border: 2px solid var(--app-accent);
-  border-radius: 14px;
+  border: 2px solid var(--rule);
+  border-radius: var(--r-3);
   background: var(--app-surface);
   color: var(--app-text);
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
+  box-shadow: var(--lift-3);
   --tt-edge: 0.75rem;
 }
 .tt-turnplate[data-size='small'] {
@@ -2735,7 +2649,6 @@ html.tt-table-mode {
 .tt-turnplate.is-dragging {
   z-index: 7;
   opacity: 0.9;
-  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.6);
 }
 /* A plate that may be out of date says so by its border as well as in the status bar. */
 .tt-turnplate.is-stale {
@@ -2744,33 +2657,20 @@ html.tt-table-mode {
 .tt-turnplate-head {
   display: flex;
   align-items: center;
-  gap: 0.25rem;
+  gap: 0.5rem;
 }
 .tt-turnplate-round {
   margin: 0 auto 0 0;
-  font-size: 1rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
+  font-size: var(--fs-body);
+  font-family: var(--font-title);
+  font-variant-numeric: lining-nums;
+  font-weight: 600;
   color: var(--app-muted);
 }
-.tt-turnplate-key {
-  display: inline-grid;
-  place-items: center;
+.tt-turnplate-key.btn {
   width: 44px;
-  height: 44px;
-  border: 1px solid var(--app-border);
-  border-radius: 10px;
-  background: var(--app-raised);
-  color: var(--app-text);
-  cursor: pointer;
+  padding: 0;
   touch-action: none;
-}
-.tt-turnplate-key:hover {
-  background: var(--app-hover);
-}
-.tt-turnplate-key:focus-visible {
-  outline: 3px solid var(--app-focus);
-  outline-offset: 2px;
 }
 .tt-turnplate-line {
   display: flex;
@@ -2784,16 +2684,18 @@ html.tt-table-mode {
   margin: 0;
 }
 .tt-turnplate-label {
-  font-size: 0.9rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-size: var(--fs-15);
+  font-weight: 600;
   color: var(--app-muted);
 }
 .tt-turnplate-name {
   margin: 0;
-  font-family: Georgia, Cambria, serif;
-  font-size: clamp(1.5rem, calc(var(--tt-sq, 40px) * 0.7), 2.5rem);
+  font-family: var(--font-title);
+  font-size: clamp(
+    1.5rem,
+    calc(var(--tt-sq, 40px) * 0.7),
+    2.5rem
+  ); /* style-ok: follows the square of the map */
   font-weight: 700;
   line-height: 1.1;
   overflow-wrap: break-word;
@@ -2815,14 +2717,18 @@ html.tt-table-mode {
   gap: 0.4rem;
   margin: 0;
   padding: 0.25rem 0.5rem;
-  border-radius: 8px;
+  border-radius: var(--r-2);
   background: var(--danger);
   color: var(--app-bg);
   font-weight: 700;
 }
 .tt-turnplate-next {
-  font-family: Georgia, Cambria, serif;
-  font-size: clamp(1.125rem, calc(var(--tt-sq, 40px) * 0.5), 1.75rem);
+  font-family: var(--font-title);
+  font-size: clamp(
+    1.125rem,
+    calc(var(--tt-sq, 40px) * 0.5),
+    1.75rem
+  ); /* style-ok: follows the square of the map */
   line-height: 1.15;
   overflow-wrap: break-word;
   display: -webkit-box;
@@ -2833,7 +2739,7 @@ html.tt-table-mode {
 }
 .tt-turnplate-line.is-next {
   padding-top: 0.5rem;
-  border-top: 1px solid var(--app-border);
+  border-top: 1px solid var(--hairline);
 }
 
 /* Without a map: the order itself is the screen. Theme tokens, not the map's fixed night. */
@@ -2844,16 +2750,14 @@ html.tt-table-mode {
   color: var(--app-text);
 }
 .tt-table.is-order .tt-status {
+  /* style-ok: grows with the window, since there is no square to follow */
+  font-size: clamp(0.9375rem, 1.6vw, 1.5rem);
   position: static;
   max-width: none;
-  border-top: 1px solid var(--app-border);
+  border-top: 1px solid var(--rule);
   border-radius: 0;
   background: var(--app-surface);
   color: var(--app-muted);
-}
-.tt-table.is-order .tt-status-button {
-  border-color: var(--app-border);
-  color: var(--app-text);
 }
 .tt-table.is-order .tt-status-net.is-offline,
 .tt-table.is-order .tt-status-warn {
@@ -2880,13 +2784,13 @@ html.tt-table-mode {
 }
 .tt-order-fight h1 {
   margin: 0;
-  font-family: Georgia, Cambria, serif;
-  font-size: clamp(1.25rem, 3vh, 2rem);
+  font-family: var(--font-title);
+  font-size: clamp(1.25rem, 3vh, 2rem); /* style-ok: grows with the window */
   line-height: 1.15;
 }
 .tt-order-fight p {
   margin: 0.15rem 0 0;
-  font-size: clamp(1rem, 2.4vh, 1.5rem);
+  font-size: clamp(1rem, 2.4vh, 1.5rem); /* style-ok: grows with the window */
   font-weight: 700;
   color: var(--app-muted);
 }
@@ -2900,7 +2804,7 @@ html.tt-table-mode {
 }
 .tt-order-now {
   padding-left: clamp(0.75rem, 1.5vw, 1.5rem);
-  border-left: 0.5rem solid var(--app-accent);
+  border-left: 0.5rem solid var(--mark);
 }
 .tt-order-next {
   --tt-token: clamp(40px, 6.5vh, 72px);
@@ -2917,18 +2821,16 @@ html.tt-table-mode {
   margin: 0;
 }
 .tt-order-label {
-  font-size: clamp(0.875rem, 2vh, 1.25rem);
+  font-size: clamp(0.875rem, 2vh, 1.25rem); /* style-ok: grows with the window */
   font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
   color: var(--app-muted);
 }
 .tt-order-actor {
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  font-family: Georgia, Cambria, serif;
-  font-size: clamp(2rem, 7.5vh, 5rem);
+  font-family: var(--font-title);
+  font-size: clamp(2rem, 7.5vh, 5rem); /* style-ok: grows with the window */
   font-weight: 700;
   line-height: 1.05;
   overflow-wrap: break-word;
@@ -2948,8 +2850,8 @@ html.tt-table-mode {
   height: 0.9em;
 }
 .tt-order-after {
-  font-family: Georgia, Cambria, serif;
-  font-size: clamp(1.5rem, 4.2vh, 3rem);
+  font-family: var(--font-title);
+  font-size: clamp(1.5rem, 4.2vh, 3rem); /* style-ok: grows with the window */
   line-height: 1.1;
   overflow-wrap: break-word;
   display: -webkit-box;
@@ -2972,6 +2874,7 @@ html.tt-table-mode {
   column-gap: clamp(0.75rem, 2vw, 2rem);
   margin: 0;
   padding: 0 0 clamp(0.5rem, 1.6vh, 1.25rem);
+  border-top: 3px double var(--rule);
   list-style: none;
   overflow-y: auto;
 }
@@ -2988,23 +2891,29 @@ html.tt-table-mode {
   gap: 0 clamp(0.5rem, 1vw, 1rem);
   min-width: 0;
   padding-right: 0.5rem;
-  border-bottom: 1px solid var(--app-border);
-  font-size: clamp(1rem, calc(var(--row) * 0.4), 2.5rem);
+  border-bottom: 1px solid var(--hairline);
+  font-size: clamp(
+    1rem,
+    calc(var(--row) * 0.4),
+    2.5rem
+  ); /* style-ok: follows the height of its row */
   min-height: 0;
   overflow: hidden;
 }
 .tt-order-mark {
   display: grid;
   place-items: center;
-  color: var(--app-accent);
+  color: var(--mark);
 }
 .tt-order-mark svg {
-  width: 1.4em;
-  height: 1.4em;
+  width: 1.25rem;
+  height: 1.25rem;
+  /* Clear of the bar at the edge of its row. */
+  margin-left: 0.4rem;
 }
 .tt-order-name {
   min-width: 0;
-  font-family: Georgia, Cambria, serif;
+  font-family: var(--font-title);
   line-height: 1.1;
   /* Words break at word boundaries; what does not fit in two lines ends in an ellipsis (the full
      name is the text, the tooltip and the accessible name). */
@@ -3036,11 +2945,10 @@ html.tt-table-mode {
   line-clamp: none;
 }
 .tt-order-initiative {
-  min-width: 2ch;
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-  font-weight: 700;
-  color: var(--app-muted);
+  min-width: 1.5em;
+  padding-inline: 0.1em;
+  height: 1.55em;
+  font-size: 1em;
 }
 .tt-order-state {
   display: inline-flex;
@@ -3054,15 +2962,20 @@ html.tt-table-mode {
   width: 1.1em;
   height: 1.1em;
 }
-/* The acting row: chevron, weight, a ruled bar and the raised mat, so colour is never alone. */
+/* The acting row: chevron, weight, a bar and the metal of its plate, so colour is never alone. */
 .tt-order-row.is-active {
-  background: var(--app-raised);
-  border-bottom-color: var(--app-accent);
-  box-shadow: inset 0.4rem 0 0 var(--app-accent);
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--metal-2) 28%, transparent),
+    color-mix(in srgb, var(--metal-2) 9%, transparent) 70%
+  );
+  box-shadow: inset 0.4rem 0 0 var(--mark);
   font-weight: 700;
 }
-.tt-order-row.is-active .tt-order-initiative {
-  color: var(--app-text);
+.tt-order-row.is-defeated .tt-order-initiative {
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--hairline);
+  color: var(--app-muted);
 }
 .tt-order-row.is-defeated .tt-order-name {
   text-decoration: line-through;
@@ -3081,6 +2994,39 @@ html.tt-table-mode {
     grid-auto-flow: row;
     grid-template-rows: none;
     grid-auto-rows: minmax(3.5rem, auto);
+  }
+}
+
+/* RYT-266: over the top of the board (notices-over-board.ts), as wide as it. */
+html.tt-over-board .top-notices {
+  position: absolute;
+  top: var(--tt-over-top);
+  left: var(--tt-over-left);
+  width: var(--tt-over-width);
+  max-height: 40dvh;
+  overflow: hidden auto;
+  border-radius: var(--r-3) var(--r-3) 0 0;
+}
+/* On a phone from edge to edge, the room they have on every other page. */
+@media (max-width: 47.99em) {
+  html.tt-over-board .top-notices {
+    left: 0;
+    width: 100%;
+    border-radius: 0;
+  }
+}
+/* A board this low has no room for both them and three keys one over another. */
+@media (max-height: 30em) {
+  .tt-board-frame > .tt-zoom.key-strip {
+    flex-direction: row;
+  }
+  .tt-zoom.key-strip > .tt-icon-button + .tt-icon-button {
+    box-shadow:
+      inset 1px 0 0 var(--leather-cut),
+      inset 2px 0 0 var(--leather-hi);
+  }
+  .tt-board-frame > .tt-placebar {
+    max-width: calc(100% - 13.5rem);
   }
 }
 
@@ -3106,7 +3052,7 @@ html.tt-pm-mode .top-notices {
 }
 /* Stacked, never over each other: the strip, then the notices that ask for something, then this one. */
 html.tt-pm-mode .update-notice {
-  top: calc(var(--tt-pm-strip, 56px) + var(--tt-pm-notices, 0px) + 0.5rem);
+  top: calc(var(--tt-pm-strip, 56px) + var(--notices-h) + 0.5rem);
   bottom: auto;
 }
 /* On its side a phone has no height to spare: the notices share one scrolling row, and the update
@@ -3170,13 +3116,13 @@ html.tt-pm-mode {
   padding: env(safe-area-inset-top) max(0.5rem, env(safe-area-inset-right)) 0
     max(0.25rem, env(safe-area-inset-left));
   background: var(--app-surface);
-  border-bottom: 2px solid var(--app-border);
+  border-bottom: 2px solid var(--rule);
   color: var(--app-text);
 }
 .tt-pm-strip.is-yours {
-  background: var(--app-accent);
-  border-bottom-color: var(--app-accent);
-  color: var(--app-on-accent);
+  background: var(--metal-body);
+  border-bottom-color: var(--metal-edge);
+  color: var(--metal-ink);
 }
 .tt-pm-strip.is-stale {
   border-bottom-style: dashed;
@@ -3187,14 +3133,14 @@ html.tt-pm-mode {
   flex: none;
   width: 44px;
   height: 44px;
-  border-radius: 10px;
+  border-radius: var(--r-2);
   color: inherit;
 }
 .tt-pm-leave:hover {
   background: var(--app-hover);
 }
 .tt-pm-strip.is-yours .tt-pm-leave:hover {
-  background: rgba(0, 0, 0, 0.14);
+  background: color-mix(in srgb, black 14%, transparent);
 }
 .tt-pm-leave:focus-visible,
 .tt-pm-fab:focus-visible {
@@ -3202,15 +3148,15 @@ html.tt-pm-mode {
   outline-offset: 2px;
 }
 .tt-pm-strip.is-yours .tt-pm-leave:focus-visible {
-  outline-color: var(--app-on-accent);
+  outline-color: var(--metal-ink);
 }
 .tt-pm-scene {
   flex: 1 1 0;
   min-width: 0;
   margin: 0;
   overflow: hidden;
-  font-family: Georgia, Cambria, serif;
-  font-size: 1.125rem;
+  font-family: var(--font-title);
+  font-size: var(--fs-18);
   font-weight: 700;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -3247,11 +3193,9 @@ html.tt-pm-mode {
   align-items: center;
   gap: 0.25rem;
   margin: 0;
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
+  font-size: var(--fs-tag);
+  font-weight: 600;
   line-height: 1.3;
-  text-transform: uppercase;
   color: var(--app-muted);
 }
 .tt-pm-strip.is-yours .tt-pm-label {
@@ -3262,9 +3206,7 @@ html.tt-pm-mode {
   padding-left: 0.5rem;
   overflow: hidden;
   font-weight: 400;
-  letter-spacing: 0;
   text-overflow: ellipsis;
-  text-transform: none;
   white-space: nowrap;
 }
 /* Narrow strips (a small phone, or text at 150%) lose the round first, then "next" moves to a row of
@@ -3281,19 +3223,66 @@ html.tt-pm-mode {
     border-left: 0;
   }
 }
+/* With the note on the row (56px more), the round goes first and "next" gets a row of its own before
+   the turn's name is squeezed: both turn lines stay whole. */
+@container (max-width: 27rem) {
+  .tt-pm-strip:has(.tt-pm-note:not(:empty)) .tt-pm-round {
+    display: none;
+  }
+  /* "¡Te toca!" is never cut: the names give way, and "next" takes only what it needs. */
+  .tt-pm-strip:has(.tt-pm-note:not(:empty)) .tt-pm-now,
+  .tt-pm-strip:has(.tt-pm-note:not(:empty)) .tt-pm-now > div {
+    min-width: min-content;
+  }
+  .tt-pm-strip:has(.tt-pm-note:not(:empty)) .tt-pm-now > div {
+    flex: 1 1 auto;
+  }
+  .tt-pm-strip:has(.tt-pm-note:not(:empty)) .tt-pm-now .tt-pm-name {
+    width: 0;
+    min-width: 100%;
+  }
+  .tt-pm-strip:has(.tt-pm-note:not(:empty)) .tt-pm-next {
+    flex: 0 1 auto;
+    max-width: 36%;
+  }
+}
+@container (max-width: 21.5rem) {
+  .tt-pm-strip:has(.tt-pm-note:not(:empty)) .tt-pm-next {
+    order: 4;
+    flex: 1 0 100%;
+    max-width: none;
+    padding: 0 0.5rem 0.25rem 2.75rem;
+    border-left: 0;
+  }
+}
 .tt-pm-name {
   margin: 0;
   overflow: hidden;
-  font-family: Georgia, Cambria, serif;
-  font-size: 1.125rem;
+  font-family: var(--font-title);
+  font-size: var(--fs-18);
   font-weight: 700;
   line-height: 1.25;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .tt-pm-next .tt-pm-name {
-  font-size: 0.9375rem;
+  font-size: var(--fs-15);
   font-weight: 600;
+}
+/* RYT-262: "Nota" ends the first row of the strip (about 56px). Without it the strip is as it was. */
+.tt-pm-note {
+  flex: none;
+  order: 3;
+  padding-right: 0.25rem;
+}
+.tt-pm-note:empty {
+  display: none;
+}
+.tt-pm-next {
+  order: 2;
+}
+.tt-pm-offline {
+  order: 5;
 }
 .tt-pm-offline {
   display: flex;
@@ -3302,7 +3291,7 @@ html.tt-pm-mode {
   gap: 0.3rem;
   margin: 0;
   padding: 0 0.5rem 0.25rem 2.75rem;
-  font-size: 0.8125rem;
+  font-size: var(--fs-13);
   font-weight: 700;
   color: var(--warn);
 }
@@ -3320,33 +3309,17 @@ html.tt-pm-mode {
   flex-direction: column;
   gap: 0.75rem;
 }
-.tt-pm-fab {
-  display: inline-grid;
-  place-items: center;
+.tt-pm-fab.btn {
   width: 48px;
   height: 48px;
   padding: 0;
   touch-action: manipulation;
-  border: 1.5px solid var(--app-border);
   border-radius: 50%;
-  background: var(--app-surface);
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
-  color: var(--app-text);
-  cursor: pointer;
 }
-.tt-pm-fab:hover {
-  background: var(--app-hover);
-}
-.tt-pm-fab[aria-pressed='true'],
-.tt-pm-fab[aria-expanded='true'] {
-  border-color: var(--app-accent);
-  background: var(--app-accent);
-  color: var(--app-on-accent);
-}
-@media (prefers-reduced-motion: no-preference) {
-  .tt-pm-fab {
-    transition: background-color 120ms ease-out;
-  }
+.tt-pm-fab.btn[aria-expanded='true'] {
+  background: var(--sunk-body);
+  box-shadow: var(--sunk-shadow);
+  color: var(--sunk-ink);
 }
 .tt-pm-chip {
   position: absolute;
@@ -3359,16 +3332,16 @@ html.tt-pm-mode {
   max-width: calc(100% - 5.5rem - env(safe-area-inset-left) - env(safe-area-inset-right));
   min-height: 48px;
   padding: 0 0.25rem 0 0.875rem;
-  border: 1px solid var(--app-border);
-  border-radius: 12px;
+  border: 1px solid var(--rule);
+  border-radius: var(--r-3);
   background: var(--app-surface);
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+  box-shadow: var(--lift-2);
   color: var(--app-text);
   font-size: var(--fs-meta);
 }
 .tt-pm-chip .tt-readout-feet {
-  font-family: Georgia, Cambria, serif;
-  font-size: 1.25rem;
+  font-family: var(--font-title);
+  font-size: var(--fs-20);
   font-weight: 700;
 }
 .tt-pm-sheet .tt-player-effects {
@@ -3390,8 +3363,8 @@ html.tt-pm-mode {
   -webkit-line-clamp: unset;
   line-clamp: unset;
   padding: 1px 6px;
-  border-radius: 6px;
-  font-size: 14px;
+  border-radius: var(--r-2);
+  font-size: 14px; /* style-ok: in px, as the box around it */
   line-height: 21px;
   transform: translateX(-50%) scale(var(--tt-label-k, 1));
   transform-origin: 50% 0;
@@ -3423,4 +3396,38 @@ html.tt-pm-mode {
 .tt-pm .tt-token.is-active::after {
   inset: calc(-6px * min(var(--tt-label-k, 1), 1.5));
   border-width: calc(3px * min(var(--tt-label-k, 1), 1.5));
+}
+
+/* RYT-268: beside the DM's cheat sheet the board has what is left of the window, and on a portrait
+   tablet the option strip is one scrolling row, as on a phone. */
+html[data-aside] .app-layout:has(.tt-editor) main {
+  margin-left: 0;
+}
+html[data-aside='narrow'] {
+  /* Both actions on the row under the title, so the map starts one row higher. */
+  .tt-head-actions {
+    display: contents;
+  }
+  .tt-head {
+    column-gap: 6px;
+  }
+  .tt-head-actions > .mantine-Button-root {
+    padding-inline: 6px;
+  }
+  .tt-strip {
+    flex-wrap: nowrap;
+    overscroll-behavior-x: contain;
+    scrollbar-width: thin;
+  }
+  .tt-strip > *,
+  .tt-strip .bst-tiles-grid > * {
+    flex: none;
+  }
+  .tt-strip .bst-tiles-grid {
+    flex-wrap: nowrap;
+  }
+  .tt-strip > .tt-readout-hint {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
 }

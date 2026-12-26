@@ -1,7 +1,8 @@
 # ADR 066: Inter, self-hosted, for the interface text
 
 Date: 2026-12-14. Status: accepted for `RYT-214`. Changes the "readable system-font body text"
-line of the [design system](../design-system.md). No database change.
+line of the [design system](../design-system.md). No database change. Amended by
+[ADR 083](083-materials-of-the-interface.md): headings use Literata too, not Georgia.
 
 ## Context
 

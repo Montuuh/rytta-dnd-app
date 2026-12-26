@@ -1,4 +1,4 @@
-import { test, expect, type Locator, type Page } from '@playwright/test'
+import { test, expect, type Locator, type Page, type TestInfo } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 import {
   identityFixture,
@@ -11,6 +11,9 @@ import {
 } from './fixtures/identity.ts'
 import { capture, expectTouchTargets, focusAcrossFrames, limitMatrix } from './fixtures/audit.ts'
 import { openInApp } from './fixtures/navigate.ts'
+import { dmHomeServer } from './fixtures/dm-home.ts'
+import { tabletopServer } from './fixtures/tabletop.ts'
+import { enterPlayerView, leavePlayerView } from './fixtures/player-view.ts'
 
 /** The sheet a row's `···` opens (RYT-180) and its rows; the confirmation is a dialog of its own. */
 const memberSheet = (page: Page, name: string) => page.getByRole('dialog', { name, exact: true })
@@ -123,19 +126,26 @@ test('a DM copies invitation instructions and a player accepts from a separate b
 
     await dm.goto(`./campaign/${campaignId}/members`)
     await dm.getByRole('button', { name: 'Invitar jugador', exact: true }).click()
-    const dialog = dm.getByRole('dialog', { name: 'Invitar jugador' })
-    await dialog.getByRole('textbox', { name: 'Correo del jugador' }).fill(accountEmail)
-    await dialog.getByRole('button', { name: 'Invitar jugador', exact: true }).click()
+    // RYT-245: the invitation screen; email invitations are one of its rows.
+    await dm
+      .getByRole('dialog', { name: 'Invitar a la mesa' })
+      .getByRole('button', { name: 'Invitar por correo' })
+      .click()
+    const dialog = dm.getByRole('dialog', { name: 'Invitar por correo' })
+    await dialog.getByRole('textbox', { name: 'Correos' }).fill(accountEmail)
+    await dialog.getByRole('button', { name: 'Invitar', exact: true }).click()
     await dialog.getByRole('button', { name: 'Copiar instrucciones' }).click()
-    await expect(dialog.getByRole('status')).toHaveText('Instrucciones copiadas')
+    await expect(
+      dialog.getByRole('status').filter({ hasText: 'Instrucciones copiadas' }),
+    ).toBeVisible()
     expect(copied).toContain(accountEmail)
-    expect(copied).toContain('acepta la invitación en Mis campañas')
+    // The text carries the table link, which opens the table's confirmation.
     const address = copied.match(/https?:\/\/[^, ]+/)?.[0]
-    expect(address).toBe(baseURL)
+    expect(address).toBe(`${baseURL}unirse/K7M2QX`)
     await capture(dm, testInfo.outputPath('invitation-instructions.png'), { fullPage: false })
     await dialog.getByRole('button', { name: 'Listo' }).click()
 
-    await player.goto(address!)
+    await player.goto('./')
     const authorise = player.waitForRequest('https://rytta-test.supabase.co/auth/v1/authorize**')
     await player.getByRole('button', { name: 'Continuar con Google' }).click()
     await authorise
@@ -143,9 +153,8 @@ test('a DM copies invitation instructions and a player accepts from a separate b
     await player.goto('./?code=fixture-code')
     await expect(player.getByRole('heading', { name: 'Mis campañas' })).toBeVisible()
     await player.getByRole('button', { name: 'Aceptar invitación' }).click()
-    await expect(
-      player.getByRole('heading', { level: 2, name: invitedCampaign.name }),
-    ).toBeVisible()
+    // RYT-246 (F-005): accepting lands inside the campaign.
+    await expect(player).toHaveURL(new RegExp(`/campaign/${campaignId}$`))
     expect(fixture.calls.filter(({ method }) => method === 'token')).toHaveLength(1)
 
     await dm.reload()
@@ -275,7 +284,7 @@ test('empty hub creates a DM campaign, accepts a Player invitation and signs out
   const f = await identityFixture(page, { empty: true })
   await page.goto('./')
   // An invitation is waiting: it leads the page and creating a campaign steps back.
-  await expect(page.getByRole('region', { name: 'Unirse a una campaña' })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Invitaciones', exact: true })).toBeVisible()
   await expect(page.getByText('Aún no tienes campañas')).toHaveCount(0)
   const create = page.locator('main').getByRole('button', { name: 'Crear campaña', exact: true })
   await create.click()
@@ -286,6 +295,8 @@ test('empty hub creates a DM campaign, accepts a Player invitation and signs out
   await create.click()
   await page.getByLabel('Nombre de la campaña').fill('Our new table')
   const dialog = page.getByRole('dialog')
+  // RYT-246: the content line sits on the second step, "Tu mesa".
+  await dialog.getByRole('button', { name: 'Siguiente', exact: true }).click()
   // RYT-184: one content line; Cambiar shows the packs, with the SRD and the Rytta basics ticked.
   await dialog.getByRole('button', { name: 'Cambiar', exact: true }).click()
   const creatures = dialog.getByRole('group', { name: 'Criaturas' })
@@ -309,6 +320,10 @@ test('empty hub creates a DM campaign, accepts a Player invitation and signs out
       path: `docs/evidence/ui-review/ryt-167/create-content-${test.info().project.name}.png`,
     })
   await dialog.getByRole('button', { name: 'Crear campaña', exact: true }).click()
+  // RYT-246 (owner choice C7 A): the new campaign opens; My campaigns lists it.
+  await expect(page).toHaveURL(/\/campaign\/20000000-0000-4000-8000-000000000004$/)
+  await expect(page.locator('header').getByText('Our new table', { exact: true })).toBeVisible()
+  await page.goto('./')
   await expect(page.getByRole('heading', { name: 'Our new table' })).toBeVisible()
   const sent = f.calls.find((call) => call.method === 'create_campaign_with_content')!.body
   expect(sent.chosen).toEqual([
@@ -319,6 +334,9 @@ test('empty hub creates a DM campaign, accepts a Player invitation and signs out
     { pack: '80000000-0000-4000-8000-000000000001', category: 'items' },
   ])
   await page.getByRole('button', { name: 'Aceptar invitación' }).click()
+  // RYT-246 (F-005): accepting lands inside the campaign; My campaigns lists both.
+  await expect(page).toHaveURL(/\/campaign\/20000000-0000-4000-8000-000000000003$/)
+  await page.goto('./')
   await expect(page.getByRole('button', { name: 'Aceptar invitación' })).toHaveCount(0)
   await expect(page.getByRole('heading', { name: 'The Amber Road', level: 2 })).toBeVisible()
   await page.getByRole('link', { name: 'Abrir campaña: Our new table' }).click()
@@ -333,15 +351,6 @@ test('empty hub creates a DM campaign, accepts a Player invitation and signs out
   await expect(page.getByRole('heading', { name: 'Our new table' })).toHaveCount(0)
   expect(errors).toEqual([])
 })
-
-async function finishArinPreview(page: Page) {
-  const banner = page.getByText('Viendo como jugador · Arin')
-  const picker = page.getByRole('dialog', { name: 'Ver como jugador' })
-  await expect(banner.or(picker)).toBeVisible()
-  if (await picker.isVisible())
-    await picker.getByRole('button', { name: 'Arin', exact: true }).click()
-  await expect(banner).toBeVisible()
-}
 
 async function openHandoverDialog(page: Page) {
   await identityFixture(page)
@@ -395,20 +404,17 @@ test('DM invites, cancels and hands over before leaving; campaign routes stay sc
   await expect(own.sheet).toHaveCount(0)
   await expect(own.trigger).toBeFocused()
   await page.getByRole('button', { name: 'Invitar jugador', exact: true }).click()
-  await page.getByLabel('Correo del jugador').fill('new@example.com')
-  await page
-    .getByRole('dialog')
-    .getByRole('button', { name: 'Invitar jugador', exact: true })
-    .click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Invitar por correo' }).click()
+  await page.getByRole('textbox', { name: 'Correos' }).fill('new@example.com')
+  await page.getByRole('dialog').getByRole('button', { name: 'Invitar', exact: true }).click()
   const instructions = page.getByRole('textbox', {
     name: 'Comparte estas instrucciones con el jugador.',
   })
+  // RYT-245: the text carries the table link.
   await expect(instructions).toHaveValue(
-    /The Sunken Coast.*\/rytta-dnd-app\/.*new@example\.com.*Mis campañas/,
+    /The Sunken Coast.*\/rytta-dnd-app\/unirse\/K7M2QX.*new@example\.com/,
   )
-  await expect(
-    page.getByRole('button', { name: 'Copiar instrucciones', exact: true }),
-  ).toBeFocused()
+  await expect(page.getByRole('heading', { name: 'Resultado por correo' })).toBeFocused()
   await page.getByRole('button', { name: 'Listo', exact: true }).click()
   await expect(page.getByRole('dialog')).not.toBeVisible()
   await page.goto(`./campaign/${campaignId}/members`)
@@ -513,54 +519,64 @@ async function expectCurrentPanel(page: Page, name: string) {
     ).toHaveAttribute('aria-current', 'page')
 }
 
-/** Back to the home: the bar's back link on phones, Summary in the side navigation elsewhere. */
+/** Back to the home: the bar's back link on phones, Inicio in the side navigation elsewhere. */
 async function goHome(page: Page) {
-  await page.getByRole('link', { name: /^(Centro de mando|Resumen)$/ }).click()
+  await page
+    .locator('.dm-phone-bar, .dm-side-nav')
+    .getByRole('link', { name: /^(Centro de mando|Inicio)$/ })
+    .click()
   await expect(page).toHaveURL(new RegExp(`/campaign/${campaignId}$`))
 }
 
 const shellControls =
   '.dm-side-nav a:visible, .dm-phone-bar a:visible, .dm-phone-bar button:visible, [role="dialog"] a:visible'
 
-test('RYT-029 RYT-179: the campaign index is the DM home, Summary current, with no empty block', async ({
+/** RYT-255: the seven settings, folded into one row that opens them in a sheet. */
+async function openSettings(page: Page) {
+  await page.getByRole('button', { name: 'Ajustes de la campaña' }).click()
+  const sheet = page.getByRole('dialog', { name: 'Ajustes de la campaña' })
+  await expect(sheet).toBeVisible()
+  return sheet
+}
+
+test('RYT-029 RYT-255: the campaign index is the DM home, Inicio current, with no empty block', async ({
   page,
 }, info) => {
   await identityFixture(page, { linkedPlayer: true })
   await page.goto(homeUrl)
   await expect(page).toHaveURL(new RegExp(`/campaign/${campaignId}$`))
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Centro de mando DM')
-  // No live encounter and nothing pending: neither block is rendered.
-  await expect(page.getByRole('region', { name: 'Campaña' })).toBeVisible()
-  await expect(page.getByRole('region', { name: 'Ahora' })).toHaveCount(0)
-  await expect(page.getByRole('region', { name: 'Pendiente' })).toHaveCount(0)
+  // "Ahora" is always there; nothing waits, so "Te esperan" is not drawn.
+  await expect(page.getByRole('region', { name: 'Ahora' })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Te esperan' })).toHaveCount(0)
   const table = page.getByRole('region', { name: 'En la mesa' })
-  for (const name of [
-    'Bestiario',
-    'Almacén de objetos',
-    'Repartir botín',
-    'Diario de sesión',
-    'Abrir la mesa',
-  ])
+  // From 1200 px the side list of panels is the one home of Bestiario, the storeroom and the
+  // settings (RYT-255): the landing does not draw them a second time.
+  const wide = page.viewportSize()!.width >= 1200
+  for (const name of ['Abrir la mesa', 'Repartir botín', 'Diario de sesión'])
     await expect(table.getByRole('link', { name, exact: true })).toBeVisible()
+  for (const name of ['Bestiario', 'Almacén de objetos'])
+    await expect(table.getByRole('link', { name, exact: true })).toHaveCount(wide ? 0 : 1)
   await expect(table.getByRole('link', { name: 'Repartir botín' })).toHaveAttribute(
     'href',
     /members\?panel=items&do=loot$/,
   )
   await expect(table.getByRole('button', { name: 'Ensayar en solitario' })).toBeVisible()
-  const settings = page.getByRole('region', { name: 'Campaña' })
-  await expect(
-    settings.getByRole('link', { name: 'Miembros', exact: true }),
-  ).toHaveAccessibleDescription(/^\d+ miembros?$/)
-  // RYT-232: the party level lives in the Party view, not among the settings.
-  await expect(settings.getByRole('link', { name: /^Nivel del grupo/ })).toHaveCount(0)
-  await expect(settings.getByRole('link', { name: 'Módulos activos 1 visible' })).toBeVisible()
-  await expect(settings.getByRole('link', { name: 'Dados Dados físicos' })).toBeVisible()
-  if (phone(page)) {
-    // The home has no panel bar: its blocks are the way into every panel.
+  if (!wide) {
+    const settings = await openSettings(page)
+    await expect(settings.getByRole('link', { name: /^Miembros \d+ miembros?$/ })).toBeVisible()
+    // RYT-232: the party level lives in the Party view, not among the settings.
+    await expect(settings.getByRole('link', { name: /^Nivel del grupo/ })).toHaveCount(0)
+    await expect(settings.getByRole('link', { name: 'Módulos activos 1 visible' })).toBeVisible()
+    await expect(settings.getByRole('link', { name: 'Dados Dados físicos' })).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(settings).toHaveCount(0)
+  } else await expect(page.getByRole('button', { name: 'Ajustes de la campaña' })).toHaveCount(0)
+  // The home has no panel bar; the side list of panels comes back from 1200 px only (R6).
+  if (phone(page))
     await expect(page.getByRole('button', { name: /cambiar de panel/ })).toHaveCount(0)
-  } else {
-    await expectCurrentPanel(page, 'Resumen')
-  }
+  else if (page.viewportSize()!.width >= 1200) await expectCurrentPanel(page, 'Inicio')
+  else await expect(page.locator('.dm-side-nav')).toBeHidden()
   await expect(page.getByRole('button', { name: 'Actualizar', exact: true })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Campamento' })).toHaveCount(0)
   await axeClean(page)
@@ -568,17 +584,16 @@ test('RYT-029 RYT-179: the campaign index is the DM home, Summary current, with 
   await capture(page, info.outputPath('landing-dm.png'))
 })
 
-test('RYT-179 the home lists the first-session steps left, rehearses alone and drops a step once done', async ({
+test('RYT-255 a Player without a character waits as a link, rehearsal alone returns focus', async ({
   page,
 }, info) => {
   const fixture = await identityFixture(page, { free: ['Eira'] })
+  const server = dmHomeServer({ unlinked_players: 1 })
+  server.install(page)
   await page.goto(homeUrl)
-  const pending = page.getByRole('region', { name: 'Pendiente' })
-  // Arin has joined and Party is visible: only linking a character is left.
-  await expect(pending.getByRole('link', { name: 'Invitar al primer jugador' })).toHaveCount(0)
-  await expect(pending.getByRole('link', { name: 'Elegir qué ven los jugadores' })).toHaveCount(0)
-  const link = pending.getByRole('link', { name: 'Vincular un personaje a cada jugador' })
-  await expect(link).toHaveAccessibleDescription('1 jugador sin personaje')
+  const waiting = page.getByRole('region', { name: 'Te esperan' })
+  const link = waiting.getByRole('link', { name: '1 jugador sin personaje' })
+  await expect(link).toHaveAttribute('href', /\/members$/)
   await axeClean(page)
   await capture(page, info.outputPath('home-pending.png'))
 
@@ -613,13 +628,14 @@ test('RYT-179 the home lists the first-session steps left, rehearses alone and d
     playerId,
   )
   await capture(page, info.outputPath('preparation-members.png'))
-  // The three steps are done: the block goes.
+  // Linked: nothing waits any more, and the block goes.
+  server.set({ unlinked_players: 0 })
   await goHome(page)
-  await expect(page.getByRole('region', { name: 'Campaña' })).toBeVisible()
-  await expect(page.getByRole('region', { name: 'Pendiente' })).toHaveCount(0)
+  await expect(page.getByRole('region', { name: 'En la mesa' })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Te esperan' })).toHaveCount(0)
 })
 
-test('RYT-179 a live encounter leads the home and every panel is two taps from any campaign screen', async ({
+test('RYT-255 a live encounter leads the home and every panel is two taps from any campaign screen', async ({
   page,
 }, info) => {
   await identityFixture(page, { linkedPlayer: true })
@@ -628,9 +644,9 @@ test('RYT-179 a live encounter leads the home and every panel is two taps from a
   )
   const mainNav = page.getByRole('navigation', { name: 'Navegación principal' })
   await page.goto(`./campaign/${campaignId}/party`)
-  await mainNav.getByRole('link', { name: 'Centro de mando DM' }).click()
+  await mainNav.getByRole('link', { name: 'Inicio' }).click()
   const now = page.getByRole('region', { name: 'Ahora' })
-  const resume = now.getByRole('link', { name: 'Continuar encuentro' })
+  const resume = now.getByRole('link', { name: 'Continuar' })
   await expect(resume).toHaveAttribute('href', new RegExp(`/combat/${liveEncounter.id}$`))
   await expect(resume).toHaveAccessibleDescription('The bridge')
   await expect(now).toContainText('Ronda 1')
@@ -645,25 +661,29 @@ test('RYT-179 a live encounter leads the home and every panel is two taps from a
       .filter((el) => el.offsetParent && getComputedStyle(el).backgroundColor === accent)
       .map((el) => el.textContent?.trim())
   })
-  expect(filled).toEqual(['Continuar encuentro'])
+  expect(filled).toEqual(['Continuar'])
   await axeClean(page)
   await expectTouchTargets(page, 'main a:visible, main button:visible')
   await capture(page, info.outputPath('home-live.png'))
 
-  for (const [name, panel] of [
-    ['Almacén de objetos', 'items'],
-    ['Bestiario', 'bestiary'],
-    ['Miembros', 'members'],
-    ['Módulos activos', 'modules'],
-    ['Dados', 'dice'],
-    ['Auditoría', 'audit'],
+  const wide = page.viewportSize()!.width >= 1200
+  for (const [name, panel, inSettings] of [
+    ['Almacén de objetos', 'items', false],
+    ['Bestiario', 'bestiary', false],
+    ['Miembros', 'members', true],
+    ['Módulos activos', 'modules', true],
+    ['Dados', 'dice', true],
+    ['Auditoría', 'audit', true],
   ] as const) {
     await openInApp(page, `campaign/${campaignId}/party`)
-    await mainNav.getByRole('link', { name: 'Centro de mando DM' }).click()
-    await page
-      .locator('.dm-home')
-      .getByRole('link', { name: new RegExp(`^${name}`) })
-      .click()
+    await mainNav.getByRole('link', { name: 'Inicio' }).click()
+    // From 1200 px every panel is in the side list beside the landing.
+    const scope = wide
+      ? page.locator('.dm-side-nav')
+      : inSettings
+        ? await openSettings(page)
+        : page.locator('.dm-home')
+    await scope.getByRole('link', { name: new RegExp(`^${name}`) }).click()
     await expect(page).toHaveURL(
       panel === 'members' ? /\/members$/ : new RegExp(`/members\\?panel=${panel}$`),
     )
@@ -675,6 +695,7 @@ test('RYT-179 old preparation links open the home, which says what waits on the 
   page,
 }) => {
   await identityFixture(page, { twoDms: true })
+  dmHomeServer({ invitations_pending: 1 }).install(page)
   await page.route('**/rest/v1/campaign_invitations?**', (route) =>
     route.fulfill({
       json: [
@@ -688,12 +709,10 @@ test('RYT-179 old preparation links open the home, which says what waits on the 
   )
   await page.goto(`./campaign/${campaignId}/members?panel=prepare`)
   await expect(page).toHaveURL(new RegExp(`/campaign/${campaignId}$`))
-  const pending = page.getByRole('region', { name: 'Pendiente' })
-  const invites = pending.getByRole('link', { name: 'Invitaciones por aceptar' })
-  await expect(invites).toHaveAccessibleDescription('1 invitación por aceptar')
-  // The invitation is out: inviting is not asked again, and no player can get a character yet.
-  await expect(pending.getByRole('link', { name: 'Invitar al primer jugador' })).toHaveCount(0)
-  await expect(pending.getByRole('link', { name: /Vincular/ })).toHaveCount(0)
+  const waiting = page.getByRole('region', { name: 'Te esperan' })
+  const invites = waiting.getByRole('link', { name: '1 invitación sin aceptar' })
+  // The invitation is out: no Player can get a character yet.
+  await expect(waiting.getByRole('link', { name: /sin personaje/ })).toHaveCount(0)
   await invites.click()
   await expect(page.getByText('wait@example.com', { exact: true })).toBeVisible()
   const links = await panelLinks(page)
@@ -702,18 +721,28 @@ test('RYT-179 old preparation links open the home, which says what waits on the 
   ).toHaveAccessibleDescription('1 invitación por aceptar')
 })
 
-test('RYT-179 a new campaign asks for the first player and the modules; the invite opens once', async ({
+test('RYT-255 a new campaign asks for the first player and the modules; the invite opens once', async ({
   page,
 }) => {
   await identityFixture(page, { twoDms: true, modules: [] })
+  dmHomeServer({
+    prep: {
+      recorded: false,
+      hidden: false,
+      players: 0,
+      storeroom_live: 3,
+      encounters: 0,
+      session_started: false,
+    },
+  }).install(page)
   await page.goto(homeUrl)
-  const pending = page.getByRole('region', { name: 'Pendiente' })
-  await expect(pending.getByRole('link', { name: 'Elegir qué ven los jugadores' })).toHaveAttribute(
+  const prep = page.getByRole('region', { name: 'Prepara tu mesa' })
+  await expect(prep.getByRole('link', { name: /^Lo que ven tus jugadores$/ })).toHaveAttribute(
     'href',
     /members\?panel=modules$/,
   )
-  await pending.getByRole('link', { name: 'Invitar al primer jugador' }).click()
-  const dialog = page.getByRole('dialog', { name: 'Invitar jugador' })
+  await prep.getByRole('link', { name: /^Invita a tus jugadores$/ }).click()
+  const dialog = page.getByRole('dialog', { name: 'Invitar a la mesa' })
   await expect(dialog).toBeVisible()
   // The action is consumed: the address no longer carries it.
   await expect(page).toHaveURL(new RegExp(`/campaign/${campaignId}/members$`))
@@ -797,12 +826,9 @@ test('RYT-232 the party level is a strip in the Party view; the old panel link l
 }) => {
   await identityFixture(page, { party: true, sheet: 'complete', partyLevel: 7 })
   await page.goto(homeUrl)
-  const below = page.getByRole('region', { name: 'Pendiente' }).getByRole('link', {
-    name: 'Personajes por debajo del nivel del grupo',
+  const below = page.getByRole('region', { name: 'Te esperan' }).getByRole('link', {
+    name: /^\d+ personajes? por debajo del nivel del grupo$/,
   })
-  await expect(below).toHaveAccessibleDescription(
-    /^\d+ personajes? por debajo del nivel del grupo$/,
-  )
   await below.click()
   await expect(page).toHaveURL(/\/party$/)
   await expect(page.getByRole('region', { name: /Nivel del grupo/ })).toBeVisible()
@@ -901,11 +927,10 @@ test('DM command center manages modules, the item storeroom, audit log and playe
   const f = await identityFixture(page)
   await page.goto(`./campaign/${campaignId}/members`)
   const mainNav = page.getByRole('navigation', { name: 'Navegación principal' })
-  // RYT-027: the DM Command Center comes first; phones show the short "DM" label.
-  await expect(mainNav.getByRole('link').nth(0)).toHaveAccessibleName('Centro de mando DM')
-  // RYT-112: running a session comes next (Combat, then the Table), then the other modules.
-  await expect(mainNav.getByRole('link').nth(1)).toHaveAccessibleName('Combate')
-  await expect(mainNav.getByRole('link', { name: 'Grupo', exact: true })).toBeVisible()
+  // RYT-027, RYT-255: the DM's landing comes first as Inicio; then Party, Combat and the Table.
+  await expect(mainNav.getByRole('link').nth(0)).toHaveAccessibleName('Inicio')
+  await expect(mainNav.getByRole('link').nth(1)).toHaveAccessibleName('Grupo')
+  await expect(mainNav.getByRole('link').nth(2)).toHaveAccessibleName('Combate')
   await expect(mainNav.getByRole('link', { name: 'Campamento' })).toHaveCount(0)
   await expect(mainNav.getByRole('link', { name: /Almacén|Objetos de campaña/ })).toHaveCount(0)
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Centro de mando DM')
@@ -947,9 +972,7 @@ test('DM command center manages modules, the item storeroom, audit log and playe
   await page.reload()
   await expectCurrentPanel(page, 'Almacén de objetos')
 
-  await page.getByRole('switch', { name: 'Vista jugador', exact: true }).focus()
-  await page.keyboard.press('Space')
-  await finishArinPreview(page)
+  await enterPlayerView(page)
   await expect(page.getByText('Tu DM gestiona los miembros y las invitaciones.')).toBeVisible()
   const nav = page.getByRole('navigation', { name: 'Navegación principal' })
   await expect(nav.getByText('Centro de mando DM', { exact: false })).toHaveCount(0)
@@ -957,7 +980,7 @@ test('DM command center manages modules, the item storeroom, audit log and playe
   await expect(nav.getByText('Inventario', { exact: false })).toHaveCount(0)
   await page.evaluate(() => window.scrollTo(0, 0))
   await capture(page, info.outputPath('dm-player-preview-mode.png'))
-  await page.getByRole('button', { name: 'Volver a vista DM', exact: true }).click()
+  await leavePlayerView(page)
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Centro de mando DM')
 })
 
@@ -1001,14 +1024,13 @@ test('self-demotion clears management views and offline actions are not queued',
   // RYT-179: inside a panel the phone bar names the screen; the h1 stays for assistive technology.
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Centro de mando DM')
   await page.getByRole('button', { name: 'Invitar jugador', exact: true }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Invitar por correo' }).click()
   await context.setOffline(true)
-  await page.getByLabel('Correo del jugador').fill('offline@example.com')
-  await page
-    .getByRole('dialog')
-    .getByRole('button', { name: 'Invitar jugador', exact: true })
-    .click()
-  await expect(page.getByRole('dialog').getByRole('alert')).toContainText(
-    'No se pudo completar la acción',
+  await page.getByRole('textbox', { name: 'Correos' }).fill('offline@example.com')
+  await page.getByRole('dialog').getByRole('button', { name: 'Invitar', exact: true }).click()
+  // RYT-245: each address has its result; nothing is queued.
+  await expect(page.getByRole('dialog').getByRole('listitem')).toContainText(
+    'Sin conexión: no se envió',
   )
   await context.setOffline(false)
   expect(f.calls.filter((c) => c.method === 'invite_campaign_member')).toHaveLength(0)
@@ -1104,7 +1126,7 @@ test('invitation panel distinguishes loading, empty and failed refresh with reco
     },
   )
   await page.goto('./')
-  const panel = page.getByRole('region', { name: 'Unirse a una campaña' })
+  const panel = page.getByRole('region', { name: 'Invitaciones', exact: true })
   await expect(panel.getByRole('status')).toBeVisible()
   await expect(panel.getByText('No tienes invitaciones pendientes.')).toHaveCount(0)
   release()
@@ -1299,13 +1321,24 @@ test('RYT-095 a Player leaves from the profile menu inside the campaign', async 
   await expect(page.getByRole('heading', { name: 'Arin', exact: true })).toBeVisible()
   const profile = page.getByRole('button', { name: /Sesión de player@example.com/ })
   await profile.click()
-  // Leave belongs to the open campaign, above the account items; Sign out stays last.
+  // F-041: leaving belongs to the open campaign: last, in its own group, apart from the account items.
   await expect(page.getByRole('menuitem')).toHaveText([
     'Mis campañas',
-    'Abandonar campaña',
     'Ajustes',
     'Cerrar sesión',
+    'Abandonar campaña',
   ])
+  await expect(page.getByRole('separator')).toHaveCount(3)
+  // In the danger colour before any finger reaches it.
+  const danger = await page.evaluate(() => {
+    const probe = document.createElement('i')
+    probe.style.color = 'var(--danger)'
+    document.body.append(probe)
+    const { color } = getComputedStyle(probe)
+    probe.remove()
+    return color
+  })
+  await expect(page.getByRole('menuitem', { name: 'Abandonar campaña' })).toHaveCSS('color', danger)
   await expect(page.getByRole('menu')).toContainText('The Sunken Coast')
   const item = page.getByRole('menuitem', { name: 'Abandonar campaña' })
   await expect(item).toBeEnabled()
@@ -1372,8 +1405,7 @@ test('RYT-095 the only DM is told to name another DM; with a co-DM they can leav
     page.getByRole('menuitem', { name: 'Abandonar campaña' }),
   ).toHaveAccessibleDescription('Nombra a otro DM antes de irte.')
   await page.keyboard.press('Escape')
-  await page.getByRole('switch', { name: 'Vista jugador', exact: true }).click()
-  await finishArinPreview(page)
+  await enterPlayerView(page)
   await profile.click()
   await expect(page.getByRole('menuitem', { name: 'Ajustes' })).toBeVisible()
   await expect(page.getByRole('menuitem', { name: 'Abandonar campaña' })).toHaveCount(0)
@@ -1470,7 +1502,7 @@ test('J1-03 a pending invitation sits above the campaigns and speaks to the Play
 }) => {
   await identityFixture(page, { player: true })
   await page.goto('./')
-  const panel = page.getByRole('region', { name: 'Unirse a una campaña' })
+  const panel = page.getByRole('region', { name: 'Invitaciones', exact: true })
   await expect(panel).toBeVisible()
   const campaign = page.getByRole('heading', { name: 'The Sunken Coast', level: 2 })
   await expect(campaign).toBeVisible()
@@ -1486,17 +1518,14 @@ test('J1-03 a pending invitation sits above the campaigns and speaks to the Play
   ).toBeVisible()
 })
 
-test('J1-05 accepting an invitation says so, offers the way in and keeps focus on the result', async ({
-  page,
-}) => {
+// RYT-246 (F-005): the next step is always on screen, so accepting lands inside the campaign.
+const amberRoad = '20000000-0000-4000-8000-000000000003'
+test('J1-05 accepting an invitation lands inside the campaign', async ({ page }) => {
   await identityFixture(page, { player: true })
   await page.goto('./')
   await page.getByRole('button', { name: 'Aceptar invitación a The Amber Road' }).click()
-  const notice = page.getByRole('status').filter({ hasText: 'Te has unido a The Amber Road.' })
-  await expect(notice).toBeVisible()
-  await expect(notice).toBeFocused()
-  await expect(notice.getByRole('link', { name: 'Abrir campaña' })).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'The Amber Road', level: 2 })).toBeVisible()
+  await expect(page).toHaveURL(new RegExp(`/campaign/${amberRoad}$`))
+  await expect(page.getByText('Esta campaña no está disponible para tu cuenta.')).toHaveCount(0)
 })
 
 test('J1-06 an offline accept sends nothing, says so and retries after reconnecting', async ({
@@ -1509,15 +1538,13 @@ test('J1-06 an offline accept sends nothing, says so and retries after reconnect
   await expect(accept).toBeVisible()
   await context.setOffline(true)
   await accept.click()
-  const alert = page.getByRole('region', { name: 'Unirse a una campaña' }).getByRole('alert')
+  const alert = page.getByRole('region', { name: 'Invitaciones', exact: true }).getByRole('alert')
   await expect(alert).toContainText('Sin conexión. Reconecta y vuelve a intentarlo.')
   await context.setOffline(false)
   await page.waitForTimeout(500)
   expect(f.calls.filter((c) => c.method === 'respond_campaign_invitation')).toHaveLength(0)
   await alert.getByRole('button', { name: 'Reintentar' }).click()
-  await expect(
-    page.getByRole('status').filter({ hasText: 'Te has unido a The Amber Road.' }),
-  ).toBeVisible()
+  await expect(page).toHaveURL(new RegExp(`/campaign/${amberRoad}$`))
   expect(f.calls.filter((c) => c.method === 'respond_campaign_invitation')).toHaveLength(1)
 })
 
@@ -1543,7 +1570,7 @@ test('J1-06 a revoked invitation says it is gone and its card leaves; other fail
       }),
     })
   })
-  const panel = page.getByRole('region', { name: 'Unirse a una campaña' })
+  const panel = page.getByRole('region', { name: 'Invitaciones', exact: true })
   await page.getByRole('button', { name: 'Aceptar invitación a The Amber Road' }).click()
   await expect(panel.getByRole('alert')).toContainText('No se pudo responder a la invitación')
   await expect(panel.getByRole('alert').getByRole('button', { name: 'Reintentar' })).toBeVisible()
@@ -1588,7 +1615,7 @@ test('J1-11 Back closes the hub dialogs instead of leaving the page', async ({ p
   await page.goto('./')
   const start = page.url()
   await page.getByRole('button', { name: 'Crear campaña', exact: true }).click()
-  const create = page.getByRole('dialog', { name: 'Crear campaña' })
+  const create = page.getByRole('dialog', { name: 'Nueva campaña' })
   await expect(create).toBeVisible()
   await page.goBack()
   await expect(create).toHaveCount(0)
@@ -1626,7 +1653,8 @@ test('J1-12 the emblem inside a campaign returns to My campaigns; the name stays
 }) => {
   await identityFixture(page)
   await page.goto(`./campaign/${campaignId}/members`)
-  const home = page.getByRole('link', { name: 'Inicio de The Sunken Coast' })
+  // A-1: the name starts with the words on screen, in their order.
+  const home = page.getByRole('link', { name: 'RYTTA The Sunken Coast · Inicio', exact: true })
   const list = page.getByRole('link', { name: 'RYTTA · Mis campañas' })
   await expect(home).toBeVisible()
   const box = (await list.boundingBox())!
@@ -1821,6 +1849,195 @@ test('RYT-123 the landing keeps its sign-in button above the fold in phone lands
   }
 })
 
+test('RYT-262 sign-in: the painting carries no words and the three ways in share one width', async ({
+  page,
+}) => {
+  await identityFixture(page, { signedIn: false })
+  const wide = page.viewportSize()!.width >= 768
+  for (const theme of ['default', 'parchment']) {
+    await page.addInitScript((name) => localStorage.setItem('rytta-theme', name), theme)
+    await page.goto('./')
+    const google = page.getByRole('button', { name: 'Continuar con Google' })
+    await expect(google).toHaveAccessibleDescription(/tu cuenta se crea la primera vez/)
+    const box = async (target: Locator) => (await target.boundingBox())!
+    const art = await box(page.locator('.landing-art'))
+    const plate = await box(page.locator('.landing-plate'))
+    if (wide) expect(plate.x).toBeGreaterThanOrEqual(art.x + art.width - 1)
+    else expect(plate.y).toBeGreaterThanOrEqual(art.y + art.height - 1)
+    const email = await box(page.getByRole('button', { name: 'Continuar con email' }))
+    expect(email.width).toBe((await box(google)).width)
+    // A link to the eye, a button to everyone else; in sight without scrolling.
+    const example = page.getByRole('button', { name: 'Ver una partida de ejemplo' })
+    await expect(example).toHaveCSS('text-decoration-line', 'underline')
+    await expect(example).toBeInViewport({ ratio: 1 })
+    const uses = await box(page.locator('.landing-uses'))
+    expect(uses.y).toBeGreaterThan(plate.y + plate.height)
+    await expectTouchTargets(page, '.landing-plate button')
+    await axeClean(page)
+  }
+})
+
+/** Holds the app's own scripts until released; the page can only show what it already has. */
+async function holdScripts(page: Page) {
+  let release = () => {}
+  const held = new Promise<void>((done) => (release = done))
+  await page.route('**/assets/*.js', async (route) => {
+    await held
+    await route.fallback()
+  })
+  return release
+}
+const visitedBefore = (page: Page) =>
+  page.addInitScript(() => localStorage.setItem('rytta-opened', '1'))
+const place = async (target: Locator) => {
+  const { x, y, width, height } = (await target.first().boundingBox())!
+  return [x, y, width, height]
+}
+/** Within a pixel: a centred page on a wide screen lands on half pixels. */
+const stays = (now: number[], before: number[], within = 1) =>
+  now.forEach((side, at) => expect(Math.abs(side - before[at]!)).toBeLessThanOrEqual(within))
+/** What is announced now: a hidden copy of the page announces nothing. */
+const announced = (page: Page) =>
+  page.evaluate(
+    () =>
+      [...document.querySelectorAll('[role="status"]')].filter(
+        (node) => node.checkVisibility() && node.textContent?.trim(),
+      ).length,
+  )
+
+test('RYT-262 My campaigns has its shape before the app runs and nothing moves when it fills', async ({
+  page,
+}, info) => {
+  await visitedBefore(page)
+  await identityFixture(page)
+  await page.route('**/rest/v1/rpc/list_my_invitations', (route) => route.fulfill({ json: [] }))
+  let answer = () => {}
+  const list = new Promise<void>((done) => (answer = done))
+  await page.route('**/rest/v1/rpc/list_my_campaigns_with_modules', async (route) => {
+    await list
+    await route.fallback()
+  })
+  const release = await holdScripts(page)
+  await page.goto('./', { waitUntil: 'commit' })
+  const gap = page.locator('.page-shape-card')
+  await expect(gap).toHaveCount(2)
+  await expect(page.locator('.loading-screen')).toHaveCount(0)
+  await expect(page.locator('.boot-legal')).toHaveCount(0)
+  // Only the shape: the mark and the frame name nobody.
+  await expect(page.locator('#root')).not.toContainText('The Sunken Coast')
+  const shape = {
+    header: await place(page.locator('.app-header')),
+    create: await place(page.locator('.page-shape-create')),
+    row: await place(page.locator('.page-shape-row')),
+    card: await place(gap),
+  }
+  await capture(page, info.outputPath('boot-hub.png'), { fullPage: false })
+  release()
+  await expect(page.getByRole('heading', { name: 'Mis campañas', level: 1 })).toBeVisible()
+  stays(await place(page.locator('.app-header')), shape.header)
+  stays(
+    (await place(page.getByRole('button', { name: 'Crear campaña' }))).slice(0, 2),
+    shape.create,
+    // Its left side depends on its words, and Linux draws them two pixels wider.
+    3,
+  )
+  stays(await place(page.getByRole('button', { name: 'Unirse con un código' })), shape.row)
+  // The list is still on its way: the same gaps, one announcement.
+  stays(await place(gap), shape.card)
+  expect(await announced(page)).toBe(1)
+  await axeClean(page)
+  answer()
+  await expect(page.locator('.hub-card').first()).toBeVisible()
+  await expect(gap).toHaveCount(0)
+  stays((await place(page.locator('.hub-card'))).slice(0, 3), shape.card)
+  expect(await page.evaluate(() => localStorage.getItem('rytta-opened'))).toBe('1')
+})
+
+test('RYT-262 a slow invitation list does not hold the campaigns', async ({ page }) => {
+  await identityFixture(page)
+  await page.route('**/rest/v1/rpc/list_my_invitations', () => {
+    /* Never answered. */
+  })
+  await page.goto('./')
+  await expect(page.locator('.hub-card').first()).toBeVisible()
+})
+
+test('RYT-262 the compass is for the first visit; a visitor who comes back sees the header', async ({
+  page,
+}) => {
+  await identityFixture(page, { signedIn: false })
+  const release = await holdScripts(page)
+  await page.goto('./', { waitUntil: 'commit' })
+  await expect(page.locator('.loading-emblem')).toBeVisible()
+  await expect(page.locator('.app-header')).toHaveCount(0)
+  release()
+  await expect(page.getByRole('button', { name: 'Continuar con Google' })).toBeVisible()
+
+  const again = await holdScripts(page)
+  await page.reload({ waitUntil: 'commit' })
+  await expect(page.locator('.app-header')).toBeVisible()
+  await expect(page.locator('.loading-emblem')).toHaveCount(0)
+  await expect(page.locator('[data-slot="skeleton"]')).toHaveCount(0)
+  again()
+  await expect(page.getByRole('button', { name: 'Continuar con Google' })).toBeVisible()
+})
+
+test('RYT-262 inside a campaign the header and the navigation stay while a page loads', async ({
+  page,
+}, info) => {
+  await visitedBefore(page)
+  await identityFixture(page, { modules: ['party', 'combat', 'tabletop'] })
+  await tabletopServer().install(page)
+  const boot = await holdScripts(page)
+  await page.goto(`./campaign/${campaignId}/party`, { waitUntil: 'commit' })
+  await expect(page.locator('.page-shape-block')).toHaveCount(3)
+  const header = await place(page.locator('.app-header'))
+  await capture(page, info.outputPath('boot-campaign.png'), { fullPage: false })
+  boot()
+  await expect(page.getByRole('heading', { name: 'Grupo', level: 1 })).toBeVisible()
+  stays(await place(page.locator('.app-header')), header)
+
+  const release = await holdScripts(page)
+  const nav = page
+    .getByRole('navigation', { name: 'Navegación principal' })
+    .filter({ visible: true })
+  await nav.getByRole('link', { name: 'Mesa' }).click()
+  const blocks = page.locator('main [data-shape="blocks"]')
+  await expect(blocks).toBeVisible()
+  await expect(nav.getByRole('link', { name: 'Mesa' })).toHaveAttribute('aria-current', 'page')
+  await expect(page.getByRole('banner')).toContainText('The Sunken Coast')
+  await expect(page.locator('.loading-screen')).toHaveCount(0)
+  expect(await announced(page)).toBe(1)
+  await axeClean(page)
+  await capture(page, info.outputPath('part-loading.png'), { fullPage: false })
+  release()
+  await expect(page.getByRole('heading', { name: 'Mesa', level: 1 })).toBeVisible()
+  await expect(blocks).toHaveCount(0)
+})
+
+test('RYT-262 an opening that takes too long says so once and offers a way out', async ({
+  page,
+}, info) => {
+  await visitedBefore(page)
+  await page.clock.install()
+  await identityFixture(page)
+  await page.route('**/assets/router-*.js', () => {
+    /* Never answered. */
+  })
+  await page.goto('./')
+  const status = page.getByRole('status')
+  await expect(status).toHaveText('Cargando…')
+  await expect(page).toHaveTitle('Cargando… · Rytta')
+  await page.clock.runFor(8_500)
+  await expect(status).toHaveText('Está tardando más de lo normal. Recarga o vuelve al inicio.')
+  await expect(status).toHaveCount(1)
+  await expect(page.getByRole('link', { name: /inicio/i })).toBeVisible()
+  await expectTouchTargets(page, '.fatal-error-actions :is(a, button)')
+  await page.addStyleTag({ content: 'html { font-size: 150%; }' })
+  await axeClean(page)
+  await capture(page, info.outputPath('boot-slow.png'), { fullPage: false })
+})
+
 test('RYT-123 the campaign hub uses two columns on a tablet and one on a phone', async ({
   page,
 }, info) => {
@@ -1834,10 +2051,204 @@ test('RYT-123 the campaign hub uses two columns on a tablet and one on a phone',
   expect(columns).toBe(info.project.name === 'identity-mobile' ? 1 : 2)
 })
 
+const coverFiles = '**/art/covers/*.webp'
+const hubEvidence = 'docs/evidence/ui-review/ryt-260'
+/** This slice's own review captures: RYT_260_CAPTURE. */
+const hubCapture = async (page: Page, info: TestInfo, name: string) => {
+  if (process.env.RYT_260_CAPTURE)
+    await page.screenshot({
+      path: `${hubEvidence}/campaigns-${name}-${info.project.name.replace('identity-', '')}.png`,
+      fullPage: true,
+    })
+}
+
+for (const theme of ['tavern', 'parchment'] as const)
+  test(`RYT-260 a campaign cover waits on a skeleton, fades in and falls back in the same box (${theme})`, async ({
+    page,
+  }, info) => {
+    await page.addInitScript((name) => localStorage.setItem('rytta-theme', name), theme)
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await identityFixture(page)
+    let answer = () => {}
+    const held = new Promise<void>((done) => (answer = done))
+    await page.route(coverFiles, async (route) => {
+      await held
+      await route.continue()
+    })
+    await page.goto('./')
+    const card = page.locator('.campaign-card', { hasText: 'The Sunken Coast' })
+    const box = card.locator('.hub-cover')
+    const wait = box.locator('[data-slot="skeleton"]')
+    await expect(wait).toBeVisible()
+    // The box is the theme's raised surface, not a fixed dark one.
+    const raised = await page.evaluate(() => {
+      const probe = document.createElement('i')
+      probe.style.color = 'var(--app-raised)'
+      document.body.append(probe)
+      const color = getComputedStyle(probe).color
+      probe.remove()
+      return color
+    })
+    await expect(box).toHaveCSS('background-color', raised)
+    const height = (await card.boundingBox())!.height
+    await hubCapture(page, info, `cover-waiting-${theme}`)
+    answer()
+    await expect(box.locator('img')).toHaveCSS('opacity', '1')
+    await expect(wait).toHaveCount(0)
+    expect((await card.boundingBox())!.height).toBe(height)
+    await expect(box.locator('img')).toHaveCSS('transition-duration', '0.2s')
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    expect(
+      await box
+        .locator('img')
+        .evaluate((img) => parseFloat(getComputedStyle(img).transitionDuration)),
+    ).toBeLessThan(0.001)
+    await hubCapture(page, info, `cover-ready-${theme}`)
+
+    await page.unroute(coverFiles)
+    await page.route(coverFiles, (route) => route.abort('connectionrefused'))
+    await page.reload()
+    await expect(box.locator('svg')).toBeVisible()
+    await expect(box.locator('img')).toHaveCount(0)
+    await expect(wait).toHaveCount(0)
+    expect((await card.boundingBox())!.height).toBe(height)
+    await axeClean(page)
+    await hubCapture(page, info, `cover-lost-${theme}`)
+  })
+
+test('RYT-260 the whole card opens its campaign; the menu and selecting text do not', async ({
+  page,
+  hasTouch,
+}) => {
+  await identityFixture(page)
+  const description = 'Un reino hundido espera bajo la marea.'
+  await page.route('**/rest/v1/rpc/list_my_campaigns_with_modules', (route) =>
+    route.fulfill({
+      json: [
+        {
+          id: campaignId,
+          name: 'The Sunken Coast',
+          description,
+          created_at: '2026-10-27T00:00:00Z',
+          role: 'player',
+        },
+      ],
+    }),
+  )
+  const card = page.locator('.campaign-card', { hasText: 'The Sunken Coast' })
+  const inside = new RegExp(`/campaign/${campaignId}`)
+  // One link per card, so the keyboard meets the campaign once.
+  await page.goto('./')
+  await expect(card.getByRole('link')).toHaveCount(1)
+  const open = card.getByRole('link', { name: 'Abrir campaña: The Sunken Coast', exact: true })
+  await open.focus()
+  await page.keyboard.press('Tab')
+  const more = card.getByRole('button', { name: 'Más acciones · The Sunken Coast' })
+  await expect(more).toBeFocused()
+
+  // The menu keeps its own clicks, its divider included.
+  await more.click()
+  const menu = page.getByRole('menu')
+  await expect(menu).toBeVisible()
+  await menu.locator('.mantine-Menu-divider').click({ force: true })
+  await expect(page).not.toHaveURL(inside)
+  await page.keyboard.press('Escape')
+  await expect(menu).toHaveCount(0)
+
+  // A press outside only closes the menu, by touch or mouse; the next one opens the campaign.
+  const cover = card.locator('.hub-cover')
+  for (const press of hasTouch
+    ? (['tap', 'click', 'hold'] as const)
+    : (['click', 'hold'] as const)) {
+    await more.click()
+    await expect(menu).toBeVisible()
+    await cover.scrollIntoViewIfNeeded()
+    const at = (await cover.boundingBox())!
+    const [x, y] = [at.x + 20, at.y + at.height / 2]
+    if (press === 'tap') await page.touchscreen.tap(x, y)
+    else await page.mouse.click(x, y, { delay: press === 'hold' ? 400 : 0 })
+    await expect(menu).toHaveCount(0)
+    await page.waitForTimeout(400)
+    await expect(page, press).not.toHaveURL(inside)
+  }
+  const spot = (await cover.boundingBox())!
+  if (hasTouch) await page.touchscreen.tap(spot.x + 20, spot.y + spot.height / 2)
+  else await page.mouse.click(spot.x + 20, spot.y + spot.height / 2)
+  await expect(page).toHaveURL(inside)
+  await page.goto('./')
+
+  // Dragging over the description selects it and stays here.
+  const words = card.getByText(description)
+  await words.scrollIntoViewIfNeeded()
+  const line = (await words.boundingBox())!
+  await page.mouse.move(line.x + 2, line.y + 10)
+  await page.mouse.down()
+  await page.mouse.move(line.x + 120, line.y + 10, { steps: 6 })
+  await page.mouse.up()
+  expect(await page.evaluate(() => getSelection()!.toString().length)).toBeGreaterThan(3)
+  await expect(page).not.toHaveURL(inside)
+  // So does a double click on a word.
+  await page.evaluate(() => getSelection()!.removeAllRanges())
+  await page.mouse.dblclick(line.x + 45, line.y + 10, { delay: 40 })
+  await page.waitForTimeout(500)
+  expect(await page.evaluate(() => getSelection()!.toString().trim().length)).toBeGreaterThan(0)
+  await expect(page).not.toHaveURL(inside)
+
+  // The cover, the name, the description and the card's edge all open it.
+  for (const spot of [
+    card.locator('.hub-cover'),
+    card.getByRole('heading', { name: 'The Sunken Coast' }),
+    words,
+  ]) {
+    await page.goto('./')
+    await spot.scrollIntoViewIfNeeded()
+    const at = (await spot.boundingBox())!
+    await page.mouse.click(at.x + 20, at.y + at.height / 2)
+    await expect(page).toHaveURL(inside)
+  }
+  await page.goto('./')
+  await more.scrollIntoViewIfNeeded()
+  const edge = (await card.boundingBox())!
+  const row = (await more.boundingBox())!
+  await page.mouse.click(edge.x + 6, row.y + row.height / 2)
+  await expect(page).toHaveURL(inside)
+})
+
+test('RYT-260 an invitation says who invites, and reads well without a name', async ({
+  page,
+}, info) => {
+  await identityFixture(page, { player: true })
+  const invitation = {
+    id: '30000000-0000-4000-8000-000000000019',
+    campaign_id: otherCampaignId,
+    campaign_name: 'The Amber Road',
+    character_id: null,
+    character_name: null,
+    email: 'player@example.com',
+    expires_at: '2099-10-27T00:00:00Z',
+  }
+  let row: Record<string, unknown> = { ...invitation, inviter_username: 'Enric_DM' }
+  await page.route('**/rest/v1/rpc/list_my_invitations', (route) => route.fulfill({ json: [row] }))
+  await page.goto('./')
+  const card = page.locator('.invitation-card')
+  await expect(card.getByText('Te invita Enric_DM')).toBeVisible()
+  await axeClean(page)
+  await hubCapture(page, info, 'invitation')
+  // No username, and a server from before the field: the card still reads whole.
+  for (const next of [{ ...invitation, inviter_username: null }, invitation]) {
+    row = next
+    await page.reload()
+    await expect(card.getByRole('heading', { name: 'The Amber Road' })).toBeVisible()
+    await expect(card.getByText('Te invita')).toHaveCount(0)
+    await expect(card.getByText('Elegirás o crearás tu personaje al entrar.')).toBeVisible()
+  }
+})
+
 test('RYT-179 invitations to accept land on their list; another panel starts at the top with focus', async ({
   page,
 }, info) => {
   await identityFixture(page)
+  dmHomeServer({ invitations_pending: 1 }).install(page)
   await page.route('**/rest/v1/campaign_invitations?**', (route) =>
     route.fulfill({
       json: [
@@ -1850,7 +2261,7 @@ test('RYT-179 invitations to accept land on their list; another panel starts at 
     }),
   )
   await page.goto(`./campaign/${campaignId}`)
-  await page.getByRole('link', { name: /Invitaciones por aceptar/ }).click()
+  await page.getByRole('link', { name: '1 invitación sin aceptar' }).click()
   // The action is consumed: the address is clean and the sent invitations have focus.
   await expect(page).toHaveURL(/\/members$/)
   // The first invitation row's name has the focus (no "Pending invitations" heading any more).
@@ -1938,6 +2349,65 @@ test('RYT-180 Members: compact rows, sent invitations in the same list, no badge
   // The character link is as wide as it is tall to hit, whatever the name.
   await expectTouchTargets(page, 'main .member-sheet-link:visible', { width: 44, height: 44 })
   await capture(page, info.outputPath('members.png'))
+})
+
+test('RYT-182 an invitation status that wraps breaks after its dot at every width', async ({
+  page,
+}) => {
+  await identityFixture(page, { linkedPlayer: true, party: true })
+  await withSentInvitation(page)
+  await page.goto(`./campaign/${campaignId}/members`)
+  const status = page.locator('.member-row[data-invitation] .member-character')
+  await expect(status).toBeVisible()
+  const wide = page.viewportSize()!.width
+  const small = phone(page)
+  let wrapped = 0
+  for (const size of ['100%', '150%'])
+    for (let width = wide; width >= wide - 60; width -= 20) {
+      await page.setViewportSize({ width, height: 900 })
+      await page.evaluate((to) => (document.documentElement.style.fontSize = to), size)
+      const lines = await status.evaluate((el) => {
+        const text = el.firstChild!
+        const range = document.createRange()
+        const rows = new Map<number, string>()
+        for (let at = 0; at < text.nodeValue!.length; at++) {
+          range.setStart(text, at)
+          range.setEnd(text, at + 1)
+          const top = Math.round(range.getBoundingClientRect().top)
+          rows.set(top, (rows.get(top) ?? '') + text.nodeValue![at])
+        }
+        return [...rows.values()].map((row) => row.replace(/\s+/g, ' ').trim())
+      })
+      if (lines.length === 1) continue
+      wrapped += 1
+      expect(lines, `${width}px at ${size}`).toEqual([
+        'Invitación ·',
+        expect.stringMatching(/^caduca el \d+\/\d+\/\d+$/),
+      ])
+    }
+  if (small) expect(wrapped).toBeGreaterThan(0)
+})
+
+test('F-015 a loss in the audit log carries the true minus', async ({ page }) => {
+  await identityFixture(page)
+  await page.route('**/rest/v1/character_events?**', (route) =>
+    route.fulfill({
+      json: [
+        {
+          id: '60000000-0000-4000-8000-000000000009',
+          campaign_id: campaignId,
+          character_id: '40000000-0000-4000-8000-000000000001',
+          actor_id: dmId,
+          kind: 'character_resources:UPDATE',
+          before_value: { gold: 25, water_units: 3, rations: 2, exhaustion: 0, revision: 0 },
+          after_value: { gold: 15, water_units: 3, rations: 2, exhaustion: 0, revision: 1 },
+          created_at: '2026-10-27T00:30:00Z',
+        },
+      ],
+    }),
+  )
+  await page.goto(`./campaign/${campaignId}/members?panel=audit`)
+  await expect(page.getByText('Oro: 25 → 15 (\u221210)', { exact: true })).toBeVisible()
 })
 
 for (const theme of ['default', 'parchment'] as const)
@@ -2042,7 +2512,7 @@ test('RYT-180 the sent invitation sheet shares the instructions again and return
   await trigger.click()
   const sheet = memberSheet(page, 'wait@example.com')
   await sheet.getByRole('button', { name: 'Compartir de nuevo', exact: true }).click()
-  const instructions = page.getByRole('dialog', { name: 'Invitar jugador' })
+  const instructions = page.getByRole('dialog', { name: 'Invitar por correo' })
   await expect(instructions.getByRole('textbox')).toHaveValue(/wait@example\.com/)
   await page.keyboard.press('Escape')
   await expect(page.getByRole('dialog')).toHaveCount(0)
@@ -2061,7 +2531,7 @@ test('RYT-180 sent invitations that cannot load say so with a retry above the li
   await expect(page.locator('.member-row').first()).toBeVisible()
 })
 
-test('RYT-180 Modules: one muted line, no badge, no fill; one tap saves', async ({
+test('RYT-180 Modules: one muted line, presets, grouped switches, no fill; one tap saves', async ({
   page,
 }, info) => {
   const f = await identityFixture(page)
@@ -2083,9 +2553,20 @@ test('RYT-180 Modules: one muted line, no badge, no fill; one tap saves', async 
   const off = colours.find((row) => !row.active)!
   expect(on.ink).not.toBe(off.ink)
   expect(await filledOnPage(page)).toEqual([])
+  // RYT-246: the presets on top (Party only reads as A medida), the switches in three groups.
+  const presets = section.getByRole('radiogroup', { name: 'Lo que ven tus jugadores' })
+  await expect(presets.getByRole('radio', { name: 'A medida' })).toBeChecked()
+  for (const [group, count] of [
+    ['En la mesa', 3],
+    ['Entre sesiones', 4],
+    ['Consulta', 1],
+  ] as const)
+    await expect(section.getByRole('list', { name: group }).getByRole('switch')).toHaveCount(count)
   if (info.project.name === 'identity-mobile') {
+    // The presets and the first group are in the first screen.
+    expect((await presets.boundingBox())!.y).toBeLessThan(260)
     const first = (await section.getByRole('switch').first().boundingBox())!
-    expect(first.y).toBeLessThan(260)
+    expect(first.y + first.height).toBeLessThan(844)
   } else {
     // A readable measure from 48em.
     expect((await section.boundingBox())!.width).toBeLessThanOrEqual(44 * 16 + 1)
@@ -2097,7 +2578,7 @@ test('RYT-180 Modules: one muted line, no badge, no fill; one tap saves', async 
   await axeClean(page)
   await expectTouchTargets(
     page,
-    'main button:visible, main [role="switch"]:visible, main a:visible',
+    'main button:visible, main [role="switch"]:visible, main a:visible, main .mantine-SegmentedControl-label:visible',
   )
 })
 
@@ -2213,27 +2694,53 @@ test('RYT-180 the settings panels keep a readable measure from 48em and name the
   }
 })
 
-test('at 150% text the campaign name reads whole beside the header actions', async ({
-  page,
-}, info) => {
-  test.skip(info.project.name.endsWith('mobile'), 'Phones keep the name on one line.')
-  await identityFixture(page)
+/** Whether the campaign name is cut, and how the header holds it and its controls. */
+const headerFit = (page: Page) =>
+  page.locator('.header-campaign-name').evaluate((copy) => {
+    const brand = copy.closest('.brand-bar')!.getBoundingClientRect()
+    const bar = document.querySelector('.header-actions')!
+    const actions = bar.getBoundingClientRect()
+    const header = document.querySelector('.app-header')!.getBoundingClientRect()
+    const controls = [...bar.querySelectorAll('button')].map((control) =>
+      control.getBoundingClientRect(),
+    )
+    return {
+      cut: copy.scrollHeight > copy.clientHeight + 1 || copy.scrollWidth > copy.clientWidth + 1,
+      row: actions.top < brand.bottom && brand.top < actions.bottom,
+      small: controls.filter((box) => box.width < 44 || box.height < 44).length,
+      coversPage: document.querySelector('main')!.getBoundingClientRect().top < header.bottom - 1,
+      sideways: document.documentElement.scrollWidth > innerWidth,
+    }
+  })
+const headerHolds = { row: true, small: 0, coversPage: false, sideways: false }
+
+test('at 150% text the campaign name reads whole beside the header actions', async ({ page }) => {
+  // R37-M3: the name is not cut. R38-M1: the actions stay on its row, so the page keeps its
+  // height; a long name takes more lines instead, on phones too (RYT-257).
+  const campaignName = 'Crónicas de la Puerta de Sal 2'
+  await identityFixture(page, { campaignName })
   await page.goto(`./campaign/${campaignId}/members`)
-  const name = page.locator('.header-campaign-name')
-  await expect(name).toHaveText('The Sunken Coast')
+  await expect(page.locator('.header-campaign-name')).toHaveText(campaignName)
   for (const size of ['100%', '150%']) {
     await page.evaluate((to) => (document.documentElement.style.fontSize = to), size)
-    // R37-M3: the name is not cut. R38-M1: the actions stay on its row, so the page keeps its
-    // height; a long name takes a second line instead.
-    expect(
-      await name.evaluate((copy) => {
-        const brand = copy.closest('.brand-bar')!.getBoundingClientRect()
-        const actions = document.querySelector('.header-actions')!.getBoundingClientRect()
-        return {
-          cut: copy.scrollHeight > copy.clientHeight + 1 || copy.scrollWidth > copy.clientWidth + 1,
-          row: actions.top < brand.bottom && brand.top < actions.bottom,
-        }
-      }),
-    ).toEqual({ cut: false, row: true })
+    expect(await headerFit(page), size).toEqual({ cut: false, ...headerHolds })
+  }
+})
+
+test('RYT-257 a longer name keeps the header in place at 360px and stays whole in its link', async ({
+  page,
+}, info) => {
+  test.skip(!info.project.name.endsWith('mobile'), 'Phones have the least room for the name.')
+  const campaignName = 'Campaña de la Puerta de Sal y las mareas'
+  await page.setViewportSize({ width: 360, height: 740 })
+  await identityFixture(page, { campaignName })
+  await page.goto(`./campaign/${campaignId}/members`)
+  const name = page.locator('.header-campaign-name')
+  await expect(name).toHaveText(campaignName)
+  await expect(name).toHaveAttribute('title', campaignName)
+  await expect(page.locator('.brand-campaign')).toHaveAccessibleName(new RegExp(campaignName))
+  for (const size of ['100%', '150%']) {
+    await page.evaluate((to) => (document.documentElement.style.fontSize = to), size)
+    expect(await headerFit(page), size).toMatchObject(headerHolds)
   }
 })

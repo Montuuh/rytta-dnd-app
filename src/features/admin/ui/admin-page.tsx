@@ -1,11 +1,10 @@
-import { lazy, Suspense, useEffect, useId, useRef, useState, type FormEvent } from 'react'
+import { Suspense, useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import {
   ActionIcon,
   Alert,
   Button,
   Group,
   Loader,
-  Paper,
   Stack,
   Tabs,
   Text,
@@ -34,6 +33,11 @@ import { share, type AdminCampaign, type AuditEntry } from '../domain/admin'
 import { SpendWarning } from './ai-warning'
 import { assistantName, useUsd } from './ai-format'
 import type { AiLoggedAssistant } from '../domain/ai'
+import { lazyPart } from '@/shared/lib/failed-parts'
+import { PartBoundary } from '@/shared/ui/part-boundary'
+import { LedgerFrame } from '@/shared/ui/ledger-frame'
+import '@/shared/ui/page-card.css'
+import '@/shared/ui/rows.css'
 import './admin.css'
 
 const tabs = ['campaigns', 'library', 'usage', 'audit', 'accounts', 'ai'] as const
@@ -119,14 +123,12 @@ export function AdminPage() {
           <CampaignsTab />
         </Tabs.Panel>
         <Tabs.Panel value="library" pt="lg">
-          <Paper p="lg" className="admin-card">
-            <Stack gap="sm" align="flex-start">
-              <Text>{t('superAdmin.library.lead')}</Text>
-              <Button component={Link} to="/library" variant="default">
-                {t('superAdmin.library.open')}
-              </Button>
-            </Stack>
-          </Paper>
+          <Stack gap="sm" align="flex-start">
+            <Text>{t('superAdmin.library.lead')}</Text>
+            <Button component={Link} to="/library" variant="default">
+              {t('superAdmin.library.open')}
+            </Button>
+          </Stack>
         </Tabs.Panel>
         <Tabs.Panel value="usage" pt="lg">
           <UsageTab />
@@ -138,16 +140,18 @@ export function AdminPage() {
           <AccountsTab />
         </Tabs.Panel>
         <Tabs.Panel value="ai" pt="lg">
-          <Suspense fallback={<Loader size="sm" aria-label={t('common.loading')} />}>
-            <AiTab />
-          </Suspense>
+          <PartBoundary look="panel">
+            <Suspense fallback={<Loader size="sm" aria-label={t('common.loading')} />}>
+              <AiTab />
+            </Suspense>
+          </PartBoundary>
         </Tabs.Panel>
       </Tabs>
     </Stack>
   )
 }
 
-const AiTab = lazy(() => import('./ai-tab').then((module) => ({ default: module.AiTab })))
+const AiTab = lazyPart(() => import('./ai-tab').then((module) => ({ default: module.AiTab })))
 
 /** P10 A: the month's AI warning also shows above the tabs. */
 function AiHeaderWarning() {
@@ -196,7 +200,7 @@ function CampaignsTab() {
         ) : list.data.length === 0 ? (
           <Text c="dimmed">{t('superAdmin.campaigns.none')}</Text>
         ) : (
-          <ul className="admin-list" aria-label={t('superAdmin.tab.campaigns')}>
+          <ul className="rows" aria-label={t('superAdmin.tab.campaigns')}>
             {list.data.map((campaign) => (
               <CampaignRow
                 key={campaign.id}
@@ -229,24 +233,26 @@ function CampaignRow({
   const favourite = useAdminFavourite()
   const dms = campaign.dms.filter(Boolean).join(', ') || '—'
   return (
-    <li className="admin-row" data-selected={selected || undefined}>
+    <li className="rows-line">
       <button
         type="button"
-        className="admin-row-main"
+        className="rows-press"
         aria-current={selected || undefined}
         onClick={onSelect}
       >
-        <span className="admin-row-name user-copy">{campaign.name}</span>
-        <span className="admin-row-meta user-copy">
-          {t('superAdmin.campaigns.meta', {
-            dms,
-            members: t('superAdmin.supervised.members', { count: campaign.members }),
-            last: date(campaign.last_activity),
-          })}
+        <span className="rows-words">
+          <span className="rows-name user-copy">{campaign.name}</span>
+          <span className="rows-note user-copy">
+            {t('superAdmin.campaigns.meta', {
+              dms,
+              members: t('superAdmin.supervised.members', { count: campaign.members }),
+              last: date(campaign.last_activity),
+            })}
+          </span>
+          {campaign.access_expires_at && (
+            <span className="admin-row-access">{t('superAdmin.campaigns.inside')}</span>
+          )}
         </span>
-        {campaign.access_expires_at && (
-          <span className="admin-row-access">{t('superAdmin.campaigns.inside')}</span>
-        )}
       </button>
       <ActionIcon
         variant="subtle"
@@ -299,7 +305,7 @@ function CampaignSummary({ campaignId, reveal }: { campaignId: string; reveal: b
   const c = summary.data
   const inside = Boolean(c.access_expires_at)
   return (
-    <Paper p="lg" className="admin-card admin-summary" aria-labelledby={headingId}>
+    <section className="page-card" aria-labelledby={headingId}>
       <Stack gap="md">
         <Title
           order={2}
@@ -383,11 +389,11 @@ function CampaignSummary({ campaignId, reveal }: { campaignId: string; reveal: b
         )}
         {inside && (
           <Text size="sm" c="dimmed">
-            {t('superAdmin.summary.until', { time: date(c.access_expires_at, true) })}
+            {t('superAdmin.summary.until')}
           </Text>
         )}
       </Stack>
-    </Paper>
+    </section>
   )
 }
 
@@ -399,52 +405,48 @@ function UsageTab() {
   const date = useDate()
   if (usage.isPending) return <Loader size="sm" aria-label={t('common.loading')} />
   if (usage.isError) return <LoadError onRetry={() => void usage.refetch()} />
+  const weeks = usage.data.filter(({ cohort_week }) => cohort_week !== 'total')
+  const total = usage.data.find(({ cohort_week }) => cohort_week === 'total')
+  const row = (week: (typeof usage.data)[number]) => (
+    <tr key={week.cohort_week}>
+      <th scope="row" className="ledger-name">
+        {week.cohort_week === 'total'
+          ? t('superAdmin.usage.total')
+          : date(`${week.cohort_week}T00:00:00Z`)}
+      </th>
+      <td className="ledger-num ledger-strong">{week.campaigns}</td>
+      <td className="ledger-num">
+        {week.activated_settled}/{week.activation_denominator}
+        <span className="admin-share">
+          {pct(week.activated_settled, week.activation_denominator)}
+        </span>
+      </td>
+      <td className="ledger-num">{week.solo_preparation}</td>
+      <td className="ledger-num">
+        {week.returned_settled}/{week.return_denominator}
+        <span className="admin-share">{pct(week.returned_settled, week.return_denominator)}</span>
+      </td>
+    </tr>
+  )
   return (
     <Stack gap="sm">
       <Text c="dimmed">{t('superAdmin.usage.lead')}</Text>
-      <div
-        className="admin-table-wrap"
-        role="region"
-        aria-label={t('superAdmin.tab.usage')}
-        tabIndex={0}
-      >
-        <table className="admin-table">
+      <LedgerFrame label={t('superAdmin.tab.usage')}>
+        <table className="ledger">
           <thead>
             <tr>
               <th scope="col">{t('superAdmin.usage.week')}</th>
-              <th scope="col">{t('superAdmin.usage.campaigns')}</th>
-              <th scope="col">{t('superAdmin.usage.activated')}</th>
-              <th scope="col">{t('superAdmin.usage.solo')}</th>
-              <th scope="col">{t('superAdmin.usage.returned')}</th>
+              {(['campaigns', 'activated', 'solo', 'returned'] as const).map((head) => (
+                <th key={head} scope="col" className="ledger-num">
+                  {t(`superAdmin.usage.${head}`)}
+                </th>
+              ))}
             </tr>
           </thead>
-          <tbody>
-            {usage.data.map((row) => (
-              <tr key={row.cohort_week} data-total={row.cohort_week === 'total' || undefined}>
-                <th scope="row">
-                  {row.cohort_week === 'total'
-                    ? t('superAdmin.usage.total')
-                    : date(`${row.cohort_week}T00:00:00Z`)}
-                </th>
-                <td>{row.campaigns}</td>
-                <td>
-                  {row.activated_settled}/{row.activation_denominator}
-                  <span className="admin-share">
-                    {pct(row.activated_settled, row.activation_denominator)}
-                  </span>
-                </td>
-                <td>{row.solo_preparation}</td>
-                <td>
-                  {row.returned_settled}/{row.return_denominator}
-                  <span className="admin-share">
-                    {pct(row.returned_settled, row.return_denominator)}
-                  </span>
-                </td>
-              </tr>
-            ))}
-          </tbody>
+          <tbody>{weeks.map(row)}</tbody>
+          {total && <tfoot>{row(total)}</tfoot>}
         </table>
-      </div>
+      </LedgerFrame>
     </Stack>
   )
 }
@@ -459,14 +461,14 @@ function AuditTab() {
   if (audit.isError) return <LoadError onRetry={() => void audit.refetch()} />
   if (audit.data.length === 0) return <Text c="dimmed">{t('superAdmin.audit.none')}</Text>
   return (
-    <ul className="admin-list" aria-label={t('superAdmin.tab.audit')}>
+    <ul className="rows" aria-label={t('superAdmin.tab.audit')}>
       {audit.data.map((entry, index) => (
-        <li key={entry.id} className="admin-row is-static">
-          <span className="admin-row-main">
-            <span className="admin-row-name">
+        <li key={entry.id} className="rows-line">
+          <span className="rows-words">
+            <span className="rows-name">
               {auditLine(t, entry, usd, switchedFrom(audit.data, index))}
             </span>
-            <span className="admin-row-meta user-copy">
+            <span className="rows-note user-copy">
               {[entry.actor, date(entry.at, true)].filter(Boolean).join(' · ')}
             </span>
           </span>
@@ -556,7 +558,7 @@ function AccountsTab() {
         </Alert>
       )}
       {lookup.data && (
-        <Paper p="lg" className="admin-card">
+        <section className="page-card">
           <dl className="admin-facts">
             <dt>{t('superAdmin.accounts.email')}</dt>
             <dd className="user-copy">{lookup.data.email ?? '—'}</dd>
@@ -581,7 +583,10 @@ function AccountsTab() {
             <ul className="admin-plain-list">
               {lookup.data.campaigns.map((c) => (
                 <li key={c.id}>
-                  <Link to={`/admin?tab=campaigns&campaign=${c.id}`} className="user-copy">
+                  <Link
+                    to={`/admin?tab=campaigns&campaign=${c.id}`}
+                    className="quiet-word user-copy"
+                  >
                     {c.name}
                   </Link>{' '}
                   · {t(c.role === 'dm' ? 'superAdmin.accounts.dm' : 'superAdmin.accounts.player')}
@@ -589,7 +594,7 @@ function AccountsTab() {
               ))}
             </ul>
           )}
-        </Paper>
+        </section>
       )}
     </Stack>
   )

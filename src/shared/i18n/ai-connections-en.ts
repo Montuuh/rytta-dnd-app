@@ -101,6 +101,7 @@ export const aiConnectionsEn = {
   'aiCampaign.cutDone': '{{name}}’s AI cut off in this campaign',
   'aiCampaign.stale': 'Another DM changed these switches. Check how they are now.',
   'aiCampaign.error': 'Could not save. Try again.',
+  'aiCampaign.loadError': 'Could not load External AI.',
   'aiCampaign.guide': 'How to connect an AI',
 
   'aiPending.strip_one': '{{count}} change from your AI needs your approval',
@@ -116,6 +117,9 @@ export const aiConnectionsEn = {
   'aiPending.incomplete':
     'Rytta could not prepare the details. Reject it if you did not expect it.',
   'aiPending.noPreview': 'You no longer have the role this change needed.',
+  'aiPending.noPicture': 'No picture',
+  'aiPending.pictureAlt': '{{label}}: {{name}}',
+  'aiPending.pictureUnavailable': 'The picture could not be loaded.',
   'aiPending.approve': 'Approve',
   'aiPending.reject': 'Reject',
   'aiPending.approveLabel': 'Approve: {{change}}',
@@ -167,6 +171,8 @@ export const aiConnectionsEn = {
   'aiPending.kind.delete_encounter': 'Delete an encounter',
   'aiPending.kind.delete_quest': 'Delete a quest',
   'aiPending.kind.delete_glossary': 'Delete a glossary entry',
+  'aiPending.kind.item_picture': 'Picture of an item',
+  'aiPending.kind.creature_picture': 'Picture of a creature',
   'aiPending.kind.other': 'Change',
 
   'aiPending.field.character': 'Character',
@@ -241,6 +247,8 @@ export const aiConnectionsEn = {
   'aiPending.field.moreFacts': 'More facts',
   'aiPending.field.moreThreads': 'More threads',
   'aiPending.field.moreNotes': 'More notes',
+  'aiPending.field.currentPicture': 'Current picture',
+  'aiPending.field.newPicture': 'New picture',
 
   'aiPending.value.yes': 'Yes',
   'aiPending.value.no': 'No',
@@ -352,26 +360,53 @@ export const aiConnectionsEn = {
   'aiGuide.claude': 'Claude',
   'aiGuide.chatgpt': 'ChatGPT',
   'aiGuide.others': 'Others',
-  'aiGuide.claudeStep1':
-    'In Claude, open Connectors (under Customize or Settings, depending on the version).',
-  'aiGuide.claudeStep2':
-    'Tap “Add” and “Add custom connector”, give it a name and paste the address.',
-  'aiGuide.claudeStep3': 'Rytta opens: choose campaigns and allow.',
-  'aiGuide.claudePlan':
-    'Free (one connector), Pro, Max, Ultra, Team and Enterprise. On Team and Enterprise an owner of the organization adds it first; then each member taps “Connect”.',
-  'aiGuide.chatgptStep1': 'On chatgpt.com, open Plugins and tap “+”.',
-  'aiGuide.chatgptStep2':
-    'Choose “Add custom MCP server”, give it a name, paste the address and choose OAuth to sign in.',
-  'aiGuide.chatgptStep3':
-    'Create the plugin and connect it: Rytta opens, choose campaigns and allow.',
-  'aiGuide.chatgptPlan':
-    'Business, Enterprise and Edu, on the web only. A workspace admin or owner creates it; then each member connects it. Plus and Pro are not listed in the official help.',
   'aiGuide.othersStep1': 'Find where your app adds a remote MCP server.',
   'aiGuide.othersStep2':
     'Paste the address. No client id or secret is needed: Rytta creates them when you connect.',
-  'aiGuide.othersStep3': 'Rytta opens: choose campaigns and allow.',
+  'aiGuide.othersStep3': 'Rytta opens to ask for your permission.',
   'aiGuide.othersPlan':
     'Rytta accepts known web apps and desktop apps that return to your own device. If your app is not one of them, Rytta tells you when you connect.',
+  'aiGuide.gemini': 'Gemini',
+  'aiGuide.claudePlan':
+    'Free (one connector), Pro, Max, Ultra, Team and Enterprise. On Team and Enterprise an organization owner adds it first; then each member taps “Connect”.',
+  'aiGuide.claudeStep1': 'On claude.ai, open Plugins and tap “Add” › “Add custom connector”.',
+  'aiGuide.claudeStep2':
+    'Paste the address under “Server URL” and tap “Continue”. Keep the suggested name and OAuth sign-in, then tap “Add”.',
+  'aiGuide.claudeStep3': 'Tap “Connect”: Rytta opens to ask for your permission.',
+  'aiGuide.claudeShot1': 'Claude’s Plugins page with the Add menu open on “Add custom connector”.',
+  'aiGuide.claudeShot2': 'Claude’s “Add custom connector” window with Rytta’s address.',
+  'aiGuide.claudeStep4': 'In a chat, open “+” › Plugins › Connectors and leave Rytta switched on.',
+  'aiGuide.claudeShot4':
+    'The “+” menu of a Claude chat with the connector list and Rytta switched on.',
+  'aiGuide.chatgptPlan':
+    'On the web, with Plus, Pro, Business, Enterprise or Edu. On Business, Enterprise and Edu a workspace admin adds it. If you do not see “Add custom MCP server”, your plan or workspace does not have it.',
+  'aiGuide.chatgptStep1':
+    'On chatgpt.com, open Plugins in the sidebar and tap “Add” › “Add custom MCP server”.',
+  'aiGuide.chatgptShot1':
+    'ChatGPT’s Plugins page with the Add menu open on “Add custom MCP server”.',
+  'aiGuide.chatgptStep2':
+    'Name it Rytta, paste the address under Connection and keep OAuth authentication. Tick “I understand and want to continue” and tap “Create as a plugin”.',
+  'aiGuide.chatgptShot2':
+    'ChatGPT’s form with the name Rytta, the connector address and OAuth authentication.',
+  'aiGuide.chatgptStep3': 'Rytta opens to ask for your permission.',
+  'aiGuide.chatgptStep4': 'In a chat, tap “+” and choose Rytta.',
+  'aiGuide.chatgptShot4': 'The “+” menu of a ChatGPT chat with Rytta in the plugin list.',
+  'aiGuide.geminiPlan':
+    'For now only in the US, in English, with a personal Google account, aged 18 or over and history on. Elsewhere Gemini does not show the option yet.',
+  'aiGuide.geminiStep1':
+    'On gemini.google.com, open Customize › Connectors and tap “+ Custom”. If it is missing, as in this capture taken in Spain, your account does not have it yet.',
+  'aiGuide.geminiShot1':
+    'Gemini’s Connectors page on an account in Spain, without the Custom button.',
+  'aiGuide.geminiStep2':
+    'Paste the address and tap “Next”. Leave the client ID and secret empty: Rytta creates them when you connect.',
+  'aiGuide.geminiStep3': 'Rytta opens to ask for your permission.',
+  'aiGuide.geminiStep4': 'In a chat, type @ and choose Rytta.',
+  'aiGuide.consentTitle': 'Rytta asks for your permission',
+  'aiGuide.consentBody':
+    'Tick the campaigns and what it may do, then tap “Allow”. You can change it later in Settings.',
+  'aiGuide.consentShot':
+    'Rytta’s permission screen: the app connecting, the campaigns you can tick and your role in each.',
+  'aiGuide.zoom': 'Enlarge capture: {{alt}}',
   'aiGuide.checked': 'Checked on {{date}}. Apps change these menus often.',
   'aiGuide.afterTitle': 'After connecting',
   'aiGuide.afterApprove':

@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { pictureSchema, type Picture } from './album'
+import { withMinus } from '@/shared/lib/signed'
 
 /** RYT-216: the chronicle's book. Chapters and parts share one running order; a part holds the
  * chapters that follow it until the next part. A chapter body is a ProseMirror document limited to
@@ -238,6 +239,10 @@ export const chapterSchema = z.object({
   title: z.string(),
   summary: z.string(),
   cover: pictureSchema.nullable(),
+  /** RYT-258: the body has something to read. An answer from before says nothing: it opens the Libro. */
+  written: z.boolean().default(true),
+  /** The summary was meant for the table even with Crónicas off for Players (T3); the DM's alone. */
+  shared: z.boolean().nullable().default(null),
   revision: z.number().int(),
   writer: authorSchema,
   writer_since: z.string().nullable(),
@@ -267,6 +272,15 @@ export const bookSchema = z.object({
   chapters: z.array(chapterSchema),
 })
 export type Book = z.infer<typeof bookSchema>
+
+/** The book for the DM previewing as a Player: a DM-only picture is no cover. */
+export const playerBook = (book: Book): Book => ({
+  ...book,
+  dm: false,
+  chapters: book.chapters.map((chapter) =>
+    chapter.cover?.dm_only ? { ...chapter, cover: null } : chapter,
+  ),
+})
 
 export const noteColours = ['yellow', 'pink', 'blue', 'green'] as const
 export type NoteColour = (typeof noteColours)[number]
@@ -587,7 +601,7 @@ export function flatten(doc: BookDoc, names: (id: string) => string): FlatBlock[
         out.push({
           key,
           kind: 'object',
-          text: `${who}${what}d${block.attrs.die} = ${block.attrs.result}${stake ? ` — ${stake}` : ''}`,
+          text: `${who}${what}d${block.attrs.die} = ${withMinus(block.attrs.result)}${stake ? ` — ${stake}` : ''}`,
         })
         return
       }

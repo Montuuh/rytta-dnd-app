@@ -9,12 +9,12 @@ import {
   FilePenLine,
   Pencil,
   SlidersHorizontal,
-  Swords,
   Trash2,
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { signed, statBlockToText, StatBlockView, type CreatureListItem } from '@/features/bestiary'
 import { usePackOrigins } from '@/shared/ui/pack-origins-context'
+import { PinSlot } from '@/shared/ui/pin-slot'
 import type { EncounterSummary } from '../domain/combat'
 import { AddStatus, AddStepper } from './bestiary-add'
 import { BestiaryCompareItem } from './bestiary-encounter'
@@ -25,6 +25,7 @@ import { itemArt, type useCreatureCatalog } from './creatures'
 import type { useEncounterAdd } from './encounter-add'
 import { VersionNote } from './official-bestiary'
 import { creatureSource } from './creature-source'
+import { CrossedSwordsGlyph } from '@/shared/ui/glyphs/drawings/crossed-swords'
 
 /**
  * One creature's stat block, in the table order (the numbers first, then the actions, then the
@@ -151,6 +152,19 @@ export function CreatureDetail({
         {t('bestiary.edit')}
       </Menu.Item>
     )
+  // Beside the name, as in the search: with an encounter the bar has no room for anything else.
+  const nameMark = (
+    <>
+      {favorite && <FavouriteMark />}
+      <PinSlot
+        kind="creature"
+        id={item.key}
+        name={item.name}
+        also={item.version && item.srdId ? `srd:${item.srdId}` : undefined}
+        look="mark"
+      />
+    </>
+  )
   const actions = (
     <div
       ref={bar}
@@ -183,7 +197,7 @@ export function CreatureDetail({
             <Button
               className="bst-action-primary"
               data-bst-add
-              leftSection={<Swords size={16} aria-hidden="true" />}
+              leftSection={<CrossedSwordsGlyph size={18} aria-hidden="true" />}
               onClick={(e) => onAdd(e.currentTarget)}
             >
               {t('bestiary.addToEncounter')}
@@ -205,7 +219,7 @@ export function CreatureDetail({
           <Menu.Dropdown>
             {target && !encounterId && (
               <Menu.Item
-                leftSection={<Swords size={16} aria-hidden="true" />}
+                leftSection={<CrossedSwordsGlyph size={18} aria-hidden="true" />}
                 onClick={() => onAdd(fromMenu())}
               >
                 {t('bestiary.add.another')}
@@ -328,7 +342,7 @@ export function CreatureDetail({
                   <Title order={inSheet ? 2 : 3} id={headingId} className="sb-name">
                     {item.name}
                   </Title>
-                  {favorite && <FavouriteMark />}
+                  {nameMark}
                 </div>
                 <p className="sb-meta">
                   {[
@@ -387,7 +401,7 @@ export function CreatureDetail({
           plateButton={art.plateButton}
           origin={origin}
           badges={badges}
-          nameMark={favorite ? <FavouriteMark /> : null}
+          nameMark={nameMark}
           playOrder
           footnote={footnote || undefined}
         />

@@ -56,6 +56,7 @@ import {
   Redo2,
   Search,
   LayoutGrid,
+  Merge,
   ListFilter,
   Spline,
   SquareDashed,
@@ -70,12 +71,25 @@ import { notifications } from '@mantine/notifications'
 import { useTranslation } from 'react-i18next'
 import { Link, useSearchParams } from 'react-router'
 import { useCampaign } from '@/features/campaigns'
+import { keepingOverlays } from '@/shared/ui/use-back-to-close'
 import { focusLost } from '@/shared/ui/focus-lost'
 import { focusWhenReady } from '@/shared/ui/focus-when-ready'
 import { Drawer } from '@/shared/ui/overlays'
 import { usePhone, useWide } from '@/shared/ui/use-viewport'
 import { useChronicleAccess, useChronicles } from '../api'
 import type { Chronicle, Person } from '../domain/chronicle'
+import { dimmedMembers, factionFrames, foldThreads, type MemberState } from '../domain/faction-map'
+import { inheritedThreads } from '../domain/factions'
+import {
+  conversionOps,
+  draftsOf,
+  findConversion,
+  groupEntries,
+  groupOps,
+  type BatchOp,
+} from '../domain/faction-convert'
+import { ConvertDialog, ConvertNotice } from './convert-dialog'
+import { SheetHold, useSheetHolds } from './sheet-hold'
 import {
   centreZoneId,
   orbitLayout,
@@ -102,8 +116,7 @@ import {
   type Thread,
   type ThreadMap,
 } from '../domain/threads'
-import '@fontsource-variable/literata/wght.css'
-import { useThreadMap, useThreadWrites } from '../threads-api'
+import { useChronicleBatch, useThreadMap, useThreadWrites } from '../threads-api'
 import { noticeShown, noticesRoot, useUndoNotice } from './feedback'
 import { ZoneRing } from './zone-ring'
 import { EpisodeStepper } from './episode-stepper'
@@ -130,11 +143,31 @@ import { PeekSheet, peekShare } from './peek-sheet'
 import { edgeTypes, nodeTypes } from './thread-types'
 import { useMapSaveFailed } from './thread-words'
 import { useNoticeClearance } from './use-notice-clearance'
-import { apart, bestFit, facesReady } from './fit-view'
+import { apart, bestFit, clearOf, facesReady } from './fit-view'
 import './threads.css'
 
 /** A person node's width on the map, in map units; the mark sits centred at its top. */
 const personWidth = 132
+/** RYT-239: a faction's banner, in map units; it hangs from its frame's top edge. */
+const factionWidth = 200
+const bannerDrop = 24
+/** The factions a reader keeps folded on this device, per campaign. */
+const foldKey = (campaignId: string) => `rytta.threads.folded.${campaignId}`
+function readFolded(campaignId: string) {
+  try {
+    const raw: unknown = JSON.parse(localStorage.getItem(foldKey(campaignId)) ?? '[]')
+    return new Set(Array.isArray(raw) ? raw.filter((x): x is string => typeof x === 'string') : [])
+  } catch {
+    return new Set<string>()
+  }
+}
+function writeFolded(campaignId: string, folded: Set<string>) {
+  try {
+    localStorage.setItem(foldKey(campaignId), JSON.stringify([...folded]))
+  } catch {
+    // A browser that keeps nothing just forgets the fold.
+  }
+}
 /** H1 D: below this zoom the zones are cards; a little above it they open again. */
 const farIn = 0.3
 const farOut = 0.34
@@ -315,15 +348,30 @@ function ThreadsBoard({
   onEpisode: (episode: number) => void
 }) {
   const { t } = useTranslation()
+  const campaign = useCampaign()
   const phone = usePhone()
   const wide = useWide()
   const scheme = useComputedColorScheme('dark')
+  const [folded, setFolded] = useState<Set<string>>(() => readFolded(campaign.id))
+  const toggleFold = useCallback(
+    (id: string) =>
+      setFolded((current) => {
+        const next = new Set(current)
+        if (next.has(id)) next.delete(id)
+        else next.add(id)
+        writeFolded(campaign.id, next)
+        return next
+      }),
+    [campaign.id],
+  )
   const flow = useReactFlow<MapNode, Edges>()
   const { userId } = useChronicleAccess()
   const writes = useThreadWrites()
   const actions = useMapActions(writes)
   const failed = useMapSaveFailed()
   const undoNotice = useUndoNotice()
+  const applyBatch = useChronicleBatch()
+  const sheet = useSheetHolds()
   const [params, setParams] = useSearchParams()
   const [viewMode, setViewMode] = useState<'map' | 'list'>('map')
   const [search, setSearch] = useState('')
@@ -383,7 +431,9 @@ function ThreadsBoard({
   const open = useCallback(
     (next: PanelTarget | null) => {
       setDraft(null)
-      setParam('open', next ? `${next.kind}:${next.id}` : null)
+      // Another card in the open sheet keeps the sheet's place in the history (Back closes it).
+      if (next) keepingOverlays(() => setParam('open', `${next.kind}:${next.id}`))
+      else setParam('open', null)
     },
     [setParam],
   )
@@ -454,7 +504,11 @@ function ThreadsBoard({
       linked.add(thread.from_person)
       linked.add(thread.to_person)
     }
-    const waiting = present.filter((p) => linked.has(p.id) && !result.has(p.id) && !off.has(p.id))
+    // A faction with members stands where they stand: its banner needs no spot of its own.
+    const grouped = new Set(chronicle.memberships.map((m) => m.faction_id))
+    const waiting = present.filter(
+      (p) => linked.has(p.id) && !result.has(p.id) && !off.has(p.id) && !grouped.has(p.id),
+    )
     const taken = [...result.values()]
     const zones = map.zones
     for (const person of waiting) {
@@ -471,8 +525,75 @@ function ThreadsBoard({
       result.set(person.id, spot)
     }
     return result
-  }, [map.positions, map.threads, map.zones, off, present])
-  const unplaced = present.filter((p) => !spots.has(p.id))
+  }, [chronicle.memberships, map.positions, map.threads, map.zones, off, present])
+  // RYT-240: what each member receives through their factions, for the cards and the list.
+  const inherited = useMemo(
+    () => inheritedThreads(map.threads, chronicle.memberships, chronicle.people),
+    [chronicle.memberships, chronicle.people, map.threads],
+  )
+  // RYT-240, P7 A: bundles of identical threads one faction thread can stand for. For the DM,
+  // Players must read the same story after the change too.
+  const convertWith = useCallback(
+    (only: Set<string> | null) =>
+      findConversion(map.threads, chronicle.memberships, chronicle.people, {
+        stickies: map.stickies,
+        secret: chronicle.dm
+          ? {
+              people: new Set(chronicle.people.filter((p) => p.dm_only).map((p) => p.id)),
+              kinds: new Set(map.kinds.filter((k) => k.dm_only).map((k) => k.id)),
+            }
+          : null,
+        only,
+      }),
+    [chronicle.dm, chronicle.memberships, chronicle.people, map.kinds, map.stickies, map.threads],
+  )
+  const conversion = useMemo(() => convertWith(null), [convertWith])
+  const groupsToOffer = useMemo(
+    () => (chronicle.dm ? groupEntries(chronicle.people) : []),
+    [chronicle.dm, chronicle.people],
+  )
+  const [converting, setConverting] = useState(false)
+  // RYT-239: each faction's frame, banner and members at this episode.
+  const frames = useMemo(
+    () =>
+      factionFrames({
+        people: present,
+        memberships: chronicle.memberships,
+        zones: map.zones,
+        spots,
+        episode,
+        nodeWidth: personWidth,
+        markOf: (id) => monogramSize(people.get(id)?.size ?? 2),
+      }),
+    [chronicle.memberships, episode, map.zones, people, present, spots],
+  )
+  // Members standing in a faction's frame who are not in it at this episode, with why.
+  const away = useMemo(() => {
+    const result = new Map<string, MemberState>()
+    const centreOf = (id: string) => {
+      const at = spots.get(id)
+      const person = people.get(id)
+      return at && person
+        ? { x: at.x + personWidth / 2, y: at.y + monogramSize(person.size) / 2 }
+        : undefined
+    }
+    for (const frame of frames)
+      for (const [id, at] of dimmedMembers(frame, map.zones, centreOf))
+        if (!result.has(id)) result.set(id, at)
+    return result
+  }, [frames, map.zones, people, spots])
+  // A folded faction stands for its members in it at this episode.
+  const foldedMembers = useMemo(() => {
+    const result = new Map<string, Set<string>>()
+    for (const frame of frames) {
+      if (!folded.has(frame.faction.id) || !frame.banner) continue
+      const inside = frame.members.filter((m) => m.at.state === 'in').map((m) => m.personId)
+      if (inside.length > 0) result.set(frame.faction.id, new Set(inside))
+    }
+    return result
+  }, [folded, frames])
+  const framed = new Set(frames.filter((f) => f.banner).map((f) => f.faction.id))
+  const unplaced = present.filter((p) => !spots.has(p.id) && !framed.has(p.id))
   const matches = useMemo(() => {
     if (!search.trim()) return null
     return new Set(present.filter((p) => personMatches(p, search)).map((p) => p.id))
@@ -526,8 +647,11 @@ function ThreadsBoard({
           ids.add(thread.to_person)
         }
     }
-    if (target?.kind === 'person') around(target.id)
-    else if (target?.kind === 'thread') {
+    if (target?.kind === 'person') {
+      around(target.id)
+      // A folded faction stands for its members: their threads with the outside light up too.
+      for (const member of foldedMembers.get(target.id) ?? []) around(member)
+    } else if (target?.kind === 'thread') {
       const thread = map.threads.find((x) => x.id === target.id)
       if (thread) {
         threads.add(thread.id)
@@ -544,7 +668,7 @@ function ThreadsBoard({
     return ids.size > 0 || (matches !== null && matches.size === 0)
       ? { people: ids, threads }
       : null
-  }, [focus, map.stickies, map.threads, matches, openPlot, target, threadsShown])
+  }, [focus, foldedMembers, map.stickies, map.threads, matches, openPlot, target, threadsShown])
   const ringed = useMemo(() => new Set(openPlot?.people ?? []), [openPlot])
   const farView = far && layers.zones && map.zones.length > 0 && !focus
   // E1 C, E2 A: far away on the phone, the zones as cards on a ring that fits the screen.
@@ -590,7 +714,8 @@ function ThreadsBoard({
     const marks: Point[] = []
     for (const person of chronicle.people) {
       const at = spots.get(person.id)
-      if (!at || person.archived || (person.dm_only && !map.dm)) continue
+      if (!at || person.archived || person.kind === 'faction' || (person.dm_only && !map.dm))
+        continue
       const mark = monogramSize(person.size)
       const centre = { x: at.x + personWidth / 2, y: at.y + mark / 2 }
       marks.push(centre)
@@ -638,6 +763,16 @@ function ThreadsBoard({
     },
     [actions, failed, t],
   )
+  // A member's name says when they left or join the faction they stand in.
+  const awayLabel = useCallback(
+    (name: string, at: MemberState | undefined) =>
+      at?.state === 'left'
+        ? `${name}, ${t('threads.faction.left', { episode: at.until })}`
+        : at?.state === 'later'
+          ? `${name}, ${t('threads.faction.later', { episode: at.from })}`
+          : name,
+    [t],
+  )
   const built = useMemo(() => {
     const nodes: MapNode[] = []
     const edges: Edges[] = []
@@ -655,21 +790,75 @@ function ThreadsBoard({
           ariaLabel: zone.name,
           className: farView ? 'thr-zone-node is-far' : 'thr-zone-node',
         })
+    const hiddenByFold = new Set([...foldedMembers.values()].flatMap((ids) => [...ids]))
     for (const person of present) {
       const at = spots.get(person.id)
-      if (!at || !shownIds.has(person.id)) continue
+      if (!at || !shownIds.has(person.id) || person.kind === 'faction') continue
       nodes.push({
         id: person.id,
         type: 'person',
         position: { x: at.x, y: at.y },
-        data: { person },
+        data: { person, away: away.get(person.id) },
         width: personWidth,
-        ariaLabel: person.name,
+        ariaLabel: awayLabel(person.name, away.get(person.id)),
         // Far away a zone's card stands for its people; whoever is in no zone stays in sight.
-        hidden: farView && zoneOf(person.id) !== null,
+        hidden: (farView && zoneOf(person.id) !== null) || hiddenByFold.has(person.id),
       })
     }
-    const placedIds = new Set(nodes.filter((n) => n.type === 'person').map((n) => n.id))
+    // RYT-239: a faction's banner on its frame's top edge, or the faction folded in its middle.
+    for (const frame of frames) {
+      const { faction, banner } = frame
+      if (!banner || !shownIds.has(faction.id)) continue
+      const members = foldedMembers.get(faction.id)
+      const zone = frame.zoneId ? map.zones.find((z) => z.id === frame.zoneId) : undefined
+      const box = zone ?? frame.box
+      if (frame.box && !members && layers.zones && !focus)
+        nodes.push({
+          id: `frame-${faction.id}`,
+          type: 'frame',
+          position: { x: frame.box.x, y: frame.box.y },
+          data: { colour: frame.colour },
+          width: frame.box.width,
+          height: frame.box.height,
+          zIndex: -1,
+          selectable: false,
+          draggable: false,
+          focusable: false,
+          hidden: farView,
+        })
+      const at =
+        members && box
+          ? { x: box.x + box.width / 2 - factionWidth / 2, y: box.y + box.height / 2 - 70 }
+          : { x: banner.x - factionWidth / 2, y: banner.y - bannerDrop }
+      nodes.push({
+        id: faction.id,
+        type: 'faction',
+        position: at,
+        data: {
+          faction,
+          colour: frame.colour,
+          count: frame.members.filter((m) => m.at.state === 'in').length,
+          folded: Boolean(members),
+          faces: [...(members ?? [])].map((id) => people.get(id)).filter((p) => p !== undefined),
+        },
+        width: factionWidth,
+        draggable: false,
+        // Above its zone even when the zone is selected (React Flow lifts a selected node by 1000),
+        // so the zone's edge never crosses the pennant.
+        zIndex: 1005,
+        ariaLabel: [
+          faction.name,
+          t('threads.faction.members', {
+            count: frame.members.filter((m) => m.at.state === 'in').length,
+          }),
+          ...(members ? [t('threads.faction.folded')] : []),
+        ].join(', '),
+        hidden: farView && frame.zoneId !== null,
+      })
+    }
+    const placedIds = new Set(
+      nodes.filter((n) => n.type === 'person' || n.type === 'faction').map((n) => n.id),
+    )
     const shownThreads = new Set(threadsShown.map((x) => x.id))
     if (layers.notes)
       for (const sticky of map.stickies) {
@@ -730,7 +919,28 @@ function ThreadsBoard({
       const zone = zoneOf(thread.from_person)
       return zone !== null && zone === zoneOf(thread.to_person)
     }
-    const threadsDrawn = threadsShown.filter((thread) => !quiet(thread))
+    let threadsDrawn = threadsShown.filter((thread) => !quiet(thread))
+    // A folded faction takes its members' threads with the outside, merged per other end and kind.
+    const merged = new Map<string, { count: number; first: Thread; other: string }>()
+    for (const [factionId, members] of foldedMembers) {
+      const result = foldThreads(threadsDrawn, factionId, members)
+      threadsDrawn = result.kept
+      for (const entry of result.merged) {
+        const first = entry.threads[0]!
+        const fromIn = members.has(first.from_person)
+        threadsDrawn.push({
+          ...first,
+          id: `merged-${entry.key}`,
+          from_person: fromIn ? factionId : first.from_person,
+          to_person: fromIn ? first.to_person : factionId,
+        })
+        merged.set(`merged-${entry.key}`, {
+          count: entry.threads.length,
+          first,
+          other: entry.other,
+        })
+      }
+    }
     // Several threads between the same two people bow apart, each in its lane.
     const lanes = new Map<string, string[]>()
     for (const thread of threadsDrawn) {
@@ -753,9 +963,13 @@ function ThreadsBoard({
         sourceHandle: 'a',
         targetHandle: 't',
         data: {
-          thread,
+          // A merged line draws as the first of its threads. Standing for several, it opens its
+          // other end, whose card lists each one; standing for one, it opens that thread.
+          thread: merged.get(thread.id)?.first ?? thread,
           lane: flip === 1 ? index : lane.length - 1 - index,
           lanes: lane.length,
+          merged: merged.get(thread.id)?.count,
+          other: (merged.get(thread.id)?.count ?? 0) > 1 ? merged.get(thread.id)?.other : undefined,
         },
         focusable: false,
         hidden: farView,
@@ -784,13 +998,18 @@ function ThreadsBoard({
         })
     return { nodes, edges }
   }, [
+    away,
+    awayLabel,
     farView,
     focus,
+    foldedMembers,
+    frames,
     highlight,
     layers,
     map.stickies,
     map.zones,
     openPlot,
+    people,
     present,
     shownIds,
     spots,
@@ -810,6 +1029,7 @@ function ThreadsBoard({
       // The phone's ring of zones stands for the map: its cards are the ones to tab through.
       !ringView &&
       !node.hidden &&
+      node.type !== 'frame' &&
       (farView ? node.type === 'zone' || node.type === 'person' : node.type !== 'zone'),
     [farView, ringView],
   )
@@ -1103,12 +1323,12 @@ function ThreadsBoard({
 
   // R2 A: the map opens and fits whole, its plot threads folded into seals when far. The phone
   // opens on the party's zone (R6 A), or on its focused person when that view is too small.
-  const fit = useCallback(
-    async (opening = false) => {
+  const frameAll = useCallback(
+    async (opening: boolean) => {
       const legible = 0.45
       const duration = phone ? 0 : glide(250)
       if (phone && opening && !focus && partyZone && layers.zones)
-        return void showZone(partyZone, duration)
+        return showZone(partyZone, duration)
       // Once the map has measured what it shows, in the faces it draws with. Fitted at once, not
       // queued for the map's next measuring: a fit run inside it resizes the text it is measuring.
       await Promise.all([measured(), facesReady()])
@@ -1205,6 +1425,50 @@ function ThreadsBoard({
       wide,
       zoneCounts,
     ],
+  )
+
+  // RYT-272: a phone's map is little larger than its tools: once framed, it moves aside for them.
+  const clearTools = useCallback(async () => {
+    // The names take their size from the new zoom a frame after it.
+    await new Promise<void>((done) =>
+      requestAnimationFrame(() => requestAnimationFrame(() => done())),
+    )
+    const room = paneOf(board.current)
+    const root = frame.current
+    if (!room || !root || root.hasAttribute('data-ring')) return
+    const within = (parts: Element[]) => {
+      const boxes = parts.map((part) => part.getBoundingClientRect())
+      return {
+        left: Math.min(...boxes.map((b) => b.left)) - room.left,
+        top: Math.min(...boxes.map((b) => b.top)) - room.top,
+        right: Math.max(...boxes.map((b) => b.right)) - room.left,
+        bottom: Math.max(...boxes.map((b) => b.bottom)) - room.top,
+      }
+    }
+    const view = flow.getViewport()
+    const everyone = flow.getNodes().flatMap((node) => {
+      if (node.type !== 'person' || node.hidden) return []
+      const drawn = root.querySelector(`.react-flow__node[data-id="${CSS.escape(node.id)}"]`)
+      const parts = drawn ? [...drawn.querySelectorAll('.thr-person-mark, .thr-person-labels')] : []
+      if (parts.length > 0) return [within(parts)]
+      // Off screen nobody is drawn: about where they would be.
+      const left = node.position.x * view.zoom + view.x
+      const top = node.position.y * view.zoom + view.y
+      return [{ left, top, right: left + personWidth * view.zoom, bottom: top + 110 * view.zoom }]
+    })
+    const tools = [...root.querySelectorAll('.thr-zoom, .thr-dock-stack > *, .thr-banner')]
+      .map((tool) => within([tool]))
+      .filter((tool) => tool.right > tool.left)
+    const { x, y } = clearOf(everyone, tools, room)
+    if (x || y) await flow.setViewport({ x: view.x + x, y: view.y + y, zoom: view.zoom })
+  }, [flow])
+
+  const fit = useCallback(
+    async (opening = false) => {
+      await frameAll(opening)
+      if (phone) await clearTools()
+    },
+    [clearTools, frameAll, phone],
   )
 
   // The view fits who is shown when the map opens, when the focus changes and once the first
@@ -1324,8 +1588,17 @@ function ThreadsBoard({
     const spot = (id: string) => {
       const at = spots.get(id)
       const person = people.get(id)
-      return at && person
-        ? { x: at.x, y: at.y, width: personWidth, height: monogramSize(person.size) + 40 }
+      if (at && person)
+        return { x: at.x, y: at.y, width: personWidth, height: monogramSize(person.size) + 40 }
+      // RYT-239: a faction has no spot of its own; its banner, or its folded node, is where it is.
+      const node = built.nodes.find((n) => n.id === id && n.type === 'faction')
+      return node?.type === 'faction'
+        ? {
+            x: node.position.x,
+            y: node.position.y,
+            width: factionWidth,
+            height: node.data.folded ? 150 : 64,
+          }
         : null
     }
     const around = (rects: ({ x: number; y: number; width: number; height: number } | null)[]) => {
@@ -1360,7 +1633,7 @@ function ThreadsBoard({
     shown.current = key
     opening.current = false
     requestAnimationFrame(() => requestAnimationFrame(() => reveal(rect, card)))
-  }, [map, people, reveal, spots, target])
+  }, [built.nodes, map, people, reveal, spots, target])
 
   const viewCentre = () => {
     const box = paneOf(board.current)
@@ -1854,12 +2127,14 @@ function ThreadsBoard({
     // Far away a zone is a place to go into, not to edit.
     if (farView && node.type === 'zone') return void goToZone(node.data.zone)
     if (picking) {
-      if (node.type === 'person' && node.id !== picking) void createThread(picking, node.id)
+      if ((node.type === 'person' || node.type === 'faction') && node.id !== picking)
+        void createThread(picking, node.id)
       setPicking(null)
       return
     }
     if (node.type === 'person' || node.type === 'sticky' || node.type === 'plot')
       open({ kind: node.type, id: node.id })
+    else if (node.type === 'faction') open({ kind: 'person', id: node.id })
     else if (node.type === 'zone') open({ kind: 'zone', id: node.id })
   }
   const onConnect = (connection: Connection) => {
@@ -2083,6 +2358,8 @@ function ThreadsBoard({
       return
     }
     if (event.key === 'Enter') {
+      // A button inside a node (a faction's fold) does its own thing.
+      if ((event.target as HTMLElement).closest('button')) return
       const id = (event.target as HTMLElement).closest('.react-flow__node')?.getAttribute('data-id')
       const node = id ? nodes.find((n) => n.id === id) : undefined
       if (node) onNodeClick(event as never, node)
@@ -2137,6 +2414,9 @@ function ThreadsBoard({
     partyZone: partyZone?.id ?? null,
     zoneCounts,
     enterZone: (zone) => void goToZone(zone),
+    folded,
+    toggleFold,
+    inherited,
     picking,
     open,
     pick: (id) => {
@@ -2154,6 +2434,8 @@ function ThreadsBoard({
       episode={episode}
       dm={chronicle.dm}
       onClose={() => open(null)}
+      onOpen={(id) => open({ kind: 'person', id })}
+      colour={frames.find((frame) => frame.faction.id === person.id)?.colour}
       lead={
         <PersonLead
           person={person}
@@ -2224,6 +2506,52 @@ function ThreadsBoard({
         .sort((a, b) => a.name.localeCompare(b.name))
     : []
 
+  // RYT-240: a conversion, or a group entry turned into a faction, as one step of the map's undo.
+  const runBatch = async (label: string, ops: BatchOp[]) => {
+    const prior = draftsOf({
+      threads: map.threads,
+      memberships: chronicle.memberships,
+      people: chronicle.people,
+    })
+    return actions.batch(label, (list) => applyBatch.mutateAsync(list), ops, prior)
+  }
+  const convert = async (keys: Set<string>) => {
+    const plan = convertWith(keys)
+    try {
+      await runBatch(
+        t('threads.convert.label'),
+        conversionOps(plan, () => crypto.randomUUID()),
+      )
+      setConverting(false)
+      undoNotice(
+        t('threads.convert.done', { before: plan.before, after: plan.after }),
+        () => undoRedo('undo'),
+        true,
+      )
+    } catch (error) {
+      failed(error)
+    }
+  }
+  // A group entry turns into a faction inside the assistant, which offers its own Undo in place.
+  const convertGroup = async (entry: Person) => {
+    try {
+      const done = await runBatch(
+        t('threads.convert.groupLabel', { name: entry.name }),
+        groupOps(entry, chronicle.memberships),
+      )
+      return async () => {
+        try {
+          await done.undo()
+        } catch (error) {
+          failed(error)
+        }
+      }
+    } catch (error) {
+      failed(error)
+      return null
+    }
+  }
+
   return (
     <MapContext.Provider value={view}>
       <div ref={board} className="thr-board" data-view={viewMode} onKeyDown={closeOnEscape}>
@@ -2265,6 +2593,35 @@ function ThreadsBoard({
             else startDraft({ what, at: freeSpotNear(viewCentre(), takenSpots()), personId: null })
           }}
           phone={phone}
+          onReview={
+            conversion.bundles.length > 0 || groupsToOffer.length > 0
+              ? {
+                  open: () => setConverting(true),
+                  label:
+                    conversion.bundles.length > 0
+                      ? t('threads.convert.title')
+                      : t('threads.convert.groups'),
+                }
+              : undefined
+          }
+        />
+        <ConvertNotice
+          conversion={conversion}
+          campaignId={campaign.id}
+          onReview={() => setConverting(true)}
+        />
+        <ConvertDialog
+          opened={converting}
+          conversion={conversion}
+          people={people}
+          kinds={kinds}
+          memberships={chronicle.memberships}
+          groups={groupsToOffer}
+          phone={phone}
+          plan={convertWith}
+          onConvert={convert}
+          onGroup={convertGroup}
+          onClose={() => setConverting(false)}
         />
         {viewMode === 'list' ? (
           <div className="thr-list-layout" data-detail={panel && !phone ? true : undefined}>
@@ -2338,7 +2695,8 @@ function ThreadsBoard({
                 onHidden={setHiddenKinds}
                 plots={openPlots.length}
                 plotsOpen={plotsOpen}
-                column={plotsOpen && !phone}
+                folded={!wide || plotsOpen}
+                counted={!wide}
                 onPlots={togglePlots}
                 offMap={phone && !focus ? unplaced.length : 0}
                 onOffMap={() => setOffMapOpen(true)}
@@ -2373,7 +2731,13 @@ function ThreadsBoard({
                 onNodeDragStop={onNodeDragStop}
                 onNodeClick={onNodeClick}
                 onEdgeClick={(_, edge: Edge) =>
-                  edge.type === 'thread' && open({ kind: 'thread', id: edge.id })
+                  edge.type === 'thread' &&
+                  open(
+                    // A merged line opens its other end, whose card lists each of the threads.
+                    (edge as ThreadEdge).data?.other
+                      ? { kind: 'person', id: (edge as ThreadEdge).data!.other! }
+                      : { kind: 'thread', id: (edge as ThreadEdge).data?.thread.id ?? edge.id },
+                  )
                 }
                 onPaneClick={() => {
                   setRadial(null)
@@ -2427,7 +2791,11 @@ function ThreadsBoard({
                     position="bottom-right"
                     className="thr-minimap"
                     nodeStrokeWidth={0}
-                    nodeColor={(node) => (node.type === 'zone' ? 'transparent' : 'var(--thr-ink)')}
+                    nodeColor={(node) =>
+                      node.type === 'zone' || node.type === 'frame'
+                        ? 'transparent'
+                        : 'var(--thr-ink)'
+                    }
                     maskColor="var(--thr-mask)"
                   />
                 )}
@@ -2523,8 +2891,9 @@ function ThreadsBoard({
             opened={panel !== null}
             onClose={() => (draft ? setDraft(null) : open(null))}
             label={t('threads.sheet')}
+            closeOnEscape={!sheet.held}
           >
-            {panel}
+            <SheetHold.Provider value={sheet.hold}>{panel}</SheetHold.Provider>
           </PeekSheet>
         )}
         {phone && (
@@ -2624,8 +2993,11 @@ function Toolbar({
   arranging,
   onAdd,
   phone,
+  onReview,
 }: {
   phone: boolean
+  /** RYT-240: opens the conversion assistant while there is something to convert. */
+  onReview?: { open: () => void; label: string }
   episode: number
   latest: number
   onEpisode: (episode: number) => void
@@ -2704,6 +3076,14 @@ function Toolbar({
         >
           {t('threads.add.plot')}
         </Menu.Item>
+        {onReview && (
+          <>
+            <Menu.Divider />
+            <Menu.Item leftSection={<Merge size={16} aria-hidden="true" />} onClick={onReview.open}>
+              {onReview.label}
+            </Menu.Item>
+          </>
+        )}
       </Menu.Dropdown>
     </Menu>
   )
@@ -3013,7 +3393,8 @@ function Legend({
   onHidden,
   plots,
   plotsOpen,
-  column,
+  folded,
+  counted,
   onPlots,
   offMap,
   onOffMap,
@@ -3026,9 +3407,11 @@ function Legend({
   onHidden: (hidden: Set<string>) => void
   plots: number
   plotsOpen: boolean
-  /** R26-S1: the plots stand open as a column, so the kinds (closed) and the plots buttons fold
-   * to their icons in a strip beside the zoom buttons, leaving the map the room beside it. */
-  column: boolean
+  /** R26-S1, RYT-272: beside the open column of plots, and always under 62em, the keys are only their
+   * icons in a strip beside the zoom buttons: with their words they would cover the people. */
+  folded: boolean
+  /** The icon carries its count: how many plots, how many off the map, how many kinds hidden. */
+  counted: boolean
   onPlots: () => void
   offMap: number
   onOffMap: () => void
@@ -3112,34 +3495,37 @@ function Legend({
                 : t('threads.legend')
             }
             position="right"
-            disabled={!column || open || !canHover}
+            disabled={!folded || open || !canHover}
           >
             <button
               type="button"
               id="thr-legend-title"
-              className="thr-legend-toggle"
-              data-folded={column || undefined}
+              className={
+                folded || !open ? 'thr-legend-toggle btn btn-leather' : 'thr-legend-toggle'
+              }
+              data-folded={folded || undefined}
               data-filtered={hidden.size > 0 || undefined}
               aria-expanded={open}
               aria-controls="thr-legend-list"
               onClick={onToggle}
             >
-              {column && hidden.size > 0 ? (
+              {folded && hidden.size > 0 ? (
                 <ListFilter size={18} aria-hidden="true" />
               ) : (
-                <Spline size={column ? 18 : 16} aria-hidden="true" />
+                <Spline size={folded ? 18 : 16} aria-hidden="true" />
               )}
-              <span className={column ? 'visually-hidden' : undefined}>
+              <span className={folded ? 'visually-hidden' : undefined}>
                 {hidden.size > 0
                   ? t('threads.legendHidden', { count: hidden.size })
                   : t('threads.legend')}
               </span>
+              {counted && hidden.size > 0 && <DockCount count={hidden.size} />}
             </button>
           </Tooltip>
           {open && (
             <div id="thr-legend-list">
-              {/* Folded beside the column the list opens beside its button, which stays put. */}
-              {column && (
+              {/* Folded, the list opens beside its button, which stays put. */}
+              {folded && (
                 <p className="thr-legend-caption" aria-hidden="true">
                   {hidden.size > 0
                     ? t('threads.legendHidden', { count: hidden.size })
@@ -3227,30 +3613,46 @@ function Legend({
           <Tooltip
             label={t('threads.plots.toggle', { count: plots })}
             position="right"
-            disabled={!column || !canHover}
+            disabled={!folded || !canHover}
           >
             <button
               type="button"
-              className="thr-dock-button"
-              data-folded={column || undefined}
+              className="thr-dock-button btn btn-leather"
+              data-folded={folded || undefined}
               aria-expanded={plotsOpen}
               onClick={onPlots}
             >
-              <NotebookPen size={column ? 18 : 16} aria-hidden="true" />
-              <span className={column ? 'visually-hidden' : undefined}>
+              <NotebookPen size={folded ? 18 : 16} aria-hidden="true" />
+              <span className={folded ? 'visually-hidden' : undefined}>
                 {t('threads.plots.toggle', { count: plots })}
               </span>
+              {counted && <DockCount count={plots} />}
             </button>
           </Tooltip>
           {offMap > 0 && (
-            <button type="button" className="thr-dock-button" onClick={onOffMap}>
-              <Users size={16} aria-hidden="true" />
-              {t('threads.offMap', { count: offMap })}
+            <button
+              type="button"
+              className="thr-dock-button btn btn-leather"
+              data-folded
+              onClick={onOffMap}
+            >
+              <Users size={18} aria-hidden="true" />
+              <span className="visually-hidden">{t('threads.offMap', { count: offMap })}</span>
+              <DockCount count={offMap} />
             </button>
           )}
         </div>
       </div>
     </div>
+  )
+}
+
+/** The figure beside a folded key's icon; the key's name already says it. */
+function DockCount({ count }: { count: number }) {
+  return (
+    <span className="tabular" aria-hidden="true">
+      {count}
+    </span>
   )
 }
 

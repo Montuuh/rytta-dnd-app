@@ -1,10 +1,10 @@
 import { useTranslation } from 'react-i18next'
+import { MINUS } from '@/shared/lib/signed'
 import { eventShopNames, marketCategories, type MarketCategory } from '../../domain/market'
 import type { MarketEvent } from '../../domain/market-schema'
 import type { Snapshot } from '../../domain/snapshot'
 import { formatNumber } from '../format'
 
-const MINUS = '−'
 const NBSP = ' '
 const capitalize = (text: string) => text.charAt(0).toLocaleUpperCase() + text.slice(1)
 

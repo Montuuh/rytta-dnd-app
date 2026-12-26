@@ -290,7 +290,8 @@ describe('campaign content choice (RYT-167)', () => {
     await asSystem()
     for (const fn of [
       'public.get_content_choices()',
-      'public.create_campaign_with_content(text,text,jsonb)',
+      // RYT-246 added five defaulted arguments.
+      'public.create_campaign_with_content(text,text,jsonb,text[],text,boolean,text,uuid)',
       'public.get_srd_creature_pack(text)',
     ])
       expect(

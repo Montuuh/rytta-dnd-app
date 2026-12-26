@@ -14,14 +14,10 @@ function FatalError() {
       <h1>{t('error.title')}</h1>
       <p>{t('error.help')}</p>
       <div className="fatal-error-actions">
-        <button
-          type="button"
-          className="fatal-error-primary"
-          onClick={() => window.location.reload()}
-        >
+        <button type="button" className="btn btn-metal" onClick={() => window.location.reload()}>
           {t('error.reload')}
         </button>
-        <a className="fatal-error-secondary" href={import.meta.env.BASE_URL}>
+        <a className="btn btn-leather" href={import.meta.env.BASE_URL}>
           {t('error.home')}
         </a>
       </div>

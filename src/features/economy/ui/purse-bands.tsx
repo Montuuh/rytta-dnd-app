@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next'
 import { Button } from '@mantine/core'
 import type { Purse } from '../domain/engine'
 import type { Finding } from '../domain/findings'
+import { PartyFace } from '@/features/characters'
+import { useCampaignPortraits } from '@/features/inventory'
 import { formatNumber } from './format'
 import { ceilPower, floorPower, logAxis } from './scale'
 import { useFindingText } from './use-finding-text'
@@ -14,12 +16,17 @@ import { useFindingText } from './use-finding-text'
  * status is always written ("Above: 2.4 times what is expected"), so colour is never the only signal.
  */
 export function PurseBands({
+  campaignId,
   purses,
+  stash,
   level,
   findings,
   onAccept,
 }: {
+  campaignId: string
   purses: Purse[]
+  /** RYT-265: the group's stash is nobody's purse: its worth, with no band and no verdict. */
+  stash: { gold: number; things: number }
   level: number
   /** The findings about one purse (D1, D2 on wealth): told on its row, not as slips. */
   findings: Finding[]
@@ -27,7 +34,11 @@ export function PurseBands({
 }) {
   const { t, i18n } = useTranslation()
   const { gp, text } = useFindingText()
+  const portraits = useCampaignPortraits(campaignId)
   const first = purses[0]!
+  // Rounded apart, so the sum is the one the reader can make.
+  const stashGold = Math.round(stash.gold)
+  const stashThings = Math.round(stash.things)
   const min = floorPower(
     Math.min(first.lowGp / 2, ...purses.filter((p) => p.wealthGp > 0).map((p) => p.wealthGp)),
   )
@@ -60,13 +71,22 @@ export function PurseBands({
               data-absent={purse.absent || undefined}
             >
               <div className="tr-purse-head">
+                <span aria-hidden="true">
+                  <PartyFace
+                    campaignId={campaignId}
+                    characterId={purse.id}
+                    name={purse.name}
+                    path={portraits.get(purse.id)}
+                    size={32}
+                  />
+                </span>
                 <span className="tr-purse-name user-copy">
                   {purse.absent ? t('economy.purse.absent', { name: purse.name }) : purse.name}
                 </span>
                 <span className="tr-purse-gold tabular">{gp(Math.round(purse.wealthGp))}</span>
               </div>
               <div
-                className="tr-bed"
+                className="eco-bed"
                 role="meter"
                 aria-label={t('economy.purse.name', { name: purse.name })}
                 aria-valuemin={Math.max(1, min)}
@@ -80,15 +100,15 @@ export function PurseBands({
                 })}
               >
                 <span
-                  className="tr-bed-band"
+                  className="eco-bed-band"
                   style={{
                     left: `${at(purse.lowGp)}%`,
                     width: `${at(purse.highGp) - at(purse.lowGp)}%`,
                   }}
                 />
-                <span className="tr-bed-target" style={{ left: `${at(purse.targetGp)}%` }} />
+                <span className="eco-bed-target" style={{ left: `${at(purse.targetGp)}%` }} />
                 <span
-                  className="tr-bed-token"
+                  className="eco-bed-token"
                   style={{ left: `${at(Math.max(1, purse.wealthGp))}%` }}
                 />
               </div>
@@ -150,13 +170,24 @@ export function PurseBands({
           {formatNumber(Math.round(first.highGp), i18n.language, 0)}
         </span>
       </div>
-      <p className="tr-caption tabular">
+      <p className="eco-quiet tabular">
         {t('economy.purses.band', {
           level,
           low: gp(Math.round(first.lowGp)),
           high: gp(Math.round(first.highGp)),
         })}
       </p>
+      {stashGold + stashThings > 0 && (
+        <p className="tr-purse-stash">
+          <span className="tr-purse-name">{t('stash.title')}</span>
+          <span className="tr-purse-gold tabular">{gp(stashGold + stashThings)}</span>
+          {stashThings > 0 && (
+            <span className="tr-purse-holds tabular">
+              {t('economy.purse.stashHolds', { gold: gp(stashGold), things: gp(stashThings) })}
+            </span>
+          )}
+        </p>
+      )}
     </div>
   )
 }

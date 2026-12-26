@@ -4,6 +4,8 @@ import { useQuery } from '@tanstack/react-query'
 import { Camera } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/features/auth'
+import { emblemAt, smallestEmblem, type FaceEmblem } from '@/shared/lib/class-emblem'
+import { firstRead } from '@/shared/lib/first-read'
 import { PictureWindow } from '@/shared/ui/picture-window'
 import { usePicture } from '@/shared/ui/use-picture'
 import { portraitQuery, usePortraitUpload } from '../api'
@@ -25,7 +27,8 @@ export function CharacterPortrait({
   campaignId: string
   characterId: string
   name: string
-  path: string | null
+  /** `undefined` while it is not known whether there is one. */
+  path: string | null | undefined
   size?: number
   editable?: boolean
   /**
@@ -33,26 +36,22 @@ export function CharacterPortrait({
    * where it does not sit inside another control; the camera stays a separate control.
    */
   viewable?: boolean
-  /** RYT-112: painted class emblem worn until a portrait is uploaded; initials when absent. */
-  emblem?: { thumb: string; full: string } | null
+  /** RYT-112: the class emblem worn until a portrait is uploaded; the initials without one, and
+   * where the medallion is too small for a painting. */
+  emblem?: FaceEmblem
 }) {
   const { t } = useTranslation()
-  const errorText = usePortraitErrorText()
   const { state } = useAuth()
-  const inputId = useId()
-  const url = useQuery(portraitQuery(state.user!.id, path))
-  const upload = usePortraitUpload(campaignId, characterId)
-  const [file, setFile] = useState<File | null>(null)
+  const url = useQuery(portraitQuery(state.user!.id, path ?? null))
   const [viewing, setViewing] = useState(false)
   const portrait = usePicture(url.data)
   const src = portrait.src
-  const badge = usePicture(emblem && (size <= 128 ? emblem.thumb : emblem.full))
+  const badge = usePicture(emblemAt(emblem, size))
+  // A portrait on its way is preceded by nothing that would then give way to it.
+  const waiting =
+    !src &&
+    (path === undefined || firstRead(url) || (emblem === 'waiting' && size >= smallestEmblem))
   const opener = useRef<HTMLButtonElement>(null)
-  const label = useRef<HTMLLabelElement>(null)
-  const close = () => {
-    setFile(null)
-    requestAnimationFrame(() => label.current?.focus())
-  }
   return (
     <div
       className="portrait"
@@ -75,8 +74,10 @@ export function CharacterPortrait({
         <div className="portrait-medallion" aria-hidden={!src}>
           {src ? (
             <img src={src} alt={t('inventory.portrait.alt', { name })} onError={portrait.onError} />
-          ) : badge.src ? (
+          ) : waiting ? null : badge.src ? (
             <img
+              className="portrait-emblem"
+              data-small={size <= 52 || undefined}
               src={badge.src}
               alt=""
               aria-hidden="true"
@@ -86,41 +87,72 @@ export function CharacterPortrait({
               onError={badge.onError}
             />
           ) : (
-            <span className="portrait-initials" aria-hidden="true">
-              {initials(name)}
-            </span>
+            <span className="portrait-initials" data-letters={initials(name)} aria-hidden="true" />
           )}
         </div>
       )}
-      {editable && (
-        <>
-          <input
-            id={inputId}
-            type="file"
-            accept="image/webp,image/png,image/jpeg"
-            className="visually-hidden"
-            disabled={upload.isPending}
-            onChange={(event) => {
-              const chosen = event.currentTarget.files?.[0]
-              event.currentTarget.value = ''
-              // RYT-074: the editor always opens to crop or fit the image before upload.
-              if (chosen) {
-                upload.reset()
-                setFile(chosen)
-              }
-            }}
-          />
-          <label
-            ref={label}
-            htmlFor={inputId}
-            className="portrait-edit"
-            data-pending={upload.isPending || undefined}
-          >
-            <Camera size={16} aria-hidden="true" />
-            <span className="visually-hidden">{t('inventory.portrait.change', { name })}</span>
-          </label>
-        </>
+      {editable && <PortraitChange campaignId={campaignId} characterId={characterId} name={name} />}
+      {viewing && src && (
+        <PictureWindow
+          onClose={() => setViewing(false)}
+          title={name}
+          src={src}
+          alt={t('inventory.portrait.alt', { name })}
+          returnFocus={opener}
+        />
       )}
+    </div>
+  )
+}
+
+/** The camera over a portrait. It is a part of its own because only it needs the campaign's page around
+ * it: a face can be drawn anywhere, also in what opens over the application. */
+function PortraitChange({
+  campaignId,
+  characterId,
+  name,
+}: {
+  campaignId: string
+  characterId: string
+  name: string
+}) {
+  const { t } = useTranslation()
+  const errorText = usePortraitErrorText()
+  const inputId = useId()
+  const upload = usePortraitUpload(campaignId, characterId)
+  const [file, setFile] = useState<File | null>(null)
+  const label = useRef<HTMLLabelElement>(null)
+  const close = () => {
+    setFile(null)
+    requestAnimationFrame(() => label.current?.focus())
+  }
+  return (
+    <>
+      <input
+        id={inputId}
+        type="file"
+        accept="image/webp,image/png,image/jpeg"
+        className="visually-hidden"
+        disabled={upload.isPending}
+        onChange={(event) => {
+          const chosen = event.currentTarget.files?.[0]
+          event.currentTarget.value = ''
+          // RYT-074: the editor always opens to crop or fit the image before upload.
+          if (chosen) {
+            upload.reset()
+            setFile(chosen)
+          }
+        }}
+      />
+      <label
+        ref={label}
+        htmlFor={inputId}
+        className="portrait-edit"
+        data-pending={upload.isPending || undefined}
+      >
+        <Camera size={16} aria-hidden="true" />
+        <span className="visually-hidden">{t('inventory.portrait.change', { name })}</span>
+      </label>
       {file && (
         <PortraitEditor
           file={file}
@@ -135,20 +167,11 @@ export function CharacterPortrait({
           onSave={(image) => upload.mutate(image, { onSuccess: close })}
         />
       )}
-      {viewing && src && (
-        <PictureWindow
-          onClose={() => setViewing(false)}
-          title={name}
-          src={src}
-          alt={t('inventory.portrait.alt', { name })}
-          returnFocus={opener}
-        />
-      )}
       {upload.isError && !file && (
         <Text size="xs" role="alert" className="portrait-error">
           {errorText(upload.error)}
         </Text>
       )}
-    </div>
+    </>
   )
 }

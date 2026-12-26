@@ -47,3 +47,11 @@ page the same day: A for the six design questions and three deliveries (RYT-179,
 - The panels are unchanged inside. The administration panels follow in RYT-180 and the bestiary
   and the storeroom in RYT-181, each after its own options page.
 - Not verified on real iOS Safari or Android, with VoiceOver or TalkBack, or against hosted data.
+
+## Addendum: the quick switcher is the campaign search (RYT-257, 2026-12-22)
+
+Point 4 is replaced by [ADR 074](074-one-search-over-what-the-reader-already-has.md). The panels, the
+actions, their hidden keywords and the shortcuts (Ctrl+K, Cmd+K, `/`) live in the one search the whole
+table has: before typing the DM sees them below the last searches, and typing the name of a panel still
+makes it the first result. The control in the header is there for Players too. `?do=` links (point 5)
+are unchanged.

@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState } from 'react'
+import { Suspense, useState } from 'react'
 import {
   Alert,
   Button,
@@ -21,10 +21,12 @@ import { SpendWarning } from './ai-warning'
 import { AiCampaigns } from './ai-campaigns'
 import { AiLog } from './ai-log'
 import { AiLimitsPanel } from './ai-limits'
+import { lazyPart } from '@/shared/lib/failed-parts'
+import { PartBoundary } from '@/shared/ui/part-boundary'
 import './ai.css'
 
 // RYT-233: the AI connections feature loads on its own, never with the app shell.
-const McpUsagePanel = lazy(() =>
+const McpUsagePanel = lazyPart(() =>
   import('@/features/ai-connections').then((module) => ({ default: module.McpUsagePanel })),
 )
 
@@ -111,9 +113,11 @@ export function AiTab() {
         </>
       )}
       <AiLimitsPanel month={live} />
-      <Suspense fallback={<Loader size="sm" aria-label={t('common.loading')} />}>
-        <McpUsagePanel />
-      </Suspense>
+      <PartBoundary look="panel">
+        <Suspense fallback={<Loader size="sm" aria-label={t('common.loading')} />}>
+          <McpUsagePanel />
+        </Suspense>
+      </PartBoundary>
     </Stack>
   )
 }
@@ -291,7 +295,7 @@ function KillSwitch({ month }: { month: AiMonth }) {
             </Text>
           )}
           <Group justify="flex-end" gap="sm">
-            <Button variant="default" onClick={() => setAsking(false)} data-autofocus>
+            <Button variant="subtle" onClick={() => setAsking(false)} data-autofocus>
               {t('common.cancel')}
             </Button>
             <Button

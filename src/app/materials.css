@@ -1,0 +1,138 @@
+/* RYT-270 (ADR 083): the materials of the interface. What is pressed has a body (metal, leather,
+   wax), where one writes is a hollow, and what is read is a page. Hearth's values here, Parchment's
+   below; src/shared/theme/materials.ts is their source, and every class theme's own are in
+   class-themes.css. A place that stays dark in every theme takes Hearth's (`.dark-ground`). */
+:root,
+.dark-ground,
+.image-viewer,
+.wood,
+.chr-viewer-main {
+  /* Every body ends in a plain colour: forced colours take a gradient away, and what floats over a page
+     must never let it through. It is the last layer of a `background`, with no colour after it. */
+  /* Metal: the main action, and the mark of where one is. */
+  --metal-1: #f9d999;
+  --metal-2: #e6a94f;
+  --metal-3: #c98533;
+  --metal-edge: #966124;
+  --metal-lip: #5a340f;
+  --metal-ink: #1d1006;
+  --metal-hi: rgb(255 248 226 / 0.85);
+  --metal-letter: 0 1px 0 rgb(255 240 205 / 0.45);
+  --metal-knob: #e6a94f;
+  --metal-body: linear-gradient(180deg, var(--metal-1), var(--metal-2) 34%, var(--metal-3))
+    var(--app-accent);
+  --metal-shadow:
+    inset 0 1px 0 var(--metal-hi),
+    inset 0 -1px 0 color-mix(in srgb, var(--metal-lip) 45%, transparent), 0 3px 0 var(--metal-lip),
+    0 10px 16px -8px color-mix(in srgb, var(--cast) 70%, transparent);
+  --metal-shadow-pressed: inset 0 1px 0 var(--metal-hi), 0 1px 0 var(--metal-lip);
+  /* Leather: every other action. */
+  --leather-1: #463222;
+  --leather-2: #32231a;
+  --leather-edge: #846848;
+  --leather-lip: #0a0603;
+  --leather-ink: var(--app-text);
+  --leather-hi: rgb(255 228 188 / 0.2);
+  --leather-cut: #140c07;
+  --leather-body: linear-gradient(180deg, var(--leather-1), var(--leather-2)) var(--leather-2);
+  --leather-shadow:
+    inset 0 1px 0 var(--leather-hi), 0 3px 0 var(--leather-lip),
+    0 8px 14px -8px color-mix(in srgb, var(--cast) 60%, transparent);
+  --leather-shadow-pressed: inset 0 1px 0 var(--leather-hi), 0 1px 0 var(--leather-lip);
+  /* The faint edge of what cannot be pressed. */
+  --off-edge: color-mix(in srgb, var(--leather-edge) 45%, transparent);
+  /* A key of a strip that stays pressed. */
+  --sunk-1: #0d0805;
+  --sunk-2: #1d130b;
+  --sunk-ink: #f5ebd6;
+  --sunk-body: linear-gradient(180deg, var(--sunk-1), var(--sunk-2)) var(--sunk-2);
+  --sunk-shadow: inset 0 3px 6px rgb(0 0 0 / 0.85), inset 0 -3px 0 var(--mark);
+  /* Wax: what cannot be undone. */
+  --wax-1: #a33a29;
+  --wax-2: #7c2417;
+  --wax-edge: #c9695a;
+  --wax-lip: #3d0f08;
+  --wax-ink: #fff1e2;
+  --wax-body: linear-gradient(180deg, var(--wax-1), var(--wax-2)) var(--wax-2);
+  --wax-shadow:
+    inset 0 1px 0 rgb(255 228 188 / 0.25), 0 3px 0 var(--wax-lip),
+    0 8px 14px -8px color-mix(in srgb, var(--cast) 60%, transparent);
+  --wax-shadow-pressed: inset 0 1px 0 rgb(255 228 188 / 0.25), 0 1px 0 var(--wax-lip);
+  /* Hollow: where one writes. */
+  --hollow: #0b0704;
+  --hollow-edge: #84694c;
+  --hollow-shadow: inset 0 2px 5px rgb(0 0 0 / 0.75), inset 0 1px 0 rgb(0 0 0 / 0.6);
+  /* Page: what is read, one level only. Rules part it. */
+  --page-1: #241a12;
+  --page-2: #1d150f;
+  --page-body: linear-gradient(180deg, var(--page-1), var(--page-2)) var(--page-2);
+  --page-lift:
+    inset 0 1px 0 color-mix(in srgb, var(--leather-hi) 75%, transparent), 0 1px 0 rgb(0 0 0 / 0.6),
+    0 14px 26px -16px #000;
+  --rule: #94703f;
+  --hairline: rgb(214 180 134 / 0.17);
+  --quiet-line: #a67b41;
+  /* Where one is, and whose turn it is. */
+  --mark: #e6a94f;
+  /* The bar under the current tab: metal, with an edge where metal alone is as pale or as dark as the
+     page. */
+  --marker-shadow: inset 0 1px 0 var(--metal-hi), 0 0 0 1px var(--metal-edge);
+  /* What is chosen in a list or a card: a light tint and the mark at its side or under it. Never the
+     metal of the main action (RYT-151). */
+  --app-select-tint: color-mix(in srgb, var(--metal-2) 16%, transparent);
+  --select-rail: inset 3px 0 0 var(--mark);
+  --select-underline: inset 0 -3px 0 var(--mark);
+  /* The colour of a shadow, and the three heights a thing can stand at. */
+  --cast: #000000;
+  --lift-1: 0 2px 6px color-mix(in srgb, var(--cast) 40%, transparent);
+  --lift-2: 0 8px 20px -8px color-mix(in srgb, var(--cast) 60%, transparent);
+  --lift-3: 0 18px 40px -12px color-mix(in srgb, var(--cast) 70%, transparent);
+  /* The light a pointer leaves on what it is over. */
+  --lit: rgb(255 255 255 / 0.07);
+}
+:root {
+  /* Corners: a mark, a control, a page, a thing that is round. */
+  --r-1: 4px;
+  --r-2: 9px;
+  --r-3: 14px;
+  --r-round: 999px;
+  --press: 80ms;
+}
+html[data-mantine-color-scheme='light'] {
+  --metal-1: #fbe0a2;
+  --metal-2: #e9b154;
+  --metal-3: #cf8f38;
+  --metal-edge: #7d4c18;
+  --metal-lip: #7a4b1a;
+  --metal-knob: #f6cd80;
+  --leather-1: #ecd9b8;
+  --leather-2: #dcc296;
+  --leather-edge: #8d6d43;
+  --leather-lip: #a98755;
+  --leather-hi: rgb(255 255 255 / 0.75);
+  --leather-cut: #a98755;
+  --sunk-1: #bd9c68;
+  --sunk-2: #cfb07c;
+  --sunk-ink: #1f1207;
+  --sunk-shadow:
+    inset 0 3px 5px color-mix(in srgb, var(--cast) 50%, transparent),
+    inset 0 -3px 0 var(--metal-edge);
+  --wax-edge: #5a170d;
+  --hollow: #fffdf7;
+  --hollow-edge: #8a6f4c;
+  --hollow-shadow: inset 0 2px 4px color-mix(in srgb, var(--cast) 24%, transparent);
+  --page-1: #fffefb;
+  --page-2: #fdf7ea;
+  --page-lift:
+    inset 0 1px 0 #fff, 0 0 0 1px color-mix(in srgb, var(--cast) 14%, transparent),
+    0 12px 22px -16px color-mix(in srgb, var(--cast) 65%, transparent);
+  --rule: #8d6a35;
+  --hairline: rgb(110 78 38 / 0.24);
+  --quiet-line: #96682a;
+  --mark: #7d4c18;
+  --cast: #50300c;
+  --lift-1: 0 2px 6px color-mix(in srgb, var(--cast) 18%, transparent);
+  --lift-2: 0 8px 20px -8px color-mix(in srgb, var(--cast) 35%, transparent);
+  --lift-3: 0 18px 40px -12px color-mix(in srgb, var(--cast) 45%, transparent);
+  --lit: rgb(255 255 255 / 0.3);
+}

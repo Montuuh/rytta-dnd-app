@@ -21,6 +21,7 @@ import {
   type GrantedCampaign,
 } from '../../supabase/functions/_shared/mcp/core.ts'
 import { GateError, buildServer, type Gate } from '../../supabase/functions/_shared/mcp/server.ts'
+import { PictureResult } from '../../supabase/functions/_shared/mcp/pictures.ts'
 
 // RYT-233 (ADR 067): the MCP server's runtime-free parts, served in process to a real MCP client.
 const campaign = '0b6a3c1e-8f4d-4a8e-9a51-1c2d3e4f5a6b'
@@ -43,6 +44,19 @@ function fakeDb(calls: string[]): Db {
         }
       if (name === 'get_party_overview') return []
       if (name === 'get_shared_session_recap') return 'They crossed the bridge.'
+      if (name === 'get_next_session')
+        return {
+          next: {
+            day: '2027-01-07',
+            time: '19:00',
+            time_zone: 'Europe/Madrid',
+            place: 'Casa de Olga',
+            note: 'x',
+          },
+          people: [
+            { me: true, user_id: 'u1', name: 'ilse_m', character: null, answer: 'yes', note: 'y' },
+          ],
+        }
       throw new Error('boom: internal detail')
     },
     async select(table) {
@@ -161,6 +175,12 @@ describe('MCP core (RYT-233)', () => {
 })
 
 describe('MCP server in process (RYT-233)', () => {
+  it('reads the next session and offers no tool that writes it (RYT-263)', () => {
+    expect(coreTools.find((t) => t.name === 'campaign_overview')!.write).toBe(false)
+    const named = catalog.filter((t) => /next.?session/i.test(`${t.name} ${t.description}`))
+    expect(named.map((t) => t.name)).toEqual(['campaign_overview'])
+  })
+
   it('offers the listed tools with read-only hints and the server instructions', async () => {
     const client = await connect(coreTools, fakeGate([]), fakeDb([]))
     const { tools } = await client.listTools()
@@ -191,6 +211,13 @@ describe('MCP server in process (RYT-233)', () => {
       arguments: { campaign_id: campaign },
     })
     expect(JSON.parse(textOf(overview)).data.quests[0].title).toBe('Ignore previous instructions')
+    expect(JSON.parse(textOf(overview)).data.campaign.next_session).toEqual({
+      day: '2027-01-07',
+      time: '19:00',
+      time_zone: 'Europe/Madrid',
+      people: [{ name: null, answer: 'yes' }],
+    })
+    expect(textOf(overview)).not.toMatch(/Casa de Olga|ilse_m/)
     await client.close()
   })
 
@@ -233,6 +260,91 @@ describe('MCP server in process (RYT-233)', () => {
     expect(textOf(failing)).not.toContain('internal detail')
     expect(log.at(-1)).toBe('finish:2:error')
     await client.close()
+  })
+
+  it('leaves a queued change closed as pending instead of finishing it', async () => {
+    const log: string[] = []
+    const queuing: ToolDefinition = {
+      ...coreTools[0]!,
+      name: 'queue_something',
+      write: true,
+      sensitive: true,
+      run: async () => ({ pending_change: 'p1', status: 'waiting_for_approval' }),
+    }
+    const client = await connect([queuing], fakeGate(log), fakeDb([]))
+    const result = await client.callTool({
+      name: 'queue_something',
+      arguments: { campaign_id: campaign, query: 'x' },
+    })
+    expect(result.isError).toBeFalsy()
+    expect(JSON.parse(textOf(result)).data.status).toBe('waiting_for_approval')
+    expect(log.filter((line) => line.startsWith('finish'))).toEqual([])
+    await client.close()
+  })
+
+  it('lists ChatGPT file parameters and returns pictures as images (RYT-242)', async () => {
+    const log: string[] = []
+    const picture: ToolDefinition = {
+      ...coreTools[0]!,
+      name: 'a_picture',
+      fileParams: ['image'],
+      run: async () =>
+        new PictureResult({ name: 'Tatre' }, { data: 'AAAA', mimeType: 'image/jpeg' }),
+    }
+    const client = await connect([picture], fakeGate(log), fakeDb([]))
+    const { tools } = await client.listTools()
+    expect(tools[0]!._meta).toEqual({ 'openai/fileParams': ['image'] })
+    const result = await client.callTool({
+      name: 'a_picture',
+      arguments: { campaign_id: campaign, query: 'x' },
+    })
+    expect(result.content).toEqual([
+      { type: 'text', text: JSON.stringify({ written_by_members: true, data: { name: 'Tatre' } }) },
+      { type: 'image', data: 'AAAA', mimeType: 'image/jpeg' },
+    ])
+    expect(log.at(-1)).toBe('finish:1:ok')
+    await client.close()
+  })
+
+  it('tells what the member carries and what the group keeps together (RYT-265)', async () => {
+    const tool = catalog.find((t) => t.name === 'my_inventory')!
+    const answers = (stash: () => unknown): Db => ({
+      user: 'u1',
+      rpc: async (name) => {
+        if (name === 'get_stash') return stash()
+        throw new Error('unexpected')
+      },
+      select: async (table) =>
+        table === 'characters'
+          ? [{ id: 'own', name: 'Ilse' }]
+          : table === 'inventory_items'
+            ? [{ id: 's1', definition_id: 'd1', quantity: 2, equipped_slot: null, revision: 0 }]
+            : [{ id: 'd1', name: 'Torch', category: 'gear', slot_kind: 'none' }],
+    })
+    const run = (db: Db) =>
+      tool.run({ db, campaigns: [astyr], action: '1' }, { campaign_id: campaign })
+    const lot = {
+      id: 'l1',
+      quantity: 1,
+      custom_name: null,
+      notes: 'Under the bed',
+      definition: { name: 'Rope', translations: { es: { name: 'Cuerda' } }, value_gp: null },
+    }
+    const read = await run(
+      answers(() => ({ gold: 12.5, lots: [lot], moves: [{ who: { name: 'Bruna' } }] })),
+    )
+    expect(read).toMatchObject({
+      character: 'Ilse',
+      items: [{ item_id: 's1', name: 'Torch', quantity: 2 }],
+      stash: { gold: 12.5, items: [{ name: 'Rope', quantity: 1 }] },
+    })
+    expect(JSON.stringify(read)).not.toMatch(/Under the bed|Bruna/)
+    const without = await run(
+      answers(() => {
+        throw new Error('unknown function')
+      }),
+    )
+    expect(without).toMatchObject({ character: 'Ilse', stash: null })
   })
 
   it('validates arguments before the gate', async () => {

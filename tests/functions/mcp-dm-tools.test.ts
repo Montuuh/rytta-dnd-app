@@ -91,6 +91,42 @@ describe('DM creation tools decide what waits (RYT-235)', () => {
     })
   })
 
+  it('reads factions and memberships, and keeps a faction a faction when updating it (RYT-238)', async () => {
+    const faction = { id: id(8), name: 'El grupo', kind: 'faction', dm_only: true, aliases: [] }
+    const membership = {
+      id: id(9),
+      person_id: id(7),
+      faction_id: id(8),
+      from_episode: 6,
+      until_episode: null,
+      main: true,
+      dm_only: false,
+    }
+    const { db, calls } = fakeDb(
+      {},
+      { get_chronicles: { episodes: [], people: [faction], memberships: [membership] } },
+    )
+    const cast = (await run('chronicle_cast', db, {})) as Record<string, unknown[]>
+    expect(cast.people).toMatchObject([{ person_id: id(8), kind: 'faction' }])
+    expect(cast.memberships).toEqual([
+      {
+        person_id: id(7),
+        faction_id: id(8),
+        from_episode: 6,
+        until_episode: null,
+        main: true,
+        dm_only: false,
+      },
+    ])
+    await run('save_person', db, { person_id: id(8), revision: 1, role: 'The party' })
+    const saved = calls.find((c) => c.name === 'save_chronicle_person')!
+    expect(saved.args.payload).toMatchObject({
+      name: 'El grupo',
+      kind: 'faction',
+      role: 'The party',
+    })
+  })
+
   it('adds to a draft at once, and queues a running fight or more than ten', async () => {
     const encounter = (status: string) =>
       fakeDb({ encounters: [{ id: id(8), campaign_id: campaign, status, revision: 4 }] }, {})

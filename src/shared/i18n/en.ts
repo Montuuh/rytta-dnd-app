@@ -30,6 +30,7 @@ import { aiForgeEn } from './ai-forge-en'
 import { aiOracleEn } from './ai-oracle-en'
 import { questsEn } from './quests-en'
 import { chroniclesEn } from './chronicles-en'
+import { coverEn } from './cover-en'
 import { threadsEn } from './threads-en'
 import { bookEn } from './book-en'
 import { liveEn } from './live-en'
@@ -45,12 +46,38 @@ import { switcherEn } from './switcher-en'
 import { levelupEn } from './levelup-en'
 import { castEn } from './cast-en'
 import { tarotEn } from './tarot-en'
+import { joinEn } from './join-en'
+import { inviteEn } from './invite-en'
 import { activationEn } from './activation-en'
+import { startEn } from './start-en'
+import { distanceEn } from './distance-en'
+import { centreEn } from './centre-en'
+import { newsEn } from './news-en'
+import { searchEn } from './search-en'
+import { nextSessionEn } from './next-session-en'
+import { noticesEn } from './notices-en'
+import { stashEn } from './stash-en'
+import { showingEn } from './showing-en'
+import { cheatEn } from './cheat-en'
+import { cheatPartyEn } from './cheat-party-en'
+import { cheatMineEn } from './cheat-mine-en'
 import { sessionEn } from './session-en'
 
 export const en = {
   ...sessionEn,
   ...activationEn,
+  ...startEn,
+  ...distanceEn,
+  ...centreEn,
+  ...newsEn,
+  ...searchEn,
+  ...nextSessionEn,
+  ...noticesEn,
+  ...stashEn,
+  ...showingEn,
+  ...cheatEn,
+  ...cheatPartyEn,
+  ...cheatMineEn,
   ...legalEn,
   ...adminEn,
   ...adminAiEn,
@@ -60,6 +87,7 @@ export const en = {
   ...aiOracleEn,
   ...questsEn,
   ...chroniclesEn,
+  ...coverEn,
   ...threadsEn,
   ...bookEn,
   ...liveEn,
@@ -75,6 +103,8 @@ export const en = {
   ...levelupEn,
   ...castEn,
   ...tarotEn,
+  ...joinEn,
+  ...inviteEn,
   ...identityEn,
   ...charactersEn,
   ...sheetEn,
@@ -135,13 +165,18 @@ export const en = {
   'art.prompt.failed': 'Could not copy the prompt.',
   'art.prompt.manual': 'Could not copy. Select it and copy it by hand:',
   'common.retry': 'Try again',
+  'common.moveUp': 'Move up',
+  'common.moveDown': 'Move down',
+  'common.moveTop': 'To the top',
+  'common.moveBottom': 'To the bottom',
+  'common.movedTo': '“{{name}}”, {{position}} of {{count}}',
   'common.storageQuota':
     'Storage refused the upload. This campaign may have used its storage space: remove pictures or media it no longer needs, then try again.',
   'page.notFound': 'Page not found',
   'page.notFoundHelp': 'This address doesn’t exist or is no longer available.',
   'page.goCampaign': 'Go to the campaign',
   'page.goHome': 'Go to the start',
-  'nav.campaignHome': 'Home of {{name}}',
+  'nav.campaignHome': 'RYTTA {{name}} · Home',
   'campaigns.title': 'Your campaigns',
   'campaigns.next': 'Campaign creation and invitations arrive with RYT-002.',
   'campaigns.empty': 'No campaigns available for this account.',
@@ -152,6 +187,8 @@ export const en = {
   'error.help': 'Reload the page. If it keeps failing, go back to the start and try again.',
   'error.home': 'Go to the start',
   'error.reload': 'Reload',
+  'part.error': 'This part could not be opened.',
+  'part.errorNamed': '{{name}} could not be opened.',
   'preferences.language': 'Language',
   'preferences.saved': 'Your choices are saved on this device.',
   'settings.demo': 'Demo mode',

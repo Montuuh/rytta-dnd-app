@@ -49,6 +49,17 @@ export async function deleteQuest(campaignId: string, questId: string, revision:
   if (error) throw new Error(questError(error.message))
 }
 
+/** RYT-243: the DM puts these quests in this order among the places they already hold. */
+export async function reorderQuests(campaignId: string, ordered: string[]) {
+  const { error } = await (
+    await client()
+  ).rpc('reorder_quests', {
+    target_campaign: z.uuid().parse(campaignId),
+    ordered: z.array(z.uuid()).min(1).max(200).parse(ordered),
+  })
+  if (error) throw new Error(questError(error.message))
+}
+
 export async function markQuestSeen(campaignId: string, questId: string) {
   const { data, error } = await (
     await client()

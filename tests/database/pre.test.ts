@@ -84,11 +84,25 @@ describe('public to pre bulk refresh', () => {
     // Map arrangements add private.chronicle_arrangements.
     // RYT-233 adds five private tables of the MCP server; RYT-234 its pending changes and their
     // signal; RYT-235 the table of pending kinds.
-    expect(report.rows[0]!.result.tables).toHaveLength(119)
+    // RYT-246 adds campaign_starts and private.campaign_create_requests.
+    // RYT-245 adds join_request_signals and private.campaign_join_codes, campaign_join_requests
+    // and join_code_attempts.
+    // RYT-247 adds starting_kits.
+    // RYT-254 adds news_signals and private.player_news, player_news_reads and news_settings.
+    // RYT-258 adds private.chronicle_places.
+    // RYT-263 adds private.next_sessions and next_session_answers.
+    // RYT-264 adds private.push_settings, push_devices and push_outbox.
+    // RYT-265 adds stash_signals and private.stashes, stash_lots and stash_moves.
+    // RYT-266 adds show_signals and private.table_shows and table_show_people.
+    expect(report.rows[0]!.result.tables).toHaveLength(145)
     expect((await db.query("select to_regnamespace('pre') ns")).rows).toEqual([{ ns: null }])
     await db.exec('commit')
   })
   it('clones data, foreign keys, audit triggers, grants and RLS; writes stay in PRE', async () => {
+    // RYT-265: a stash with gold, to be copied like the satchels.
+    await asUser(dm)
+    await db.query('select public.change_stash_gold($1, null, 12, $2)', [campaign, randomUUID()])
+    await db.exec('reset role')
     await db.exec(
       withExposureSql(
         etlCommand(['--apply']).query,
@@ -144,6 +158,21 @@ describe('public to pre bulk refresh', () => {
       { schema: 'pre', deferrable: true, deferred: true, fn: 'pre_private.gold_journal_guard()' },
       { schema: 'public', deferrable: true, deferred: true, fn: 'private.gold_journal_guard()' },
     ])
+    // RYT-265: PRE works on its own copy of the stash, with its guard.
+    await asUser(dm)
+    await db.query('select pre.change_stash_gold($1, null, -5, $2)', [campaign, randomUUID()])
+    expect(
+      (
+        await db.query(
+          "select pre.get_stash($1) ->> 'gold' pre, public.get_stash($1) ->> 'gold' public",
+          [campaign],
+        )
+      ).rows,
+    ).toEqual([{ pre: '7.00', public: '12.00' }])
+    await db.exec('reset role')
+    await expect(
+      db.query('update pre_private.stashes set gold = 1, revision = revision + 1'),
+    ).rejects.toThrow('Stash gold change without move')
     await asUser(dm)
     expect((await db.query('select * from pre.character_events')).rows).toHaveLength(4)
     expect((await db.query('select * from public.character_events')).rows).toHaveLength(3)
@@ -246,6 +275,79 @@ describe('public to pre bulk refresh', () => {
     await asUser(player)
     expect((await db.query('select * from pre.characters')).rows).toHaveLength(0)
     expect((await db.query('select * from public.characters')).rows).toHaveLength(1)
+    await db.exec('reset role')
+  })
+  it('creates the join tables in PRE without their production rows', async () => {
+    // RYT-245: a production table code must not work in PRE, and PRE keeps its own attempts.
+    await asUser(dm)
+    const code = (
+      await db.query<{ code: string }>('select code from public.ensure_campaign_join_code($1)', [
+        campaign,
+      ])
+    ).rows[0]!.code
+    await asUser(outsider)
+    await db.query('select public.preview_campaign_join($1)', [
+      code.startsWith('2') ? '333333' : '222222',
+    ])
+    await db.query('select public.request_campaign_join($1)', [code])
+    await db.exec('reset role')
+    const joinTables = [
+      ['private', 'campaign_join_codes'],
+      ['private', 'campaign_join_requests'],
+      ['private', 'join_code_attempts'],
+      ['public', 'join_request_signals'],
+    ]
+    const count = async (table: string) =>
+      Number((await db.query<{ n: number }>(`select count(*)::int n from ${table}`)).rows[0]!.n)
+    for (const [schema, table] of joinTables)
+      expect(await count(`${schema}.${table}`), table).toBeGreaterThan(0)
+    await db.exec('begin isolation level repeatable read')
+    const report = (
+      await db.query<{
+        result: { tables: { source: string; rows: number; schemaOnly: boolean }[] }
+      }>('select pre_admin.refresh(true,false) result')
+    ).rows[0]!.result
+    await db.exec('commit')
+    expect(
+      report.tables
+        .filter((t) => t.schemaOnly)
+        .map((t) => t.source)
+        .sort(),
+    ).toEqual(
+      // RYT-254: PRE keeps its own release gate of player news. RYT-263: nor where people play.
+      // RYT-264: nor the phones of production, its queue or its gate.
+      [
+        ...joinTables.map(([schema, table]) => `${schema}.${table}`),
+        'private.news_settings',
+        'private.next_sessions',
+        'private.next_session_answers',
+        'private.campaign_requests',
+        'private.push_devices',
+        'private.push_outbox',
+        'private.push_settings',
+        // RYT-266: nor what a DM showed, nor to whom.
+        'private.cheat_sheets',
+        'private.table_shows',
+        'private.table_show_people',
+        'public.show_signals',
+      ].sort(),
+    )
+    for (const [schema, table] of joinTables)
+      expect(await count(`${schema === 'public' ? 'pre' : 'pre_private'}.${table}`), table).toBe(0)
+    // Every other table is still copied with its rows.
+    expect(await count('pre.campaigns')).toBe(await count('public.campaigns'))
+    await asUser(outsider)
+    expect(
+      (await db.query<{ r: { status: string } }>('select pre.preview_campaign_join($1) r', [code]))
+        .rows[0]!.r.status,
+    ).toBe('unknown')
+    await expect(db.query('select * from pre_admin.etl_schema_only')).rejects.toThrow(
+      /permission denied/,
+    )
+    await db.exec('reset role;set role service_role')
+    await expect(db.query('select * from pre_admin.etl_schema_only')).rejects.toThrow(
+      /permission denied/,
+    )
     await db.exec('reset role')
   })
 })

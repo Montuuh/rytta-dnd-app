@@ -1,0 +1,57 @@
+/* RYT-266 (M7): who has opened it, in figures, and "Dejar de mostrar". */
+.show-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--app-text);
+  font-family: var(--mantine-font-family);
+  font-size: var(--fs-meta);
+  font-style: normal;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.show-count[data-state='none'] {
+  color: var(--app-muted);
+  font-weight: 400;
+}
+.show-count[data-state='all'] {
+  color: var(--success);
+}
+.show-stop {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px 10px;
+  max-width: 100%;
+}
+.show-stop .show-problem {
+  color: var(--danger);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.show-stop .show-problem:empty {
+  display: none;
+}
+.show-stop .mantine-Button-root {
+  padding-inline: 12px;
+}
+
+/* In the place of "Mostrar", while that very picture is being shown. */
+.show-here {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 20px;
+  margin-top: 10px;
+}
+.show-here > p {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+.show-here > p > em {
+  color: var(--app-muted);
+}

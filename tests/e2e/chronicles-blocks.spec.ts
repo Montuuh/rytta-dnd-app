@@ -347,7 +347,7 @@ test('RYT-217 a mention changes the world from the chapter: status, milestone an
   const composer = page.getByRole('form', { name: 'Añadir al hilo de vida' })
   await expect(composer.getByRole('radio', { name: 'Estado' })).toBeChecked()
   await expect(composer.getByRole('radio', { name: 'Estado' })).toBeFocused()
-  await expect(composer.getByRole('textbox', { name: 'Desde el ep.' })).toHaveValue('9')
+  await expect(composer.getByRole('textbox', { name: 'Desde el episodio' })).toHaveValue('9')
   expect(chronicles.calls.filter((c) => c.method === 'save_chronicle_fact')).toHaveLength(0)
 
   // A milestone from the book, then Undo deletes it.

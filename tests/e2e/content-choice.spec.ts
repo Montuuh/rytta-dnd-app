@@ -3,9 +3,10 @@ import AxeBuilder from '@axe-core/playwright'
 import { identityFixture } from './fixtures/identity.ts'
 import { capture, expectTouchTargets, limitMatrix } from './fixtures/audit.ts'
 
-// RYT-167 (owner choice P2 A) and RYT-184 (finding 22): creating a campaign is one step; its content
-// is one line until "Change" opens the checkboxes. Both languages and themes, the keyboard path,
-// the choices sent and the state when the packs cannot be loaded.
+// RYT-167 (owner choice P2 A) and RYT-184 (finding 22): the content of a new campaign is one line
+// until "Change" opens the checkboxes. RYT-246: it sits on the second step of creating ("Tu mesa").
+// Both languages and themes, the keyboard path, the choices sent and the state when the packs
+// cannot be loaded.
 const evidence = 'docs/evidence/RYT-184/creation'
 const basePack = '80000000-0000-4000-8000-000000000001'
 
@@ -33,7 +34,15 @@ async function open(page: Page, es: boolean, name = 'La Costa Hundida') {
   const field = dialog.getByLabel(es ? 'Nombre de la campaña' : 'Campaign name')
   await expect(field).toBeFocused()
   await field.fill(name)
-  return { create, dialog, field }
+  await dialog.getByRole('button', { name: es ? 'Siguiente' : 'Next', exact: true }).click()
+  await expect(dialog.getByText(es ? '2 de 2' : '2 of 2', { exact: true })).toBeVisible()
+  return { create, dialog }
+}
+
+/** RYT-246: the campaign opens once it exists. */
+async function expectInside(page: Page, name: string) {
+  await expect(page).toHaveURL(/\/campaign\/[0-9a-f-]{36}$/)
+  await expect(page.locator('header').getByText(name, { exact: true })).toBeVisible()
 }
 
 /** The create button is reachable without scrolling the dialog or the page. */
@@ -72,7 +81,7 @@ for (const [language, theme] of [
     await page.route('**/rest/v1/rpc/get_content_choices', (route) =>
       unreachable ? route.fulfill({ status: 500, body: '{}' }) : route.fallback(),
     )
-    const { create, dialog, field } = await open(page, es)
+    const { dialog } = await open(page, es)
     const alert = dialog.getByRole('alert')
     await expect(alert).toBeVisible({ timeout: 15_000 })
     const submit = dialog.getByRole('button', {
@@ -91,10 +100,12 @@ for (const [language, theme] of [
     await expect(line).toContainText(
       es ? 'Contenido: SRD y Rytta · Objetos básicos' : 'Content: SRD and Rytta · Basic items',
     )
-    await expect(
-      dialog.getByText(es ? 'Todo el paquete base' : 'The whole base pack'),
-    ).toBeVisible()
-    const change = dialog.getByRole('button', { name: es ? 'Cambiar' : 'Change' })
+    // RYT-246: one quiet line; the defaults need no second line.
+    await expect(dialog.locator('.content-choice-detail')).toHaveCount(0)
+    // The toggle reads Cambiar closed and Cerrar open (RYT-246).
+    const change = dialog.getByRole('button', {
+      name: es ? /^(Cambiar|Cerrar)$/ : /^(Change|Close)$/,
+    })
     await expect(change).toHaveAttribute('aria-expanded', 'false')
     await expect(dialog.getByRole('checkbox')).toHaveCount(0)
     await expect(dialog.getByText(/registros|entries/)).toHaveCount(0)
@@ -113,7 +124,13 @@ for (const [language, theme] of [
     )
     await expect(items).toContainText(es ? '3 objetos' : '3 items')
     await audit(page)
-    await dialog.getByRole('button', { name: es ? 'Cambiar' : 'Change' }).scrollIntoViewIfNeeded()
+    // RYT-246: while the packs are open the toggle reads Close.
+    await expect(
+      dialog.getByRole('button', { name: es ? 'Cerrar' : 'Close', exact: true }),
+    ).toHaveAttribute('aria-expanded', 'true')
+    await dialog
+      .getByRole('button', { name: es ? 'Cerrar' : 'Close', exact: true })
+      .scrollIntoViewIfNeeded()
     await capture(page, shot('open'))
 
     // The whole row is the checkbox: its count toggles it too, and the line follows.
@@ -125,12 +142,10 @@ for (const [language, theme] of [
     await basics.locator('.content-choice-meta').click()
     await expect(basics).toBeChecked()
 
-    // Creating sends the choice and closes the dialog on the new campaign.
-    await field.fill('La Costa Hundida')
+    // Creating sends the choice and opens the new campaign.
     await submit.click()
-    await expect(page.getByRole('heading', { name: 'La Costa Hundida' })).toBeVisible()
+    await expectInside(page, 'La Costa Hundida')
     expect(f.calls.some((call) => call.method === 'create_campaign_with_content')).toBe(true)
-    void create
   })
 
 test('RYT-184 unticking changes the line and what is sent, down to nothing', async ({
@@ -159,7 +174,7 @@ test('RYT-184 unticking changes the line and what is sent, down to nothing', asy
   await expect(dialog.getByText('Solo criaturas y conjuros')).toBeVisible()
   await capture(page, `${evidence}/some-es-default-${info.project.name}.png`)
   await dialog.getByRole('button', { name: 'Crear campaña', exact: true }).click()
-  await expect(page.getByRole('heading', { name: 'La Costa Hundida' })).toBeVisible()
+  await expectInside(page, 'La Costa Hundida')
   expect(sent).toHaveLength(1)
   expect((sent[0] as { chosen: unknown }).chosen).toEqual([
     { pack: basePack, category: 'creatures' },
@@ -177,11 +192,10 @@ test('RYT-184 with nothing picked the campaign starts without content', async ({
   await expect(dialog.getByRole('status').filter({ hasText: 'Contenido:' })).toHaveText(
     'Contenido: ninguno',
   )
-  await expect(dialog.getByText('Sin contenido')).toBeVisible()
   await audit(page)
   await capture(page, `${evidence}/nothing-es-default-${info.project.name}.png`)
   await dialog.getByRole('button', { name: 'Crear campaña', exact: true }).click()
-  await expect(page.getByRole('heading', { name: 'La Costa Hundida' })).toBeVisible()
+  await expectInside(page, 'La Costa Hundida')
   const call = f.calls.find((item) => item.method === 'create_campaign_with_content')!
   expect(call.body.chosen).toEqual([])
 })
@@ -191,17 +205,20 @@ test('RYT-184 keyboard: Change opens the checkboxes in reading order, Escape giv
 }, info) => {
   limitMatrix(info, true)
   await identityFixture(page, { empty: true })
-  const { create, dialog, field } = await open(page, true)
-  // Name, description, then the Change button.
+  const { create, dialog } = await open(page, true)
+  // RYT-246: the second step starts at its heading; the presets are one stop, then Change.
+  await expect(dialog.getByRole('heading', { name: 'Tu mesa', level: 3 })).toBeFocused()
   await page.keyboard.press('Tab')
-  await expect(dialog.getByLabel('Descripción')).toBeFocused()
+  await expect(dialog.getByRole('radio', { name: /Mesa completa/ })).toBeFocused()
   await page.keyboard.press('Tab')
-  const change = dialog.getByRole('button', { name: 'Cambiar' })
+  const change = dialog.getByRole('button', { name: /^(Cambiar|Cerrar)$/ })
   await expect(change).toBeFocused()
+  await expect(change).toHaveText('Cambiar')
   await expect(change).toHaveAttribute('aria-expanded', 'false')
   await page.keyboard.press('Enter')
   await expect(change).toHaveAttribute('aria-expanded', 'true')
   await expect(change).toHaveAttribute('aria-controls', /.+/)
+  await expect(change).toHaveText('Cerrar')
   // The first checkbox follows the button; Space unticks it and the line follows.
   const first = dialog.getByRole('group', { name: 'Criaturas' }).getByRole('checkbox')
   await expect(first).toBeVisible()
@@ -215,7 +232,6 @@ test('RYT-184 keyboard: Change opens the checkboxes in reading order, Escape giv
   await page.keyboard.press('Enter')
   await expect(change).toHaveAttribute('aria-expanded', 'false')
   await expect(dialog.getByRole('checkbox')).toHaveCount(0)
-  await field.focus()
   await page.keyboard.press('Escape')
   await expect(dialog).toHaveCount(0)
   await expect(create).toBeFocused()

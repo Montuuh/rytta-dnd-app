@@ -213,7 +213,11 @@ export function ProposalCard({
           </Text>
         )}
         {editable && !editing && (
-          <UnstyledButton ref={editButton} className="aii-edit" onClick={() => setEditing(true)}>
+          <UnstyledButton
+            ref={editButton}
+            className="quiet-word aii-edit"
+            onClick={() => setEditing(true)}
+          >
             {t('aiImport.edit')}
           </UnstyledButton>
         )}

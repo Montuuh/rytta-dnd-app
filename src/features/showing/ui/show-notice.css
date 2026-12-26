@@ -1,0 +1,70 @@
+/* Out of the page: a screen that fills what is left of the window measures what stands after it. */
+.show-notice-said.visually-hidden {
+  position: fixed;
+  top: 0;
+  left: 0;
+}
+/* RYT-266: what the DM is told of what they have just done. Under the header, over whatever it was done
+   from; nothing moves when it comes or goes. */
+.show-notice {
+  position: fixed;
+  z-index: 478;
+  /* Under the notices that stay, too; and never over the bar of a viewer, with the header scrolled. */
+  top: calc(
+    max(var(--under, 0px) + var(--notices-h, 0px), 3.75rem + env(safe-area-inset-top)) + 8px
+  );
+  left: calc(50% - var(--aside-w) / 2);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0 18px;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: min(30rem, calc(100vw - var(--aside-w) - 32px));
+  padding: 8px 16px;
+  border: 1px solid var(--leather-edge);
+  border-radius: var(--r-2);
+  background: var(--app-raised);
+  box-shadow: var(--lift-2);
+  color: var(--app-text);
+  translate: -50% 0;
+}
+/* Only to be read: whatever is under it can still be pressed. */
+.show-notice:not([data-undo]) {
+  pointer-events: none;
+}
+.show-notice > p {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.show-notice > .show-notice-problem {
+  flex: 1 1 100%;
+  color: var(--danger);
+  font-size: var(--fs-meta);
+}
+.show-notice-undo {
+  min-width: 44px;
+  min-height: 44px;
+  font-weight: 700;
+  touch-action: manipulation;
+}
+.show-notice-undo:focus-visible {
+  outline: 3px solid var(--app-focus);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .show-notice {
+    animation: show-notice-in 180ms ease-out;
+  }
+  .show-notice[data-phase='going'] {
+    opacity: 0;
+    transition: opacity 300ms ease-in;
+  }
+}
+@keyframes show-notice-in {
+  from {
+    opacity: 0;
+  }
+}

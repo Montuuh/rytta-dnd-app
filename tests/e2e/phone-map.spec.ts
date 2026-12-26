@@ -2,9 +2,11 @@ import { test, expect, type Page, type TestInfo } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 import { beaId, campaignId, characterId, dmId, identityFixture } from './fixtures/identity.ts'
 import { expectTouchTargets } from './fixtures/audit.ts'
+import { liveServer } from './fixtures/chronicles-live.ts'
 import { combatServer } from './fixtures/combat.ts'
 import { tabletopServer } from './fixtures/tabletop.ts'
 import { openInApp } from './fixtures/navigate.ts'
+import { enterPlayerView, playerLine, wayBack } from './fixtures/player-view.ts'
 
 // RYT-132 (ADR 046): on a phone the Player's map is the page. At 820px the page layout stays.
 const evidenceDir = 'docs/evidence/ui-review/ryt-132'
@@ -16,7 +18,13 @@ const mobile = (info: TestInfo) => info.project.name === 'identity-mobile'
 
 async function prepare(
   page: Page,
-  options: { language?: string; theme?: string; player?: boolean; party?: boolean } = {},
+  options: {
+    language?: string
+    theme?: string
+    player?: boolean
+    party?: boolean
+    notes?: boolean
+  } = {},
 ) {
   const server = tabletopServer()
   const combat = combatServer()
@@ -32,10 +40,11 @@ async function prepare(
   const fixture = await identityFixture(page, {
     party: options.party ?? true,
     sheet: 'complete',
-    modules: ['party', 'combat', 'tabletop'],
+    modules: ['party', 'combat', 'tabletop', ...(options.notes ? ['chronicles'] : [])],
     player: options.player ?? true,
     linkedPlayer: options.player === false,
   })
+  if (options.notes) await liveServer({ open: true }).install(page)
   await combat.install(page)
   await server.install(page)
   return { server, combat, fixture }
@@ -508,6 +517,9 @@ for (const view of [
   { name: '360', width: 360, height: 640, size: '' },
   { name: '260 (390 at 150%)', width: 260, height: 563, size: '' },
   { name: '390 with text at 150%', width: 390, height: 844, size: '150%' },
+  { name: '390 beside Nota', width: 390, height: 844, size: '', note: true },
+  { name: '360 beside Nota', width: 360, height: 640, size: '', note: true },
+  { name: '390 with text at 150% beside Nota', width: 390, height: 844, size: '150%', note: true },
 ])
   test(`RYT-132 the own-turn strip reflows without overlap at ${view.name}`, async ({
     page,
@@ -515,10 +527,12 @@ for (const view of [
     test.skip(!mobile(info), 'The phone layout runs at the 390px project.')
     test.setTimeout(90_000)
     await page.setViewportSize(view)
-    const { server, combat } = await prepare(page)
+    const { server, combat } = await prepare(page, { notes: view.note })
     seedScene(server)
     seedFight(combat)
     await open(page)
+    // RYT-262: with a session open "Nota" shares the row.
+    await expect(page.locator('.tt-pm-strip .live-quill')).toHaveCount(view.note ? 1 : 0)
     if (view.size)
       await page.evaluate((size) => (document.documentElement.style.fontSize = size), view.size)
     const strip = page.locator('.tt-pm-strip')
@@ -536,6 +550,8 @@ for (const view of [
         round: box('.tt-pm-round'),
         next: box('.tt-pm-next'),
         now: box('.tt-pm-now'),
+        text: box('.tt-pm-now > div'),
+        note: box('.tt-pm-note'),
         stripWidth: el.getBoundingClientRect().width,
       }
     })
@@ -550,6 +566,10 @@ for (const view of [
       b.y + b.h <= a.y + 0.5
     expect(apart(boxes.state, boxes.round)).toBe(true)
     expect(apart(boxes.now, boxes.next)).toBe(true)
+    expect(apart(boxes.now, boxes.note)).toBe(true)
+    expect(apart(boxes.next, boxes.note)).toBe(true)
+    // Whole: the box that holds it cuts nothing off.
+    expect(boxes.state!.x + boxes.state!.w).toBeLessThanOrEqual(boxes.text!.x + boxes.text!.w + 0.5)
     expect(boxes.state!.x + boxes.state!.w).toBeLessThanOrEqual(boxes.stripWidth + 0.5)
     await expectReachable(page)
     await audit(page)
@@ -616,7 +636,7 @@ test('RYT-132 measuring works by touch on the phone map', async ({ page }, info)
   const [x, y] = [at.x + at.width / 2, at.y + sq / 2]
   await page.touchscreen.tap(x, y)
   await page.touchscreen.tap(x + 2 * sq, y)
-  await expect(page.locator('.tt-pm-chip .tt-readout-feet')).toHaveText('10 pies')
+  await expect(page.locator('.tt-pm-chip .tt-readout-feet')).toHaveText('3 m')
   await page.getByRole('button', { name: 'Borrar la medida' }).click()
   await expect(page.locator('.tt-pm-chip .tt-readout-feet')).toHaveCount(0)
 })
@@ -692,17 +712,16 @@ for (const view of [{ width: 390, height: 844 }, landscape])
     seedScene(server)
     fixture.openRest('long', { user: dmId, character: null })
     await page.goto(`./campaign/${campaignId}/party`)
-    await page.getByRole('switch', { name: 'Vista jugador', exact: true }).click()
-    await expect(page.getByText('Viendo como jugador · Arin')).toBeVisible()
+    await enterPlayerView(page)
     await openInApp(page, `campaign/${campaignId}/tabletop`)
     await expect(page.locator('.tt-pm')).toBeVisible({ timeout: 15_000 })
-    const preview = page.locator('.preview-banner')
+    const preview = playerLine(page)
     const rest = page.getByRole('region', { name: 'Descanso del grupo' })
     const update = page.locator('.update-notice')
     await expect(preview).toBeVisible()
     await expect(rest).toBeVisible()
     await expect(update).toBeVisible()
-    const leave = page.getByRole('button', { name: 'Volver a vista DM' })
+    const leave = wayBack(page)
     await leave.click({ trial: true })
     // No notice paints over another, and the Player's view is still left in one tap.
     const boxes = await Promise.all(
@@ -755,13 +774,12 @@ test('RYT-132 a DM in the Player view can still leave it from the phone map', as
   const { server } = await prepare(page, { player: false, party: false })
   seedScene(server)
   await page.goto(`./campaign/${campaignId}/party`)
-  await page.getByRole('switch', { name: 'Vista jugador', exact: true }).click()
-  await expect(page.getByText('Viendo como jugador · Arin')).toBeVisible()
+  await enterPlayerView(page)
   await openInApp(page, `campaign/${campaignId}/tabletop`)
   await expect(page.locator('.tt-pm')).toBeVisible({ timeout: 15_000 })
-  const leave = page.getByRole('button', { name: 'Volver a vista DM' })
+  const leave = wayBack(page)
   await expect(leave).toBeVisible()
-  await expectTouchTargets(page.locator('.preview-banner'), 'button:visible')
+  await expectTouchTargets(playerLine(page), 'button:visible')
   await expectReachable(page)
   await leave.click()
   await expect(page.locator('.tt-pm')).toHaveCount(0)
@@ -965,8 +983,7 @@ test('RYT-135 on its side the update notice stacks above the measure readout and
   const { server } = await prepare(page, { player: false, party: false })
   seedScene(server)
   await page.goto(`./campaign/${campaignId}/party`)
-  await page.getByRole('switch', { name: 'Vista jugador', exact: true }).click()
-  await expect(page.getByText('Viendo como jugador · Arin')).toBeVisible()
+  await enterPlayerView(page)
   await openInApp(page, `campaign/${campaignId}/tabletop`)
   await expect(page.locator('.tt-pm')).toBeVisible({ timeout: 15_000 })
   const update = page.locator('.update-notice')

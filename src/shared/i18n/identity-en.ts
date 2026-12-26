@@ -84,7 +84,6 @@ export const identityEn = {
   'hub.invitationCharacter': 'You will play {{name}}.',
   'hub.expiresToday': 'Expires today',
   'hub.expiresTomorrow': 'Expires tomorrow',
-  'hub.joined': 'You joined {{name}}.',
   'hub.declined': 'You declined the invitation to {{name}}.',
   'hub.declineTitle': 'Decline the invitation?',
   'hub.declineBody':
@@ -101,7 +100,7 @@ export const identityEn = {
   'hub.copiedEmail': 'Email copied',
   'hub.emailLabel': 'Your email',
   'hub.open': 'Open campaign',
-  'hub.invitations': 'Join a campaign',
+  'hub.invitations': 'Invitations',
   'hub.inviteHint': 'Invitations for: {{email}}',
   'hub.joinHint': 'Accept an invitation from your DM to join their table.',
   'hub.pendingCount': 'Pending invitations: {{count}}',
@@ -132,10 +131,6 @@ export const identityEn = {
   'members.list': 'Members',
   'members.you': 'You',
   'members.invite': 'Invite player',
-  'members.email': 'Player email',
-  'members.inviteHint':
-    'The invitation appears in Rytta when they sign in with this email. No email notification is sent. Invitations last 7 days.',
-  'members.invalidEmail': 'Enter a valid email address.',
   'members.invited': 'Invitation created. They can accept it in My campaigns.',
   'members.revoke': 'Cancel invitation',
   'members.shareAgain': 'Share again',
@@ -158,10 +153,10 @@ export const identityEn = {
     'Change {{name}} to {{role}}? DMs can manage all campaign content, members and roles.',
   'members.confirmRemove':
     'Remove {{name}} from this campaign? Their access will end and their characters will be unlinked; resources are preserved.',
+  'members.removed': '{{name}} is no longer in the campaign.',
   'members.characters': 'Characters',
   'members.unassigned': 'Unassigned characters',
   'members.noneCharacters': 'No linked character.',
-  'members.membershipInvite': 'Once they accept, you can link a character to them from Members.',
   'members.confirmRevoke': 'Cancel the invitation for {{email}}?',
   'members.confirmDecline': 'Decline the invitation to {{name}}? Your DM can invite you again.',
   'action.confirm': 'Confirm',
@@ -259,7 +254,7 @@ export const identityEn = {
   'dm.rehearsalCreature': 'Goblin',
   'dm.stepTable': 'Open the table',
   // RYT-179: the command centre home and its navigation.
-  'dm.home': 'Summary',
+  'dm.home': 'Home',
   'dm.backHome': 'Command Center',
   'dm.switchPanel': 'change panel',
   'dm.groupTable': 'At the table',

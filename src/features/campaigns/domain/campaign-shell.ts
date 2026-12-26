@@ -104,6 +104,7 @@ export function forgetCampaignShells(keep?: string) {
 export const campaignFromShell = (shell: CampaignShell): Campaign => ({
   ...shell,
   description: '',
+  cover: null,
   created_at: new Date(0).toISOString(),
   party_level: null,
   dice_mode: 'physical',

@@ -4,7 +4,9 @@ import { useTranslation } from 'react-i18next'
 import { Ellipsis } from 'lucide-react'
 import { NumberDial, TileGroup } from '@/features/combat'
 import { areaShapes, damageTypes } from '../domain/model'
+import { snapFeet } from '../domain/distance'
 import { measurePath, type Point } from '../domain/geometry'
+import { useDistanceDial, useRouteText } from './distance'
 import {
   phoneTools,
   toolIcons,
@@ -15,6 +17,7 @@ import {
   type Tool,
 } from './tools'
 import { damageColors } from './palette'
+import { tabRow } from '@/shared/ui/tab-row'
 
 /**
  * The cartographer's kit: one radio group of square keys (glyph, word and the key letter engraved
@@ -57,7 +60,12 @@ export function ToolKit({
     refs.current[next]?.focus()
   }
   return (
-    <div className={`tt-kit is-${variant}`} role="radiogroup" aria-label={t('tabletop.kit.label')}>
+    <div
+      ref={tabRow}
+      className={`tt-kit key-strip is-${variant}`}
+      role="radiogroup"
+      aria-label={t('tabletop.kit.label')}
+    >
       {visible.map((key, index) => {
         const Icon = toolIcons[key]
         const checked = tool === key
@@ -71,7 +79,7 @@ export function ToolKit({
             role="radio"
             aria-checked={checked}
             tabIndex={checked || (!visible.includes(tool) && index === 0) ? 0 : -1}
-            className={`tt-key ${checked ? 'is-active' : ''}`}
+            className="tt-key"
             onClick={() => onChange(key)}
             onKeyDown={(event) => move(event, index)}
             aria-keyshortcuts={toolKeys[key].toUpperCase()}
@@ -89,7 +97,8 @@ export function ToolKit({
           <Menu.Target>
             <button
               type="button"
-              className={`tt-key ${extra.includes(tool) ? 'is-active' : ''}`}
+              className="tt-key"
+              data-chosen={extra.includes(tool) || undefined}
               aria-label={
                 extra.includes(tool)
                   ? t('tabletop.kit.moreActive', { tool: t(`tabletop.tool.${tool}`) })
@@ -149,9 +158,9 @@ export function MeasureReadout({
   onShare: (value: boolean) => void
   onClear: () => void
 }) {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const route = measurePath(points)
-  const list = new Intl.ListFormat(i18n.language, { type: 'unit', style: 'narrow' })
+  const text = useRouteText()(route)
   return (
     <>
       <div className="tt-readout">
@@ -159,17 +168,8 @@ export function MeasureReadout({
           <span className="tt-readout-hint">{t('tabletop.measure.hint')}</span>
         ) : (
           <>
-            <span className="tt-readout-feet">
-              {t('tabletop.measure.feet', { count: route.feet })}
-            </span>
-            <span className="tt-readout-squares">
-              {route.segments.length > 1
-                ? t('tabletop.measure.segments', {
-                    list: list.format(route.segments.map((s) => String(s * 5))),
-                    count: route.squares,
-                  })
-                : t('tabletop.measure.squares', { count: route.squares })}
-            </span>
+            <span className="tt-readout-feet">{text.primary}</span>
+            <span className="tt-readout-squares">{text.detail}</span>
           </>
         )}
       </div>
@@ -227,13 +227,13 @@ export function AreaOptions({
   onChange: (value: AreaSettings) => void
 }) {
   const { t } = useTranslation()
+  const { dial, unitName } = useDistanceDial()
   return (
     <>
       <TileGroup
         legend={t('tabletop.area.shape')}
         hideLegend
         className="tt-tiles-compact"
-        seal={false}
         value={value.shape}
         onChange={(shape) => onChange({ ...value, shape })}
         options={areaShapes.map((shape) => ({
@@ -262,32 +262,19 @@ export function AreaOptions({
             : value.shape === 'cube'
               ? 'tabletop.area.side'
               : 'tabletop.area.length',
+          { unit: unitName },
         )}
-        value={value.size}
-        step={5}
-        min={5}
-        max={500}
-        onChange={(size) =>
-          onChange({
-            ...value,
-            size: typeof size === 'number' ? Math.round(size / 5) * 5 || 5 : value.size,
-          })
-        }
+        {...dial(value.size, { min: 5, max: 500 }, (feet) =>
+          onChange({ ...value, size: snapFeet(feet) }),
+        )}
       />
       {value.shape === 'line' && (
         <NumberDial
           className="tt-dial"
-          label={t('tabletop.area.width')}
-          value={value.width}
-          step={5}
-          min={5}
-          max={100}
-          onChange={(width) =>
-            onChange({
-              ...value,
-              width: typeof width === 'number' ? Math.round(width / 5) * 5 || 5 : value.width,
-            })
-          }
+          label={t('tabletop.area.width', { unit: unitName })}
+          {...dial(value.width, { min: 5, max: 100 }, (feet) =>
+            onChange({ ...value, width: snapFeet(feet) }),
+          )}
         />
       )}
       {/* One control, so the strip stays one row: the swatch shows the colour, the word names it. */}
@@ -353,7 +340,6 @@ export function FogOptions({
             legend={t('tabletop.fog.mode')}
             hideLegend
             className="tt-tiles-compact"
-            seal={false}
             value={value.mode}
             onChange={(mode) => onChange({ ...value, mode })}
             options={(['reveal', 'hide'] as const).map((mode) => ({
@@ -365,7 +351,6 @@ export function FogOptions({
             legend={t('tabletop.fog.shape')}
             hideLegend
             className="tt-tiles-compact"
-            seal={false}
             value={value.shape}
             onChange={(shape) => onChange({ ...value, shape })}
             options={(['room', 'brush', 'rect'] as const).map((shape) => ({

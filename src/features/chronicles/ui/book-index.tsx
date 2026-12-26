@@ -20,6 +20,77 @@ import { authorName } from './words'
 const titleOf = (entry: IndexEntry, untitled: string) =>
   entry.kind === 'part' ? entry.part.title : entry.chapter.title.trim() || untitled
 
+/** The entry of a chapter that is back; with the index folded away, the button that opens it. */
+const entryBack = (id: string) =>
+  document.querySelector<HTMLElement>(`[data-entry="${id}"]`) ??
+  (document.querySelector('.chr-book-rail')
+    ? null
+    : document.querySelector<HTMLElement>('.chr-book-pagebar .chr-book-tool'))
+
+/** L2 A: what was removed in the last 30 days, for the DM to bring back; under the index, or under
+ * the empty book, which has none (RYT-269). */
+export function RemovedChapters({ dm, onOpen }: { dm: boolean; onOpen: (id: string) => void }) {
+  const { t, i18n } = useTranslation()
+  const writes = useBookWrites()
+  const failed = useBookFailed()
+  const [showRemoved, setShowRemoved] = useState(false)
+  const gone = useRemovedChapters(dm).data ?? []
+  const untitled = t('book.untitled')
+  if (gone.length === 0) return null
+  return (
+    <div className="chr-book-removed">
+      <button
+        type="button"
+        className="chr-book-removed-toggle"
+        aria-expanded={showRemoved}
+        aria-controls="chr-book-removed"
+        onClick={() => setShowRemoved((open) => !open)}
+      >
+        <Trash2 size={16} aria-hidden="true" />
+        {t('book.removedChapters', { count: gone.length })}
+      </button>
+      {showRemoved && (
+        <ul id="chr-book-removed">
+          {gone.map((chapter) => (
+            <li key={chapter.id}>
+              <span className="chr-book-removed-text">
+                <span className="user-copy">{chapter.title.trim() || untitled}</span>
+                <span className="chr-meta">
+                  {t('book.removedBy', {
+                    name: authorName(t, chapter.deleted_by),
+                    date: new Intl.DateTimeFormat(i18n.language, {
+                      dateStyle: 'medium',
+                    }).format(Date.parse(chapter.deleted_at)),
+                  })}
+                </span>
+              </span>
+              <Button
+                variant="default"
+                size="sm"
+                loading={
+                  writes.restoreRemoved.isPending &&
+                  writes.restoreRemoved.variables?.id === chapter.id
+                }
+                onClick={() =>
+                  void writes.restoreRemoved
+                    .mutateAsync({ id: chapter.id })
+                    .then(() => {
+                      onOpen(chapter.id)
+                      focusWhenReady(() => entryBack(chapter.id))
+                    })
+                    .catch(failed)
+                }
+              >
+                {t('book.restoreChapter')}
+              </Button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}
+
 /** The index of parts and chapters (L5 A): drag the grip, or open it for the same moves. */
 export function BookIndex({
   book,
@@ -37,7 +108,7 @@ export function BookIndex({
   /** RYT-218: the open session's sheet, before the chapters. */
   today?: { current: boolean; onOpen: () => void } | null
 }) {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const writes = useBookWrites()
   const failed = useBookFailed()
   const undoNotice = useUndoNotice()
@@ -49,8 +120,6 @@ export function BookIndex({
   const [naming, setNaming] = useState<{ before: string | null; part: IndexEntry | null } | null>(
     null,
   )
-  const [showRemoved, setShowRemoved] = useState(false)
-  const removed = useRemovedChapters(book.dm)
   const untitled = t('book.untitled')
 
   const order = async (ids: string[]) => {
@@ -136,7 +205,7 @@ export function BookIndex({
       undoNotice(t('book.chapterRemoved', { title: titleOf(entry, untitled) }), async () => {
         try {
           await writes.restoreRemoved.mutateAsync({ id: chapter.id })
-          focusWhenReady(`[data-entry="${chapter.id}"]`)
+          focusWhenReady(() => entryBack(chapter.id))
         } catch (error) {
           failed(error)
         }
@@ -145,7 +214,6 @@ export function BookIndex({
       failed(error)
     }
   }
-  const gone = removed.data ?? []
 
   return (
     <nav className="chr-book-rail" aria-label={t('book.contents')}>
@@ -235,65 +303,14 @@ export function BookIndex({
       </ol>
       <button
         type="button"
-        className="chr-book-add"
+        className="chr-book-add btn btn-leather"
         onClick={onCreate}
         disabled={creating}
         aria-label={t('book.newChapterLabel', { number: chapters + 1 })}
       >
         + {t('book.newChapter', { number: chapters + 1 })}
       </button>
-      {gone.length > 0 && (
-        <div className="chr-book-removed">
-          <button
-            type="button"
-            className="chr-book-removed-toggle"
-            aria-expanded={showRemoved}
-            aria-controls="chr-book-removed"
-            onClick={() => setShowRemoved((open) => !open)}
-          >
-            <Trash2 size={16} aria-hidden="true" />
-            {t('book.removedChapters', { count: gone.length })}
-          </button>
-          {showRemoved && (
-            <ul id="chr-book-removed">
-              {gone.map((chapter) => (
-                <li key={chapter.id}>
-                  <span className="chr-book-removed-text">
-                    <span className="user-copy">{chapter.title.trim() || untitled}</span>
-                    <span className="chr-meta">
-                      {t('book.removedBy', {
-                        name: authorName(t, chapter.deleted_by),
-                        date: new Intl.DateTimeFormat(i18n.language, {
-                          dateStyle: 'medium',
-                        }).format(Date.parse(chapter.deleted_at)),
-                      })}
-                    </span>
-                  </span>
-                  <Button
-                    variant="default"
-                    size="sm"
-                    loading={
-                      writes.restoreRemoved.isPending &&
-                      writes.restoreRemoved.variables?.id === chapter.id
-                    }
-                    onClick={() =>
-                      void writes.restoreRemoved
-                        .mutateAsync({ id: chapter.id })
-                        .then(() => {
-                          onOpen(chapter.id)
-                          focusWhenReady(`[data-entry="${chapter.id}"]`)
-                        })
-                        .catch(failed)
-                    }
-                  >
-                    {t('book.restoreChapter')}
-                  </Button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      )}
+      <RemovedChapters dm={book.dm} onOpen={onOpen} />
 
       <MoveTo
         entry={moving}

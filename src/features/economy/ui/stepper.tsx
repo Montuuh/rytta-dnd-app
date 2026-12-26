@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
-import { ActionIcon } from '@mantine/core'
 import { Minus, Plus } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import '@/shared/ui/amount-stepper.css'
+import './sheet.css'
 
 /**
- * A numeric stepper of two 44px Mantine icon buttons around the value (the party level control's
- * pattern). The value is written, not a slider, so the exact number is always readable.
+ * The shared stepper (`StepRow`) for a long range: holding a key keeps stepping. The value is written,
+ * not a slider, so the exact number is always readable.
  */
 export function Stepper({
   name,
@@ -85,14 +86,13 @@ export function Stepper({
     : {}
   return (
     <div
-      className="tr-stepper"
+      className="amount-row step-row"
       role="group"
       {...(labelledBy ? { 'aria-labelledby': labelledBy } : { 'aria-label': name })}
     >
-      <ActionIcon
-        variant="subtle"
-        size={44}
-        radius={0}
+      <button
+        type="button"
+        className="amount-step"
         aria-label={t('economy.sheet.decrease', { name })}
         disabled={disabled || value <= min}
         onClick={click(-1)}
@@ -100,14 +100,13 @@ export function Stepper({
         {...release}
       >
         <Minus size={18} aria-hidden="true" />
-      </ActionIcon>
-      <output className="tr-stepper-value tabular" aria-live={holding ? 'off' : 'polite'}>
+      </button>
+      <output className="amount-value" aria-live={holding ? 'off' : 'polite'}>
         {format(value)}
       </output>
-      <ActionIcon
-        variant="subtle"
-        size={44}
-        radius={0}
+      <button
+        type="button"
+        className="amount-step"
         aria-label={t('economy.sheet.increase', { name })}
         disabled={disabled || value >= max}
         onClick={click(1)}
@@ -115,7 +114,7 @@ export function Stepper({
         {...release}
       >
         <Plus size={18} aria-hidden="true" />
-      </ActionIcon>
+      </button>
     </div>
   )
 }

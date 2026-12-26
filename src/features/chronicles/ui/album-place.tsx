@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react'
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ActionIcon,
   Alert,
@@ -27,7 +27,10 @@ import {
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router'
-import { useCampaign } from '@/features/campaigns'
+import { useCampaign, useCampaignView } from '@/features/campaigns'
+import { ShownWall, shownTo, useShown } from '@/features/showing'
+import { EmptyPage } from '@/shared/ui/empty-page'
+import { PartBoundary } from '@/shared/ui/part-boundary'
 import { Modal } from '@/shared/ui/overlays'
 import { usePhone } from '@/shared/ui/use-viewport'
 import { useAlbum, useAlbumWrites, usePictureUploads } from '../album-api'
@@ -52,13 +55,18 @@ import { rollLabel } from './words'
 import { useSaveFailed } from './feedback'
 import { PictureImage } from './picture-thumb'
 import { PictureViewer } from './picture-viewer'
+import { withoutParam } from './without-param'
 
 /** RYT-009: the album place. */
 export function AlbumPlace({ chronicle }: { chronicle: Chronicle }) {
   const { t } = useTranslation()
   const campaign = useCampaign()
   const query = useAlbum()
-  if (query.isPending) return <Loader aria-label={t('common.loading')} />
+  const { previewUserId } = useCampaignView()
+  const wall = useShown(campaign.id)
+  // Both at once, so that the tabs never move under a finger when "Mostrado" comes to be the first.
+  if (query.isPending || (wall.isLoading && wall.errorUpdateCount === 0))
+    return <Loader aria-label={t('common.loading')} />
   if (!query.data)
     return (
       <Alert color="red" role="alert">
@@ -72,8 +80,37 @@ export function AlbumPlace({ chronicle }: { chronicle: Chronicle }) {
     )
   // The DM previewing as a Player sees exactly what a Player would.
   const album = campaign.role === 'dm' ? query.data : playerAlbum(query.data, chronicle)
-  return <AlbumBody chronicle={chronicle} album={album} />
+  const previewing = query.data.dm && campaign.role !== 'dm'
+  // The DM's list as that Player has it; as no Player in particular, nobody knows what they keep.
+  const things = !previewing
+    ? (wall.data?.items ?? [])
+    : previewUserId === null
+      ? []
+      : shownTo(wall.data?.items ?? [], previewUserId)
+  // Counted, not `isError`, which goes away while it is asked for again.
+  const unread = wall.errorUpdateCount > 0 && !wall.data && !(previewing && previewUserId === null)
+  return (
+    <AlbumBody
+      chronicle={chronicle}
+      album={album}
+      hung={
+        things.length > 0
+          ? {
+              count: `${things.length}${wall.hasNextPage ? '+' : ''}`,
+              asPlayer: previewing ? previewUserId : null,
+            }
+          : unread
+            ? { count: null, asPlayer: previewing ? previewUserId : null }
+            : null
+      }
+    />
+  )
 }
+
+/** RYT-266: "Mostrado", which is there only with something in it, or when it could not be read. */
+type Hung = { count: string | null; asPlayer: string | null }
+/** Its place in the address: `/chronicles/album?shown` opens it. */
+const shownParam = 'shown'
 
 /** A tile's width follows the picture's shape; the row height is set in CSS. */
 const tileFlex = (width: number, height: number) => {
@@ -81,8 +118,17 @@ const tileFlex = (width: number, height: number) => {
   return { flex: `${ratio} 1 calc(var(--chr-row) * ${ratio})` }
 }
 
-function AlbumBody({ chronicle, album }: { chronicle: Chronicle; album: Album }) {
+function AlbumBody({
+  chronicle,
+  album,
+  hung,
+}: {
+  chronicle: Chronicle
+  album: Album
+  hung: Hung | null
+}) {
   const { t } = useTranslation()
+  const campaign = useCampaign()
   const phone = usePhone()
   const failed = useSaveFailed()
   const writes = useAlbumWrites()
@@ -112,12 +158,28 @@ function AlbumBody({ chronicle, album }: { chronicle: Chronicle; album: Album })
   const pictures = kept(album)
   const removed = removedPictures(album)
   const named = album.albums.slice().sort((a, b) => a.name.localeCompare(b.name))
+  const onWall = hung !== null && params.has(shownParam)
+  const pick = (value: AlbumTab) => {
+    const wanted = value === shownParam
+    if (!wanted) setTab(value)
+    if (wanted === params.has(shownParam)) return
+    const next = new URLSearchParams(params)
+    if (wanted) next.set(shownParam, '')
+    else next.delete(shownParam)
+    setParams(next, { replace: true })
+  }
   const activeTab =
     tab === 'rolls' || tab === 'maps' || tab === 'portraits' || named.some((a) => a.id === tab)
       ? tab
       : 'rolls'
   const shown = pictures.filter((p) => onTab(p, activeTab, portraits))
-  const tabs: { value: AlbumTab; label: string; count: number; secret?: boolean }[] = [
+  const tabs: {
+    value: AlbumTab
+    label: string
+    count: number | string | null
+    secret?: boolean
+  }[] = [
+    ...(hung ? [{ value: shownParam, label: t('showing.tab'), count: hung.count }] : []),
     { value: 'rolls', label: t('chronicles.album.tab.rolls'), count: pictures.length },
     {
       value: 'maps',
@@ -136,7 +198,7 @@ function AlbumBody({ chronicle, album }: { chronicle: Chronicle; album: Album })
       count: pictures.filter((p) => p.albums.includes(a.id)).length,
     })),
   ]
-  const current = named.find((a) => a.id === activeTab) ?? null
+  const current = onWall ? null : (named.find((a) => a.id === activeTab) ?? null)
 
   // The viewer follows the address, so a link opens a picture; Back closes it (useBackToClose).
   const openId = params.get('picture')
@@ -146,6 +208,15 @@ function AlbumBody({ chronicle, album }: { chronicle: Chronicle; album: Album })
     else next.delete('picture')
     setParams(next, { replace: true })
   }
+  // RYT-258: the first steps and "+" on the cover come here to add: the picker opens when the browser
+  // still counts their touch, and the button takes the focus either way.
+  const adding = params.has('add')
+  useEffect(() => {
+    if (!adding) return
+    setParams((now) => withoutParam(withoutParam(now, 'add'), shownParam), { replace: true })
+    addRef.current?.focus()
+    if (navigator.userActivation?.isActive) input.current?.click()
+  }, [adding, setParams])
   const viewerList = shown.some((p) => p.id === openId) ? shown : pictures
   const viewerIndex = viewerList.findIndex((p) => p.id === openId)
   useMissingLink('picture', openId !== null && viewerIndex < 0, t('chronicles.link.picture'))
@@ -153,6 +224,8 @@ function AlbumBody({ chronicle, album }: { chronicle: Chronicle; album: Album })
   const start = (files: File[]) => {
     const images = files.filter((file) => file.type.startsWith('image/'))
     if (!images.length) return
+    // What goes up is seen going up.
+    if (onWall) pick('rolls')
     const ids = uploads.add(images, {
       episode: latest,
       caption: '',
@@ -253,7 +326,7 @@ function AlbumBody({ chronicle, album }: { chronicle: Chronicle; album: Album })
   const empty = pictures.length === 0 && uploads.uploads.length === 0
   // A fresh album is one invitation (round ten, A1 A): no tabs at zero until the first picture.
   // The DM keeps the "DM only" switch, so a first secret picture is never shared by mistake.
-  const fresh = empty && named.length === 0 && removed.length === 0
+  const fresh = empty && named.length === 0 && removed.length === 0 && hung === null
   const secretSwitch = dm && (
     <Switch
       className="chr-secret-switch content-switch"
@@ -304,9 +377,11 @@ function AlbumBody({ chronicle, album }: { chronicle: Chronicle; album: Album })
         }}
       />
       {fresh ? (
-        <div className="chr-panel chr-album-empty is-fresh">
-          <Text fw={600}>{t('chronicles.album.emptyTitle')}</Text>
-          {!phone && <Text c="dimmed">{t('chronicles.album.drop')}</Text>}
+        <EmptyPage
+          painting="empty-pages/album"
+          title={t('chronicles.album.emptyTitle')}
+          text={phone ? undefined : t('chronicles.album.drop')}
+        >
           <Button
             ref={addRef}
             className="chr-add"
@@ -316,13 +391,13 @@ function AlbumBody({ chronicle, album }: { chronicle: Chronicle; album: Album })
             {t('chronicles.album.add')}
           </Button>
           {secretSwitch}
-        </div>
+        </EmptyPage>
       ) : (
         <>
           <div className="chr-album-bar">
             <Tabs
-              value={activeTab}
-              onChange={(value) => value && setTab(value)}
+              value={onWall ? shownParam : activeTab}
+              onChange={(value) => value && pick(value)}
               className="chr-album-tabs"
               activateTabWithKeyboard={false}
             >
@@ -331,7 +406,7 @@ function AlbumBody({ chronicle, album }: { chronicle: Chronicle; album: Album })
                   <Tabs.Tab key={item.value} value={item.value}>
                     {item.secret && <Lock size={12} aria-label={t('chronicles.dmOnly')} />}
                     <span className="user-copy">{item.label}</span>
-                    <span className="chr-count">{item.count}</span>
+                    {item.count !== null && <span className="chr-count">{item.count}</span>}
                   </Tabs.Tab>
                 ))}
               </Tabs.List>
@@ -397,13 +472,21 @@ function AlbumBody({ chronicle, album }: { chronicle: Chronicle; album: Album })
                 </Menu.Dropdown>
               </Menu>
             )}
-            <div className="chr-album-actions">
-              {secretSwitch}
-              {!phone && addButton}
-            </div>
+            {!onWall && (
+              <div className="chr-album-actions">
+                {secretSwitch}
+                {!phone && addButton}
+              </div>
+            )}
           </div>
 
-          {empty ? (
+          {onWall ? (
+            <PartBoundary look="panel" name={t('showing.tab')}>
+              <Suspense fallback={<Loader aria-label={t('common.loading')} />}>
+                <ShownWall campaignId={campaign.id} asPlayer={hung.asPlayer} />
+              </Suspense>
+            </PartBoundary>
+          ) : empty ? (
             <div className="chr-panel chr-album-empty">
               <Text>
                 {activeTab === 'rolls'
@@ -422,7 +505,7 @@ function AlbumBody({ chronicle, album }: { chronicle: Chronicle; album: Album })
         </>
       )}
 
-      {removed.length > 0 && (
+      {!onWall && removed.length > 0 && (
         <section className="chr-removed">
           <button
             type="button"
@@ -472,7 +555,7 @@ function AlbumBody({ chronicle, album }: { chronicle: Chronicle; album: Album })
         </section>
       )}
 
-      {phone && !fresh && addButton}
+      {phone && !fresh && !onWall && addButton}
 
       {viewerIndex >= 0 && (
         <PictureViewer
@@ -500,7 +583,7 @@ function AlbumBody({ chronicle, album }: { chronicle: Chronicle; album: Album })
         onClose={() => setNaming(null)}
         onSaved={(id) => {
           setNaming(null)
-          setTab(id)
+          pick(id)
         }}
       />
 
@@ -513,7 +596,7 @@ function AlbumBody({ chronicle, album }: { chronicle: Chronicle; album: Album })
       >
         <Text className="user-copy">{t('chronicles.album.deleteBody')}</Text>
         <div className="chr-confirm-actions">
-          <Button variant="default" onClick={() => setDropping(null)}>
+          <Button variant="subtle" onClick={() => setDropping(null)}>
             {t('common.cancel')}
           </Button>
           <Button

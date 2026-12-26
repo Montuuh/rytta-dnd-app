@@ -1,7 +1,13 @@
 import { test, expect, type Locator, type Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
-import { identityFixture, campaignId, characterId, sampleSheet } from './fixtures/identity.ts'
-import { expectTouchTargets, capture, limitMatrix } from './fixtures/audit.ts'
+import {
+  identityFixture,
+  campaignId,
+  characterId,
+  playerId,
+  sampleSheet,
+} from './fixtures/identity.ts'
+import { expectNamesHoldText, expectTouchTargets, capture, limitMatrix } from './fixtures/audit.ts'
 
 const sheetUrl = `./campaign/${campaignId}/party/${characterId}`
 async function audit(page: Page, path: string) {
@@ -93,11 +99,16 @@ test('the assigned Player creates a 5.5e character through the full wizard', asy
   await audit(page, info.outputPath('wizard-combat.png'))
   await page.getByRole('button', { name: 'Siguiente' }).click()
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Conjuros')
+  // RYT-247: the Bard's suggested cantrips and spells are already there, counted; one more is added.
+  await expect(page.getByText('2 de 2 trucos · 4 de 4 conjuros')).toBeVisible()
   await page.getByRole('button', { name: 'Añadir conjuro' }).click()
   await page.getByRole('button', { name: 'Siguiente' }).click()
   await expect(page.getByRole('alert')).toContainText('Pon nombre a cada conjuro')
-  await page.getByLabel('Nombre del conjuro').fill('Burla cruel')
+  await page.getByLabel('Nombre del conjuro').last().fill('Burla cruel')
   await audit(page, info.outputPath('wizard-spells.png'))
+  await page.getByRole('button', { name: 'Siguiente' }).click()
+  // RYT-247: the starting equipment and gold of the class and the background, then the review.
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Equipo')
   await page.getByRole('button', { name: 'Siguiente' }).click()
   await expect(page.getByText('Bardo de nivel 1, Elfo, trasfondo Sabio.')).toBeVisible()
   await audit(page, info.outputPath('wizard-details.png'))
@@ -107,7 +118,9 @@ test('the assigned Player creates a 5.5e character through the full wizard', asy
   await expect(page.getByText('Bardo de nivel 1', { exact: false })).toBeVisible()
 })
 
-test('RYT-072 quick sheet: class, species and name, then the sheet', async ({ page }, info) => {
+test('RYT-072 quick sheet: class, species, portrait and kit, then the sheet', async ({
+  page,
+}, info) => {
   await identityFixture(page, { player: true })
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto(`./campaign/${campaignId}/party`)
@@ -129,17 +142,26 @@ test('RYT-072 quick sheet: class, species and name, then the sheet', async ({ pa
     .getByText('Humano', { exact: true })
     .click()
   await expect(page.getByRole('radio', { name: /^Humano/ })).toBeChecked()
-  await expect(page.getByText('30 pies · ', { exact: false }).first()).toBeVisible()
+  await expect(page.getByText('9 m · ', { exact: false }).first()).toBeVisible()
   await page.getByRole('button', { name: 'Siguiente' }).click()
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Nombre y retrato')
+  // RYT-247: the name was given in the chooser; step 3 shows it and changes it in place.
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Retrato')
+  await expect(page.getByText('Arin', { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Cambiar el nombre' }).click()
   const name = page.getByLabel('Nombre del personaje')
+  await expect(name).toBeFocused()
   await name.fill('')
-  await expect(page.getByRole('button', { name: 'Crear ficha' })).toBeDisabled()
+  await page.getByRole('button', { name: 'Siguiente' }).click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Retrato')
   await name.fill('Ilsa Brezo')
   const summary = page.getByRole('region', { name: 'Lo que ha preparado Rytta' })
   await expect(summary).toContainText('Humano, Criminal')
   await expect(summary).toContainText('Artes marciales')
   await audit(page, info.outputPath('quick-name.png'))
+  await page.getByRole('button', { name: 'Siguiente' }).click()
+  // A Monk casts nothing: the last step is equipment and gold.
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Equipo y oro')
+  await expect(page.getByText('Paso 4 de 4')).toBeVisible()
   await page.getByRole('button', { name: 'Crear ficha' }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Ilsa Brezo' })).toBeVisible()
   await expect(page.getByText('Monje de nivel 1', { exact: false })).toBeVisible()
@@ -158,7 +180,7 @@ test('RYT-072 blank sheet: name, class and level only', async ({ page }, info) =
   await page.getByRole('option', { name: 'Paladín' }).click()
   for (let step = 0; step < 4; step++)
     await page.getByRole('button', { name: 'Subir nivel' }).click()
-  await expect(page.locator('.stepper-value')).toHaveText('5')
+  await expect(page.locator('.step-row .amount-value')).toHaveText('5')
   await audit(page, info.outputPath('blank.png'))
   await page.getByRole('button', { name: 'Crear ficha' }).click()
   await expect(page.getByText('Paladín de nivel 5', { exact: false })).toBeVisible()
@@ -261,12 +283,13 @@ test('DM sees every sheet and Party summaries, edits in place; unknown character
   await identityFixture(page, { sheet: 'complete' })
   await page.goto(`./campaign/${campaignId}/party`)
   await expect(page.getByText('Bardo de nivel 5')).toBeVisible()
-  // RYT-097: the DM plate reads HP as one meter and its name opens the sheet.
+  // RYT-262: the DM's line reads HP as one meter and unfolds the way into the sheet.
   await expect(
     page.getByRole('img', { name: '30 de 38 puntos de golpe, +5 temporales' }),
   ).toBeVisible()
   await capture(page, info.outputPath('party-summary.png'))
-  await page.getByRole('link', { name: 'Arin', exact: true }).click()
+  await page.getByRole('button', { name: 'Arin', exact: true }).click()
+  await page.getByRole('link', { name: 'Abrir la ficha de Arin', exact: true }).click()
   // RYT-073 (P12): the pencil edits the sheet in place and saves once.
   const pencil = page.getByRole('button', { name: 'Editar la ficha' })
   await pencil.click()
@@ -275,7 +298,7 @@ test('DM sees every sheet and Party summaries, edits in place; unknown character
   await page.getByRole('button', { name: 'Subir nivel' }).click()
   await page.getByRole('button', { name: 'Subir puntuación de Sabiduría' }).click()
   await audit(page, info.outputPath('sheet-edit.png'))
-  await bar.getByRole('button', { name: 'Guardar cambios' }).click()
+  await bar.getByRole('button', { name: 'Guardar' }).click()
   await expect(bar).toHaveCount(0)
   await expect(page.getByText('Bardo de nivel 6', { exact: false })).toBeVisible()
   await page.goto(`./campaign/${campaignId}/party/40000000-0000-4000-8000-000000000099`)
@@ -309,8 +332,11 @@ test('RYT-071/073 personalise blocks and resources, add from the library, read t
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto(sheetUrl)
   await expect(page.locator('.hp-current')).toHaveText('30')
-  const personalise = page.getByRole('button', { name: 'Personalizar la ficha' })
-  await personalise.click()
+  // RYT-262: it waits in the header's "⋯", and only there.
+  await expect(page.getByRole('button', { name: 'Personalizar la ficha' })).toHaveCount(0)
+  const more = page.getByRole('button', { name: 'Más acciones para Arin' })
+  await more.click()
+  await page.getByRole('menuitem', { name: 'Personalizar la ficha' }).click()
   const drawer = page.getByRole('dialog', { name: 'Personalizar la ficha' })
   await drawer.getByRole('switch', { name: 'Notas' }).dispatchEvent('click')
   await expect(page.getByRole('button', { name: /^Notas/ })).toHaveCount(0)
@@ -323,7 +349,7 @@ test('RYT-071/073 personalise blocks and resources, add from the library, read t
   await drawer.getByRole('button', { name: 'Añadir recurso' }).click()
   await expect(page.getByRole('button', { name: /^Recursos/ })).toContainText('Suerte')
   await page.keyboard.press('Escape')
-  await expect(personalise).toBeFocused()
+  await expect(more).toBeFocused()
   await page.getByRole('button', { name: /^Conjuros/ }).click()
   await page.getByRole('button', { name: 'Añadir desde la biblioteca' }).click()
   const library = page.getByRole('dialog', { name: 'Biblioteca' })
@@ -344,6 +370,64 @@ test('RYT-071/073 personalise blocks and resources, add from the library, read t
   await audit(page, info.outputPath('history.png'))
 })
 
+for (const [name, options, temporary] of [
+  ['with temporary points', {}, 5],
+  ['without them', {}, 0],
+  ['with a portrait', { portrait: `pre/${campaignId}/portrait-1.webp` }, 5],
+] as const)
+  test(`RYT-272 a phone shows Damage, Heal and Temp HP without scrolling: ${name}`, async ({
+    page,
+  }, info) => {
+    test.skip(!info.project.name.endsWith('mobile'), 'The height of a phone.')
+    const server = await identityFixture(page, {
+      player: true,
+      sheet: 'complete',
+      inventory: true,
+      modules: ['party', 'inventory'],
+      ...options,
+    })
+    Object.assign(server.vitalsOf(characterId)!, { temp_hp: temporary })
+    await page.goto(sheetUrl)
+    await expect(page.locator('.hp-temp')).toHaveCount(temporary ? 1 : 0)
+    if ('portrait' in options) await expect(page.locator('.portrait-plate-open img')).toBeVisible()
+    await page.evaluate(() => document.fonts.ready)
+    const bar = (await page.locator('.bottom-nav').boundingBox())!
+    for (const key of ['Daño', 'Curar', 'PG temp.']) {
+      const box = (await page.getByRole('button', { name: key, exact: true }).boundingBox())!
+      expect(box.y + box.height, key).toBeLessThan(bar.y)
+    }
+    expect(await page.evaluate(() => scrollY)).toBe(0)
+  })
+
+test('RYT-272 a failed death save is a cross in the tone of danger, not the metal of what is left', async ({
+  page,
+}) => {
+  const server = await identityFixture(page, { player: true, sheet: 'complete' })
+  Object.assign(server.vitalsOf(characterId)!, {
+    current_hp: 0,
+    temp_hp: 0,
+    death_successes: 1,
+    death_failures: 2,
+  })
+  await page.goto(sheetUrl)
+  await expect(page.getByText('Agonizando: 1 éxito, 2 fallos').first()).toBeVisible()
+  const marks = (kind: string) => page.locator(`.sheet-dying-row[data-kind="${kind}"] .pip-mark`)
+  await expect(marks('death_successes').locator('svg')).toHaveCount(1)
+  await expect(marks('death_failures').locator('svg.lucide-x')).toHaveCount(2)
+  const looks = await Promise.all(
+    ['death_successes', 'death_failures'].map((kind) =>
+      marks(kind)
+        .first()
+        .evaluate((mark) => {
+          const { backgroundColor, borderTopLeftRadius } = getComputedStyle(mark)
+          return { backgroundColor, borderTopLeftRadius }
+        }),
+    ),
+  )
+  expect(looks[0]!.backgroundColor).not.toBe(looks[1]!.backgroundColor)
+  expect(looks[0]!.borderTopLeftRadius).not.toBe(looks[1]!.borderTopLeftRadius)
+})
+
 test('RYT-025 sheet widgets: HP number pad, hit-die pips and condition chips', async ({
   page,
 }, info) => {
@@ -352,7 +436,7 @@ test('RYT-025 sheet widgets: HP number pad, hit-die pips and condition chips', a
   await page.goto(sheetUrl)
   await expect(page.locator('.hp-current')).toHaveText('30')
   // The ring is the quickest way to the pad (RYT-124): it opens the damage tab.
-  await page.getByRole('button', { name: /30 de 38.*abrir/ }).click()
+  await page.getByRole('button', { name: /^30\/38 .*abrir/ }).click()
   await expect(page.getByRole('dialog').getByRole('radio', { name: 'Daño' })).toBeChecked()
   await page.keyboard.press('Escape')
   const damage = page.getByRole('button', { name: 'Daño', exact: true })
@@ -578,17 +662,17 @@ test('RYT-090 the portrait plate leads the sheet: add, view, remove and inspirat
   await expect(viewer).toHaveCount(0)
   await expect(page.getByText('Añadir retrato')).toBeVisible()
   await expect(page.locator('.portrait-plate-camera')).toBeFocused()
-  // At 150% text the plate grows and the ring stays inside the hero, never clipped.
+  // At 150% text the plate grows and the hit points stay inside the hero, never clipped.
   await page.addStyleTag({ content: 'html { font-size: 150%; }' })
   const hero = await page.locator('.panel-hero').boundingBox()
-  const ring = await page.locator('.sheet-ring').boundingBox()
+  const health = await page.locator('.sheet-health').boundingBox()
   // J2-41: "Add portrait" is a camera badge; it keeps its name and a 44px target.
   await expect(page.getByRole('button', { name: 'Añadir retrato' })).toHaveCount(1)
   const add = await page.locator('.portrait-plate-camera').boundingBox()
   expect(add!.width).toBeGreaterThanOrEqual(44)
   expect(add!.height).toBeGreaterThanOrEqual(44)
   const name = await page.locator('#sheet-name').boundingBox()
-  expect(ring!.x + ring!.width).toBeLessThanOrEqual(hero!.x + hero!.width)
+  expect(health!.x + health!.width).toBeLessThanOrEqual(hero!.x + hero!.width)
   expect(add!.y + add!.height).toBeLessThanOrEqual(name!.y)
   await audit(page, info.outputPath('sheet-plate-150.png'))
 })
@@ -756,7 +840,10 @@ test('RYT-101 blank sheet keeps species and background optional and lets the pla
   for (let i = 0; i < 4; i++) await page.getByRole('button', { name: 'Subir nivel' }).click()
   await page.getByRole('button', { name: 'Crear ficha' }).click()
 
-  const completeOrigin = page.getByRole('button', { name: 'Completar especie y trasfondo' })
+  // RYT-247: the open origin is a line of "Te falta" now, no longer a button of its own.
+  const completeOrigin = page
+    .getByRole('region', { name: 'Te falta' })
+    .getByRole('button', { name: 'Completar el origen' })
   await expect(completeOrigin).toBeVisible()
   await audit(page, info.outputPath('blank-unset-origin.png'))
 
@@ -776,7 +863,7 @@ test('RYT-101 blank sheet keeps species and background optional and lets the pla
   for (let i = 0; i < 4; i++)
     await page.getByRole('button', { name: 'Subir puntuación de Sabiduría' }).click()
   await page.getByRole('button', { name: 'Subir Bonificador a la CA' }).click()
-  await bar.getByRole('button', { name: 'Guardar cambios' }).click()
+  await bar.getByRole('button', { name: 'Guardar' }).click()
   await expect(bar).toHaveCount(0)
 
   await expect(page.getByRole('heading', { level: 1, name: 'Kaelen Senda' })).toBeVisible()
@@ -785,8 +872,8 @@ test('RYT-101 blank sheet keeps species and background optional and lets the pla
 
   const acButton = page.getByRole('button', { name: /Clase de Armadura 16/i })
   await expect(acButton).toContainText('10+3+2+1')
-  const speedButton = page.getByRole('button', { name: /Velocidad 40 pies/ })
-  await expect(speedButton).toContainText('30+10')
+  const speedButton = page.getByRole('button', { name: /Velocidad 12 m/ })
+  await expect(speedButton).toContainText('9+3')
 
   await acButton.click()
   const acTooltip = page.locator('.stat-breakdown')
@@ -834,28 +921,29 @@ test('RYT-101 equipped gear, attack bonuses and encumbrance flow into sheet brea
   await page.getByRole('button', { name: 'Editar la ficha' }).click()
   const bar = page.getByRole('region', { name: 'Editando la ficha' })
   await page.getByRole('switch', { name: 'Fijar CA manual' }).click()
-  await bar.getByRole('button', { name: 'Guardar cambios' }).click()
+  await bar.getByRole('button', { name: 'Guardar' }).click()
   await expect(bar).toHaveCount(0)
 
   const acButton = page.getByRole('button', { name: /Clase de Armadura 16/i })
   await expect(acButton).toContainText('13+2+1')
-  const speedButton = page.getByRole('button', { name: /Velocidad 20 pies/ })
-  await expect(speedButton).toContainText('30−10')
+  const speedButton = page.getByRole('button', { name: /Velocidad 6 m/ })
+  await expect(speedButton).toContainText('9−3')
 
   await speedButton.click()
   await expect(page.locator('.stat-breakdown')).toContainText('Cargado (peso > 5 × FUE)')
+  await expect(page.locator('.stat-breakdown')).toContainText('−3 m')
   await page.keyboard.press('Escape')
 
   // J2-28: the tile and the block read one list, and the block labels attack and damage.
   const attacksTile = page.getByRole('button', { name: /^Ataques/ })
-  const tileBonus = /Espada larga ([+-]\d+)/.exec((await attacksTile.textContent()) ?? '')?.[1]
+  const tileBonus = /Espada larga ([+−]\d+)/.exec((await attacksTile.textContent()) ?? '')?.[1]
   expect(tileBonus).toBeTruthy()
   await attacksTile.click()
   const attacksDrawer = page.getByRole('dialog', { name: 'Ataques' })
   await expect(attacksDrawer).toContainText('Espada larga')
   const longsword = attacksDrawer.locator('.attack-lines li', { hasText: 'Espada larga' })
   // RYT-133: with physical dice the block says what to roll: the same bonus as the tile.
-  const formula = `d20 ${tileBonus!.startsWith('-') ? '−' : '+'} ${tileBonus!.slice(1)}`
+  const formula = `d20 ${tileBonus!.slice(0, 1)} ${tileBonus!.slice(1)}`
   await expect(longsword.locator('.attack-bonus')).toContainText(`Ataque ${formula}`)
   await expect(longsword.locator('.attack-damage')).toContainText('Daño')
   await expect(attacksDrawer).toContainText('Objeto +1')
@@ -1007,7 +1095,7 @@ test('RYT-110 Sorcerer: known Metamagic spends points and Font of Magic converts
   // Font of Magic: the sample has a spent level 1 slot, so the first slot refills it and the
   // second is an extra one; each costs 2 points.
   const font = page.getByRole('dialog', { name: 'Fuente de Magia' })
-  const level = (n: number) => font.locator('label.cast-option', { hasText: `Nivel ${n}` })
+  const level = (n: number) => font.locator('label.pick-line', { hasText: `Nivel ${n}` })
   for (const left of ['3/5', '1/5']) {
     await points.getByRole('button', { name: 'Convertir' }).click()
     // Level 4 needs Sorcerer level 7, and an unaffordable level says why.
@@ -1044,7 +1132,7 @@ test('RYT-110 Sorcerer: known Metamagic spends points and Font of Magic converts
   expect(cut).toBe(0)
   await page.evaluate(() => (document.documentElement.style.fontSize = ''))
   // Only the slot levels the sheet has (1st to 3rd at level 5).
-  await expect(font.locator('label.cast-option')).toHaveCount(3)
+  await expect(font.locator('label.pick-line')).toHaveCount(3)
   await level(1).click()
   await font.getByRole('button', { name: 'Convertir un espacio de nivel 1 en puntos' }).click()
   await expect(font).toBeHidden()
@@ -1089,7 +1177,8 @@ test('RYT-102 resources: add the missing ones, refused options, once-per-turn ma
     .first()
   await expect(flurry).toHaveAttribute('aria-disabled', 'true')
   await expect(flurry).toHaveCSS('font-weight', '500')
-  await expect(flurry).toHaveCSS('border-top-style', 'dashed')
+  // No body: a dashed edge would be a place to put something.
+  await expect(flurry).toHaveCSS('background-image', 'none')
   // aria-disabled keeps it focusable; a press names the reason and outlines the resource.
   await flurry.focus()
   await page.keyboard.press('Enter')
@@ -1154,12 +1243,16 @@ const pickClass = (page: Page, name: RegExp) =>
   page.locator('label.class-pick').filter({ hasText: name }).click()
 const next = (page: Page) => page.getByRole('button', { name: 'Siguiente' }).click()
 
-test('RYT-124 a double tap on Create sends one save, and Back does not reopen the wizard', async ({
+test('RYT-124 a double tap on Create sends one save and one kit claim, and Back does not reopen the wizard', async ({
   page,
 }) => {
   await identityFixture(page, { player: true })
   await page.emulateMedia({ reducedMotion: 'reduce' })
   const saves = savesOf(page)
+  const claims: string[] = []
+  page.on('request', (request) => {
+    if (request.url().includes('/rpc/claim_starting_kit')) claims.push(request.url())
+  })
   await page.goto(`./campaign/${campaignId}/party`)
   await page.getByRole('button', { name: 'Terminar ficha' }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Empezar' }).click()
@@ -1170,10 +1263,13 @@ test('RYT-124 a double tap on Create sends one save, and Back does not reopen th
     .getByText('Humano', { exact: true })
     .click()
   await next(page)
+  await page.getByRole('button', { name: 'Cambiar el nombre' }).click()
   await page.getByLabel('Nombre del personaje').fill('Ilsa Brezo')
+  await next(page)
   await tapTwice(page.getByRole('button', { name: 'Crear ficha' }))
   await expect(page.getByRole('heading', { level: 1, name: 'Ilsa Brezo' })).toBeVisible()
   expect(saves).toHaveLength(1)
+  expect(claims).toHaveLength(1)
   await expect(page.getByText('cambió en otro dispositivo', { exact: false })).toHaveCount(0)
   await page.goBack()
   await expect(page).not.toHaveURL(/\/create/)
@@ -1188,7 +1284,7 @@ test('RYT-124 a double tap on Save changes saves once without a false conflict',
   await page.goto(sheetUrl)
   await page.getByRole('button', { name: 'Editar la ficha' }).click()
   await page.getByRole('button', { name: 'Subir velocidad' }).click()
-  await tapTwice(page.getByRole('button', { name: 'Guardar cambios' }).first())
+  await tapTwice(page.getByRole('button', { name: 'Guardar', exact: true }))
   await expect(page.getByRole('region', { name: 'Editando la ficha' })).toHaveCount(0)
   expect(saves).toHaveLength(1)
   await expect(page.getByRole('alert')).toHaveCount(0)
@@ -1261,15 +1357,25 @@ test('RYT-124 the full wizard names open choices, keeps scores per method and le
   await page.getByRole('button', { name: 'Añadir desde la biblioteca' }).click()
   await expect(page.getByRole('dialog', { name: 'Biblioteca' })).toBeVisible()
   await page.keyboard.press('Escape')
+  // RYT-247: the Wizard's suggested spells came in, so the new one is the last of the list.
   await page.getByRole('button', { name: 'Añadir conjuro' }).click()
-  await page.getByLabel('Nombre del conjuro').fill('Deseo')
-  await page.getByLabel('Nivel del conjuro').selectOption('9')
+  await page.getByLabel('Nombre del conjuro').last().fill('Deseo')
+  await page.getByLabel('Nivel del conjuro').last().selectOption('9')
   await expect(page.getByText('Por encima de tus espacios', { exact: false })).toBeVisible()
-  await page.getByLabel('Nivel del conjuro').selectOption('1')
+  await page.getByLabel('Nivel del conjuro').last().selectOption('1')
+  await next(page)
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Equipo')
   await next(page)
   // Review: the same summary as the quick path, the name, and what is still open.
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Detalles y revisión')
-  await page.getByLabel('Nombre del personaje').fill('Arin Vael')
+  // RYT-260 (F-013): the name already given is a line, not a question asked again.
+  const name = page.getByLabel('Nombre del personaje')
+  await expect(name).toHaveCount(0)
+  await expect(page.locator('.kit-name-value')).toHaveText('Arin')
+  expect((await page.locator('.kit-name').boundingBox())!.height).toBeLessThan(100)
+  await page.getByRole('button', { name: 'Cambiar el nombre' }).click()
+  await expect(name).toBeFocused()
+  await name.fill('Arin Vael')
   const summary = page.getByRole('region', { name: 'Revisión' })
   await expect(summary).toContainText('Elfo, Sabio')
   const pending = page.getByRole('region', { name: 'Elecciones pendientes' })
@@ -1380,15 +1486,15 @@ test('RYT-124 Cancel on a dirty draft asks before discarding', async ({ page }) 
   await page.goto(sheetUrl)
   await page.getByRole('button', { name: 'Editar la ficha' }).click()
   // Nothing changed yet: Cancel just closes.
-  await page.getByRole('button', { name: 'Cancelar' }).first().click()
+  await page.getByRole('button', { name: 'Cancelar' }).click()
   await expect(page.getByRole('region', { name: 'Editando la ficha' })).toHaveCount(0)
   await page.getByRole('button', { name: 'Editar la ficha' }).click()
   await page.getByRole('button', { name: 'Subir velocidad' }).click()
-  await page.getByRole('button', { name: 'Cancelar' }).first().click()
+  await page.getByRole('button', { name: 'Cancelar' }).click()
   const dialog = page.getByRole('dialog', { name: '¿Descartar los cambios?' })
   await dialog.getByRole('button', { name: 'Seguir editando' }).click()
   await expect(page.getByRole('region', { name: 'Editando la ficha' })).toBeVisible()
-  await page.getByRole('button', { name: 'Cancelar' }).first().click()
+  await page.getByRole('button', { name: 'Cancelar' }).click()
   await dialog.getByRole('button', { name: 'Descartar cambios' }).click()
   await expect(page.getByRole('region', { name: 'Editando la ficha' })).toHaveCount(0)
 })
@@ -1472,4 +1578,356 @@ test('RYT-124 the creation wizard reads in a class theme', async ({ page }, info
   await page.getByLabel('Especie').selectOption('tiefling')
   await page.getByRole('radio', { name: 'Infernal' }).check()
   await audit(page, info.outputPath('wizard-origin-warlock.png'))
+})
+
+test('RYT-260 the sheet writes one minus sign and its controls are named with what they show', async ({
+  page,
+}) => {
+  await identityFixture(page, {
+    player: true,
+    sheet: 'complete',
+    diceMode: 'app',
+    sheetAbilities: { dex: 6, wis: 8 },
+  })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto(sheetUrl)
+  const initiative = page.getByRole('button', { name: /^Iniciativa .*desglose/ })
+  await expect(initiative).toHaveAccessibleName('Iniciativa −2 DES — ver desglose de modificadores')
+  await expect(page.getByRole('button', { name: /puntos de golpe: abrir/ })).toHaveAccessibleName(
+    '30/38 puntos de golpe: abrir para recibir daño o curar',
+  )
+  await expectNamesHoldText(page, '#main-content')
+  await initiative.click()
+  await expect(page.locator('.stat-breakdown')).toContainText('−2')
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: /^Habilidades/ }).click()
+  const skills = page.getByRole('dialog', { name: 'Habilidades' })
+  await skills.getByRole('switch', { name: 'Mostrar las 18' }).press('Space')
+  await expect(skills).toContainText('−2')
+  // No figure carries a hyphen for its sign, in what is read or in what is heard.
+  const hyphens = await page.evaluate(() =>
+    [
+      document.body.innerText,
+      ...[...document.querySelectorAll('[aria-label]')].map((el) => el.getAttribute('aria-label')!),
+    ].flatMap((text) => text.match(/(?<![\p{L}\p{N}])-\d+/gu) ?? []),
+  )
+  expect(hyphens).toEqual([])
+})
+
+for (const [unit, before, after] of [
+  [null, '9 m', '10,5 m'],
+  ['ft', '30 pies', '35 pies'],
+  ['sq', '6 casillas', '7 casillas'],
+] as const)
+  test(`RYT-262 the speed reads and changes in ${unit ?? 'the language’s unit'}, and is stored in feet`, async ({
+    page,
+  }) => {
+    if (unit)
+      await page.addInitScript(
+        ([key, value]) => localStorage.setItem(key!, value!),
+        [`rytta.distance-unit:${playerId}`, unit],
+      )
+    await identityFixture(page, { player: true, sheet: 'complete' })
+    const speeds: unknown[] = []
+    page.on('request', (request) => {
+      if (request.url().includes('/rpc/save_character_sheet'))
+        speeds.push(/"speed":(\d+)/.exec(request.postData() ?? '')?.[1])
+    })
+    await page.goto(sheetUrl)
+    await expect(
+      page.getByRole('button', { name: new RegExp(`Velocidad ${before}`) }),
+    ).toBeVisible()
+    await page.getByRole('button', { name: 'Editar la ficha' }).click()
+    const stepper = page.getByRole('group', { name: 'Velocidad', exact: true })
+    await expect(stepper).toContainText(before)
+    await stepper.getByRole('button', { name: 'Subir velocidad' }).click()
+    await expect(stepper).toContainText(after)
+    await page.getByRole('button', { name: 'Guardar', exact: true }).click()
+    await expect(page.getByRole('button', { name: new RegExp(`Velocidad ${after}`) })).toBeVisible()
+    expect(speeds).toEqual(['35'])
+    await page.getByRole('button', { name: /^Historial/ }).click()
+    await expect(page.getByRole('dialog', { name: 'Historial' })).toContainText(
+      `Velocidad: ${before} → ${after}`,
+    )
+  })
+
+test('RYT-262 the wizard refuses a speed that is not whole feet and keeps the one it had', async ({
+  page,
+}) => {
+  await openFullWizard(page)
+  await pickClass(page, /Guerrero/)
+  await next(page)
+  await page.getByLabel('Especie').selectOption('human')
+  await expect(page.getByText('Velocidad 9 m. Rasgos:', { exact: false })).toBeVisible()
+  await page.getByLabel('Trasfondo').selectOption('soldier')
+  // Each step may name choices left open: here they are left open on purpose.
+  for (const step of ['Características', 'Habilidades', 'Combate']) {
+    await next(page)
+    const heading = page.getByRole('heading', { level: 1 })
+    const gap = page.getByRole('button', { name: 'Continuar sin elegir' })
+    await expect(gap.or(heading.filter({ hasText: step })).first()).toBeVisible()
+    if (await gap.isVisible()) await gap.click()
+    await expect(heading).toHaveText(step)
+  }
+  const speed = page.getByRole('textbox', { name: 'Velocidad (m)' })
+  await expect(speed).toHaveValue('9')
+  await speed.fill('10')
+  await speed.blur()
+  await expect(page.getByText('10 m no se puede guardar. Prueba con 9 m o 10,5 m.')).toBeVisible()
+  await expect(speed).toHaveValue('9')
+  // The start of a refused number is a distance by itself ("3"): it does not stay as the speed.
+  await speed.fill('')
+  await speed.pressSequentially('31')
+  await speed.blur()
+  await expect(page.getByText('31 m no se puede guardar. Prueba con 30 m o 31,5 m.')).toBeVisible()
+  await expect(speed).toHaveValue('9')
+  // Over the most it can be, it says so and offers nothing beyond it.
+  await speed.fill('61')
+  await speed.blur()
+  await expect(page.getByText('Máximo 60 m', { exact: false })).toBeVisible()
+  // The press on "Siguiente" that leaves the field stays, with the reason over the bar.
+  await speed.fill('10')
+  await page.getByRole('button', { name: 'Siguiente', exact: true }).click()
+  const reason = page.getByText('10 m no se puede guardar. Prueba con 9 m o 10,5 m.')
+  await expect(reason).toBeInViewport({ ratio: 1 })
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Combate')
+  const [line, bar] = [
+    await reason.boundingBox(),
+    await page.locator('.wizard-actions').boundingBox(),
+  ]
+  expect(line!.y + line!.height).toBeLessThanOrEqual(bar!.y)
+  await speed.fill('7,5')
+  await speed.blur()
+  await expect(page.getByText('no se puede guardar', { exact: false })).toHaveCount(0)
+  await expect(speed).toHaveValue('7,5')
+})
+
+test('RYT-262 a long step of the wizard fits a small phone at 150% text', async ({ page }) => {
+  await openFullWizard(page)
+  await page.setViewportSize({ width: 360, height: 780 })
+  await page.evaluate(() => (document.documentElement.style.fontSize = '150%'))
+  await page.evaluate(() => {
+    // The longest name of a step, whichever step is open.
+    document.querySelector('.wizard-head h1')!.textContent = 'Características'
+  })
+  expect(
+    await page.evaluate(() => {
+      const { scrollWidth, clientWidth } = document.documentElement
+      return scrollWidth - clientWidth
+    }),
+  ).toBeLessThanOrEqual(0)
+  const [title, wizard] = [
+    await page.locator('.wizard-head h1').boundingBox(),
+    await page.locator('.creation-wizard').boundingBox(),
+  ]
+  expect(title!.x + title!.width).toBeLessThanOrEqual(wizard!.x + wizard!.width + 1)
+})
+
+/** RYT-262 (B4): the sheet is edited with one line fixed to the bottom of the screen. */
+const editLine = (page: Page) => page.getByRole('region', { name: 'Editando la ficha' })
+const pencilOf = (page: Page) => page.getByRole('button', { name: 'Editar la ficha' })
+
+for (const player of [true, false])
+  test(`RYT-262 the edit line stays at hand and hides nothing (${player ? 'Player' : 'DM'})`, async ({
+    page,
+  }, info) => {
+    await identityFixture(page, { player, sheet: 'complete' })
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.goto(sheetUrl)
+    await pencilOf(page).click()
+    await expect(page.getByRole('heading', { level: 1, name: 'Arin' })).toBeFocused()
+    await expect(page.locator('[aria-live]').getByText('Editando la ficha')).toHaveCount(1)
+    const line = editLine(page)
+    await expect(page.getByRole('button', { name: 'Guardar', exact: true })).toHaveCount(1)
+    await expect(page.getByRole('button', { name: 'Cancelar' })).toHaveCount(1)
+    const nav = page.locator('.bottom-nav')
+    const floor = (await nav.isVisible())
+      ? (await nav.boundingBox())!.y
+      : page.viewportSize()!.height
+    const bottomOf = async () => {
+      const box = (await line.boundingBox())!
+      return Math.round(box.y + box.height)
+    }
+    expect(await bottomOf()).toBe(Math.round(floor))
+    // Every control the keyboard reaches is clear of the line, both ways.
+    const covered = () =>
+      page.evaluate(() => {
+        const active = document.activeElement as HTMLElement
+        const top = document.querySelector('.edit-line')!.getBoundingClientRect().top
+        if (!active.closest('.panel-sheet') || active.closest('.edit-line')) return null
+        const box = active.getBoundingClientRect()
+        return box.height < top && box.bottom > top + 1 ? active.outerHTML.slice(0, 160) : null
+      })
+    for (const key of ['Tab', 'Shift+Tab'])
+      for (let step = 0; step < 45; step++) {
+        await page.keyboard.press(key)
+        expect(await covered()).toBeNull()
+      }
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
+    expect(await bottomOf()).toBe(Math.round(floor))
+    const last = (await page.locator('.srd-license').boundingBox())!
+    expect(last.y + last.height).toBeLessThanOrEqual((await line.boundingBox())!.y)
+    await audit(page, info.outputPath('edit-line.png'))
+    await page.getByRole('button', { name: 'Cancelar' }).click()
+    await expect(line).toHaveCount(0)
+    await expect(pencilOf(page)).toBeFocused()
+  })
+
+test('RYT-262 the edit line rises with the on-screen keyboard and the field stays above it', async ({
+  page,
+}) => {
+  // Headless browsers have no on-screen keyboard: the visual viewport says what it would.
+  await page.addInitScript(() => {
+    const viewport = window.visualViewport!
+    let keyboard = 0
+    Object.defineProperty(viewport, 'height', { get: () => window.innerHeight - keyboard })
+    Object.assign(window, {
+      raiseKeyboard: (height: number) => {
+        keyboard = height
+        viewport.dispatchEvent(new Event('resize'))
+      },
+    })
+  })
+  await identityFixture(page, { player: true, sheet: 'complete' })
+  await page.goto(sheetUrl)
+  await pencilOf(page).click()
+  const raise = (height: number) =>
+    page.evaluate(
+      (value) =>
+        (window as unknown as { raiseKeyboard: (height: number) => void }).raiseKeyboard(value),
+      height,
+    )
+  const name = page.getByLabel('Nombre del personaje')
+  await name.evaluate((field) => {
+    field.focus({ preventScroll: true })
+    window.scrollBy(0, field.getBoundingClientRect().bottom - window.innerHeight + 150)
+  })
+  await raise(320)
+  const line = editLine(page)
+  const bottom = page.viewportSize()!.height - 320
+  await expect
+    .poll(async () => {
+      const box = (await line.boundingBox())!
+      return Math.round(box.y + box.height)
+    })
+    .toBe(bottom)
+  const field = (await name.boundingBox())!
+  expect(field.y + field.height).toBeLessThanOrEqual((await line.boundingBox())!.y)
+  await raise(0)
+  await expect
+    .poll(async () => {
+      const box = (await line.boundingBox())!
+      return Math.round(box.y + box.height)
+    })
+    .toBeGreaterThan(bottom)
+})
+
+test('RYT-262 the full wizard waits in the menu, behind the unsaved-changes question', async ({
+  page,
+}) => {
+  await identityFixture(page, { player: true, sheet: 'complete' })
+  await page.goto(sheetUrl)
+  const more = page.getByRole('button', { name: 'Más acciones para Arin' })
+  const wizard = page.getByRole('menuitem', { name: 'Asistente completo' })
+  await more.click()
+  await expect(wizard).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(more).toBeFocused()
+  await pencilOf(page).click()
+  await page.getByRole('button', { name: 'Subir velocidad' }).click()
+  await more.press('Enter')
+  await expect(page.getByRole('menuitem')).toHaveCount(1)
+  await wizard.press('Enter')
+  const ask = page.getByRole('dialog', { name: '¿Salir sin guardar?' })
+  await expect(ask).toBeVisible()
+  await expect(page.getByRole('menu')).toHaveCount(0)
+  await ask.getByRole('button', { name: 'Seguir editando' }).click()
+  await expect(ask).toHaveCount(0)
+  await expect(more).toBeFocused()
+  await expect(editLine(page)).toBeVisible()
+  await more.click()
+  await wizard.click()
+  await ask.getByRole('button', { name: 'Descartar y salir' }).click()
+  await expect(page).toHaveURL(/\/create\?mode=full/)
+})
+
+/** The line says it, on screen, and nothing else on the page repeats it. */
+async function expectSaidInLine(page: Page, text: string | RegExp) {
+  await expect(page.getByRole('alert')).toHaveCount(1)
+  await expect(editLine(page).getByRole('alert')).toHaveText(text)
+  await expect(editLine(page).getByRole('alert')).toBeInViewport({ ratio: 1 })
+}
+
+test('RYT-262 a save that fails or lacks a name says so in the line', async ({ page }) => {
+  await identityFixture(page, { player: true, sheet: 'complete' })
+  await page.goto(sheetUrl)
+  await pencilOf(page).click()
+  const save = page.getByRole('button', { name: 'Guardar', exact: true })
+  const name = page.getByLabel('Nombre del personaje')
+  await name.fill('')
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
+  await save.click()
+  await expectSaidInLine(page, 'El personaje necesita un nombre.')
+  await name.fill('Arin')
+  await page.getByRole('button', { name: 'Subir velocidad' }).click()
+  await page.route('**/rpc/save_character_sheet', (route) => route.abort())
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
+  await save.click()
+  await expectSaidInLine(page, /^No se pudo guardar/)
+  await page.unroute('**/rpc/save_character_sheet')
+  await save.click()
+  await expect(editLine(page)).toHaveCount(0)
+})
+
+for (const known of [false, true])
+  test(`RYT-262 another device's change is not replaced without saying it (${known ? 'already read' : 'found on saving'})`, async ({
+    page,
+  }) => {
+    const fixture = await identityFixture(page, { player: true, sheet: 'complete' })
+    const saves = savesOf(page)
+    await page.goto(sheetUrl)
+    await pencilOf(page).click()
+    await page.getByRole('button', { name: 'Subir velocidad' }).click()
+    fixture.setSheetDex(18)
+    if (known) {
+      const read = page.waitForResponse((response) =>
+        response.url().includes('/rest/v1/character_sheets'),
+      )
+      await page.getByRole('button', { name: 'Actualizar' }).click()
+      await read
+      await expect(page.getByRole('button', { name: 'Actualizar' })).not.toHaveAttribute(
+        'aria-busy',
+        'true',
+      )
+    }
+    const save = page.getByRole('button', { name: 'Guardar', exact: true })
+    await tapTwice(save)
+    await expectSaidInLine(
+      page,
+      'La ficha ha cambiado en otro dispositivo. Si guardas otra vez, se queda tu versión; si cancelas, la otra.',
+    )
+    expect(saves).toHaveLength(known ? 0 : 1)
+    await page.waitForTimeout(1100)
+    await save.click()
+    await expect(editLine(page)).toHaveCount(0)
+    expect(saves).toHaveLength(known ? 1 : 2)
+  })
+
+test('RYT-262 with 150% text on a narrow phone the header and the edit line still fit', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 740 })
+  await page.addInitScript(() =>
+    addEventListener('DOMContentLoaded', () => {
+      document.documentElement.style.fontSize = '150%'
+    }),
+  )
+  await identityFixture(page, { player: true, sheet: 'complete' })
+  await page.goto(sheetUrl)
+  await pencilOf(page).click()
+  const tops = await editLine(page)
+    .getByRole('button')
+    .evaluateAll((buttons) => buttons.map((button) => button.getBoundingClientRect().top))
+  expect(new Set(tops).size).toBe(1)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
 })

@@ -133,30 +133,25 @@ export function daysLeft(removedAt: string, now: number) {
   return Math.min(removedDays, Math.max(0, Math.ceil((end - now) / 86_400_000)))
 }
 
-/** The side lengths a picture is stored at: its long side at most `max`, never enlarged. */
-export function fitWithin(width: number, height: number, max: number) {
-  const scale = Math.min(1, max / Math.max(width, height))
-  return {
-    width: Math.max(1, Math.round(width * scale)),
-    height: Math.max(1, Math.round(height * scale)),
-  }
+/** Whether Players find a picture in the album. D3 A: a DM-only album is gone for them, and so is a
+ * picture that only DM-only albums hold. */
+export function playersFind(album: Album, picture: Picture) {
+  const secret = new Set(album.albums.filter((a) => a.dm_only).map((a) => a.id))
+  return (
+    !picture.dm_only && !(picture.albums.length > 0 && picture.albums.every((id) => secret.has(id)))
+  )
 }
 
 /** What a Player receives: the DM previewing as a Player sees the same (DM-only pictures and tags gone). */
 export function playerAlbum(album: Album, chronicle: Chronicle): Album {
   const visible = new Set(chronicle.people.map((person) => person.id))
-  // D3 A: a DM-only album is gone, and so is a picture that only DM-only albums hold.
   const secret = new Set(album.albums.filter((a) => a.dm_only).map((a) => a.id))
   return {
     ...album,
     dm: false,
     albums: album.albums.filter((a) => !a.dm_only),
     pictures: album.pictures
-      .filter(
-        (picture) =>
-          !picture.dm_only &&
-          !(picture.albums.length > 0 && picture.albums.every((id) => secret.has(id))),
-      )
+      .filter((picture) => playersFind(album, picture))
       .map((picture) => ({
         ...picture,
         albums: picture.albums.filter((id) => !secret.has(id)),

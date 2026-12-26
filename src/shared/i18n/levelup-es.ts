@@ -2,11 +2,10 @@ import type { levelupEn } from './levelup-en'
 
 /** RYT-130: el nivel del grupo que fija el DM y la subida de nivel guiada de cada jugador. */
 export const levelupEs = {
-  'partyLevel.unset': 'Sin fijar',
+  'partyLevel.none': 'Grupo sin nivel',
+  'partyLevel.current': 'Grupo de nivel {{level}}',
   'partyLevel.below_one': '{{below}} de {{count}} personaje está por debajo',
   'partyLevel.below_other': '{{below}} de {{count}} personajes están por debajo',
-  'partyLevel.allUp': 'Todos están en el nivel del grupo',
-  'partyLevel.statusUnset': 'Aún no hay nivel del grupo',
   'partyLevel.decrease': 'Bajar el nivel del grupo',
   'partyLevel.increase': 'Subir el nivel del grupo',
   'partyLevel.valueName': 'Nivel del grupo, valor nuevo',

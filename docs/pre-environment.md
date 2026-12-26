@@ -108,6 +108,23 @@ PRE helpers only authorize against PRE membership. Shared `auth.users` UUIDs rem
 Auth sessions/provider tokens/signing keys, Storage objects, Realtime publications, cron
 and project configuration are not cloned by this application-table ETL.
 
+Rows of the source tables listed in the owner-only `pre_admin.etl_schema_only` are not copied:
+those tables are created in PRE with their constraints, grants and policies, empty. The report
+marks them `schemaOnly`. Since RYT-245 the list holds `private.campaign_join_codes`,
+`private.join_code_attempts`, `private.campaign_join_requests` and `public.join_request_signals`,
+so production table codes never work in PRE and PRE starts with its own code attempt counts.
+Since RYT-263 it also holds `private.next_sessions`, `private.next_session_answers` and
+`private.campaign_requests`: PRE never has a real address, a real date to remind anyone of, or the
+requests that set and answered it.
+Since RYT-264 it holds `private.push_devices`, `private.push_outbox` and `private.push_settings`: PRE can
+never reach a phone of production. The refresh gives PRE a settings row of its own, open and with a new
+wake token. Its signing pair stays in Vault as `pre_private.push_vapid`: the next minute wakes `push-pre`,
+which writes the public half back. Devices registered in PRE before a refresh register again when Rytta
+next opens on them.
+
+The copy gives unique constraints new names, so SQL that must work in PRE names the columns of an
+`on conflict`, never the constraint.
+
 Unsupported views, sequences/identity, partitions, foreign tables, generated columns or
 application-defined types cause preflight failure; extend and test the copier explicitly
 before using those objects. Functions requiring an unsupported dependency fail atomically.

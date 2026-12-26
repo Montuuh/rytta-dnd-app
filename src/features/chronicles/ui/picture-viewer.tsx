@@ -1,7 +1,16 @@
-import { useEffect, useRef, useState, type PointerEvent } from 'react'
+import { Suspense, useEffect, useRef, useState, type PointerEvent } from 'react'
 import { ActionIcon, Button, Modal as MantineModal, Text } from '@mantine/core'
 import { useElementSize } from '@mantine/hooks'
-import { ChevronLeft, ChevronRight, Info, Lock, X, ZoomIn, ZoomOut } from 'lucide-react'
+import {
+  ChevronLeft,
+  ChevronRight,
+  Info,
+  Lock,
+  SmartphoneNfc,
+  X,
+  ZoomIn,
+  ZoomOut,
+} from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import {
   containedSize,
@@ -17,9 +26,13 @@ import {
 } from '@/shared/ui/image-zoom'
 import { Drawer, Modal } from '@/shared/ui/overlays'
 import { usePhone } from '@/shared/ui/use-viewport'
-import { useBackToClose } from '@/shared/ui/use-back-to-close'
-import { useAlbumWrites } from '../album-api'
-import { portraitOf, type Album, type Picture } from '../domain/album'
+import { afterOverlayEntriesSettle, useBackToClose } from '@/shared/ui/use-back-to-close'
+import { useCampaign } from '@/features/campaigns'
+import { albumShowable, LiveHere, useLiveHere } from '@/features/showing'
+import { focusWhenReady } from '@/shared/ui/focus-when-ready'
+import { useShow } from '@/shared/ui/show-context'
+import { useAlbumWrites, usePictureUrl } from '../album-api'
+import { playersFind, portraitOf, type Album, type Picture } from '../domain/album'
 import type { Chronicle } from '../domain/chronicle'
 import { useSaveFailed, useUndoNotice } from './feedback'
 import { PictureDetails } from './picture-details'
@@ -59,6 +72,14 @@ export function PictureViewer({
   const [confirming, setConfirming] = useState<Picture | null>(null)
   useBackToClose(true, onClose)
   const picture = pictures[index]!
+  const campaign = useCampaign()
+  const tools = useShow()
+  const shown = useLiveHere(tools ? campaign.id : null, {
+    bucket: 'chronicle-pictures',
+    full: picture.full_path,
+  })
+  const showButton = useRef<HTMLButtonElement>(null)
+  const thumb = usePictureUrl(tools ? picture.thumb_path : null).data ?? null
   const names = picture.people
     .map((id) => chronicle.people.find((p) => p.id === id)?.name)
     .filter(Boolean)
@@ -135,13 +156,35 @@ export function PictureViewer({
     return () => window.removeEventListener('keydown', onKey, { capture: true })
   }, [])
 
+  // The picture on screen, null once the viewer closes; `onLeave` is told when it stops being so.
+  const showing = useRef<string | null>(null)
+  const onLeave = useRef<(() => void) | null>(null)
+  useEffect(() => {
+    showing.current = picture.id
+    return () => {
+      showing.current = null
+      onLeave.current?.()
+      onLeave.current = null
+    }
+  }, [picture.id])
   const remove = async (target: Picture) => {
     setConfirming(null)
+    // The confirmation gives its history entry back first: that step back would bring the address of
+    // the removed picture again, and the viewer would close.
+    await afterOverlayEntriesSettle()
     // The viewer moves on first: the removed picture leaves the list it shows.
     const at = pictures.findIndex((p) => p.id === target.id)
     const neighbour = pictures[at + 1] ?? pictures[at - 1]
-    if (neighbour) onShow(neighbour.id)
-    else onClose()
+    if (neighbour) {
+      // The address changes in its own time: taken out before that, the picture would read as a link
+      // to one that is gone, and the viewer would close. Back pressed meanwhile brings the old address
+      // again, so it is asked for once more; the removal is sent in any case.
+      for (let tries = 0; tries < 3 && showing.current === target.id; tries += 1) {
+        const left = new Promise<void>((resolve) => (onLeave.current = resolve))
+        keys.current.onShow(neighbour.id)
+        await Promise.race([left, new Promise((resolve) => setTimeout(resolve, 250))])
+      }
+    } else onClose()
     try {
       const saved = await writes.remove.mutateAsync({
         id: target.id,
@@ -389,6 +432,36 @@ export function PictureViewer({
                     .filter(Boolean)
                     .join(' · ')}
                 </span>
+                {shown && (
+                  <Suspense fallback={null}>
+                    <LiveHere
+                      item={shown}
+                      onStopped={() =>
+                        focusWhenReady(() => showButton.current, { preventScroll: true })
+                      }
+                    />
+                  </Suspense>
+                )}
+                {tools && !shown && (
+                  <Button
+                    ref={showButton}
+                    className="chr-viewer-show"
+                    leftSection={<SmartphoneNfc size={18} aria-hidden="true" />}
+                    onClick={() =>
+                      tools.show(
+                        albumShowable(picture, {
+                          src: thumb,
+                          playersRead:
+                            (campaign.player_modules ?? []).includes('chronicles') &&
+                            playersFind(album, picture),
+                          unnamed: t('showing.kind.picture'),
+                        }),
+                      )
+                    }
+                  >
+                    {t('showing.show')}
+                  </Button>
+                )}
               </div>
             </div>
             {details && !phone && (
@@ -429,7 +502,7 @@ export function PictureViewer({
           })}
         </Text>
         <div className="chr-confirm-actions">
-          <Button variant="default" onClick={() => setConfirming(null)}>
+          <Button variant="subtle" onClick={() => setConfirming(null)}>
             {t('common.cancel')}
           </Button>
           <Button

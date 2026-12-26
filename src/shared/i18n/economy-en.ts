@@ -1,6 +1,5 @@
 // RYT-208: the Treasury. Sentences name their subjects; amounts arrive formatted ("50 gp").
 export const economyEn = {
-  'economy.title': 'Treasury',
   'economy.gp': '{{value}} gp',
   'economy.at': '{{price}} at {{where}}',
   'economy.level': 'Party level {{level}}',
@@ -8,7 +7,7 @@ export const economyEn = {
   'economy.levelNone': 'The party has no level, and without one the purses are not drawn:',
   'economy.levelSet': 'Set the level',
   'economy.loading': 'Reading the treasury…',
-  'economy.error': 'The treasury could not be read. Nothing was changed.',
+  'economy.error': 'The treasury could not be read.',
   'economy.forbidden': 'Only the campaign DM opens the treasury.',
   'economy.partialPart.characters': 'the characters',
   'economy.partialPart.definitions': 'the items',
@@ -140,6 +139,7 @@ export const economyEn = {
   'economy.purse.above': 'Above: {{times}} times what is expected',
   'economy.purse.below': 'Below: {{percent}} % of what is expected',
   'economy.purse.value': '{{gold}}, {{status}}; band {{low}} to {{high}}',
+  'economy.purse.stashHolds': '{{gold}} and things worth {{things}}',
   'economy.budget.title': 'Budget up to level {{level}}',
   'economy.budget.line': '{{current}} of {{target}} by the end of the level',
   'economy.budget.aria': 'The party’s gold and goods toward the level {{level}} target',
@@ -230,6 +230,12 @@ export const economyEn = {
   'economy.f.D3.item.headline': '{{item}} ({{rarityLower}}) arrives early for level {{level}}',
   'economy.f.D3.item.evidence': '{{character}} carries it; level {{level}} expects lower rarities.',
   'economy.f.D3.item.fix': 'Keep it for later or swap it for a lower rarity.',
+  'economy.f.D3.stash.headline': '{{item}} ({{rarityLower}}) arrives early for level {{level}}',
+  'economy.f.D3.stash.evidence': 'It is in the stash; level {{level}} expects lower rarities.',
+  'economy.f.D3.stash.fix': 'Keep it for later or swap it for a lower rarity.',
+  'economy.river.noLevel': 'No level',
+  'economy.moves.toStash': 'Into the stash',
+  'economy.moves.fromStash': 'From the stash',
   'economy.f.D4.rich.headline': 'The party can buy almost anything',
   'economy.f.D4.rich.evidence':
     'The median purse is {{purseGp}}, {{times}} times the dearest item on sale ({{dearestGp}}).',
@@ -287,4 +293,7 @@ export const economyEn = {
     'Give them a value from the storeroom: without one, shops cannot set a resale price.',
   'economy.ruler.aria_one': 'Price ruler with the band of each rarity and {{count}} item',
   'economy.ruler.aria_other': 'Price ruler with the band of each rarity and {{count}} items',
+  // RYT-254 (Q2): the Player reads the reason the DM types for their gold.
+  'economy.reasonSeen_one': '{{name}} will see it',
+  'economy.reasonSeen_other': 'The players will see it',
 } as const

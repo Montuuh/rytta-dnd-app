@@ -45,7 +45,7 @@ export function useSignOut() {
       <Stack gap="md">
         <Text>{t('auth.signOutUnsent.body')}</Text>
         <Flex direction={{ base: 'column-reverse', xs: 'row' }} justify="flex-end" gap="sm">
-          <Button variant="default" onClick={cancel}>
+          <Button variant="subtle" onClick={cancel}>
             {t('action.cancel')}
           </Button>
           <Button color="red" variant="light" onClick={leave}>

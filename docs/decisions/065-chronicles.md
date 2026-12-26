@@ -130,3 +130,17 @@ Answered on the options page on 8 December 2026: O1 A, O2 A, O3 A, O4 B, O5 A, O
 - Non-goals: live co-editing of one chapter, a public reading link, exporting the book to print,
   Leovigildo's Chronicles as part of the book (an appendix later if needed), and gold or objects in
   the Treasury.
+
+## Addendum: the cover and the summary (RYT-258, 2026-12-22)
+
+[ADR 075](075-chronicles-opens-on-a-cover-and-grows-with-the-table.md) changes the following:
+
+- The module opens on a cover, not on Reparto, and its places appear as the table uses them. A campaign
+  that already had a chronicle keeps all four.
+- The last step of the session close always shows and writes the episode's summary. When someone had
+  begun that episode's chapter without a body, the close fills it instead of making a second one; the
+  rest of "Close" above is unchanged (T4).
+- `write_chronicle_summary` writes a chapter's title, summary and picture without its body, on the same
+  pen, revision and versions. The full chapter is still written in the Libro.
+- Episodes are written out ("Episodio 3", never "ep. 3"), and the moment of the story can be chosen
+  from the second episode on.

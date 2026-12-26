@@ -1,6 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ThreadWrites } from '../threads-api'
 import {
+  draftsOfOps,
+  invertOps,
+  type BatchAnswer,
+  type BatchOp,
+  type Draft,
+} from '../domain/faction-convert'
+import {
   kindDraft,
   threadDraft,
   type ArrangePayload,
@@ -218,6 +225,46 @@ export function useMapActions(writes: ThreadWrites) {
     [push, writes],
   )
 
+  /**
+   * RYT-240: a batch of writes as one step (a conversion); undo writes its inverse batch, redo the
+   * inverse of that one. `prior` holds what each element it changes held before.
+   */
+  const batch = useCallback(
+    async (
+      label: string,
+      apply: (ops: BatchOp[]) => Promise<BatchAnswer[]>,
+      ops: BatchOp[],
+      prior: Map<string, Draft>,
+    ) => {
+      let forward = ops
+      let answers = await apply(forward)
+      let back: BatchOp[] = []
+      let backAnswers: BatchAnswer[] = []
+      const step: Step = {
+        label,
+        undo: async () => {
+          back = invertOps(forward, answers, prior)
+          backAnswers = await apply(back)
+        },
+        redo: async () => {
+          forward = invertOps(back, backAnswers, draftsOfOps(forward))
+          answers = await apply(forward)
+        },
+      }
+      push(step)
+      /** Undoes this step from where it was taken (the assistant), wherever it is in the stack. */
+      const undo = async () => {
+        if (!stacks.current.done.includes(step)) return
+        await step.undo()
+        const done = stacks.current.done.filter((s) => s !== step)
+        stacks.current = { ...stacks.current, done }
+        setDone(done)
+      }
+      return { answers, undo }
+    },
+    [push],
+  )
+
   const run = useCallback(async (from: 'undo' | 'redo') => {
     if (busy.current) return null
     const list = from === 'undo' ? stacks.current.done : stacks.current.undone
@@ -257,12 +304,13 @@ export function useMapActions(writes: ThreadWrites) {
       move,
       arrange,
       removeKind,
+      batch,
       undo: () => run('undo'),
       redo: () => run('redo'),
       undoLabel: done.at(-1)?.label ?? null,
       redoLabel: undone.at(-1)?.label ?? null,
     }),
-    [arrange, change, done, move, removeKind, run, undone],
+    [arrange, batch, change, done, move, removeKind, run, undone],
   )
 }
 export type MapActions = ReturnType<typeof useMapActions>

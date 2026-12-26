@@ -1,41 +1,57 @@
 import { Text } from '@mantine/core'
-import { Feather, Info } from 'lucide-react'
+import { Feather, Info, Weight } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { localizedName } from '@/shared/lib/translations'
+import { useDistanceFormat } from '@/shared/lib/use-distance'
 import { fromPounds } from '@/shared/lib/weight'
 import { encumbrance, type CarriedLoad } from '../domain/encumbrance'
-import type { ItemDefinition } from '../domain/item'
+import { stackName } from '../domain/copy'
+import { heaviestItems } from '../domain/heaviest'
+import type { ItemDefinition, ItemStack } from '../domain/item'
 import { useWeightFormat } from './use-weight'
-import './catalogue.css'
+import '@/shared/ui/page-card.css'
+import './balance.css'
 
 /**
  * The "Balanza": carried weight on a track notched at STR×5, ×10 and ×15, in the reader's unit.
- * A container that lightens the load says so under the track (RYT-104).
+ * Under it, past a threshold, what weighs most (RYT-262), and the container that lightens the
+ * load (RYT-104).
  */
 export function Balance({
   load,
+  stacks,
   strength,
   definitions,
 }: {
   load: CarriedLoad
+  stacks: ItemStack[]
   strength: number
   definitions: Map<string, ItemDefinition>
 }) {
   const { t, i18n } = useTranslation()
   const { unit, format } = useWeightFormat()
+  const { format: distance } = useDistanceFormat()
   const state = encumbrance(Math.round(load.pounds * 10), strength)
   const scale = state.thresholds.max * 1.1 || 1
   const at = (pounds: number) => `${Math.min(100, (pounds / scale) * 100)}%`
   const summary = t(`inventory.load.${state.status}`, {
     carried: format(load.pounds, 1),
     max: format(state.thresholds.max, 1),
-    penalty: state.speedPenalty,
+    penalty: distance(state.speedPenalty),
   })
   const shown = (pounds: number) =>
     fromPounds(pounds, unit).toLocaleString(i18n.language, { maximumFractionDigits: 1 })
   const reliefItem = load.relief ? definitions.get(load.relief.definitionId) : undefined
+  const heaviest = state.status === 'light' ? null : heaviestItems(stacks, definitions)
+  const names = heaviest?.stacks.map((stack) =>
+    stackName(stack, definitions.get(stack.definition_id)!, i18n.language),
+  )
   return (
-    <section className={`balance balance-${state.status}`} aria-labelledby="balance-title">
+    <section
+      className="balance page-card"
+      data-status={state.status}
+      aria-labelledby="balance-title"
+    >
       <div className="balance-head">
         <Text fw={600} id="balance-title">
           {t('inventory.load.title')}
@@ -83,6 +99,18 @@ export function Balance({
         <span style={{ left: at(state.thresholds.heavy) }}>{shown(state.thresholds.heavy)}</span>
         <span style={{ left: at(state.thresholds.max) }}>{shown(state.thresholds.max)}</span>
       </div>
+      {heaviest && names && (
+        <Text size="sm" className="balance-relief is-cause">
+          <Weight size={16} aria-hidden="true" />
+          <span className="user-copy">
+            {heaviest.outweighs
+              ? t('inventory.load.outweighs', { item: names[0] })
+              : t('inventory.load.heaviest', {
+                  items: new Intl.ListFormat(i18n.language).format(names),
+                })}
+          </span>
+        </Text>
+      )}
       {load.relief && (
         <Text size="sm" className="balance-relief">
           <Feather size={16} aria-hidden="true" />

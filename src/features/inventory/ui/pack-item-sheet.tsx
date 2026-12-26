@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { ActionIcon, Checkbox, Stack, Text, UnstyledButton } from '@mantine/core'
+import { ActionIcon, Button, Checkbox, Stack, Text } from '@mantine/core'
 import { Eye, EyeOff, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Drawer } from '@/shared/ui/overlays'
@@ -12,6 +12,7 @@ import { DiffList } from './change-diff'
 import { useItemDiff } from './item-diff'
 import { ItemReadout } from './item-readout'
 import './catalogue.css'
+import './item-sheet.css'
 
 /** The diff fields each kind of pack change covers ("details" is the rules as a whole). */
 const covers: Record<ItemDifference, readonly string[]> = {
@@ -120,15 +121,16 @@ export function PackItemSheet({
         after={t('pick.sheet.diffAfter')}
       />
       {!changing && (
-        <UnstyledButton
-          className="quiet-link pick-sheet-changed"
+        <Button
+          variant="subtle"
+          className="pick-sheet-changed"
           onClick={() => {
             toChanged.current = true
             onShowChanged()
           }}
         >
           {t('pick.sheet.seeChanged')}
-        </UnstyledButton>
+        </Button>
       )}
     </section>
   )
@@ -156,29 +158,27 @@ export function PackItemSheet({
           )}
         </span>
       )}
-      <UnstyledButton
-        className="quiet-link pick-sheet-hide"
+      <Button
+        variant="subtle"
+        className="pick-sheet-hide"
         disabled={busy}
+        leftSection={
+          row.hidden ? (
+            <Eye size={16} aria-hidden="true" />
+          ) : (
+            <EyeOff size={16} aria-hidden="true" />
+          )
+        }
         onClick={() => onHide(!row.hidden)}
       >
-        {row.hidden ? (
-          <Eye size={16} aria-hidden="true" />
-        ) : (
-          <EyeOff size={16} aria-hidden="true" />
-        )}
         {t(row.hidden ? 'pick.unhide' : row.held ? 'pick.sheet.hideHeld' : 'pick.hide')}
-      </UnstyledButton>
+      </Button>
     </div>
   )
   const body = (
     <Stack gap="md">
       {placement === 'pane' && foot}
-      <ItemReadout
-        item={item}
-        size={placement === 'pane' || !phone ? 132 : 96}
-        origin={pack}
-        lead={changed}
-      />
+      <ItemReadout item={item} origin={pack} lead={changed} />
       {placement !== 'pane' && foot}
     </Stack>
   )

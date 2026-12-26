@@ -1,0 +1,176 @@
+/* The page's shape while the app opens or a part loads. Its boxes are the ones of the real header,
+ * My campaigns and its cards: change them together. */
+
+/* The static markup of index.html carries the title in both languages. */
+html[lang='en'] .page-shape-title > [lang='es'],
+html:not([lang='en']) .page-shape-title > [lang='en'] {
+  display: none;
+}
+
+.page-frame-account {
+  width: 95px;
+  height: 44px;
+  border-radius: var(--r-2);
+  background: var(--leather-body);
+  box-shadow:
+    0 0 0 1px var(--leather-edge),
+    var(--leather-shadow);
+}
+
+.page-shape,
+.page-shape-cards {
+  display: grid;
+  gap: var(--mantine-spacing-xl);
+}
+/* A quick opening stays still; the pulse only says that a slow one goes on. */
+.page-shape [data-slot='skeleton'],
+.page-shape-cards [data-slot='skeleton'] {
+  animation-delay: 1s;
+}
+.page-shape .page-shape-title {
+  margin: 0;
+  font-family: var(--font-title);
+  font-size: var(
+    --mantine-h1-font-size,
+    2.125rem
+  ); /* style-ok: the heading before the theme is in */
+  font-weight: 500;
+  line-height: var(--mantine-h1-line-height, 1.3);
+  letter-spacing: -0.5px;
+}
+/* The shape has no word in the text's face: an unseen letter asks for it, so that it is there when the
+   application draws its first buttons and they do not change width a moment later. */
+.page-shape::before {
+  content: 'a';
+  position: absolute;
+  /* By its name: until the application runs, the page's own face is the system's. */
+  font-family: 'Inter Variable';
+  opacity: 0;
+  pointer-events: none;
+}
+.page-shape-create {
+  width: 185px;
+  max-width: 100%;
+  height: 44px;
+}
+.page-shape-row {
+  height: 3.75rem;
+  margin-block: 1px;
+  border-radius: 0;
+  background: none;
+  box-shadow:
+    0 -1px 0 var(--rule),
+    0 1px 0 var(--rule);
+}
+
+.page-shape-cards {
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--mantine-spacing-md);
+}
+.page-shape-card {
+  overflow: hidden;
+  border-radius: var(--r-3);
+  background: var(--page-body);
+  box-shadow: var(--page-lift);
+}
+.page-shape-cover {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 8;
+  max-height: 220px;
+  background: var(--app-raised);
+  fill: color-mix(in srgb, var(--app-hover) 70%, var(--app-raised));
+}
+.page-shape-cover path + path {
+  fill: var(--app-hover);
+}
+.page-shape-card-body {
+  display: grid;
+  align-content: start;
+  padding: 12px 12px 12px 16px;
+}
+/* Each bar sits in the middle of the line of text it stands for. */
+.page-shape-line {
+  height: 0.75rem;
+}
+.page-shape-line.is-name {
+  width: 62%;
+  height: 1rem;
+  margin-block: calc((var(--fs-h3) * 1.2 - 1rem) / 2);
+}
+.page-shape-line.is-role {
+  width: 22%;
+  margin-block: calc(2px + (0.875rem * 1.45 - 0.75rem) / 2) 0;
+}
+.page-shape-line.is-visit {
+  width: 48%;
+  margin-block: calc(2px + 0.875rem * 1.45 - 0.75rem) calc((0.875rem * 1.45 - 0.75rem) / 2);
+}
+.page-shape-open {
+  height: 44px;
+  margin-block-start: var(--mantine-spacing-sm);
+}
+
+.page-shape-heading {
+  width: min(14rem, 60%);
+  height: calc(var(--mantine-h1-font-size, 2.125rem) * 1.3);
+}
+.page-shape-block {
+  height: 9rem;
+}
+.page-shape-block.is-row {
+  height: 3.5rem;
+}
+
+main > .loading-words {
+  max-width: 24rem;
+  margin: 18vh auto 16px;
+  color: var(--app-muted);
+  text-align: center;
+}
+
+/* Until the campaign's name and its sections are known the header keeps their room. */
+.campaign-layout:not(.has-bottom-nav):has([data-shape='blocks']) .brand-emblem {
+  margin-inline: 2px;
+}
+.campaign-layout:not(.has-bottom-nav):has([data-shape='blocks']) .brand-copy::after {
+  content: '';
+  height: calc(0.875rem * 1.25);
+}
+
+@media (min-width: 48em) {
+  .page-shape-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .campaign-layout:not(.has-bottom-nav):has([data-shape='blocks']) .app-header::after {
+    content: '';
+    display: block;
+    height: 49px;
+    border-top: 1px solid var(--app-border);
+    background: var(--app-bg);
+  }
+}
+
+@media (max-width: 47.99em) {
+  .campaign-layout:not(.has-bottom-nav):has([data-shape='blocks'])::after {
+    content: '';
+    position: fixed;
+    z-index: 120;
+    inset: auto 0 0;
+    height: calc(var(--bottom-nav-h) + 1px + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--app-border);
+    background: var(--app-surface);
+  }
+}
+
+@media (max-width: 36em) {
+  .page-frame-account {
+    width: 44px;
+  }
+  .campaign-layout:not(.has-bottom-nav):has([data-shape='blocks']) .brand-emblem {
+    margin-inline: 4px;
+  }
+  .campaign-layout:not(.has-bottom-nav):has([data-shape='blocks']) .brand-copy::after {
+    content: none;
+  }
+}

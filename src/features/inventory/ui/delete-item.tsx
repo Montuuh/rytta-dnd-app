@@ -4,13 +4,17 @@ import { Alert, Button, Group, Loader, Stack, Text } from '@mantine/core'
 import { Modal } from '@/shared/ui/overlays'
 import { usePhone } from '@/shared/ui/use-viewport'
 import { useQuery } from '@tanstack/react-query'
-import { Backpack, Store, Trash2 } from 'lucide-react'
+import { Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/features/auth'
 import { definitionImpactQuery, useItemLifecycle } from '../api'
 import type { ItemDefinition } from '../domain/item'
-import { ItemIcon } from './item-icon'
+import { ItemThing } from './item-thing'
+import './catalogue.css'
 import { newRequestId } from '@/shared/lib/request-id'
+import { BackpackGlyph } from '@/shared/ui/glyphs/drawings/backpack'
+import { ShopGlyph } from '@/shared/ui/glyphs/drawings/shop'
+import { LoadError } from '@/shared/ui/load-error'
 
 /** Confirm a storeroom delete (soft archive) with what it touches: shops lose the listing,
  * satchels keep their units, open orders block it (RYT-032). */
@@ -58,10 +62,8 @@ export function DeleteItemDialog({
       closeButtonProps={{ 'aria-label': t('common.close'), size: 44 }}
     >
       <Stack gap="md">
-        <Group gap="sm" wrap="nowrap" align="flex-start">
-          <span className={`store-glyph rarity-${item.rarity}`} aria-hidden="true">
-            <ItemIcon icon={item.icon} imagePath={item.image_path} size={22} />
-          </span>
+        <Group gap="md" wrap="nowrap" align="center">
+          <ItemThing item={item} size={72} />
           <Text>{t('lifecycle.deleteBody')}</Text>
         </Group>
         {impact.isPending && (
@@ -70,18 +72,17 @@ export function DeleteItemDialog({
           </Text>
         )}
         {impact.isError && (
-          <Alert color="red" role="alert">
-            {t('lifecycle.impactError')}{' '}
-            <Button variant="subtle" onClick={() => void impact.refetch()}>
-              {t('common.retry')}
-            </Button>
-          </Alert>
+          <LoadError
+            look="line"
+            title={t('lifecycle.impactError')}
+            onRetry={() => void impact.refetch()}
+          />
         )}
         {data && (
-          <ul className="impact-list">
+          <ul className="item-impact">
             {data.listings.length > 0 && (
               <li>
-                <Store size={18} aria-hidden="true" />
+                <ShopGlyph size={20} aria-hidden="true" />
                 <span>
                   {t('lifecycle.impactShops', { count: data.listings.length })}{' '}
                   <span className="user-copy">
@@ -92,7 +93,7 @@ export function DeleteItemDialog({
             )}
             {data.holders > 0 && (
               <li>
-                <Backpack size={18} aria-hidden="true" />
+                <BackpackGlyph size={20} aria-hidden="true" />
                 <span>
                   {t('lifecycle.impactHolders', { count: data.holders, units: data.units })}
                 </span>
@@ -117,7 +118,7 @@ export function DeleteItemDialog({
         )}
         <Stack gap="xs">
           <Button
-            className="danger-solid"
+            color="red"
             size="md"
             aria-busy={archive.isPending}
             aria-disabled={archive.isPending || blocked || undefined}

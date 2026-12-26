@@ -1,6 +1,8 @@
 import { z } from 'zod'
 import type { AppSupabaseClient } from '@/shared/api/database.types'
 import { config } from '@/shared/lib/config'
+import type { CampaignCover } from '../domain/campaign'
+import { coverChangeSchema, storedCoverSchema, type CoverChange } from '../domain/campaign-cover'
 import {
   CampaignSettingsError,
   campaignRollSchema,
@@ -34,6 +36,12 @@ export type ListRollsOptions = {
  * same intent with the same id is safe; a new intent needs a new id. */
 export type CampaignSettingsRepository = {
   setPartyLevel(campaignId: string, level: number | null, requestId: string): Promise<number | null>
+  /** Null gives back the painting derived from the campaign; `previous` is what undo asks for. */
+  setCampaignCover(
+    campaignId: string,
+    cover: CampaignCover | null,
+    requestId: string,
+  ): Promise<CoverChange>
   setDiceSettings(
     campaignId: string,
     settings: DiceSettings,
@@ -58,6 +66,15 @@ export function createCampaignSettingsRepository(
       })
       check(error)
       return partyLevelSchema.nullable().parse(data)
+    },
+    async setCampaignCover(campaignId, cover, requestId) {
+      const { data, error } = await client.rpc('set_campaign_cover', {
+        target_campaign: z.uuid().parse(campaignId),
+        new_cover: storedCoverSchema.parse(cover),
+        request_id: z.uuid().parse(requestId),
+      })
+      check(error)
+      return coverChangeSchema.parse(data)
     },
     async setDiceSettings(campaignId, settings, requestId) {
       const values = diceSettingsSchema.parse(settings)
@@ -135,6 +152,8 @@ async function repository() {
 
 export const setPartyLevel: CampaignSettingsRepository['setPartyLevel'] = async (...args) =>
   (await repository()).setPartyLevel(...args)
+export const setCampaignCover: CampaignSettingsRepository['setCampaignCover'] = async (...args) =>
+  (await repository()).setCampaignCover(...args)
 export const setDiceSettings: CampaignSettingsRepository['setDiceSettings'] = async (...args) =>
   (await repository()).setDiceSettings(...args)
 export const applyLevelUp: CampaignSettingsRepository['applyLevelUp'] = async (input) =>

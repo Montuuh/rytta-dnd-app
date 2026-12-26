@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { goldPayload, planGold, splitEvenly, type GoldDraft, type Person } from './gold'
+import {
+  goldPayload,
+  movementPageSchema,
+  planGold,
+  riverOf,
+  splitEvenly,
+  type GoldDraft,
+  type Person,
+} from './gold'
+import { riverLevelSchema } from './snapshot'
 
 const people: Person[] = [
   { id: 'b', name: 'Bera', gold: 100 },
@@ -85,6 +94,60 @@ describe('RYT-211 planning a movement', () => {
     expect(goldPayload(charge, planGold(charge, people).rows, {})).toEqual({
       lines: [{ character_id: 'a', amount: 10 }],
       reason: 'Quest',
+    })
+  })
+})
+
+describe('RYT-247 reading the journal', () => {
+  it('parses a starting kit row', () => {
+    const page = movementPageSchema.parse({
+      movements: [
+        {
+          id: 'm1',
+          character_id: 'a',
+          character_name: 'Arin',
+          delta: 19,
+          balance_after: 19,
+          kind: 'starting',
+          reason: 'Guerrero · Soldado',
+          group_id: 'k1',
+          reverses_group: null,
+          reconstructed: false,
+          created_at: '2027-02-14T12:00:00Z',
+          undone: false,
+        },
+      ],
+      next_before: null,
+    })
+    expect(page.movements[0]!.kind).toBe('starting')
+  })
+
+  it('reads gold put in the stash, and a campaign without a party level (RYT-265)', () => {
+    const level = {
+      level: null,
+      from: null,
+      to: null,
+      sources: { award: 10, loot: 5, sale: 0, manual_in: 0 },
+      sinks: { purchase: 0, charge: 0, manual_out: 1 },
+      transfers: 0,
+    }
+    expect(riverLevelSchema.parse(level).level).toBeNull()
+    const stash = {
+      gold: 146,
+      holdings: [],
+      river: [{ from: null, loot: 120, sale: 25.5, manual_in: 3, manual_out: 5 }],
+      reward_groups: 1,
+    }
+    const [read] = riverOf({ river: [level], stash })
+    expect(read).toMatchObject({
+      sources: { award: 10, loot: 125, sale: 25.5, manual_in: 3 },
+      sinks: { manual_out: 6 },
+    })
+    expect(riverOf({ river: [level] })).toEqual([level])
+    expect(
+      riverOf({ river: [{ ...level, from: '2026-12-01T00:00:00Z' }], stash })[0],
+    ).toMatchObject({
+      sources: { loot: 5 },
     })
   })
 })

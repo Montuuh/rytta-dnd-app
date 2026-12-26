@@ -1,7 +1,6 @@
 import { useContext, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ActionIcon,
-  Alert,
   Button,
   Checkbox,
   Loader,
@@ -12,7 +11,7 @@ import {
   TextInput,
   UnstyledButton,
 } from '@mantine/core'
-import { useElementSize } from '@mantine/hooks'
+import { useElementSize, useMergedRef } from '@mantine/hooks'
 import {
   Ban,
   Check,
@@ -21,12 +20,9 @@ import {
   Ellipsis,
   Eye,
   EyeOff,
-  Library,
-  Package,
   PackageCheck,
   Search,
   SlidersHorizontal,
-  Swords,
   Undo2,
   X,
 } from 'lucide-react'
@@ -67,9 +63,18 @@ import {
   type Ticks,
 } from '../domain/pack-choice'
 import { itemPackTitle } from '../domain/pack-items'
-import { ItemIcon } from './item-icon'
+import { ItemNote } from './item-note'
+import { ItemThing } from './item-thing'
 import { PackItemSheet } from './pack-item-sheet'
 import { RemovalConfirm } from './removal-confirm'
+import { BookshelfGlyph } from '@/shared/ui/glyphs/drawings/bookshelf'
+import { ChestGlyph } from '@/shared/ui/glyphs/drawings/chest'
+import { CrossedSwordsGlyph } from '@/shared/ui/glyphs/drawings/crossed-swords'
+import { RarityMark } from '@/shared/ui/rarity-mark'
+import { LoadError } from '@/shared/ui/load-error'
+import { tabRow } from '@/shared/ui/tab-row'
+import { footRoom } from '@/shared/ui/foot-room'
+import '@/shared/ui/rows.css'
 import './pack-choice.css'
 
 /** The rail and the column rows need this much of the panel, in rem so larger text keeps a
@@ -136,6 +141,7 @@ export function PackChoice({
   const lastTicked = useRef<string | null>(null)
   const searchRef = useRef<HTMLInputElement>(null)
   const barRef = useRef<HTMLDivElement>(null)
+  const barFoot = useMergedRef(barRef, footRoom)
   /** When the control that had focus is gone (a row hidden away), focus lands on `fallback`, else
    *  on the bar's first button, else on the search field. After a write it always moves there:
    *  the button that started it (Apply, Undo, Remove in the dialog) is gone. */
@@ -450,14 +456,7 @@ export function PackChoice({
       </Text>
     )
   if (catalogue.isError)
-    return (
-      <Alert color="red" role="alert" mt="md">
-        {t('query.error')}{' '}
-        <Button variant="subtle" onClick={() => void catalogue.refetch()}>
-          {t('common.retry')}
-        </Button>
-      </Alert>
-    )
+    return <LoadError error={catalogue.error} onRetry={() => void catalogue.refetch()} />
   if (packs.length === 0)
     return (
       <Stack gap="xs" align="flex-start" role="status" mt="md">
@@ -466,7 +465,7 @@ export function PackChoice({
           component={Link}
           to={`/campaign/${campaignId}/members?panel=content`}
           variant="light"
-          leftSection={<Library size={16} aria-hidden="true" />}
+          leftSection={<BookshelfGlyph size={18} aria-hidden="true" />}
         >
           {t('items.import.choosePacks')}
         </Button>
@@ -501,7 +500,13 @@ export function PackChoice({
           : null
   const bar =
     barMode || failed ? (
-      <div className="pick-bar" role="region" aria-label={t('pick.barLabel')} ref={barRef}>
+      <div
+        className="pick-bar"
+        role="region"
+        aria-label={t('pick.barLabel')}
+        data-page-foot=""
+        ref={barFoot}
+      >
         {failed && (
           <Text size="sm" c="red" role="alert" className="pick-bar-error">
             {t(
@@ -602,7 +607,12 @@ export function PackChoice({
           )}
         </div>
         {!wide && presetsBlock}
-        <div className="pick-shows" role="group" aria-label={t('pick.showLabel')}>
+        <div
+          ref={tabRow}
+          className="pick-shows key-strip"
+          role="group"
+          aria-label={t('pick.showLabel')}
+        >
           {(['all', 'held', 'changed', 'hidden'] as const)
             .filter(
               (show) =>
@@ -611,7 +621,6 @@ export function PackChoice({
             .map((show) => (
               <UnstyledButton
                 key={show}
-                className="store-category"
                 aria-pressed={filter.show === show}
                 onClick={() => {
                   setFilter({ ...filter, show })
@@ -881,7 +890,6 @@ function PickRow({
     row.item.costCp > 0
       ? t('store.value', { value: formatGp(cpToGp(row.item.costCp) ?? 0, i18n.language) })
       : null
-  const rarity = t(`inventory.rarity.${row.item.rarity ?? 'common'}`)
   const state = changing
     ? t('pick.changes', {
         list: row.differences
@@ -894,7 +902,7 @@ function PickRow({
   const fateKind = changing ? 'changed' : row.hidden && !row.held ? 'hidden' : fate
   const fateTag =
     wide || (fateKind !== 'stays' && fateKind !== 'none') ? (
-      <span className="pick-fate store-meta-part" data-fate={fateKind}>
+      <span className="pick-fate" data-fate={fateKind}>
         {state}
       </span>
     ) : null
@@ -935,28 +943,32 @@ function PickRow({
         aria-expanded={open}
         onClick={() => onOpen(row.key)}
       >
-        <ItemIcon
-          icon={row.item.icon}
-          size={40}
-          basicKey={row.key}
-          category={row.item.category}
-          frame={`store-glyph rarity-${row.item.rarity ?? 'common'}`}
-        />
+        <span className="rows-face" aria-hidden="true">
+          <ItemThing
+            item={{
+              icon: row.item.icon,
+              category: row.item.category,
+              basic_key: row.key,
+              image_path: null,
+            }}
+            size={44}
+          />
+        </span>
         <span className="pick-row-body">
           <span className="pick-row-name user-copy">{name}</span>
           {wide ? null : (
             <span className="pick-row-meta">
               {/* On phones a pending change leads the second line, so the name keeps its room. */}
               {fateTag}
-              {[row.item.rarity ? rarity : null, price, pack].filter(Boolean).map((part) => (
-                <span key={part} className="store-meta-part user-copy">
-                  {part}
-                </span>
-              ))}
+              <ItemNote rarity={row.item.rarity ?? 'common'} parts={[price, pack]} />
             </span>
           )}
         </span>
-        {wide && !compact && <span className="pick-cell">{rarity}</span>}
+        {wide && !compact && (
+          <span className="pick-cell">
+            <RarityMark rarity={row.item.rarity ?? 'common'} />
+          </span>
+        )}
         {wide && !compact && <span className="pick-cell pick-num">{price ?? '—'}</span>}
         {wide && !compact && pack !== null && <span className="pick-cell user-copy">{pack}</span>}
         {wide && fateTag}
@@ -1008,15 +1020,19 @@ function Presets({
 }) {
   const { t } = useTranslation()
   const tiles = [
-    { preset: 'basic' as const, icon: Package },
-    { preset: 'armory' as const, icon: Swords },
+    { preset: 'basic' as const, icon: ChestGlyph },
+    { preset: 'armory' as const, icon: CrossedSwordsGlyph },
     { preset: 'mundane' as const, icon: Ban },
   ]
   return (
     <div className="pick-presets" data-wide={wide || undefined}>
       {tiles.map(({ preset, icon: Icon }) => (
-        <UnstyledButton key={preset} className="pick-preset" onClick={() => onPreset(preset)}>
-          <Icon size={18} aria-hidden="true" />
+        <UnstyledButton
+          key={preset}
+          className="btn btn-leather pick-preset"
+          onClick={() => onPreset(preset)}
+        >
+          <Icon size={22} aria-hidden="true" />
           <span>
             <span className="pick-preset-name">{t(`pick.preset.${preset}`)}</span>
             <span className="pick-preset-hint">{t(`pick.preset.${preset}Hint`)}</span>
@@ -1025,7 +1041,7 @@ function Presets({
       ))}
       <Menu position="bottom-start" withinPortal>
         <Menu.Target>
-          <UnstyledButton className="pick-preset" aria-haspopup="menu">
+          <UnstyledButton className="btn btn-leather pick-preset" aria-haspopup="menu">
             <PackageCheck size={18} aria-hidden="true" />
             <span>
               <span className="pick-preset-name">{t('pick.preset.pack')}</span>

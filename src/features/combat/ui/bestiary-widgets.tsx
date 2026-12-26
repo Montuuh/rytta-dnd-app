@@ -1,6 +1,6 @@
 import { useId, useState, type KeyboardEvent, type ReactNode, type Ref } from 'react'
-import { ActionIcon, NumberInput } from '@mantine/core'
-import { Bookmark, Check, Minus, Plus, type LucideIcon } from 'lucide-react'
+import { NumberInput } from '@mantine/core'
+import { Bookmark, type LucideIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import {
   challengeRatings,
@@ -9,7 +9,7 @@ import {
   type CreatureSize,
   type CreatureType,
 } from '@/features/bestiary'
-import { useLongPress } from '@/shared/ui/use-long-press'
+import { StepKey, StepRow } from '@/shared/ui/step-row'
 import { typeGlyphs } from './bestiary-glyphs'
 import { Token } from './token'
 import './bestiary-widgets.css'
@@ -17,7 +17,7 @@ import './bestiary-widgets.css'
 /**
  * Bestiary instruments (RYT-051): the tabletop vocabulary the bestiary uses instead of generic
  * pills, segmented controls and selects. Every choice is a native radio or checkbox inside a
- * painted label (keyboard, forms and screen readers work as usual); numbers are dials with
+ * key that stays down (keyboard, forms and screen readers work as usual); numbers are dials with
  * 44px steppers (hold for ±5) around a typed field.
  */
 
@@ -48,8 +48,8 @@ export function FavouriteMark({ size = 18 }: { size?: number }) {
 type TileOption<T extends string> = { value: T; content: ReactNode; disabled?: boolean }
 
 /**
- * A fieldset of painted tiles. `multiple` uses checkboxes, otherwise radios (arrow keys move the
- * choice). The checked tile has an accent border and a check seal, never colour alone.
+ * A fieldset of keys. `multiple` uses checkboxes, otherwise radios (arrow keys move the choice).
+ * What is chosen stays down with a line under it, never colour alone.
  */
 export function TileGroup<T extends string>(
   props: {
@@ -57,14 +57,13 @@ export function TileGroup<T extends string>(
     options: TileOption<T>[]
     className?: string
     hideLegend?: boolean
-    seal?: boolean
   } & (
     | { multiple: true; value: readonly T[]; onChange: (value: T[]) => void }
     | { multiple?: false; value: T; onChange: (value: T) => void }
   ),
 ) {
   const name = useId()
-  const { legend, options, className, hideLegend, seal = true } = props
+  const { legend, options, className, hideLegend } = props
   const checked = (value: T) =>
     props.multiple ? props.value.includes(value) : props.value === value
   return (
@@ -95,11 +94,6 @@ export function TileGroup<T extends string>(
               }}
             />
             {option.content}
-            {seal && (
-              <span className="bst-tile-seal" aria-hidden="true">
-                <Check size={12} strokeWidth={3} />
-              </span>
-            )}
           </label>
         ))}
       </div>
@@ -109,7 +103,7 @@ export function TileGroup<T extends string>(
 
 /** Creature types as glyph tiles. */
 export function TypeTiles(
-  props: { legend: ReactNode; compact?: boolean } & (
+  props: { legend: ReactNode } & (
     | { multiple: true; value: readonly CreatureType[]; onChange: (value: CreatureType[]) => void }
     | { multiple?: false; value: CreatureType; onChange: (value: CreatureType) => void }
   ),
@@ -121,19 +115,16 @@ export function TypeTiles(
       value: type,
       content: (
         <span className="bst-type">
-          <span className="bst-type-glyph" aria-hidden="true">
-            <Icon size={18} />
-          </span>
+          <Icon size={22} aria-hidden="true" />
           <span className="bst-type-name">{t(`bestiary.type.${type}`)}</span>
         </span>
       ),
     }
   })
-  const className = `bst-type-tiles${props.compact ? ' is-compact' : ''}`
   return props.multiple ? (
     <TileGroup
       legend={props.legend}
-      className={className}
+      className="bst-type-tiles"
       options={options}
       multiple
       value={props.value}
@@ -142,7 +133,7 @@ export function TypeTiles(
   ) : (
     <TileGroup
       legend={props.legend}
-      className={className}
+      className="bst-type-tiles"
       options={options}
       value={props.value}
       onChange={props.onChange}
@@ -232,35 +223,6 @@ export function SideToggle({
   )
 }
 
-function StepButton({
-  label,
-  disabled,
-  onStep,
-  children,
-}: {
-  label: string
-  disabled: boolean
-  onStep: (by: 1 | 5) => void
-  children: ReactNode
-}) {
-  const press = useLongPress(
-    () => onStep(1),
-    () => onStep(5),
-  )
-  return (
-    <ActionIcon
-      variant="subtle"
-      size={44}
-      className="bst-dial-step"
-      disabled={disabled}
-      aria-label={label}
-      {...press}
-    >
-      {children}
-    </ActionIcon>
-  )
-}
-
 /**
  * A number dial: the typed value in a large serif face between 44px steppers. A short press
  * steps by one, holding a stepper steps by five.
@@ -278,6 +240,7 @@ export function NumberDial({
   ariaLabel,
   className,
   step: increment = 1,
+  decimals = false,
   commitOnBlur = false,
 }: {
   label: ReactNode
@@ -293,10 +256,12 @@ export function NumberDial({
   autoFocus?: boolean
   className?: string
   step?: number
+  /** One decimal place, written with the language's separator (distances in metres). */
+  decimals?: boolean
   /** Keep a typed value local until Enter or focus leaves the dial. Buttons commit immediately. */
   commitOnBlur?: boolean
 }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const [draft, setDraft] = useState<number | string | null>(null)
   const displayed = draft ?? value
   const name = ariaLabel ?? (typeof label === 'string' ? label : '')
@@ -321,7 +286,9 @@ export function NumberDial({
       classNames={{ input: 'bst-dial-input', label: 'bst-dial-label' }}
       hideControls
       step={increment}
-      allowDecimal={false}
+      allowDecimal={decimals}
+      decimalScale={decimals ? 1 : undefined}
+      decimalSeparator={decimals ? ((1.1).toLocaleString(i18n.language)[1] ?? '.') : undefined}
       min={min}
       max={max}
       clampBehavior="blur"
@@ -349,27 +316,27 @@ export function NumberDial({
             }
           : undefined
       }
-      leftSectionWidth={48}
-      rightSectionWidth={48}
+      leftSectionWidth={46}
+      rightSectionWidth={46}
       leftSectionPointerEvents="all"
       rightSectionPointerEvents="all"
       leftSection={
-        <StepButton
+        <StepKey
+          by={-1}
           label={t('bestiary.dial.less', { label: name })}
-          disabled={current <= min}
-          onStep={(by) => step(-by)}
-        >
-          <Minus size={18} aria-hidden="true" />
-        </StepButton>
+          off={current <= min}
+          onStep={() => step(-1)}
+          onHold={() => step(-5)}
+        />
       }
       rightSection={
-        <StepButton
+        <StepKey
+          by={1}
           label={t('bestiary.dial.more', { label: name })}
-          disabled={current >= max}
-          onStep={(by) => step(by)}
-        >
-          <Plus size={18} aria-hidden="true" />
-        </StepButton>
+          off={current >= max}
+          onStep={() => step(1)}
+          onHold={() => step(5)}
+        />
       }
     />
   )
@@ -427,18 +394,24 @@ export function CrDial({
       <span className="bst-tiles-legend" id={labelId}>
         {label}
       </span>
-      <div className="bst-cr-dial-row">
-        <StepButton
-          label={t('bestiary.dial.less', { label })}
-          disabled={at === 0}
-          onStep={(by) => go(at - (by === 5 ? 4 : 1))}
-        >
-          <Minus size={18} aria-hidden="true" />
-        </StepButton>
+      <StepRow
+        less={{
+          label: t('bestiary.dial.less', { label }),
+          off: at === 0,
+          onStep: () => go(at - 1),
+          onHold: () => go(at - 4),
+        }}
+        more={{
+          label: t('bestiary.dial.more', { label }),
+          off: at === last,
+          onStep: () => go(at + 1),
+          onHold: () => go(at + 4),
+        }}
+      >
         <div
           role="spinbutton"
           tabIndex={0}
-          className="bst-cr-dial-value"
+          className="amount-value"
           aria-labelledby={labelId}
           aria-describedby={description ? descId : undefined}
           aria-valuemin={0}
@@ -449,14 +422,7 @@ export function CrDial({
         >
           {text}
         </div>
-        <StepButton
-          label={t('bestiary.dial.more', { label })}
-          disabled={at === last}
-          onStep={(by) => go(at + (by === 5 ? 4 : 1))}
-        >
-          <Plus size={18} aria-hidden="true" />
-        </StepButton>
-      </div>
+      </StepRow>
       <div className="bst-cr-ladder" aria-hidden="true">
         <span className="bst-cr-ladder-fill" style={{ width: `${(at / last) * 100}%` }} />
       </div>

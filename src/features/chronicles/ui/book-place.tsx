@@ -1,10 +1,12 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { Alert, Button, Group, Loader, Spoiler, Stack, Text, VisuallyHidden } from '@mantine/core'
+import { Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { lazyPart } from '@/shared/lib/failed-parts'
+import { Alert, Button, Group, Loader, Spoiler, Stack, Text } from '@mantine/core'
 import { useReducedMotion } from '@mantine/hooks'
 import { notifications } from '@mantine/notifications'
 import { Flag, GitBranchPlus, History, ListOrdered, RefreshCw, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router'
+import { EmptyPage } from '@/shared/ui/empty-page'
 import { Drawer } from '@/shared/ui/overlays'
 import { focusWhenReady } from '@/shared/ui/focus-when-ready'
 import { openerOf } from '@/shared/ui/opener'
@@ -36,7 +38,7 @@ import {
 } from '../domain/book'
 import { episodeLimits, type Chronicle, type Person } from '../domain/chronicle'
 import { useOpenEpisodes } from './episodes-context'
-import { BookIndex } from './book-index'
+import { BookIndex, RemovedChapters } from './book-index'
 import { useLiveTools, useProseAvailable } from './live-context'
 import { ChapterProse, ProseButton } from './live-prose'
 import { SessionNotes } from './live-session-notes'
@@ -46,18 +48,20 @@ import { useChapterNotes, useNotesShown } from './book-note-rows'
 import { WorldChangesList, WorldDialogs, type WorldAction } from './book-world'
 import { useFactUndo, useFulfil } from './use-world-writes'
 import { useBookWorld } from './use-book-world'
+import { useTick } from './use-tick'
 import { BookBody, BookCompare, type BookContext } from './book-render'
 import { useBookFailed, useUndoNotice } from './feedback'
+import { PenAsked, PenNotice } from './pen-notice'
 import { PersonCard } from './person-card'
 import { PictureImage } from './picture-thumb'
 import { RedactButton } from './redact-button'
 import { authorName } from './words'
-import '@fontsource-variable/literata/wght.css'
-import '@fontsource-variable/literata/wght-italic.css'
 import './book.css'
 import { useMissingLink } from './missing-link'
+import { PartBoundary } from '@/shared/ui/part-boundary'
+import { footRoom } from '@/shared/ui/foot-room'
 
-const BookEditor = lazy(() => import('./book-editor'))
+const BookEditor = lazyPart(() => import('./book-editor'))
 
 const today = () => new Intl.DateTimeFormat('en-CA').format(new Date())
 
@@ -162,6 +166,27 @@ export function BookPlace({
       today={liveTools ? { current: slip, onOpen: () => open('session') } : null}
     />
   )
+  const nothing = !slip && entries.length === 0
+  // The index left with the last chapter: when one comes back it does not open by itself.
+  if (nothing && contents) setContents(false)
+  const empty = (
+    <>
+      <EmptyPage painting="empty-pages/book" title={t('book.empty')}>
+        <Button loading={creating} onClick={() => void create()}>
+          {t('book.writeFirst')}
+        </Button>
+        {liveTools && (
+          <Button variant="default" onClick={() => open('session')}>
+            {t('live.today')}
+          </Button>
+        )}
+      </EmptyPage>
+      {/* The index has them; here there is none, or it is folded away. */}
+      {(nothing || (folded && !contents)) && <RemovedChapters dm={data.dm} onOpen={open} />}
+    </>
+  )
+  // A book with nothing in it has no index beside it; one with parts alone keeps it.
+  if (nothing) return <div className="chr-book-none">{empty}</div>
   const contentsButton = folded ? (
     <button
       type="button"
@@ -206,19 +231,7 @@ export function BookPlace({
             onReload={() => void book.refetch()}
           />
         ) : (
-          <div className="chr-book-page">
-            <div className="chr-book-empty">
-              <p>{t('book.empty')}</p>
-              <Button loading={creating} onClick={() => void create()}>
-                {t('book.writeFirst')}
-              </Button>
-              {liveTools && (
-                <Button variant="subtle" color="gray" onClick={() => open('session')}>
-                  {t('live.today')}
-                </Button>
-              )}
-            </div>
-          </div>
+          empty
         )}
       </div>
       {folded && (
@@ -237,16 +250,6 @@ export function BookPlace({
       )}
     </div>
   )
-}
-
-function useTick(active: boolean) {
-  const [now, setNow] = useState(() => Date.now())
-  useEffect(() => {
-    if (!active) return
-    const id = window.setInterval(() => setNow(Date.now()), 1000)
-    return () => window.clearInterval(id)
-  }, [active])
-  return now
 }
 
 function ChapterView({
@@ -468,7 +471,21 @@ function ChapterView({
   return (
     <>
       {!shown ? (
-        page.isPending ? (
+        page.isPending && page.fetchStatus === 'paused' ? (
+          // The index is here and the chapter is not: what is known of it, and why there is no more.
+          <article className="chr-book-page" aria-labelledby={`chr-book-title-${chapter.id}`}>
+            <div className="chr-book-pagebar">{bar}</div>
+            <header className="chr-book-head">
+              <span className="chr-book-numeral">{numeral}</span>
+              <h2 id={`chr-book-title-${chapter.id}`} className="user-copy">
+                {chapter.title.trim() || t('book.untitled')}
+              </h2>
+              {chapter.summary.trim() && <ChapterSummary text={chapter.summary} />}
+            </header>
+            <div className="chr-book-rule" aria-hidden="true" />
+            <Text role="status">{t('book.chapterOffline')}</Text>
+          </article>
+        ) : page.isPending ? (
           <Loader aria-label={t('common.loading')} />
         ) : (
           <Alert color="red" role="alert">
@@ -481,84 +498,68 @@ function ChapterView({
           </Alert>
         )
       ) : writing ? (
-        <Suspense fallback={<Loader aria-label={t('common.loading')} />}>
-          <BookEditor
-            key={`${shown.id}:${epoch}`}
-            page={shown}
-            me={me}
-            people={chronicle.people}
-            phone={phone}
-            world={context.world}
-            episode={episode}
-            dm={book.dm}
-            onMention={(id) => showCard(id)}
-            onWorld={(kind, who) =>
-              kind === 'thread' ? openAction({ kind, person: who }) : showCard(who.id, kind)
-            }
-            focusTitle={focusTitle}
-            numeral={numeral}
-            bar={
-              <>
-                {bar}
-                {canProse && !prose && <ProseButton onClick={() => setProse(true)} />}
-              </>
-            }
-            proposing={prose && proposing}
-            notice={(flush) => (
-              <>
-                {prose && (
-                  <ChapterProse
-                    chapterId={chapter.id}
-                    flush={flush}
-                    snapshot={snapshot}
-                    context={context}
-                    onUse={applyProse}
-                    onProposing={setProposing}
-                    onClose={() => {
-                      setProse(false)
-                      setProposing(false)
-                    }}
-                  />
-                )}
-                {pen.askedBy ? (
-                  <div className="chr-book-pen" role="status">
-                    <span className="chr-book-pen-who user-copy">
-                      {t('book.askedYou', { name: authorName(t, pen.askedBy) })}
-                    </span>
-                    <span className="chr-book-pen-actions">
-                      <Button
-                        variant="default"
-                        size="compact-md"
-                        mih={44}
-                        onClick={async () => {
-                          if (!(await flush())) return
-                          leaving.current = true
-                          await act('release')
-                        }}
-                      >
-                        {t('book.give')}
-                      </Button>
-                      <Button
-                        variant="subtle"
-                        size="compact-md"
-                        mih={44}
-                        onClick={() => void act('keep')}
-                      >
-                        {t('book.keep')}
-                      </Button>
-                    </span>
-                  </div>
-                ) : null}
-              </>
-            )}
-            onDone={() => {
-              leaving.current = true
-              focusNext.current = `chr-book-write-${chapter.id}`
-              onWritten()
-            }}
-            onLost={lost}
-          />
-        </Suspense>
+        <PartBoundary look="panel">
+          <Suspense fallback={<Loader aria-label={t('common.loading')} />}>
+            <BookEditor
+              key={`${shown.id}:${epoch}`}
+              page={shown}
+              me={me}
+              people={chronicle.people}
+              phone={phone}
+              world={context.world}
+              episode={episode}
+              dm={book.dm}
+              onMention={(id) => showCard(id)}
+              onWorld={(kind, who) =>
+                kind === 'thread' ? openAction({ kind, person: who }) : showCard(who.id, kind)
+              }
+              focusTitle={focusTitle}
+              numeral={numeral}
+              bar={
+                <>
+                  {bar}
+                  {canProse && !prose && <ProseButton onClick={() => setProse(true)} />}
+                </>
+              }
+              proposing={prose && proposing}
+              notice={(flush) => (
+                <>
+                  {prose && (
+                    <ChapterProse
+                      chapterId={chapter.id}
+                      flush={flush}
+                      snapshot={snapshot}
+                      context={context}
+                      onUse={applyProse}
+                      onProposing={setProposing}
+                      onClose={() => {
+                        setProse(false)
+                        setProposing(false)
+                      }}
+                    />
+                  )}
+                  {pen.askedBy ? (
+                    <PenAsked
+                      by={pen.askedBy}
+                      onGive={async () => {
+                        if (!(await flush())) return
+                        leaving.current = true
+                        await act('release')
+                      }}
+                      onKeep={() => void act('keep')}
+                    />
+                  ) : null}
+                </>
+              )}
+              onDone={() => {
+                leaving.current = true
+                focusNext.current = `chr-book-write-${chapter.id}`
+                onWritten()
+              }}
+              onLost={lost}
+            />
+          </Suspense>
+        </PartBoundary>
       ) : (
         <ReadPage
           page={shown}
@@ -943,70 +944,6 @@ function ReadPage({
   )
 }
 
-/** Someone else holds the pen (L6 A): ask for the turn, or take it after two minutes. */
-function PenNotice({
-  id,
-  pen,
-  chapter,
-  dm,
-  writer,
-  onTake,
-  onAsk,
-}: {
-  id: string
-  pen: PenState
-  chapter: Chapter
-  dm: boolean
-  writer: string
-  onTake: () => void
-  onAsk: () => void
-}) {
-  const { t } = useTranslation()
-  const seconds = Math.ceil(pen.takeIn / 1000)
-  const wait = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
-  const free = pen.idle || (pen.asked && pen.takeIn === 0)
-  const line = pen.asked
-    ? pen.takeIn > 0
-      ? t('book.askedWait', { time: wait })
-      : t('book.askedReady')
-    : chapter.request
-      ? t('book.otherAsked', { name: authorName(t, chapter.request.by) })
-      : null
-  const who = t(pen.idle ? 'book.writingIdle' : 'book.writing', { name: writer })
-  // The live region says what changed; the clock ticks outside it so it is not read every second.
-  const spoken = [
-    who,
-    pen.asked
-      ? t(pen.takeIn > 0 ? 'book.askedPending' : 'book.askedReady')
-      : chapter.request
-        ? t('book.otherAsked', { name: authorName(t, chapter.request.by) })
-        : null,
-  ]
-    .filter(Boolean)
-    .join('. ')
-  return (
-    <div className="chr-book-pen" id={id} tabIndex={-1}>
-      <VisuallyHidden role="status">{spoken}</VisuallyHidden>
-      <span className="chr-book-pen-who user-copy" aria-hidden="true">
-        {who}
-        {line && <small>{line}</small>}
-      </span>
-      <span className="chr-book-pen-actions">
-        {!pen.asked && !pen.idle && (
-          <Button variant="default" size="compact-md" mih={44} onClick={onAsk}>
-            {t('book.ask')}
-          </Button>
-        )}
-        {(free || dm) && (
-          <Button variant="default" size="compact-md" mih={44} onClick={onTake}>
-            {t('book.takeNow')}
-          </Button>
-        )}
-      </span>
-    </div>
-  )
-}
-
 /** The page with an older version's changes marked in place (L7 A). */
 function Compare({
   page,
@@ -1110,7 +1047,7 @@ function CompareBar({
   const { t } = useTranslation()
   const restore = useRestore(page)
   return (
-    <div className="chr-book-comparebar">
+    <div className="chr-book-comparebar" data-page-foot="" ref={footRoom}>
       {busy ? (
         <Text size="sm" c="dimmed" mr="auto">
           {t('book.versionBusy', { name: busy })}

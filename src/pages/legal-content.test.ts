@@ -64,9 +64,9 @@ describe('legal content', () => {
     expect(legalEs['legal.terms.law.p1']).not.toContain('pendiente')
   })
 
-  it('is published, effective 2026-11-26 after the RYT-147 and RYT-128 privacy update', () => {
+  it('is published, effective 2026-12-23 after the RYT-263 and RYT-264 privacy update', () => {
     expect(LEGAL_DRAFT).toBe(false)
-    expect(LEGAL_EFFECTIVE_DATE).toBe('2026-11-26')
+    expect(LEGAL_EFFECTIVE_DATE).toBe('2026-12-23')
     expect(fill(legalEs['legal.effective'], { date: '17 de noviembre de 2026' })).toBe(
       'En vigor desde el 17 de noviembre de 2026',
     )

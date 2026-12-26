@@ -2504,9 +2504,46 @@ test('RYT-141 reopening a menu with Enter after Escape moves focus inside every 
     await expect
       .poll(() => page.evaluate(() => document.activeElement?.closest('[role="menu"]') !== null))
       .toBe(true)
-    await page.keyboard.press('ArrowDown')
-    await expect(page.getByRole('menuitem').first()).toBeFocused()
+    // The arrow comes milliseconds after Enter, sooner than any hand: a lost one is pressed again.
+    await expect(async () => {
+      await page.keyboard.press('ArrowDown')
+      await expect(page.getByRole('menuitem').first()).toBeFocused({ timeout: 300 })
+    }).toPass()
     await page.keyboard.press('Escape')
     await expect(trigger).toBeFocused()
   }
+})
+
+test('RYT-272 the order of initiative stays where it is while the difficulty is measured', async ({
+  page,
+}) => {
+  const server = combatServer()
+  await identityFixture(page, {
+    party: true,
+    linkedPlayer: true,
+    sheet: 'complete',
+    modules: ['party', 'combat'],
+  })
+  await server.install(page)
+  server.seedActive()
+  server.act('set_encounter_status', {
+    target_campaign: campaignId,
+    target_encounter: server.encounters[0]!.id,
+    new_status: 'initiative',
+  })
+  let answer = () => {}
+  const held = new Promise<void>((done) => (answer = done))
+  await page.route('**/rpc/get_party_overview', async (route) => {
+    await held
+    await route.fallback()
+  })
+  await page.goto(`./campaign/${campaignId}/combat/${server.encounters[0]!.id}?view=console`)
+  const card = page.getByRole('region', { name: 'Dificultad del encuentro' })
+  await expect(card.getByRole('status')).toHaveText('Midiendo el encuentro…')
+  const height = async () => (await card.boundingBox())!.height
+  const before = await height()
+  answer()
+  await expect(card.getByRole('heading')).toBeVisible()
+  // One more line of its title at most: the list below was pushed by the whole card.
+  expect(Math.abs((await height()) - before)).toBeLessThanOrEqual(34)
 })

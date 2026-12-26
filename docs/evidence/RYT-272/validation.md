@@ -14,3 +14,11 @@ Checks, reviews and what was not verified: [RYT-270](../RYT-270/validation.md).
 
 Left, recorded by the UI review as minor: four ways of saying that something loads; at 360px a name of eleven letters may still break in
 the turn bar.
+
+## After the release of 26 December 2026
+
+The difficulty card of an encounter in preparation keeps its place while it is measured. It was one line and then the whole
+card, which pushed the order of initiative about 370 px down on a phone, and a menu opened at that moment hid itself. Now it
+moves 5 to 51 px on a phone, 5 at 820 and 2 at 1180 and 1440. The UI review passed on the second round; the 286 tests of the
+fight, the difficulty and the dice pass, one of them new. Left as it is: with an error or without a party the list goes up when
+the short message replaces the shape, and with the cheat sheet at the side at 1180 it moves 27 px.

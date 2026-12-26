@@ -4,6 +4,8 @@ Decisions: [design.md](design.md) and [ADR 072](../../decisions/072-player-news-
 
 ## Release step (must be done when the web is published)
 
+Done on 26 December 2026 at 04:10 UTC, see the [release of 26 December 2026](../releases/2026-12-26.md).
+
 Production applies with Player news closed: Players see no news until the owner runs, in production,
 once the web that tells the DM the Player reads the gold reason is published:
 

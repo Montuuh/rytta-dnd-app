@@ -43,7 +43,7 @@ Five migrations: `20270303120000_table_shows.sql`, `20270303130000_table_shows_f
   bytes, md5 `b9936438…`, `3f10e805…`, `5626b233…`, `7fb4937f…` and `206864d2…`. A note for one Player was run in the test schema with
   simulated users and rolled back: the one chosen reads it without the DM's own name for it, the other gets nothing
   and is refused, the table screen has nothing, and it goes when the DM stops.
-- The media Worker is not released. Until it is, a picture cannot be shown in production; the texts can.
+- The media Worker was released on 26 December 2026, see the [release of 26 December 2026](../releases/2026-12-26.md).
 
 ## Reviews
 
@@ -87,7 +87,7 @@ answers of the server.
 
 ## Not verified
 
-- The media Worker, which is not released: the copy of a picture was only tried against a stand-in.
+- The copy of a picture by the released media Worker: it was only tried against a stand-in.
 - A notice on a locked phone, with real sessions.
 - A real camera and its files, iPhone, Android, Safari, Firefox and a screen reader.
 - Real sessions on the test schema, and how long a show takes to arrive.

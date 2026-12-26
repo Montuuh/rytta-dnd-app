@@ -77,7 +77,7 @@ PRE and waits for the release to reach production.
 - Dry run of the conversion on production, rolled back: 10 factions in Astyr (9 new, "Mercenarios
   del círculo y la estrella" turned into the faction it names), 38 memberships, a second run 0.
 - PRE converted on 17 December 2026: 9 factions, 36 memberships. Production unchanged (0 and 0).
-- To apply with the release: `20270204120000_chronicle_factions_convert.sql` and the MCP
+- Applied in the [release of 26 December 2026](../releases/2026-12-26.md): `20270204120000_chronicle_factions_convert.sql` and the MCP
   functions (`mcp`, `mcp-pre`) with the RYT-238 tool changes.
 
 ## Not verified yet

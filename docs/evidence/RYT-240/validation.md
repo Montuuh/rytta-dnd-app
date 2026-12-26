@@ -1,7 +1,8 @@
 # RYT-240 validation: factions in the cards, the phone and Reparto, and the conversion
 
 Status: review. Built and tested with PGlite and fixtures; the batch RPC is applied to PRE and
-production; the conversion of Astyr in production is the owner's to run after the release.
+production; the conversion of Astyr in production was done in the
+[release of 26 December 2026](../releases/2026-12-26.md).
 
 ## What was built
 

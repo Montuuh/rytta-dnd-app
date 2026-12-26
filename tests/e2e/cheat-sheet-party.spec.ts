@@ -282,6 +282,43 @@ test('the armour class and the spell DC, and a sheet that is not finished', asyn
   await expect(says(page)).toHaveText('CD 5: Sael, Bruna y Tomas')
 })
 
+for (const language of ['es', 'en'])
+  test(`whole, a long name leaves both numbers of the party in sight (${language})`, async ({
+    page,
+  }) => {
+    await page.addInitScript((to) => localStorage.setItem('rytta-language', to), language)
+    await visit(page)
+    await rulerParty(page, [
+      ...party().slice(0, 2),
+      { name: 'Teodora Salitre', wis: 14, casts: 'wis', armor: 15 },
+      { name: 'Petra del Escollo', wis: 12, casts: 'wis', armor: 17 },
+      { name: 'Maximilianadelaspiedras', wis: 10, armor: 13 },
+    ])
+    await page.setViewportSize({ width: 1180, height: 796 })
+    await sheet(page)
+    await page.locator('.chs-whole-key').click()
+    const table = page.locator('.chs-board .chs-who')
+    await expect(table.getByRole('row')).toHaveCount(6)
+    for (const width of [1180, 1152, 1440, 820]) {
+      await page.setViewportSize({ width, height: width === 820 ? 1180 : 796 })
+      // What passes the edge of the leaf cannot be reached: it does not slide sideways.
+      const past = () =>
+        table.evaluate((all) => {
+          const edge = all.closest('.chs-scroll')!.getBoundingClientRect().right
+          const past: string[] = []
+          const texts = document.createTreeWalker(all, NodeFilter.SHOW_TEXT)
+          for (let text = texts.nextNode(); text; text = texts.nextNode()) {
+            if (text.parentElement!.closest('.visually-hidden')) continue
+            const words = document.createRange()
+            words.selectNode(text)
+            if (words.getBoundingClientRect().right > edge - 4) past.push(text.textContent!)
+          }
+          return past
+        })
+      await expect.poll(past, { message: String(width) }).toEqual([])
+    }
+  })
+
 test('without a party the difficulties are read all the same', async ({ page }) => {
   await ruler(page, [])
   for (const name of ['Muy fácil', 'Fácil', 'Media', 'Difícil', 'Muy difícil', 'Casi imposible'])

@@ -102,6 +102,21 @@ saves. No Player, Player view or table screen had anything of the sheet.
   at 390, 820, 1180, 1440 and between thresholds, in both themes, without a difference beyond the machine's own. Since then the
   DM's fight changes on purpose: its header stays.
 
+## Release check, 26 December 2026
+
+The browser tests of the release request run on Linux, which draws the same letters 1.5 to 2.5% wider. Laid open whole, the
+longest names lost a letter to a second line ("Incapacitado", "oportunidad", "Opportunity", "Incapacitated", "Suffocation")
+and the leaf of the fight scrolled 7 px on an installed tablet. On Windows they fitted by one pixel, so a device could show
+the same. The margins of the names are now a hair wider, the lines a little closer (1.1) and the fight's leaf 3 px wider at
+the cost of the ruler's and the road's. Checked here with the letters widened until the old stylesheet gave exactly the
+failures of Linux, and wider still: every name whole and nothing to scroll.
+
+The review of that change found an older defect: with finished sheets and a character's name of about 13 letters or more, the
+table of the party was wider than its leaf and the spell DC of everybody was cut, with no way to reach it. Names take a second
+line now and the figures never break. A test holds it at 1180, 1152, 1440 and 820 in both languages; it fails on the former
+build. With several long names "Pruebas" scrolls at 1180, and a single long word may split at its last letter in Spanish. The UI review
+passed on the second round; every test of the cheat sheet, 217, passes.
+
 ## Left open
 
 - The ruler does not say on screen that its values are passive. The approved drawing does not either; the review suggests it.

@@ -274,7 +274,7 @@ button.chs-line:focus-visible,
   position: absolute;
   inset: 0;
   display: grid;
-  grid-template: minmax(0, 1fr) / 349fr 315fr 242fr 212fr;
+  grid-template: minmax(0, 1fr) / 351fr 315fr 240fr 212fr;
   padding: 0 4px 3px;
   font-size: var(--fs-meta);
 }
@@ -347,30 +347,31 @@ button.chs-line:focus-visible,
   min-height: 24px;
 }
 .chs-board .chs-line {
-  --chs-margin: 5.55rem;
+  --chs-margin: 5.7rem;
   column-gap: 9px;
   min-height: 24px;
-  padding: 1px 3px 1px 2px;
-  line-height: 1.125;
+  padding: 1px 2px;
+  line-height: 1.1;
 }
 .chs-board .chs-line::before {
   left: calc(var(--chs-margin) + 6.5px);
 }
 .chs-board [data-leaf='combat'] .chs-line {
-  --chs-margin: 5.15rem;
+  --chs-margin: 5.25rem;
 }
 .chs-board [data-leaf='road'] .chs-line {
-  --chs-margin: 4.7rem;
+  --chs-margin: 4.8rem;
 }
-/* Each margin is its longest name, and the Spanish ones are shorter. */
+/* Each margin is its longest name and a hair more, because a system may draw the letters wider; the
+   Spanish names are shorter. */
 .chs-board:lang(es) .chs-line {
-  --chs-margin: 5.3rem;
+  --chs-margin: 5.4rem;
 }
 .chs-board:lang(es) [data-leaf='combat'] .chs-line {
-  --chs-margin: 5.15rem;
+  --chs-margin: 5.25rem;
 }
 .chs-board:lang(es) [data-leaf='road'] .chs-line {
-  --chs-margin: 4.25rem;
+  --chs-margin: 4.3rem;
 }
 .chs-board .chs-name {
   font-size: var(--fs-13);

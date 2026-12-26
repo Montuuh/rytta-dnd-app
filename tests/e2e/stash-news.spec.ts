@@ -386,16 +386,16 @@ test('RYT-265 only gold, long names and many things read whole at 150% text', as
   const { width, height } = page.viewportSize()!
   for (const narrow of [width, 360]) {
     await page.setViewportSize({ width: narrow, height })
-    const spill = await dialog.locator('.nw-loot-art').evaluate((art) => {
-      const frame = art.getBoundingClientRect()
-      const paintings = [...art.querySelectorAll('img')].map((img) => img.getBoundingClientRect())
-      return {
-        count: paintings.length,
-        px: Math.max(...paintings.flatMap((p) => [frame.left - p.left, p.right - frame.right])),
-      }
-    })
-    expect(spill.count).toBe(3)
-    expect(spill.px, `at ${narrow}`).toBeLessThanOrEqual(0.5)
+    const spill = () =>
+      dialog.locator('.nw-loot-art').evaluate((art) => {
+        const frame = art.getBoundingClientRect()
+        const paintings = [...art.querySelectorAll('img')].map((img) => img.getBoundingClientRect())
+        return paintings.length === 3
+          ? Math.max(...paintings.flatMap((p) => [frame.left - p.left, p.right - frame.right]))
+          : Infinity
+      })
+    // The page takes a moment to settle at its new size.
+    await expect.poll(spill, { message: `at ${narrow}` }).toBeLessThanOrEqual(0.5)
   }
   await audit(page, '.nw-loot')
   await dialog.locator('.nw-loot-art').scrollIntoViewIfNeeded()

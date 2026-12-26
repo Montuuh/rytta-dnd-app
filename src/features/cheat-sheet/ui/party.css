@@ -399,6 +399,14 @@ html[data-mantine-color-scheme='light'] .chs-ruler {
 .chs-board .chs-table.chs-who thead th {
   padding-block: 0;
 }
+/* A long name takes a second line: the two figures beside it are never cut. */
+.chs-board .chs-table.chs-who tbody th {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.chs-board .chs-table.chs-who td:not(.chs-unfinished) {
+  white-space: nowrap;
+}
 .chs-board .chs-companion {
   gap: 8px;
 }

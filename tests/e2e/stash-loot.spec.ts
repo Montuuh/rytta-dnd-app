@@ -1149,6 +1149,8 @@ test('the choice travels with the request the DM approves, and a sale undone tak
   await order.getByRole('button', { name: 'Revertir', exact: true }).click()
   await expect(order).toContainText('las 25 po salen del alijo')
   const undo = async () => {
+    // The panel that has just opened takes the focus first.
+    await expect(order.getByRole('group', { name: 'Revertir pedido' })).toBeFocused()
     await order.getByRole('button', { name: /Mantén pulsado/ }).focus()
     await page.keyboard.press('Enter')
   }

@@ -589,6 +589,7 @@ test('RYT-245 DM: loading fails, offline and forbidden never show a code', async
   await expect(inviteDialog(page).getByRole('alert')).toContainText(
     'Sin conexión. El código aparece cuando vuelva la red.',
   )
+  await settle(inviteDialog(page))
   await dmAudit(page, info, 'dm-invite-offline', inviteDialog(page))
   await context.setOffline(false)
 })

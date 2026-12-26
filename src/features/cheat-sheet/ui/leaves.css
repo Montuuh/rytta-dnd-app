@@ -360,7 +360,7 @@ button.chs-line:focus-visible,
   --chs-margin: 5.25rem;
 }
 .chs-board [data-leaf='road'] .chs-line {
-  --chs-margin: 4.8rem;
+  --chs-margin: 4.9rem;
 }
 /* Each margin is its longest name and a hair more, because a system may draw the letters wider; the
    Spanish names are shorter. */
@@ -368,7 +368,7 @@ button.chs-line:focus-visible,
   --chs-margin: 5.4rem;
 }
 .chs-board:lang(es) [data-leaf='combat'] .chs-line {
-  --chs-margin: 5.25rem;
+  --chs-margin: 5.3rem;
 }
 .chs-board:lang(es) [data-leaf='road'] .chs-line {
   --chs-margin: 4.3rem;

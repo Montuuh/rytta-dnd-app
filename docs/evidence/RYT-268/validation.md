@@ -104,12 +104,13 @@ saves. No Player, Player view or table screen had anything of the sheet.
 
 ## Release check, 26 December 2026
 
-The browser tests of the release request run on Linux, which draws the same letters 1.5 to 2.5% wider. Laid open whole, the
-longest names lost a letter to a second line ("Incapacitado", "oportunidad", "Opportunity", "Incapacitated", "Suffocation")
-and the leaf of the fight scrolled 7 px on an installed tablet. On Windows they fitted by one pixel, so a device could show
-the same. The margins of the names are now a hair wider, the lines a little closer (1.1) and the fight's leaf 3 px wider at
-the cost of the ruler's and the road's. Checked here with the letters widened until the old stylesheet gave exactly the
-failures of Linux, and wider still: every name whole and nothing to scroll.
+The browser tests of the release request run on Linux, whose browser gives each letter a whole number of pixels and drops the
+kerning, so a word can be up to 4% wider. Laid open whole, the longest names lost a letter to a second line ("Incapacitado",
+"oportunidad", "Opportunity", "Incapacitated", "Suffocation") and the leaf of the fight scrolled 7 px on an installed tablet.
+On Windows they fitted by one pixel, so a device could show the same. The margins of the names are now as wide as those names
+with whole letters, the lines a little closer (1.1) and the fight's leaf 2 px wider at the cost of the ruler's. Checked here by
+rounding each letter: the old stylesheet gives exactly the failures of Linux, and the new one none, at 1180 and 1440 in both
+languages, with nothing to scroll.
 
 The review of that change found an older defect: with finished sheets and a character's name of about 13 letters or more, the
 table of the party was wider than its leaf and the spell DC of everybody was cut, with no way to reach it. Names take a second

@@ -17,5 +17,7 @@ while IFS=$'\t' read -r bucket name size; do
   if [ "$bucket" = pack-images ]; then file="$copy/files/rytta-media/$name"; else file="$copy/files/rytta-private/$bucket/$name"; fi
   if [ ! -f "$file" ] || { [ -n "$size" ] && [ "$(stat -c %s "$file")" != "$size" ]; }; then missing=$((missing + 1)); fi
 done <"$copy/objects.tsv"
+# An empty list would prove nothing.
+[ "$known" -gt 0 ] || { echo "FAILED: the database names no file"; exit 1; }
 [ "$missing" = 0 ] || { echo "FAILED: $missing files are missing or have another size"; exit 1; }
 echo "ok: every file the database knows is in the copy"

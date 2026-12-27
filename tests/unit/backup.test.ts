@@ -35,6 +35,13 @@ describe('the backup of production', () => {
     expect(workflow.match(/secrets\.BACKUP_DB_URL \}\}/g)).toHaveLength(1)
   })
 
+  it('checks every uploaded file by its size, and does not trust an empty list', () => {
+    const images = script('images.sh')
+    expect(images).toContain('[ "$known" -gt 0 ] ||')
+    expect(images).toContain('stat -c %s')
+    expect(script('platform.sql')).toMatch(/metadata ->> 'size' from media\.objects/)
+  })
+
   it('leaves open sessions and one-time tokens out', () => {
     expect(script('dump.sh')).not.toMatch(
       /auth\.(sessions|refresh_tokens|one_time_tokens|flow_state)/,

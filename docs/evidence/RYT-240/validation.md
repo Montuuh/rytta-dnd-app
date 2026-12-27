@@ -144,6 +144,33 @@ production; the conversion of Astyr in production was done in the
   seen by the reviewer: a folded single-thread line of a member opened by tap (the fold control
   moved under load), and where the focus goes when a card in the sheet is switched by tap.
 
+## Follow-up on 27 December 2026: the toolbar over the notice
+
+The owner reported it with the Astyr campaign on a computer: in Threads the toolbar covered the
+notice of repeated threads and the map was not there.
+
+- Cause: from 62em up the toolbar floats over the map and takes no row, but the rule for the notice
+  still counted one for it. The map fell in an `auto` row, and with nothing in flow to size it that
+  row had no height. The browser tests for the notice ran at 820 and 390 px only.
+- Fix (`threads.css`): on wide screens the notice has the first row and the map the second, with the
+  toolbar floating inside the map's row. With the notice shown the map also keeps a least height
+  (440 px on wide screens, 23rem on tablets, 360 px on phones) and the page scrolls on short screens.
+- Test: "the notice of repeated threads leaves the map its height" at 1366x768, 1366x600, 1024x768,
+  820x1180 and 390x844. On the build before the fix the three wide sizes fail; with it the five pass
+  (30 of 30 when repeated on both projects).
+- First run of the map and factions specs: 94 passed and 2 failed, both in the new test before it
+  measured anything: the map stayed far away after the shared `open` helper went into the party's
+  zone. The likely reason is that the helper saw the banner before the opening view stepped back to
+  the zone cards; it now tries again. The cause is not confirmed: 60 single presses on the zone card
+  afterwards, on the builds before and after the fix, all opened it. Factions specs after that: 31
+  passed, 7 skipped by design. `npm run check` passes.
+- UI review: PASS on fingerprint
+  `449d8d4466ebd2afa99543f907436c838c4dca141291132a0edd65bdc9358c85`, with two low findings left as
+  they are: on wide screens the keyboard reaches the toolbar before the notice above it, and the
+  notice is above the toolbar in the map but below it in the list.
+- Not tested here: the open plots column with the notice shown, turning a tablet, iOS Safari, a
+  screen reader and the hosted Astyr data.
+
 ## Not tested
 
 - The real batch from the web against hosted Supabase (PRE was exercised through SQL as the DM),

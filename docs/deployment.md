@@ -142,8 +142,8 @@ environments exist today, all on free plans:
   [Google and Supabase setup](setup-google-supabase.md). In-app invitations need no SMTP.
   Secrets stay server-side and are entered by the owner, never by tooling. PKCE callbacks return
   to the deployed base URL with query parameters; never implicit fragments.
-- Backups: the free plan has no automated daily backups and no point-in-time recovery. Scheduled
-  logical exports and a restore rehearsal into staging are still open.
+- Backups: the free plan has no automated daily backups and no point-in-time recovery; the repository takes
+  its own ([Backups and recovery](backups.md)).
 - The nightly retention job is scheduled and active in production.
 
 SQL sent to a hosted database is plain ASCII without backslash escapes (the delivery path decodes
@@ -231,40 +231,8 @@ marker untouched. Rolling the frontend back after the migration is safe for the 
 
 ## Backups
 
-The free database plan keeps no backups (checked in the project console on 2026-11-18), so the
-repository takes its own. The `Backup` workflow (`.github/workflows/backup.yml`) runs once a day
-and on manual dispatch: it dumps roles, schema and data of production with the Supabase CLI,
-encrypts them with [age](https://age-encryption.org) to the owner's public key inside the runner,
-deletes the plain files and keeps only `backup.tar.age` (and its SHA-256) for 14 days as a workflow
-artifact. It does nothing until both the secret `BACKUP_DB_URL` and the variable
-`BACKUP_AGE_RECIPIENT` exist, and it fails rather than upload anything that is not encrypted.
-
-The repository is public since 19 November 2026, so artifacts are downloadable by anyone; only the
-holder of the private key can read them. The workflow was disabled on 2026-11-20 after two
-unencrypted artifacts were exposed and deleted (docs/evidence/RYT-122/owner-checks-2026-11-20.md).
-
-Owner steps, once:
-
-1. In the Supabase console of the production project, open Connect and copy the session pooler
-   connection string (it works over IPv4, which the workflow runner needs); put the database
-   password in it. Reset the password there first if it is not known.
-2. In the repository, Settings, Secrets and variables, Actions: add the secret `BACKUP_DB_URL`
-   with that string. It is a secret: never commit it, paste it in an issue or type it in a chat.
-3. On your own computer, install age and run `age-keygen -o rytta-backup.key`. Keep that file in
-   your password manager (it is the only way to read a backup; losing it loses every backup). It
-   prints the public key, `age1…`.
-4. Add the repository variable (not a secret) `BACKUP_AGE_RECIPIENT` with that public key.
-5. Enable the workflow (`gh workflow enable Backup` or the Actions tab), run it once by hand and
-   check that the artifact holds only `backup.tar.age` and `backup.tar.age.sha256`.
-
-To read a backup: download the artifact, check the SHA-256, then
-`age -d -i rytta-backup.key backup.tar.age | tar -x` gives `roles.sql`, `schema.sql`, `data.sql`
-and `MANIFEST.txt`. Delete the plain files when done.
-
-Not covered: files in Storage (portraits, maps, item pictures) are not in the dump. Restore is
-not rehearsed yet. Staging holds synthetic data only (ADR 048), so loading a production dump into
-it is the owner's decision; the alternative is a rehearsal into a throwaway local database with
-the same steps (RYT-116). Until a rehearsal exists, treat the backup as unproven.
+A workflow copies production every day, encrypted, and tries each copy by restoring it. What it holds, the
+owner's key and how to bring production back are in [Backups and recovery](backups.md).
 
 ## Vercel fallback
 
@@ -287,4 +255,4 @@ recover with the next build: each build changes every file name and the worker's
 RYT-203 a build file missing from the deployment answers 404 with `no-store`, so this should not
 recur; if it does, check that `dist/assets/404.html` was deployed.
 Database: forward corrective migrations; never delete applied migrations or reset production.
-Use tested backups before destructive changes. Prefer expand/contract schema changes.
+Take a [backup](backups.md) before a destructive change. Prefer expand/contract schema changes.

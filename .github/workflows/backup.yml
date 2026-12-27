@@ -1,84 +1,116 @@
 name: Backup
-# The free database plan keeps no backups, so this takes a logical dump of production once a day
-# and keeps it as a workflow artifact. The dump holds personal data and the repository is public,
-# so artifacts are downloadable by anyone: the dump is encrypted with age to the owner's public key
-# before it leaves the runner, and only the encrypted file is uploaded (RYT-116). It does nothing
-# until both the secret BACKUP_DB_URL and the variable BACKUP_AGE_RECIPIENT exist
-# (docs/deployment.md, "Backups").
+# RYT-116. The free database plan keeps no copies, so this takes one of production every day, restores it in
+# an empty database to know that it works, and keeps it encrypted (docs/backups.md).
+# The repository is public: anybody can download the artifact and read this log. The copy is encrypted
+# with age to the owner's public key before it is uploaded, and nothing here prints data.
+# Without the secret BACKUP_DB_URL or the variable BACKUP_AGE_RECIPIENT nothing is uploaded.
 on:
   schedule:
     - cron: '17 3 * * *'
   workflow_dispatch:
+    inputs:
+      rehearse:
+        description: 'Take a copy, restore it here and throw it away; nothing is uploaded'
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
   group: backup
   cancel-in-progress: false
+env:
+  # postgres:17.12, never older than the server's version.
+  POSTGRES: postgres@sha256:00bac32e99d4924150fa2a55aa5ae7ef0cea493b04f9484af55219ca20152a57
 jobs:
-  dump:
+  backup:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
-    env:
-      BACKUP_DB_URL: ${{ secrets.BACKUP_DB_URL }}
-      BACKUP_AGE_RECIPIENT: ${{ vars.BACKUP_AGE_RECIPIENT }}
+    timeout-minutes: 25
     steps:
-      - name: Skip unless the database secret and the encryption key are set
+      - name: What can be done
         id: gate
+        env:
+          DATABASE: ${{ secrets.BACKUP_DB_URL != '' }}
+          FILES: ${{ secrets.R2_BACKUP_ACCESS_KEY_ID != '' && secrets.R2_BACKUP_SECRET_ACCESS_KEY != '' }}
+          RECIPIENT: ${{ vars.BACKUP_AGE_RECIPIENT }}
+          REHEARSE: ${{ inputs.rehearse == true }}
         run: |
-          if [ -z "$BACKUP_DB_URL" ]; then
-            echo "BACKUP_DB_URL is not set; nothing to back up."
-            echo "run=false" >> "$GITHUB_OUTPUT"
-          elif [[ ! "$BACKUP_AGE_RECIPIENT" =~ ^age1[0-9a-z]{58}$ ]]; then
-            echo "BACKUP_AGE_RECIPIENT is not an age public key; refusing to take an unencrypted backup."
-            echo "run=false" >> "$GITHUB_OUTPUT"
+          copy=false keep=false
+          if [ "$DATABASE" != true ]; then
+            echo "BACKUP_DB_URL is not set: nothing to copy."
+          elif [ "$REHEARSE" = true ]; then
+            copy=true
+          elif [[ "$RECIPIENT" =~ ^age1[0-9a-z]{58}$ ]]; then
+            copy=true keep=true
           else
-            echo "run=true" >> "$GITHUB_OUTPUT"
+            echo "::error::BACKUP_AGE_RECIPIENT is not an age public key: production has no copy."
+            exit 1
           fi
-      - uses: supabase/setup-cli@v1
-        if: steps.gate.outputs.run == 'true'
+          # Sunday's copy is kept for ninety days, the others for fourteen.
+          days=14; [ "$(date -u +%u)" = 7 ] && days=90
+          { echo "copy=$copy"; echo "keep=$keep"; echo "files=$FILES"; echo "days=$days"; } >>"$GITHUB_OUTPUT"
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        if: steps.gate.outputs.copy == 'true'
         with:
-          version: latest
-      - name: Dump roles, schema and data
-        if: steps.gate.outputs.run == 'true'
+          persist-credentials: false
+      - name: Copy production
+        if: steps.gate.outputs.copy == 'true'
+        env:
+          BACKUP_DB_URL: ${{ secrets.BACKUP_DB_URL }}
         run: |
-          mkdir -p backup
-          supabase db dump --db-url "$BACKUP_DB_URL" --role-only -f backup/roles.sql
-          supabase db dump --db-url "$BACKUP_DB_URL" -f backup/schema.sql
-          supabase db dump --db-url "$BACKUP_DB_URL" --data-only --use-copy \
-            --schema public,private,pre,pre_private,auth,storage -f backup/data.sql
-          ls -l backup
-          test -s backup/schema.sql
-          test -s backup/data.sql
-      - name: Record what was saved
-        if: steps.gate.outputs.run == 'true'
+          docker pull --quiet "$POSTGRES" >/dev/null
+          mkdir -m 700 "$RUNNER_TEMP/copy"
+          docker run --rm --user "$(id -u):$(id -g)" -e BACKUP_DB_URL -e COMMIT="$GITHUB_SHA" \
+            -v "$PWD/scripts/backup:/scripts:ro" -v "$RUNNER_TEMP/copy:/out" "$POSTGRES" bash /scripts/dump.sh
+      - name: Copy the uploaded files
+        if: steps.gate.outputs.copy == 'true' && steps.gate.outputs.files == 'true'
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_BACKUP_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_BACKUP_SECRET_ACCESS_KEY }}
+          R2_ACCOUNT_ID: d76958fbb4b04daeb995a1de83fbf614
+        run: bash scripts/backup/images.sh "$RUNNER_TEMP/copy"
+      - name: Encrypt, and remove what is not encrypted
+        if: steps.gate.outputs.copy == 'true'
+        env:
+          RECIPIENT: ${{ vars.BACKUP_AGE_RECIPIENT }}
+          KEEP: ${{ steps.gate.outputs.keep }}
         run: |
-          {
-            echo "taken_at=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-            echo "commit=$GITHUB_SHA"
-            sha256sum backup/*.sql
-          } > backup/MANIFEST.txt
-          cat backup/MANIFEST.txt
-      - name: Encrypt and remove the plain dump
-        if: steps.gate.outputs.run == 'true'
-        run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq age
+          sudo apt-get install -y -qq age >/dev/null 2>&1 || { sudo apt-get update -qq; sudo apt-get install -y -qq age >/dev/null; }
+          cd "$RUNNER_TEMP"
+          # A second key that lives only during this run opens the very file that is kept, to try it.
+          age-keygen -o run.key 2>/dev/null
+          to=(-r "$(age-keygen -y run.key)")
+          [ "$KEEP" = true ] && to+=(-r "$RECIPIENT")
           mkdir -p encrypted
-          tar -C backup -cf - . | age -r "$BACKUP_AGE_RECIPIENT" -o encrypted/backup.tar.age
-          sha256sum encrypted/backup.tar.age > encrypted/backup.tar.age.sha256
-          rm -rf backup
-          cat encrypted/backup.tar.age.sha256
+          tar -C copy -cf - . | age "${to[@]}" -o encrypted/rytta-backup.tar.age
+          rm -rf copy
+          (cd encrypted && sha256sum rytta-backup.tar.age >rytta-backup.tar.age.sha256)
       - name: Refuse anything that is not encrypted
-        if: steps.gate.outputs.run == 'true'
+        if: steps.gate.outputs.copy == 'true'
         run: |
-          test ! -e backup
-          unexpected=$(find encrypted -type f ! -name 'backup.tar.age' ! -name 'backup.tar.age.sha256')
-          if [ -n "$unexpected" ]; then echo "Unexpected files: $unexpected"; exit 1; fi
-          if head -c 64 encrypted/backup.tar.age | grep -q 'CREATE\|COPY\|INSERT'; then exit 1; fi
-          head -c 21 encrypted/backup.tar.age | grep -q 'age-encryption.org/v1'
-      - uses: actions/upload-artifact@v4
-        if: steps.gate.outputs.run == 'true'
+          cd "$RUNNER_TEMP"
+          test ! -e copy
+          test -z "$(find encrypted -type f ! -name 'rytta-backup.tar.age' ! -name 'rytta-backup.tar.age.sha256')"
+          head -c 21 encrypted/rytta-backup.tar.age | grep -q 'age-encryption.org/v1'
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: steps.gate.outputs.keep == 'true'
         with:
-          name: database-backup-${{ github.run_id }}
-          path: encrypted/
-          retention-days: 14
+          name: rytta-backup-${{ github.run_id }}
+          path: ${{ runner.temp }}/encrypted/
+          retention-days: ${{ steps.gate.outputs.days }}
           if-no-files-found: error
+      - name: Restore it in an empty database
+        if: steps.gate.outputs.copy == 'true'
+        run: |
+          cd "$RUNNER_TEMP"
+          mkdir -m 700 opened
+          age -d -i run.key encrypted/rytta-backup.tar.age | tar -C opened -xf -
+          rm -f run.key
+          docker run -d --name rehearsal --network none -e POSTGRES_HOST_AUTH_METHOD=trust \
+            -v "$GITHUB_WORKSPACE/scripts/backup:/scripts:ro" -v "$PWD/opened:/copy:ro" "$POSTGRES" >/dev/null
+          for _ in $(seq 60); do docker exec rehearsal pg_isready -q -h 127.0.0.1 -U postgres && break; sleep 1; done
+          docker exec rehearsal bash /scripts/restore.sh /copy postgresql://postgres@127.0.0.1/postgres empty
+      - name: Leave nothing behind
+        if: always()
+        run: |
+          docker rm -f rehearsal >/dev/null 2>&1 || true
+          sudo rm -rf "$RUNNER_TEMP/copy" "$RUNNER_TEMP/opened" "$RUNNER_TEMP/run.key" "$RUNNER_TEMP/encrypted"

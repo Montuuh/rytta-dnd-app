@@ -5,7 +5,7 @@
 3. [Architecture](architecture.md): boundaries, data flow and extension plan.
 4. [Security](security.md): current policies and future transaction contracts.
 5. [Design system](design-system.md): Mantine and touch interaction.
-6. [Development](development.md) and [deployment](deployment.md).
+6. [Development](development.md), [deployment](deployment.md) and [backups](backups.md).
 7. [Backlog guide](backlog/README.md) and [canonical tickets](backlog/items.json).
 8. [ADR 001](decisions/001-foundation.md).
 9. [Verification evidence](evidence/scaffold-validation.md).

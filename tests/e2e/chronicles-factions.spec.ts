@@ -220,8 +220,13 @@ async function open(
     .locator('.thr-zone-card, .thr-ring-card')
     .filter({ has: page.locator('.thr-zone-card-name', { hasText: 'El grupo' }) })
   await expect(banner(page).or(card)).toBeVisible()
-  if (await card.isVisible()) await card.click()
-  await expect(page.locator('.thr-frame')).not.toHaveAttribute('data-far')
+  // The banner may show for a moment before the opening view steps back to the cards.
+  await expect(async () => {
+    if (await card.isVisible()) await card.click({ timeout: 2_000 })
+    await expect(page.locator('.thr-frame')).not.toHaveAttribute('data-far', /.*/, {
+      timeout: 2_000,
+    })
+  }).toPass()
   return Object.assign(map, { batches })
 }
 
@@ -457,6 +462,40 @@ test('RYT-240 the assistant turns the three bundles into faction threads, undone
     map.batches[1]!.filter((op) => op.element === 'thread' && op.action === 'save'),
   ).toHaveLength(23)
 })
+
+// The toolbar floats over the map on wide screens and takes no row there: with the notice shown the
+// map was left without height, and the toolbar covered the notice.
+for (const [width, height] of [
+  [1366, 768],
+  [1366, 600],
+  [1024, 768],
+  [820, 1180],
+  [390, 844],
+] as const) {
+  test(`RYT-240 the notice of repeated threads leaves the map its height at ${width} by ${height}`, async ({
+    page,
+  }, info) => {
+    await page.setViewportSize({ width, height })
+    await open(page, { copies: true })
+    const notice = page.locator('.thr-convert-notice')
+    const box = async (selector: string) => (await page.locator(selector).boundingBox())!
+    await expect(notice).toBeVisible()
+    await capture(page, info.outputPath(`notice-${width}x${height}.png`))
+    const told = await box('.thr-convert-notice')
+    const bar = await box('.thr-toolbar')
+    const map = await box('.thr-frame')
+    expect(map.height).toBeGreaterThanOrEqual(360)
+    expect(map.y).toBeGreaterThanOrEqual(told.y + told.height)
+    expect(bar.y >= told.y + told.height || bar.y + bar.height <= told.y).toBe(true)
+    // The toolbar is over the map or in a row of its own, never across the map's edge.
+    expect(bar.y >= map.y || bar.y + bar.height <= told.y).toBe(true)
+    // Once put away, the map takes the row the notice leaves.
+    await notice.getByRole('button', { name: 'Ahora no' }).click()
+    await expect(notice).toBeHidden()
+    await expect.poll(async () => (await box('.thr-frame')).y).toBeLessThanOrEqual(told.y + 1)
+    expect((await box('.thr-frame')).height).toBeGreaterThanOrEqual(360)
+  })
+}
 
 test('RYT-240 Reparto lists factions apart and groups people by faction at the episode', async ({
   page,

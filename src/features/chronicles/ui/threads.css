@@ -2107,9 +2107,34 @@ html[data-mantine-color-scheme='light'] .thr-canvas .react-flow__edge {
 }
 
 /* RYT-240, P7 A: the quiet line over the map while threads repeat for a whole faction. It takes
-   a row of its own, so the map keeps the flexible one. */
+   a row of its own, so the map keeps the flexible one, never shorter than without the line: on a
+   short screen the page scrolls. */
 .thr-board:has(> .thr-convert-notice) {
   grid-template-rows: auto auto minmax(0, 1fr);
+}
+.thr-board[data-view='map']:has(> .thr-convert-notice) {
+  grid-template-rows: auto auto minmax(23rem, 1fr);
+}
+@media (max-width: 47.99em) {
+  .thr-board[data-view='map']:has(> .thr-convert-notice) {
+    grid-template-rows: auto auto minmax(360px, 1fr);
+  }
+}
+@media (min-width: 48em) {
+  .thr-board[data-view='map']:has(> .thr-convert-notice) {
+    height: auto;
+    min-height: max(27.5rem, calc(100dvh - var(--thr-top, 230px) - 16px));
+  }
+}
+@media (min-width: 62em) {
+  /* The toolbar floats and takes no row: the line has the first, and the map the second with the
+     toolbar over it. */
+  .thr-board[data-view='map']:has(> .thr-convert-notice) {
+    grid-template-rows: auto minmax(27.5rem, 1fr);
+  }
+  .thr-board[data-view='map']:has(> .thr-convert-notice) > .thr-toolbar {
+    grid-row: 2;
+  }
 }
 .thr-convert-notice {
   display: flex;

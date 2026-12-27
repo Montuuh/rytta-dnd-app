@@ -2220,6 +2220,7 @@ test('RYT-184 the source is reachable by keyboard and a picked source is kept', 
   if (await select.count()) {
     await select.focus()
     await page.keyboard.press('ArrowDown')
+    await expect(page.getByRole('option', { name: 'De la campaña' })).toBeVisible()
     await page.keyboard.press('ArrowDown')
     await page.keyboard.press('Enter')
   } else {

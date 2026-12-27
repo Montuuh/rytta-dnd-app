@@ -375,6 +375,8 @@ test('RYT-246 the content row opens the packs in place; no items means no switch
   const close = dialog.getByRole('button', { name: 'Cerrar', exact: true })
   await expect(close).toHaveAttribute('aria-expanded', 'true')
   const items = dialog.getByRole('group', { name: 'Objetos' })
+  // The packs are read when the row opens: without them there is nothing to untick.
+  await expect(items.getByRole('checkbox')).toHaveCount(2)
   for (const box of await items.getByRole('checkbox').all()) await box.uncheck()
   // The chosen packs bring no items: one line replaces the switch.
   await expect(dialog.getByText('Tus paquetes no traen objetos')).toBeVisible()

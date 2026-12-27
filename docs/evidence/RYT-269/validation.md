@@ -1,6 +1,7 @@
 # RYT-269 validation
 
-25 December 2026. The decisions are in [design.md](design.md). In review, on `next`, not released.
+25 December 2026. The decisions are in [design.md](design.md). In review, released on
+26 December 2026.
 
 ## What was built
 

@@ -92,6 +92,48 @@
   font-variant-numeric: lining-nums tabular-nums;
   text-wrap: pretty;
 }
+/* The shape of the card while it is measured: change it with the card. The sentence stands where the
+   title will. */
+.bld [class*='bld-shape-'][data-slot='skeleton'] {
+  background: color-mix(in srgb, var(--app-text) 12%, transparent);
+  animation-delay: 1s;
+}
+.bld-shape-seal {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+}
+.bld-shape-title {
+  color: var(--app-muted);
+  line-height: calc(var(--fs-h2) * 1.15);
+}
+.bld-shape-numbers {
+  height: calc(var(--fs-body) * 1.5 * 3 - 6px);
+  margin-top: 6px;
+}
+.bld-shape-track {
+  height: 14px;
+}
+.bld-shape-line {
+  width: 70%;
+  height: calc(var(--fs-meta) * 1.45);
+}
+.bld-shape-key {
+  min-width: 11.5rem;
+}
+.bld-shape-more {
+  height: 44px;
+}
+@media (min-width: 48em) {
+  .bld-shape-numbers {
+    height: calc(var(--fs-body) * 1.5 * 2 - 6px);
+  }
+}
+@media (min-width: 70em) {
+  .bld-shape-numbers {
+    height: calc(var(--fs-body) * 1.5 - 4px);
+  }
+}
 .bld-suggest {
   min-height: 44px;
 }

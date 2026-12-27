@@ -31,6 +31,7 @@ import type { Run } from './helpers'
 import { bandGlyphs, formatXp, listOf, type SuggestPrefs } from './builder-parts'
 import { SuggestDialog } from './encounter-suggest'
 import { Token } from './token'
+import { Skeleton } from '@/shared/ui/kit/skeleton'
 import { RewardEntry } from '@/shared/ui/reward-entry'
 import { EncounterPreparation } from './encounter-preparation'
 import { encounterPlanQuery } from '../session-api'
@@ -291,12 +292,7 @@ function BalanceReading({
       {children}
     </section>
   )
-  if (measured.pending)
-    return region(
-      <Text role="status" c="dimmed">
-        {t('builder.loading')}
-      </Text>,
-    )
+  if (measured.pending) return region(<Measuring />)
   if (measured.error)
     return region(
       <>
@@ -475,6 +471,30 @@ function noteText(note: BalanceNote, t: TFunction) {
     case 'cr0':
       return t('builder.note.cr0', { names: listOf(note.names, t) })
   }
+}
+
+/** The card's shape while it is measured: the order of initiative under it does not jump when it comes. */
+function Measuring() {
+  const { t } = useTranslation()
+  return (
+    <>
+      <div className="bld-head">
+        <Skeleton className="bld-shape-seal" />
+        <div className="bld-reading">
+          <Text role="status" className="bld-shape-title">
+            {t('builder.loading')}
+          </Text>
+          <Skeleton className="bld-shape-numbers" />
+        </div>
+      </div>
+      <div className="bld-gauge" aria-hidden="true">
+        <Skeleton className="bld-shape-track" />
+      </div>
+      <Skeleton className="bld-shape-line" />
+      <Skeleton className="bld-suggest bld-shape-key" />
+      <Skeleton className="bld-shape-more" />
+    </>
+  )
 }
 
 /**

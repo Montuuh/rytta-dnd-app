@@ -21,6 +21,8 @@ concurrency:
 env:
   # postgres:17.12, never older than the server's version.
   POSTGRES: postgres@sha256:00bac32e99d4924150fa2a55aa5ae7ef0cea493b04f9484af55219ca20152a57
+  AGE: https://github.com/FiloSottile/age/releases/download/v1.4.0/age-v1.4.0-linux-amd64.tar.gz
+  AGE_SHA256: 63d2f666efd5456eff86c956449ecb322f2b6eb6c5a5af4714ebb318650867cd
 jobs:
   backup:
     runs-on: ubuntu-latest
@@ -36,13 +38,15 @@ jobs:
         run: |
           copy=false keep=false
           if [ "$DATABASE" != true ]; then
-            echo "BACKUP_DB_URL is not set: nothing to copy."
+            echo "::error::BACKUP_DB_URL is not set: production has no copy."
+            exit 1
           elif [ "$REHEARSE" = true ]; then
             copy=true
-          elif [[ "$RECIPIENT" =~ ^age1[0-9a-z]{58}$ ]]; then
+          # Only post-quantum keys: a file that anybody can keep today must stay closed in many years.
+          elif [[ "$RECIPIENT" =~ ^age1pq1[0-9a-z]+$ && ${#RECIPIENT} -gt 500 ]]; then
             copy=true keep=true
           else
-            echo "::error::BACKUP_AGE_RECIPIENT is not an age public key: production has no copy."
+            echo "::error::BACKUP_AGE_RECIPIENT is not a post-quantum age key (age1pq1…): production has no copy."
             exit 1
           fi
           # Sunday's copy is kept for ninety days, the others for fourteen.
@@ -74,8 +78,11 @@ jobs:
           RECIPIENT: ${{ vars.BACKUP_AGE_RECIPIENT }}
           KEEP: ${{ steps.gate.outputs.keep }}
         run: |
-          sudo apt-get install -y -qq age >/dev/null 2>&1 || { sudo apt-get update -qq; sudo apt-get install -y -qq age >/dev/null; }
           cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 -o age.tar.gz "$AGE"
+          echo "$AGE_SHA256  age.tar.gz" | sha256sum --check --quiet
+          tar -xzf age.tar.gz
+          export PATH="$PWD/age:$PATH"
           # A second key that lives only during this run opens the very file that is kept, to try it.
           age-keygen -o run.key 2>/dev/null
           to=(-r "$(age-keygen -y run.key)")
@@ -103,7 +110,7 @@ jobs:
         run: |
           cd "$RUNNER_TEMP"
           mkdir -m 700 opened
-          age -d -i run.key encrypted/rytta-backup.tar.age | tar -C opened -xf -
+          age/age -d -i run.key encrypted/rytta-backup.tar.age | tar -C opened -xf -
           rm -f run.key
           docker run -d --name rehearsal --network none -e POSTGRES_HOST_AUTH_METHOD=trust \
             -v "$GITHUB_WORKSPACE/scripts/backup:/scripts:ro" -v "$PWD/opened:/copy:ro" "$POSTGRES" >/dev/null

@@ -26,9 +26,18 @@ repository.
 
 ## The owner's part
 
-- The private key is made on the owner's computer with `age-keygen`, and kept in the password manager. It is
-  the only way to open a copy: without it every copy is lost. Nobody else needs it, and it never goes to the
-  repository, a chat or a server. The public one, `age1…`, is the repository variable `BACKUP_AGE_RECIPIENT`.
+- The private key is made on the owner's computer with `age-keygen` 1.4 or later, and kept in the password
+  manager. It is the only way to open a copy: without it every copy is lost. Nobody else needs it, and it never
+  goes to the repository, a chat or a server. The public one, `age1pq1…`, is the repository variable
+  `BACKUP_AGE_RECIPIENT`. It must be a post-quantum key: anybody can keep the file today, and the older keys may
+  be opened one day ([age and post-quantum](https://age-encryption.org/pq-warning)).
+
+  ```powershell
+  winget install --id FiloSottile.age -e
+  age-keygen -o "$HOME\rytta-backup.key"
+  age-keygen -y "$HOME\rytta-backup.key" | gh variable set BACKUP_AGE_RECIPIENT --repo Montuuh/rytta-dnd-app
+  ```
+
 - The secret `BACKUP_DB_URL` is the session pooler string of production, with its password.
 - For the uploaded files, the secrets `R2_BACKUP_ACCESS_KEY_ID` and `R2_BACKUP_SECRET_ACCESS_KEY`: an R2 token
   that can only read objects, of `rytta-private` and `rytta-media` alone. Without them the copy has no files.

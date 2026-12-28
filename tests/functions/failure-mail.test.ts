@@ -24,8 +24,9 @@ describe('the words', () => {
   it('say what fails, where, on what and since which version', () => {
     const { subject, html } = mailOf(item())
     expect(subject).toBe('Fallo nuevo: se rompe la pantalla Inventario')
-    expect(html).toContain('27 de diciembre de 2026, 21:14, en iPhone con Safari.')
-    expect(html).toContain('Versión del 26 de diciembre de 2026, 12:30.')
+    // Between the day and the hour, one version of the engine writes a comma and another "a las".
+    expect(html).toMatch(/27 de diciembre de 2026(,| a las) 21:14, en iPhone con Safari\./)
+    expect(html).toMatch(/Versión del 26 de diciembre de 2026(,| a las) 12:30\./)
     expect(html).toContain(`href="https://rytta.app/admin?tab=failures&amp;failure=${id}"`)
     expect(mailOf(item({ kind: 'told' })).subject).toBe('Te cuentan un problema en Inventario')
   })

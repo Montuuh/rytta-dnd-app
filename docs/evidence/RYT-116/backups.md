@@ -34,5 +34,5 @@ public. The encrypted version written on 22 November had never run, and would no
 
 ## Left
 
-- The daily run starts when this reaches `main`.
+- To see the first run by the clock: on `main` since 28 December 2026, 00:49 UTC, due at 03:17 UTC every day.
 - A restore into a real Supabase project.

@@ -10,6 +10,8 @@ import { useTranslation } from 'react-i18next'
 import type { Zone } from '../domain/threads'
 import { ringLine, zoneRing } from '../domain/zone-ring'
 import { noticesRoot, watchNotices } from './feedback'
+import { emptyCount, type ZoneCount } from './thread-context'
+import { zoneCountWords } from './thread-words'
 import { ZoneCounts } from './zone-counts'
 
 type Point = { x: number; y: number }
@@ -41,7 +43,7 @@ export function ZoneRing({
 }: {
   zones: Zone[]
   party: string | null
-  counts: ReadonlyMap<string, { people: number; plots: number }>
+  counts: ReadonlyMap<string, ZoneCount>
   /** The zones that hold whom the search finds; null when there is no search. */
   found: ReadonlySet<string> | null
   bundles: { from: string; to: string; count: number }[]
@@ -313,7 +315,7 @@ export function ZoneRing({
             const at = ring.spots.get(zone.id)
             if (!at) return null
             const start = from.get(zone.id)
-            const count = counts.get(zone.id) ?? { people: 0, plots: 0 }
+            const count = counts.get(zone.id) ?? emptyCount
             const style = {
               '--thr-zone': zone.colour,
               left: at.x,
@@ -335,12 +337,7 @@ export function ZoneRing({
                   style={style}
                   aria-label={[
                     zone.name,
-                    [
-                      t('threads.zone.people', { count: count.people }),
-                      count.plots > 0 ? t('threads.zone.plots', { count: count.plots }) : null,
-                    ]
-                      .filter(Boolean)
-                      .join(', '),
+                    zoneCountWords(t, count).join(', '),
                     zone.id === party ? t('threads.ring.party') : null,
                     shares(zone.id) ? t('threads.ring.shares', { zones: shares(zone.id) }) : null,
                   ]
@@ -349,7 +346,7 @@ export function ZoneRing({
                   onClick={() => onPick(zone)}
                 >
                   <span className="thr-zone-card-name user-copy">{zone.name}</span>
-                  <ZoneCounts people={count.people} plots={count.plots} />
+                  <ZoneCounts count={count} />
                 </button>
               </li>
             )

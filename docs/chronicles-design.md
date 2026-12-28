@@ -297,3 +297,21 @@ the module, and now the table reads it. "Mostrar" is for the phones.
 
 The decisions are in [the ticket's design](evidence/RYT-266/design.md) and the result in
 [ADR 081](decisions/081-what-the-dm-shows-is-a-copy-for-chosen-people.md).
+
+## 13. Threads, audited with the owner's record (2026-12-28)
+
+The map was read with a copy of the Astyr record in PRE (60 people and factions, 57 threads, 45 open
+plots). The owner answered the options page with A in every question (`RYT-274`), and a comment on H4:
+"Las facciones mandan en vez de los lugares. Valorar quitar agrupación y cuadro por lugar, y
+sustituirlo por facciones".
+
+| Decision              | What it is                                                                                                                                                                             |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| H1 Their threads      | One person in the middle and everyone tied to them around, by kind, with the reason written; down the page on a phone. A tap puts someone else in the middle. The map keeps its places |
+| H2 Loose ends         | By whom they touch (the party, the world, nobody), with a search, and "Resuelto" with Undo on each row. The episode shows only when it tells them apart                                |
+| H3 The episode's news | A line under the tools: "Nuevo en el 9: 19 hilos, 8 personas, 45 cabos sueltos". A part leaves only that in sight. No line at an episode without news                                  |
+| H4 Frames             | Factions rule instead of places. How the map changes over is a second options page (F1 to F5), still open; the list already groups by faction                                          |
+| H5 The word "Trama"   | Open plots are "Cabos sueltos" (loose ends) in Threads and the Book; the kind of thread keeps "Trama"                                                                                  |
+| H6 The list           | By faction, the party open with every relation read at once, the rest a row each                                                                                                       |
+| H7 Opening            | The map, with one's own character a tap away; the DM, and a Player without one in the cast, have the party there                                                                       |
+| H8 Tools              | Episode, view, character, search and Add in sight; layers, undo, redo and Rearrange in "Más herramientas" on every screen                                                              |

@@ -8,6 +8,10 @@ export type PanelTarget = { kind: PanelKind; id: string }
 export type Layers = { notes: boolean; milestones: boolean; zones: boolean }
 export const allLayers: Layers = { notes: true, milestones: true, zones: true }
 
+/** What a zone holds at an episode; while a part of its news is asked for, only that (people null). */
+export type ZoneCount = { people: number | null; plots: number; threads?: number }
+export const emptyCount: ZoneCount = { people: 0, plots: 0 }
+
 /** What every node and edge of the map reads: the data at the chosen episode and the map's verbs. */
 export type MapView = {
   map: ThreadMap
@@ -35,7 +39,7 @@ export type MapView = {
   /** The zone the party stands in, outlined as their band. */
   partyZone: string | null
   /** How many people and plots each zone holds at this episode. */
-  zoneCounts: Map<string, { people: number; plots: number }>
+  zoneCounts: Map<string, ZoneCount>
   /** Far away: the zones that hold whom the search finds; null when there is no search. */
   foundZones: Set<string> | null
   /** Zooms into a zone from far away. */
@@ -47,6 +51,8 @@ export type MapView = {
   /** RYT-239: the factions this reader keeps folded, and folding or unfolding one. */
   folded: Set<string>
   toggleFold: (factionId: string) => void
+  /** Each faction's colour on the map, by its id. */
+  factionColours: Map<string, string>
   /** RYT-240: every thread a member receives through a faction (ADR 068 decision 3). */
   inherited: InheritedThread[]
 }

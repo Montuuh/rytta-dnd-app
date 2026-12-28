@@ -19,7 +19,7 @@ import { statusAt, type Person } from '../domain/chronicle'
 import type { MemberState } from '../domain/faction-map'
 import { milestoneAt, type Plot, type Sticky, type Thread, type Zone } from '../domain/threads'
 import { Monogram } from './monogram'
-import { monogramSize, useMapView } from './thread-context'
+import { monogramSize, useMapView, emptyCount } from './thread-context'
 import { KindMark } from './thread-look'
 import { dashes, motiveText } from './thread-words'
 import { keepShortWords } from './fit-view'
@@ -308,7 +308,7 @@ export function StickyNodeView({ data }: NodeProps<StickyNode>) {
 export function ZoneNodeView({ data, selected }: NodeProps<ZoneNode>) {
   const view = useMapView()
   const { zone } = data
-  const counts = view.zoneCounts.get(zone.id) ?? { people: 0, plots: 0 }
+  const counts = view.zoneCounts.get(zone.id) ?? emptyCount
   return (
     <>
       <NodeResizer
@@ -329,7 +329,7 @@ export function ZoneNodeView({ data, selected }: NodeProps<ZoneNode>) {
         {view.far ? (
           <span className="thr-zone-card">
             <span className="thr-zone-card-name user-copy">{keepShortWords(zone.name)}</span>
-            <ZoneCounts people={counts.people} plots={counts.plots} />
+            <ZoneCounts count={counts} />
           </span>
         ) : (
           <span className="thr-zone-label user-copy">{zone.name}</span>

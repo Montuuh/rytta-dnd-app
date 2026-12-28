@@ -56,6 +56,12 @@ html[data-mantine-color-scheme='light'] .thr-board {
     min-width: min(100%, 16rem);
   }
 }
+/* On a tablet the search goes down with the tools, which would otherwise stand alone there. */
+@media (min-width: 48em) and (max-width: 61.99em) {
+  .thr-toolbar:has(> .thr-shortcut):has(> .chr-stepper) > .thr-search {
+    flex-basis: calc(100% - 13rem);
+  }
+}
 @media (min-width: 62em) {
   .thr-board[data-view='map'] {
     grid-template-rows: minmax(0, 1fr);
@@ -147,6 +153,70 @@ html[data-mantine-color-scheme='light'] .thr-board {
 .thr-toolbar.is-phone .chr-stepper .chr-stepper-value {
   min-width: 4.75em;
   padding-inline: 0;
+}
+/* RYT-274, H3 A: what the episode brought, on a line of its own under the tools. */
+.thr-news {
+  flex: 1 1 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 4px;
+  min-width: 0;
+  padding-inline: 6px;
+  font-size: var(--fs-meta);
+}
+@media (max-width: 47.99em) {
+  .thr-news {
+    gap: 0;
+    padding-inline: 2px;
+  }
+  .thr-news > .thr-news-part {
+    padding-inline: 6px;
+  }
+}
+.thr-news-title {
+  margin-inline-end: 6px;
+  color: var(--app-muted);
+  font-weight: 650;
+}
+.thr-news-part {
+  min-height: 44px;
+  padding: 4px 8px;
+  border: 0;
+  background: transparent;
+  color: var(--app-text);
+  font: inherit;
+  font-weight: 650;
+  text-decoration: underline;
+  text-decoration-color: var(--rule);
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+.thr-news-part:hover {
+  background: var(--app-hover);
+}
+.thr-news-part[aria-pressed='true'] {
+  background: var(--app-select-tint);
+  text-decoration-color: var(--mark);
+  text-decoration-thickness: 3px;
+}
+/* H7 A: one's own character, beside the search; its mark on the phone's map keys. */
+.thr-shortcut.mantine-Button-root {
+  height: auto;
+  min-height: 44px;
+  max-width: 14rem;
+  padding-inline: 6px 14px;
+}
+.thr-shortcut .mantine-Button-label {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.thr-shortcut .chr-mono,
+.thr-dock-button > .chr-mono {
+  width: 32px;
+  height: 32px;
+  font-size: var(--fs-tag);
 }
 .thr-phone-search .thr-search {
   flex: none;
@@ -764,7 +834,7 @@ html[data-mantine-color-scheme='light'] .thr-board {
 /* Tools over the map: zoom and legend bottom left, minimap bottom right (H1) */
 /* Parchment: the pale kind colours are inked darker so thin lines hold against the paper. */
 html[data-mantine-color-scheme='light'] .thr-canvas .react-flow__edge {
-  filter: brightness(0.72) saturate(1.35);
+  filter: brightness(0.64) saturate(1.35);
 }
 .thr-legend-dock {
   position: absolute;
@@ -1088,7 +1158,7 @@ html[data-mantine-color-scheme='light'] .thr-canvas .react-flow__edge {
   font-size: var(--fs-body);
   font-weight: 700;
 }
-.thr-plots-col > .thr-plots,
+.thr-plots-col > .thr-plots-groups,
 .thr-plots-col > .mantine-Text-root {
   padding: 8px;
 }
@@ -1123,7 +1193,7 @@ html[data-mantine-color-scheme='light'] .thr-canvas .react-flow__edge {
   background: var(--app-select-tint);
   box-shadow: var(--select-rail);
 }
-.thr-plot-row[data-closed] {
+.thr-plots > li[data-closed] .thr-plot-row {
   color: var(--app-muted);
 }
 .thr-plot-row-body {
@@ -1139,11 +1209,63 @@ html[data-mantine-color-scheme='light'] .thr-canvas .react-flow__edge {
   margin-right: 4px;
   vertical-align: -1px;
 }
-.thr-plot-row-ep {
-  color: var(--app-muted);
-  font-size: var(--fs-tag);
-  font-weight: 650;
-  white-space: nowrap;
+/* RYT-274, H2 A: its words and who it touches, with its Resolved beside them. */
+.thr-plot-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+}
+.thr-plot-item > .thr-plot-row {
+  padding-bottom: 2px;
+}
+.thr-plot-item > .thr-plot-row-who {
+  grid-column: 1;
+  padding: 0 10px 8px;
+}
+.thr-plot-item[data-closed] > * {
+  grid-column: 1 / -1;
+}
+.thr-plot-item > .thr-plot-resolve {
+  grid-area: 1 / 2 / span 2;
+  min-width: 44px;
+  min-height: 44px;
+  padding-inline: 10px;
+}
+/* In the map's narrow column the words keep their width: the tick alone, named for readers. */
+@container (max-width: 20rem) {
+  .thr-plot-resolve .mantine-Button-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .thr-plot-resolve .mantine-Button-section {
+    margin: 0;
+  }
+}
+.thr-plots-groups {
+  container-type: inline-size;
+  display: grid;
+  /* In the wide list a loose end keeps its tick near its words. */
+  max-width: 46rem;
+  gap: 14px;
+}
+.thr-plots-groups:focus {
+  outline: none;
+}
+.thr-plots-group {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0;
+  padding: 0 10px 6px;
+  border-bottom: 2px solid var(--rule);
+  font-family: var(--font-book);
+  font-size: var(--fs-body);
+  font-weight: 700;
 }
 .thr-plot-row-who {
   grid-column: 1 / -1;
@@ -1624,11 +1746,17 @@ html[data-mantine-color-scheme='light'] .thr-canvas .react-flow__edge {
 }
 .thr-list-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
+  gap: 0 12px;
 }
+.thr-list-head > .mantine-Button-root {
+  margin-inline-start: auto;
+}
+/* A name never breaks inside a word: with large text the button goes under it. */
 .thr-list-name {
-  flex: 1;
+  flex: 1 1 0;
+  min-width: min-content;
   margin: 0;
   font-size: var(--fs-body);
 }
@@ -1643,71 +1771,84 @@ html[data-mantine-color-scheme='light'] .thr-canvas .react-flow__edge {
   text-align: left;
   cursor: pointer;
 }
+.thr-list-name > .thr-list-open {
+  overflow-wrap: break-word;
+}
 .thr-list-open:hover {
   text-decoration: underline;
 }
-/* H5 A: the list by zone, the party first, each person folded to their number of threads. */
+/* RYT-274, H6 A: the list by faction. The party reads at once; the rest are a row each. */
 .thr-list {
-  gap: 20px;
+  container-type: inline-size;
 }
-.thr-list-zone {
-  display: grid;
-  gap: 2px;
+.thr-list-part {
+  border-bottom: 1px solid var(--rule);
 }
-.thr-list-zone-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-  padding-bottom: 6px;
-  border-bottom: 2px solid var(--thr-zone, var(--rule));
-}
-.thr-list-zone-name {
+.thr-list-part-name {
   margin: 0;
   font-family: var(--font-book);
   font-size: var(--fs-18);
 }
-.thr-list-zone-name > .thr-list-open {
-  font-weight: inherit;
-}
-.thr-list-people {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
 .thr-list-fold {
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  gap: 6px;
-  min-height: 44px;
-  padding: 6px 10px;
+  gap: 10px;
+  width: 100%;
+  min-height: 56px;
+  padding: 8px 4px;
   border: 0;
-  border-radius: var(--r-2);
   background: transparent;
-  color: var(--app-muted);
+  color: var(--app-text);
   font: inherit;
-  font-size: var(--fs-meta);
-  font-weight: 650;
+  text-align: start;
   cursor: pointer;
+}
+.thr-list-fold > .chr-meta {
+  margin-inline-start: auto;
+  flex: none;
+  font-family: var(--font-body, inherit);
+}
+.thr-list-fold > svg {
+  flex: none;
+  transition: rotate 160ms ease;
 }
 .thr-list-fold:hover {
   background: var(--app-hover);
-  color: var(--app-text);
-}
-.thr-list-fold > svg {
-  transition: rotate 160ms ease;
 }
 .thr-list-fold[aria-expanded='true'] > svg {
   rotate: 180deg;
 }
-.thr-list-threads {
-  display: grid;
-  gap: 4px;
-  justify-items: start;
-  padding-left: 52px;
+.thr-list-fold[aria-expanded='true'] {
+  box-shadow: inset 0 -2px 0 var(--thr-zone, var(--rule));
 }
-.thr-list-threads > .thr-lead-list {
-  width: 100%;
+.thr-list-people {
+  margin: 0;
+  padding: 0 0 12px;
+  list-style: none;
+}
+.thr-list-threads {
+  padding-inline-start: 52px;
+}
+.thr-list-by {
+  min-height: 44px;
+  padding: 0 0 0 4px;
+  border: 0;
+  background: transparent;
+  color: var(--app-muted);
+  font: inherit;
+  font-size: var(--fs-13);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+@container (min-width: 60rem) {
+  .thr-list-people {
+    columns: 2;
+    column-gap: 40px;
+  }
+  .thr-list-person {
+    break-inside: avoid;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -2257,4 +2398,207 @@ html[data-mantine-color-scheme='light'] .thr-canvas .react-flow__edge {
    come over the other labels there, so "×n" stays readable and its tap reaches it. */
 .thr-label[data-merged] {
   z-index: 2;
+}
+
+/* RYT-274, H1 A: one person in the middle and everyone tied to them around. Words sit on the outer
+   side of each mark, so no line crosses them. */
+.thr-around {
+  container-type: inline-size;
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+  min-width: 0;
+}
+.thr-around-room {
+  position: relative;
+  display: grid;
+  gap: 16px;
+  width: 100%;
+}
+.thr-around-lines {
+  display: none;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.thr-around-centre {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.thr-around-mark {
+  flex: none;
+  width: 76px;
+  height: 76px;
+}
+.thr-around-mark > .chr-mono.is-large {
+  width: 100%;
+  height: 100%;
+  font-size: var(--fs-22);
+}
+.thr-around-words {
+  display: grid;
+  justify-items: start;
+  gap: 2px;
+  min-width: 0;
+}
+.thr-around-name {
+  margin: 0;
+  font-family: var(--font-book);
+  font-size: var(--fs-22);
+  overflow-wrap: anywhere;
+}
+.thr-around-name > .thr-list-open {
+  text-align: inherit;
+}
+.thr-around-name:focus-visible {
+  outline: 3px solid var(--app-focus);
+  outline-offset: 3px;
+  border-radius: var(--r-2);
+}
+.thr-around-faction {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--app-muted);
+  font: inherit;
+  font-size: var(--fs-meta);
+  text-align: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.thr-around-side {
+  min-width: 0;
+}
+.thr-around-kind {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 14px 0 2px;
+  color: var(--app-muted);
+  font-family: inherit;
+  font-size: var(--fs-meta);
+  font-weight: 650;
+}
+.thr-around-side > .thr-around-kind:first-child {
+  margin-top: 0;
+}
+.thr-around-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.thr-tie {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.thr-tie-who {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  min-height: 56px;
+  padding: 6px 4px;
+  border: 0;
+  border-radius: var(--r-2);
+  background: transparent;
+  color: var(--app-text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.thr-tie-who:hover {
+  background: var(--app-hover);
+}
+.thr-tie-mark {
+  flex: none;
+}
+.thr-tie-text {
+  display: grid;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  line-height: 1.3;
+}
+.thr-tie-name {
+  font-weight: 700;
+}
+.thr-tie-name > svg {
+  margin-inline-end: 4px;
+}
+.thr-tie-note {
+  color: var(--app-muted);
+  font-size: var(--fs-13);
+}
+.thr-tie[data-ended] :is(.chr-mono, .thr-tie-mark) {
+  opacity: 0.5;
+}
+.thr-tie[data-ended] .thr-tie-text {
+  color: var(--app-muted);
+}
+@container (min-width: 46rem) {
+  .thr-around-room {
+    grid-template-columns: minmax(0, 1fr) minmax(9rem, 16cqi) minmax(0, 1fr);
+    column-gap: clamp(36px, 7cqi, 110px);
+    align-items: center;
+  }
+  .thr-around-room > .thr-around-centre {
+    grid-area: 1 / 2;
+    flex-direction: column;
+    text-align: center;
+  }
+  .thr-around-words {
+    justify-items: center;
+  }
+  .thr-around-mark {
+    width: 104px;
+    height: 104px;
+  }
+  .thr-around-none {
+    grid-column: 1 / -1;
+    justify-self: center;
+  }
+  .thr-around-lines {
+    display: block;
+  }
+  .thr-tie-mark {
+    display: none;
+  }
+  /* Its pencil stays by the words, not at the far edge of the column. */
+  .thr-tie-who {
+    flex: 0 1 auto;
+  }
+  .thr-around-side {
+    grid-row: 1;
+  }
+  .thr-around-side[data-side='left'] {
+    grid-column: 1;
+  }
+  .thr-around-side[data-side='right'] {
+    grid-column: 3;
+  }
+  .thr-around-side[data-side='left'] :is(.thr-tie, .thr-tie-who, .thr-around-kind) {
+    flex-direction: row-reverse;
+    text-align: end;
+  }
+  /* Kinds are named over the words, clear of the lines that arrive at the marks. */
+  .thr-around-side[data-side='left'] > .thr-around-kind {
+    justify-content: flex-start;
+    padding-inline-end: 54px;
+  }
+  .thr-around-side[data-side='right'] > .thr-around-kind {
+    padding-inline-start: 54px;
+  }
+}
+/* On a light page the kinds' pale colours need the map's own darkening to be seen. */
+html[data-mantine-color-scheme='light']
+  :is(.thr-around, .thr-list)
+  :is(.thr-around-lines path:not(.thr-gap), .thr-tie-mark, .thr-kind-icon, .thr-sample) {
+  filter: brightness(0.64) saturate(1.35);
 }

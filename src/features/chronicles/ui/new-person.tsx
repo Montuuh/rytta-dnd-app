@@ -33,6 +33,7 @@ import { useSecretDefault } from './secret-default'
  */
 export function NewPerson({
   initial,
+  kind: asked = 'person',
   episode,
   preset,
   onClose,
@@ -40,10 +41,17 @@ export function NewPerson({
   onOpen,
 }: {
   initial: string | null
+  /** What it opens to create; it can be changed there. */
+  kind?: PersonKind
   episode: number
   preset: { place: string; faction: string; field: GroupField } | null
   onClose: () => void
-  onCreated: (id: string, name: string) => void
+  onCreated: (
+    id: string,
+    name: string,
+    /** What it is and the faction it joins, if any. */
+    as: { kind: PersonKind; faction: string | null },
+  ) => void
   /** m4: a name already in the cast offers to open that person instead. */
   onOpen?: (id: string) => void
 }) {
@@ -69,7 +77,7 @@ export function NewPerson({
     setShown(initial)
     if (initial !== null) {
       setName(initial)
-      setKind('person')
+      setKind(asked)
       setPlace(preset?.field === 'place' ? preset.place : '')
       setFaction(preset?.field === 'faction' ? preset.faction : '')
       setFirst(episode)
@@ -89,12 +97,14 @@ export function NewPerson({
       dm_only: cast.dm && secret,
     })
     const joined = kind === 'person' ? faction.trim().slice(0, limits.name) : ''
+    let factionId: string | null = null
     try {
       if (!joined) await writes.person.mutateAsync({ id, revision: null, draft })
       else {
         // One step: the faction when it is new, the person, and their main membership.
         const known = factions.find((f) => fold(f.name.trim()) === fold(joined))
-        const factionId = known?.id ?? crypto.randomUUID()
+        const joins = known?.id ?? crypto.randomUUID()
+        factionId = joins
         await batch.mutateAsync([
           ...(known
             ? []
@@ -102,7 +112,7 @@ export function NewPerson({
                 {
                   element: 'person' as const,
                   action: 'save' as const,
-                  id: factionId,
+                  id: joins,
                   revision: null,
                   payload: newPerson(joined, { kind: 'faction', first_episode: first }),
                 },
@@ -115,7 +125,7 @@ export function NewPerson({
             revision: null,
             payload: {
               person_id: id,
-              faction_id: factionId,
+              faction_id: joins,
               from_episode: first ?? 1,
               until_episode: null,
               main: true,
@@ -124,7 +134,7 @@ export function NewPerson({
           },
         ])
       }
-      onCreated(id, value)
+      onCreated(id, value, { kind, faction: factionId })
       setId(crypto.randomUUID())
     } catch (error) {
       failed(error)

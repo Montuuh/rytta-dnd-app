@@ -1,9 +1,9 @@
 import { createContext, useContext } from 'react'
 import type { Chronicle, Person } from '../domain/chronicle'
 import type { InheritedThread } from '../domain/factions'
-import type { Point, ThreadKind, ThreadMap, Zone } from '../domain/threads'
+import type { Point, ThreadKind, ThreadMap } from '../domain/threads'
 
-export type PanelKind = 'person' | 'thread' | 'kind' | 'sticky' | 'zone' | 'plot'
+export type PanelKind = 'person' | 'thread' | 'kind' | 'sticky' | 'plot'
 export type PanelTarget = { kind: PanelKind; id: string }
 export type Layers = { notes: boolean; milestones: boolean; zones: boolean }
 export const allLayers: Layers = { notes: true, milestones: true, zones: true }
@@ -42,12 +42,11 @@ export type MapView = {
   zoneCounts: Map<string, ZoneCount>
   /** Far away: the zones that hold whom the search finds; null when there is no search. */
   foundZones: Set<string> | null
-  /** Zooms into a zone from far away. */
-  enterZone: (zone: Zone) => void
+  /** Far away: where each card stands once stepped apart, in map units. */
+  cardAt: ReadonlyMap<string, Point>
   open: (target: PanelTarget) => void
   pick: (personId: string) => void
   radial: (personId: string, at: Point, pointerId?: number) => void
-  resizeZone: (zone: Zone, box: { x: number; y: number; width: number; height: number }) => void
   /** RYT-239: the factions this reader keeps folded, and folding or unfolding one. */
   folded: Set<string>
   toggleFold: (factionId: string) => void

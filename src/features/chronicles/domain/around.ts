@@ -1,5 +1,6 @@
 import { fold, type Membership, type Person } from './chronicle'
-import { factionsOf, membersAt, type InheritedThread } from './factions'
+import type { Home } from './faction-map'
+import { membersAt, type InheritedThread } from './factions'
 import { otherEnd, threadMoment, type Plot, type Thread, type ThreadKind } from './threads'
 
 /** A thread as one of its two people sees it: who is at the other end and which way it runs. */
@@ -168,27 +169,21 @@ export function castOfCharacter(people: Person[], character: string | null | und
 export type FactionGroup = { faction: Person | null; people: Person[] }
 
 /**
- * H6 A: people under the faction they mainly belong to at the episode, so each stands once; the
+ * H6 A: people under the faction whose frame they stand in on the map, so each is listed once; the
  * party's faction first, then the larger ones; whoever is in none goes last.
  */
-export function byMainFaction(
+export function byHome(
   people: Person[],
   factions: ReadonlyMap<string, Person>,
-  memberships: Membership[],
-  episode: number,
+  homes: ReadonlyMap<string, Home>,
   party: string | null,
 ): FactionGroup[] {
   const groups = new Map<string, Person[]>()
   const none: Person[] = []
   for (const person of people) {
     if (person.kind === 'faction') continue
-    const main = factionsOf(memberships, person.id).find(
-      (m) =>
-        m.from_episode <= episode &&
-        (m.until_episode === null || episode < m.until_episode) &&
-        factions.has(m.faction_id),
-    )
-    if (main) groups.set(main.faction_id, [...(groups.get(main.faction_id) ?? []), person])
+    const home = homes.get(person.id)?.faction
+    if (home && factions.has(home)) groups.set(home, [...(groups.get(home) ?? []), person])
     else none.push(person)
   }
   const sorted = [...groups]

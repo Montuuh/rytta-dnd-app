@@ -3,7 +3,7 @@ import AxeBuilder from '@axe-core/playwright'
 import { campaignId, identityFixture } from './fixtures/identity.ts'
 import { capture, expectNamesHoldText, expectTouchTargets, limitMatrix } from './fixtures/audit.ts'
 import { andyId, celiaId, chronicleServer, elenorId, gobtaId } from './fixtures/chronicles.ts'
-import { kindIds, mapServer, ownerStory, threadIds } from './fixtures/chronicles-map.ts'
+import { factionsOf, kindIds, mapServer, ownerStory, threadIds } from './fixtures/chronicles-map.ts'
 
 // RYT-214 / RYT-215: Hilos, the map of threads. The map fills the page with a floating toolbar,
 // a shared episode stepper, quiet lines that take colour and words when a person is touched,
@@ -42,7 +42,7 @@ const undoWhole = (page: Page) =>
     )
   })
 
-// `faded` leaves out the people the map dims on purpose while something else is open.
+// `faded` leaves out the people and banners the map dims on purpose while something else is open.
 async function audit(page: Page, scope = '#main-content', faded = false) {
   await settle(page)
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
@@ -55,7 +55,7 @@ async function audit(page: Page, scope = '#main-content', faded = false) {
   const builder = new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
     .include(scope)
-  if (faded) builder.exclude('.thr-person[data-dimmed]')
+  if (faded) builder.exclude('.thr-person[data-dimmed], .thr-faction[data-dimmed]')
   const axe = await builder.analyze()
   expect(axe.violations).toEqual([])
 }
@@ -91,8 +91,11 @@ async function open(
     ...(options.dm ? dm : player),
     ...(options.campaign ? { campaignName: options.campaign } : {}),
   })
-  await chronicleServer({ dm: options.dm, album: true }).install(page)
   const map = mapServer(options)
+  // Worked out once for a story, before anyone moves on it.
+  let groups: ReturnType<typeof factionsOf> | null = null
+  const factions = () => (groups ??= factionsOf(map.data, options.dm))
+  await chronicleServer({ dm: options.dm, album: true, factions }).install(page)
   // A larger story: the same map with its people and zones spread `spread` times further apart.
   const spread = options.spread
   if (spread) {
@@ -138,7 +141,13 @@ async function open(
       route.fulfill({
         status: 200,
         contentType: 'application/json',
-        body: JSON.stringify({ dm: true, revision: 1, episodes: [], people: story.people }),
+        body: JSON.stringify({
+          dm: true,
+          revision: 1,
+          episodes: [],
+          people: [...story.people, ...factions().people],
+          memberships: factions().memberships,
+        }),
       }),
     )
   }
@@ -154,10 +163,11 @@ async function open(
       people: (plot.people as string[]).filter((id) => !off.has(id)),
     }))
   }
+  factions()
   await map.install(page)
   await page.goto(`${threads}${options.query ?? ''}`)
   await expect(page.locator('.thr-board')).toBeVisible()
-  return map
+  return Object.assign(map, { regroup: () => ((groups = null), factions()) })
 }
 
 // H1 D: a phone that fits the whole map sees its zones as cards; a tap goes into one.
@@ -315,6 +325,8 @@ async function rearrange(page: Page) {
 const spots = (map: Awaited<ReturnType<typeof open>>) =>
   Object.fromEntries(map.data.positions.map((p) => [p.person_id, [p.x, p.y]]))
 
+const eryndorId = '7a000000-0000-4000-8000-000000000100'
+
 // Four more places around Eryndor, so the ring has a side to each, and one only the DM knows.
 function moreZones(map: Awaited<ReturnType<typeof open>>) {
   const [first] = map.data.zones
@@ -343,6 +355,7 @@ function moreZones(map: Awaited<ReturnType<typeof open>>) {
       dm_only: true,
     },
   )
+  map.regroup()
 }
 
 test('RYT-214 Rearrange is one button, one arrangement; Undo and Redo go by its id', async ({
@@ -354,12 +367,10 @@ test('RYT-214 Rearrange is one button, one arrangement; Undo and Redo go by its 
   await rearrange(page)
   await expect.poll(() => writes(map, 'arrange_chronicle_map').length).toBe(1)
   expect(writes(map, 'move_chronicle_people')).toHaveLength(0)
-  const sent = writes(map, 'arrange_chronicle_map')[0]!.body.payload as {
-    people: { person_id: string }[]
-    zones: { carry: string }[]
-  }
-  expect(sent.people.length).toBeGreaterThan(0)
-  expect(sent.zones.every((z) => z.carry === 'scale')).toBe(true)
+  const sent = writes(map, 'arrange_chronicle_map')[0]!.body.payload as Record<string, unknown[]>
+  expect(sent.people!.length).toBeGreaterThan(0)
+  // RYT-274, F4 A: the places drawn before are neither shown nor written.
+  expect(sent.zones).toBeUndefined()
   await expect(page.getByText('Mapa reordenado.')).toBeVisible()
   const arranged = spots(map)
   expect(arranged).not.toEqual(start)
@@ -525,10 +536,12 @@ for (const dm of [false, true])
       .getByRole('button', { name: 'Cerrar' })
       .click()
     await page.getByRole('button', { name: 'Encuadrar el mapa' }).click()
-    const ring = page.getByRole('list', { name: 'Zonas del mapa' })
+    const ring = page.getByRole('list', { name: 'Facciones del mapa' })
     await expect(ring).toBeVisible()
     const cards = ring.getByRole('button')
-    await expect(cards).toHaveCount(dm ? 6 : 5)
+    // F2 A: and one for whoever is in none.
+    await expect(cards).toHaveCount(dm ? 7 : 6)
+    await expect(ring.locator('.thr-zone-card-name', { hasText: 'Sin facción' })).toHaveCount(1)
     await expect(ring.locator('.thr-zone-card-name', { hasText: 'Cripta' })).toHaveCount(dm ? 1 : 0)
     await settle(page)
     // Every card in the map's frame, none over another. With a wider face (Linux's DejaVu) the
@@ -1664,7 +1677,7 @@ test('RYT-214 the folded kinds and plots buttons beside the column', async ({ pa
   await expect(plots).toBeFocused()
 })
 
-test('RYT-214 dragging a zone carries its people and notes, with one Undo', async ({
+test('RYT-214 a faction carried by its banner takes its people and notes, with one Undo', async ({
   page,
 }, info) => {
   test.skip(
@@ -1673,8 +1686,12 @@ test('RYT-214 dragging a zone carries its people and notes, with one Undo', asyn
   )
   const map = await open(page, { query: '?focus=all' })
   await expect(node(page, 'Celia')).toBeVisible()
-  // The fit at opening glides for a moment; hold the zone only once the view stands still.
-  const label = page.locator('.thr-zone-label', { hasText: 'Eryndor' })
+  const mates = map
+    .regroup()
+    .memberships.filter((m) => m.faction_id === eryndorId)
+    .map((m) => m.person_id)
+  // The fit at opening glides for a moment; hold the banner only once the view stands still.
+  const label = page.locator('.thr-faction-name', { hasText: 'Eryndor' })
   let last = ''
   await expect
     .poll(async () => {
@@ -1691,7 +1708,7 @@ test('RYT-214 dragging a zone carries its people and notes, with one Undo', asyn
   await page.mouse.move(x, y)
   await page.mouse.down()
   await page.mouse.move(x + 60, y + 40, { steps: 6 })
-  // Live: Celia moves while the zone is held.
+  // Live: Celia moves while the banner is held.
   await expect
     .poll(async () => (await node(page, 'Celia').boundingBox())!.x - before.x)
     .toBeGreaterThan(30)
@@ -1700,14 +1717,17 @@ test('RYT-214 dragging a zone carries its people and notes, with one Undo', asyn
   await expect.poll(() => writes(map, 'arrange_chronicle_map').length).toBe(1)
   const payload = writes(map, 'arrange_chronicle_map')[0]!.body.payload as Record<
     string,
-    { carry?: string }[] | undefined
+    { person_id?: string }[] | undefined
   >
-  expect(payload.zones).toEqual([expect.objectContaining({ carry: 'shift' })])
-  expect(payload.people ?? []).toHaveLength(0)
+  expect(payload.zones).toBeUndefined()
+  // The note on Celia is hers: the server moves it with her.
+  expect(payload.stickies ?? []).toHaveLength(0)
+  expect(mates).toContain(celiaId)
+  expect(new Set(payload.people?.map((p) => p.person_id))).toEqual(new Set(mates))
   expect(writes(map, 'move_chronicle_people')).toHaveLength(0)
   const after = (await node(page, 'Celia').boundingBox())!
   expect(after.x - before.x).toBeGreaterThan(60)
-  await node(page, 'Celia').focus()
+  await page.locator('.react-flow__node[tabindex="0"]').first().focus()
   await page.keyboard.press('Control+z')
   await expect.poll(() => writes(map, 'undo_chronicle_arrangement').length).toBe(1)
 })
@@ -1876,8 +1896,8 @@ test('RYT-214 the list view lists every person with their threads', async ({ pag
     await page.keyboard.press('Escape')
   } else await page.getByText('Lista', { exact: true }).click()
   const list = page.getByRole('region', { name: 'Hilos por persona' })
-  // H6 A: without factions, everyone in one part, with each relation read at once.
-  const everyone = list.getByRole('button', { name: /^Todos \d+ personas$/ })
+  // H6 A: by faction, the first one open with each relation read at once.
+  const everyone = list.getByRole('button', { name: /^Eryndor \d+ personas?$/ })
   await expect(everyone).toHaveAttribute('aria-expanded', 'true')
   await expect(list.getByRole('heading', { name: 'Celia', exact: true })).toBeVisible()
   const celia = list

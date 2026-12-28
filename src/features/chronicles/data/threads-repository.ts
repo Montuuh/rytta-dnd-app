@@ -11,14 +11,12 @@ import {
   stickySchema,
   threadMapSchema,
   threadSchema,
-  zoneSchema,
   type ArrangePayload,
   type KindDraft,
   type MoveItem,
   type PlotDraft,
   type StickyDraft,
   type ThreadDraft,
-  type ZoneDraft,
 } from '../domain/threads'
 
 async function client() {
@@ -53,16 +51,8 @@ export async function getThreadMap(campaignId: string, locale: string, signal: A
 }
 
 type SaveRpc =
-  | 'save_chronicle_kind'
-  | 'save_chronicle_thread'
-  | 'save_chronicle_sticky'
-  | 'save_chronicle_zone'
-  | 'save_chronicle_plot'
-type RemoveRpc =
-  | 'delete_chronicle_thread'
-  | 'delete_chronicle_sticky'
-  | 'delete_chronicle_zone'
-  | 'delete_chronicle_plot'
+  'save_chronicle_kind' | 'save_chronicle_thread' | 'save_chronicle_sticky' | 'save_chronicle_plot'
+type RemoveRpc = 'delete_chronicle_thread' | 'delete_chronicle_sticky' | 'delete_chronicle_plot'
 
 async function save<T>(
   rpc: SaveRpc,
@@ -118,12 +108,6 @@ export const saveSticky = (
   revision: number | null,
   draft: StickyDraft,
 ) => save('save_chronicle_sticky', 'target_sticky', stickySchema, campaignId, id, revision, draft)
-export const saveZone = (
-  campaignId: string,
-  id: string,
-  revision: number | null,
-  draft: ZoneDraft,
-) => save('save_chronicle_zone', 'target_zone', zoneSchema, campaignId, id, revision, draft)
 export const savePlot = (
   campaignId: string,
   id: string,
@@ -135,8 +119,6 @@ export const deleteThread = (campaignId: string, id: string, revision: number) =
   remove('delete_chronicle_thread', 'target_thread', campaignId, id, revision)
 export const deleteSticky = (campaignId: string, id: string, revision: number) =>
   remove('delete_chronicle_sticky', 'target_sticky', campaignId, id, revision)
-export const deleteZone = (campaignId: string, id: string, revision: number) =>
-  remove('delete_chronicle_zone', 'target_zone', campaignId, id, revision)
 export const deletePlot = (campaignId: string, id: string, revision: number) =>
   remove('delete_chronicle_plot', 'target_plot', campaignId, id, revision)
 
@@ -171,7 +153,7 @@ export async function movePeople(
 }
 
 /**
- * One arrangement of the map (people, zones that carry what they hold, plot cards, notes), all or
+ * One arrangement of the map (people, plot cards, notes), all or
  * nothing. The answer holds the arrangement's id and what the caller may see of it.
  */
 export async function arrangeMap(campaignId: string, payload: ArrangePayload) {
@@ -223,31 +205,20 @@ export async function listElementHistory(
   return historySchema.parse(data)
 }
 
-/** D3 A: the DM hides a kind of thread or a zone from Players, or shows it again. */
-export async function setMapSecret(
+/** D3 A: the DM hides a kind of thread from Players, or shows it again. */
+export async function setKindSecret(
   campaignId: string,
-  element: 'kind' | 'zone',
   id: string,
   revision: number,
   secret: boolean,
 ) {
   const db = await client()
-  if (element === 'kind') {
-    const { data, error } = await db.rpc('set_chronicle_kind_secret', {
-      target_campaign: uuid(campaignId),
-      target_kind: uuid(id),
-      expected_revision: revision,
-      secret,
-    })
-    if (error) throw fail(error.message)
-    return kindSchema.parse(data)
-  }
-  const { data, error } = await db.rpc('set_chronicle_zone_secret', {
+  const { data, error } = await db.rpc('set_chronicle_kind_secret', {
     target_campaign: uuid(campaignId),
-    target_zone: uuid(id),
+    target_kind: uuid(id),
     expected_revision: revision,
     secret,
   })
   if (error) throw fail(error.message)
-  return zoneSchema.parse(data)
+  return kindSchema.parse(data)
 }

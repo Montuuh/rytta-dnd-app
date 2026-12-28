@@ -757,3 +757,75 @@ export function ownerStory(kinds: string[]) {
   }))
   return { zones, positions, threads, plots, people }
 }
+
+/**
+ * RYT-274: the map groups people by faction. Each zone of a story becomes a faction of the same name
+ * with whoever stands in it; one nobody stands in keeps a place of its own.
+ */
+export function factionsOf(
+  data: Pick<ReturnType<typeof sample>, 'zones' | 'positions'>,
+  dm = true,
+) {
+  const people: Json[] = []
+  const memberships: Json[] = []
+  const taken = new Set<string>()
+  data.zones.forEach((zone, i) => {
+    if (zone.dm_only && !dm) return
+    const id = `7a000000-0000-4000-8000-${String(100 + i).padStart(12, '0')}`
+    const box = zone as unknown as { x: number; y: number; width: number; height: number }
+    people.push({
+      id,
+      name: zone.name,
+      kind: 'faction',
+      aliases: [],
+      role: '',
+      description: '',
+      faction: '',
+      place: '',
+      played_by: '',
+      shape: 'hexagon',
+      size: 2,
+      first_episode: null,
+      dm_only: Boolean(zone.dm_only),
+      archived: false,
+      note: null,
+      portrait: null,
+      facts: [],
+      ...stamp,
+    })
+    const members = data.positions.filter((at) => {
+      const x = Number(at.x) + 66
+      const y = Number(at.y) + 29
+      return (
+        (dm || at.person_id !== gobtaId) &&
+        !taken.has(String(at.person_id)) &&
+        x >= box.x &&
+        x <= box.x + box.width &&
+        y >= box.y &&
+        y <= box.y + box.height
+      )
+    })
+    for (const at of members) {
+      taken.add(String(at.person_id))
+      memberships.push({
+        id: `7c000000-0000-4000-8000-${String(1000 + memberships.length).padStart(12, '0')}`,
+        person_id: at.person_id,
+        faction_id: id,
+        from_episode: 1,
+        until_episode: null,
+        main: true,
+        dm_only: false,
+        ...stamp,
+      })
+    }
+    if (members.length === 0 && !data.positions.some((at) => at.person_id === id))
+      data.positions.push({
+        id,
+        person_id: id,
+        x: box.x + box.width / 2 - 66,
+        y: box.y + box.height / 2,
+        ...stamp,
+      } as never)
+  })
+  return { people, memberships }
+}

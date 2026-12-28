@@ -16,7 +16,6 @@ import {
   deletePlot,
   deleteSticky,
   deleteThread,
-  deleteZone,
   getThreadMap,
   listElementHistory,
   movePeople,
@@ -24,8 +23,7 @@ import {
   savePlot,
   saveSticky,
   saveThread,
-  saveZone,
-  setMapSecret,
+  setKindSecret,
   undoArrangement,
   type MapElementKind,
 } from './data/threads-repository'
@@ -38,10 +36,7 @@ import type {
   Position,
   StickyDraft,
   ThreadDraft,
-  ThreadKind,
   ThreadMap,
-  Zone,
-  ZoneDraft,
 } from './domain/threads'
 
 /** Under the chronicle's scope, so its live signal refreshes the map too. */
@@ -202,23 +197,6 @@ export function useThreadWrites() {
     },
     onSuccess: (id) => drop('stickies', id),
   })
-  const zone = useMutation({
-    ...options,
-    mutationFn: async (input: { id: string; revision: number | null; draft: ZoneDraft }) => {
-      check()
-      return saveZone(c, input.id, input.revision, input.draft)
-    },
-    onSuccess: (saved) => put('zones', saved),
-  })
-  const removeZone = useMutation({
-    ...options,
-    mutationFn: async (input: { id: string; revision: number }) => {
-      check()
-      await deleteZone(c, input.id, input.revision)
-      return input.id
-    },
-    onSuccess: (id) => drop('zones', id),
-  })
   const plot = useMutation({
     ...options,
     mutationFn: async (input: { id: string; revision: number | null; draft: PlotDraft }) => {
@@ -311,25 +289,14 @@ export function useThreadWrites() {
       await cache.invalidateQueries({ queryKey: chroniclesScope(userId, c) })
     },
   })
-  // D3 A: the DM hides a kind or a zone from Players. A hidden kind takes its threads along.
+  // D3 A: the DM hides a kind of thread from Players, with its threads.
   const secret = useMutation({
     ...options,
-    mutationFn: async (input: {
-      element: 'kind' | 'zone'
-      id: string
-      revision: number
-      secret: boolean
-    }) => {
+    mutationFn: async (input: { id: string; revision: number; secret: boolean }) => {
       check()
-      return {
-        element: input.element,
-        saved: await setMapSecret(c, input.element, input.id, input.revision, input.secret),
-      }
+      return setKindSecret(c, input.id, input.revision, input.secret)
     },
-    onSuccess: ({ element, saved }) => {
-      if (element === 'kind') put('kinds', saved as ThreadKind)
-      else put('zones', saved as Zone)
-    },
+    onSuccess: (saved) => put('kinds', saved),
   })
   return {
     kind,
@@ -338,8 +305,6 @@ export function useThreadWrites() {
     removeThread,
     sticky,
     removeSticky,
-    zone,
-    removeZone,
     plot,
     removePlot,
     move,

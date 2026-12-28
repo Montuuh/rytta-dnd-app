@@ -1,8 +1,7 @@
 # RYT-274 validation: Threads easier to read
 
-Status: in progress. The first part (H1, H2, H3, H5, H6, H7, H8 of
-[chronicles-design.md](../../chronicles-design.md) section 13) is built and tested with fixtures. The
-second part, the map by faction, waits for the owner's answers. No database change.
+Status: review. Built and tested with fixtures: H1 to H8 and F1 to F5 of
+[chronicles-design.md](../../chronicles-design.md) section 13. No database change.
 
 ## What was built
 
@@ -26,9 +25,34 @@ second part, the map by faction, waits for the owner's answers. No database chan
   the phone the character's mark sits with the map's keys.
 - "Cabos sueltos" and "loose ends" in Threads and in the Book.
 
+## The map by faction (second part)
+
+- `domain/faction-map.ts`: everyone's one home at an episode, the frame around its people with the same room
+  Rearrange leaves, the card of whoever is in none, and whether frames cross.
+- Map: frames, far cards, the phone's ring, the lines between them, the counts and Rearrange go by
+  faction. The banner names the frame and keeps a readable size as the map is fitted; a long name grows
+  up, never over its people. A faction carried by its banner takes its people, the notes on them and what
+  lies in its frame, as one arrangement with one Undo.
+- Far away the cards alone are drawn, lower and stepping to the sides when they are more than seven, so
+  eleven fit a 1366x768 laptop. When Fit still leaves one under a tool, they are set in rows in the largest
+  part of the map no tool covers, and the lines between them follow the cards. Cards take over at a zoom of 0.38 (0.3 before), where names stopped being
+  readable.
+- `ui/crossed-notice.tsx`: the line that offers to rearrange; "Ahora no" is kept per campaign and browser.
+- Zones: their editor, creation, sizes, drag and writes are gone from the web. Their rows are not touched.
+- A faction nobody has joined yet waits for its episode; one that is new lands clear of every frame.
+- Undo of several moves in a row goes back through all of them: the server undoes an arrangement only while
+  nothing has written over it, and undoing a later one is a write too, so the way back is then another
+  arrangement, only while everything stands where the step left it.
+- Picked with Space, a banner moves with the arrows and takes its people, as when it is dragged.
+- The list groups by the same homes as the map and says who left or has not joined yet.
+
 ## Checks
 
-- UI review: PASS in the third round, for this part. The first two found, and this delivery fixes, the
+- UI review of the map by faction: PASS in the fourth round. It found, and this delivery fixes, cards hidden
+  under the toolbar at some episodes, the fold key over a name of another frame, frames that crossed again
+  after rearranging at an early episode, a new faction landing inside the party's, moves with the arrows
+  that were not saved, and Undo stopping after the first of several moves.
+- UI review of the first part: PASS in the third round. The first two found, and this delivery fixes, the
   keyboard lost on entering and leaving a person and after settling a loose end, the far view that kept
   every line while a part of the news was pressed, a search that disagreed with the news, names broken
   inside a word at 150% text, and the map coming back at its corner instead of as it was left.
@@ -46,10 +70,12 @@ second part, the map by faction, waits for the owner's answers. No database chan
 
 ## Known and left
 
-- On a phone the ring of zones is taller than its room and opens with the top card's name out of sight. It
-  did before too; the news line takes about 50 px more. It goes with the second part, which changes the ring.
-- At an episode with small factions a banner can cover part of a zone's card far away; same.
-- A tablet turned while the map is away keeps the view it had: the lowest zones may need Fit.
+- On a phone the ring of cards scrolls when it is taller than its room, and opens on the party's.
+- People only the DM sees do not move when a Player drags or rearranges a faction (ADR 068, consequences).
+- At 150% text: the Rearrange notice covers two cards at 820 px until it closes, a banner can cover a name
+  in the frame above, and on a low map the cards keep their names and lose their counts.
+- Leaving the application within half a second of the last arrow loses that move.
+- A tablet turned while the map is away keeps the view it had: the lowest cards may need Fit.
 
 ## Not tested
 

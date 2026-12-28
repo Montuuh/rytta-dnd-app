@@ -310,8 +310,21 @@ sustituirlo por facciones".
 | H1 Their threads      | One person in the middle and everyone tied to them around, by kind, with the reason written; down the page on a phone. A tap puts someone else in the middle. The map keeps its places |
 | H2 Loose ends         | By whom they touch (the party, the world, nobody), with a search, and "Resuelto" with Undo on each row. The episode shows only when it tells them apart                                |
 | H3 The episode's news | A line under the tools: "Nuevo en el 9: 19 hilos, 8 personas, 45 cabos sueltos". A part leaves only that in sight. No line at an episode without news                                  |
-| H4 Frames             | Factions rule instead of places. How the map changes over is a second options page (F1 to F5), still open; the list already groups by faction                                          |
+| H4 Frames             | Factions rule instead of places: one frame per faction and none per place (F1 to F5 below)                                                                                             |
 | H5 The word "Trama"   | Open plots are "Cabos sueltos" (loose ends) in Threads and the Book; the kind of thread keeps "Trama"                                                                                  |
 | H6 The list           | By faction, the party open with every relation read at once, the rest a row each                                                                                                       |
 | H7 Opening            | The map, with one's own character a tap away; the DM, and a Player without one in the cast, have the party there                                                                       |
 | H8 Tools              | Episode, view, character, search and Add in sight; layers, undo, redo and Rearrange in "Más herramientas" on every screen                                                              |
+
+The second options page drew the record both ways: 38 of its 50 people have a faction, none has two, and by
+faction the threads are 15 % shorter. The owner answered "Las recomendadas" (28 December 2026):
+
+| Decision                | What it is                                                                                                               |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| F1 One frame            | A frame per faction and none per place. Someone's place stays on their card and in the search of Cast                    |
+| F2 People in none       | Loose, near whoever they know. From afar, one card, "Sin facción", which opens them in the list                          |
+| F3 Small factions       | From afar a card for every faction, also those of one or two                                                             |
+| F4 Places already drawn | No longer drawn, and nothing is deleted from the database. Add offers a faction where it offered a zone                  |
+| F5 The first change     | A line says that the factions cross each other on the map and offers to rearrange it, with Undo. Nothing moves by itself |
+
+The rules are in [ADR 068](decisions/068-chronicle-factions.md), decision 9.

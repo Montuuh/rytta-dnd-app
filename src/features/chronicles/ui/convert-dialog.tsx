@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Button, Checkbox, Stack, Text } from '@mantine/core'
 import { Spline, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -25,10 +25,13 @@ export function ConvertNotice({
   conversion,
   campaignId,
   onReview,
+  children,
 }: {
   conversion: Conversion
   campaignId: string
   onReview: () => void
+  /** What takes its place while it has nothing to say, or once it is put away. */
+  children?: ReactNode
 }) {
   const { t } = useTranslation()
   const sign = signature(conversion)
@@ -39,7 +42,7 @@ export function ConvertNotice({
       return null
     }
   })
-  if (!sign || seen === sign) return null
+  if (!sign || seen === sign) return children
   const removed = conversion.before - conversion.after + conversion.bundles.length
   return (
     <div className="thr-convert-notice" role="status">

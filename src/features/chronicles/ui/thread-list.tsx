@@ -12,7 +12,8 @@ import {
   type Thread,
 } from '../domain/threads'
 import { fold } from '../domain/chronicle'
-import { byMainFaction, partyFaction } from '../domain/around'
+import { byHome, partyFaction } from '../domain/around'
+import { looseAreaId, type Home, type MemberState } from '../domain/faction-map'
 import type { InheritedThread } from '../domain/factions'
 import { Monogram } from './monogram'
 import { inheritedAt, useMapView } from './thread-context'
@@ -141,6 +142,7 @@ function ListPerson({
   threads,
   received,
   told,
+  at,
   onConnect,
 }: {
   person: Person
@@ -148,6 +150,8 @@ function ListPerson({
   received: InheritedThread[]
   /** What reaches them through the faction they stand under, which reads it in full just above. */
   told: { faction: Person; count: number } | null
+  /** How they stand with the faction they are listed under. */
+  at: MemberState | null
   onConnect: (person: Person) => void
 }) {
   const { t } = useTranslation()
@@ -166,6 +170,13 @@ function ListPerson({
             {person.dm_only && <Lock size={12} aria-label={t('chronicles.dmOnly')} />}
             {person.name}
           </button>
+          {at && at.state !== 'in' && (
+            <span className="chr-meta thr-list-away">
+              {at.state === 'left'
+                ? t('threads.faction.left', { episode: at.until })
+                : t('threads.faction.later', { episode: at.from })}
+            </span>
+          )}
         </Title>
         <Button
           variant="subtle"
@@ -257,6 +268,8 @@ export function ThreadList({
   people,
   plots,
   party,
+  homes,
+  asked,
   search,
   only,
   onConnect,
@@ -265,6 +278,10 @@ export function ThreadList({
   people: Person[]
   plots: Plot[]
   party: ReadonlySet<string>
+  /** The faction whose frame each person stands in, as on the map. */
+  homes: ReadonlyMap<string, Home>
+  /** The part a card of the map asked for: it opens instead of the first. */
+  asked: string | null
   search: string
   /** H3 A: only what the episode brought of one kind. */
   only: { what: 'threads' | 'people' | 'plots'; ids: ReadonlySet<string> } | null
@@ -295,6 +312,7 @@ export function ThreadList({
       person,
       threads: threadsFor(person),
       received: received.filter((piece) => !repeated.includes(piece)),
+      at: homes.get(person.id)?.at ?? null,
       told: under && repeated.length > 0 ? { faction: under, count: repeated.length } : null,
     }
   }
@@ -305,7 +323,7 @@ export function ThreadList({
     only?.what !== 'plots'
   const byName = people.slice().sort((a, b) => a.name.localeCompare(b.name))
   const first = partyFaction(people, memberships, view.episode)?.id ?? null
-  const grouped = byMainFaction(byName, here, memberships, view.episode, first)
+  const grouped = byHome(byName, here, homes, first)
   // A faction whose people have all left still has its own threads to read.
   const listed = new Set(grouped.map((group) => group.faction?.id))
   const alone = byName.filter((p) => p.kind === 'faction' && !listed.has(p.id))
@@ -323,7 +341,8 @@ export function ThreadList({
         name:
           faction?.name ??
           (grouped.length > 1 ? t('threads.list.noFaction') : t('threads.list.everyone')),
-        size: rows.length,
+        // Whoever left is listed and no longer counts, as on the map.
+        size: rows.filter((row) => row.at?.state !== 'left' && row.at?.state !== 'later').length,
         // The faction reads first in its own group, to open it and its threads.
         rows: own ? [own, ...rows] : rows,
       }
@@ -344,7 +363,8 @@ export function ThreadList({
       (!needle || fold(sticky.body).includes(needle)),
   )
   const any = view.map.threads.some((thread) => threadMoment(thread, view.episode) !== 'later')
-  const opening = groups.find((group) => group.id === first)?.id ?? groups[0]?.id
+  const wantedPart = asked === looseAreaId ? 'none' : null
+  const opening = groups.find((group) => group.id === (wantedPart ?? first))?.id ?? groups[0]?.id
   // What is asked for shows open. Folding by hand wins, for as long as the same thing is asked.
   const asking = needle || only ? `${needle}|${only?.what ?? ''}|` : ''
   const isOpen = (id: string) => toggled.get(asking + id) ?? (asking !== '' || id === opening)

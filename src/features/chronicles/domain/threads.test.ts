@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 import type { Person } from './chronicle'
 import {
   changedByOthers,
-  freeSpotIn,
   freeSpotNear,
   grid,
   inZone,
@@ -10,10 +9,9 @@ import {
   personMatches,
   playerMap,
   plotsAt,
-  plotZone,
+  plotArea,
   threadMoment,
   threadsOf,
-  zoneAt,
   zoneBundles,
   type Plot,
   type Thread,
@@ -158,16 +156,6 @@ describe('freeSpotNear', () => {
   })
 })
 
-describe('freeSpotIn', () => {
-  it('stays inside the zone and avoids who is already there', () => {
-    const zone = { x: 0, y: 0, width: 600, height: 400 }
-    const first = freeSpotIn(zone, [])
-    const second = freeSpotIn(zone, [first])
-    for (const spot of [first, second]) expect(inZone(zone, spot)).toBe(true)
-    expect(second).not.toEqual(first)
-  })
-})
-
 describe('inZone and personMatches', () => {
   it('tells whether a point is inside a zone', () => {
     const zone = { x: 0, y: 0, width: 100, height: 50 }
@@ -238,16 +226,6 @@ describe('changedByOthers', () => {
 })
 
 describe('zones from far away', () => {
-  const big = { id: 'big', x: 0, y: 0, width: 1000, height: 1000 }
-  const small = { id: 'small', x: 100, y: 100, width: 200, height: 200 }
-  const other = { id: 'other', x: 2000, y: 0, width: 400, height: 400 }
-
-  it('places a point in the smallest zone that holds it', () => {
-    expect(zoneAt([big, small], { x: 150, y: 150 })?.id).toBe('small')
-    expect(zoneAt([big, small], { x: 600, y: 600 })?.id).toBe('big')
-    expect(zoneAt([big, small], { x: 5000, y: 5000 })).toBeNull()
-  })
-
   it('bundles the threads between two zones, either way round, and leaves the rest out', () => {
     const where: Record<string, string | null> = { a: 'big', b: 'big', c: 'other', d: null }
     const zoneOf = (personId: string) => where[personId] ?? null
@@ -263,13 +241,11 @@ describe('zones from far away', () => {
     expect(bundles).toEqual([{ from: 'big', to: 'other', count: 2 }])
   })
 
-  it('puts a plot where most of its people stand, else where its card is', () => {
+  it('puts a loose end where most of its people stand', () => {
     const where: Record<string, string> = { a: 'big', b: 'other', c: 'other' }
-    const zoneOf = (personId: string) => where[personId] ?? null
-    const zones = [big, small, other]
-    expect(plotZone({ people: ['a', 'b', 'c'], x: 0, y: 0 }, zoneOf, zones)).toBe('other')
-    expect(plotZone({ people: [], x: 150, y: 150 }, zoneOf, zones)).toBe('small')
-    expect(plotZone({ people: [], x: -50, y: -50 }, zoneOf, zones)).toBeNull()
+    const areaOf = (personId: string) => where[personId] ?? null
+    expect(plotArea({ people: ['a', 'b', 'c'] }, areaOf)).toBe('other')
+    expect(plotArea({ people: ['nobody'] }, areaOf)).toBeNull()
   })
 })
 

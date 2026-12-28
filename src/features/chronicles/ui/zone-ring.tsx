@@ -7,7 +7,7 @@ import {
   type KeyboardEventHandler,
 } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { Zone } from '../domain/threads'
+import type { Area as Zone } from '../domain/faction-map'
 import { ringLine, zoneRing } from '../domain/zone-ring'
 import { noticesRoot, watchNotices } from './feedback'
 import { emptyCount, type ZoneCount } from './thread-context'

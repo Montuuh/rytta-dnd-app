@@ -46,6 +46,8 @@ async function open(
     theme?: string
     copies?: boolean
     crew?: boolean
+    /** The episode the crew is joined at. */
+    crewFrom?: number
     /** Three loose ends: one of the party's, one of the world's, one with nobody. */
     plots?: boolean
     path?: string
@@ -172,7 +174,7 @@ async function open(
         id: `7c000000-0000-4000-8000-0000000000f${i}`,
         person_id,
         faction_id: crewId,
-        from_episode: 1,
+        from_episode: options.crewFrom ?? 1,
         until_episode: null,
       })),
     )
@@ -316,10 +318,11 @@ test('RYT-239 folding the party leaves one node, merges its threads and is kept 
   await expect(person(page, 'Leovigildo')).toBeVisible()
   await capture(page, info.outputPath('factions-folded-es.png'))
   await page.reload()
-  await page
+  const card = page
     .locator('.thr-zone-card, .thr-ring-card')
     .filter({ has: page.locator('.thr-zone-card-name', { hasText: 'El grupo' }) })
-    .click()
+  await expect(card.or(banner(page))).toBeVisible()
+  if (await card.isVisible()) await card.click()
   await expect(banner(page).locator('.thr-faction')).toHaveAttribute('data-folded', 'true')
   await expect(page.getByRole('button', { name: 'Plegar El grupo' })).toHaveAttribute(
     'aria-pressed',
@@ -755,8 +758,11 @@ test('RYT-274 the line of what the episode brought leaves only that in sight', a
   const lines = page.locator('.thr-bundle, .thr-ring-line')
   await expect(lines.first()).toBeAttached()
   const all = await lines.count()
+  const counts = page.locator('.thr-zone-card-counts, .thr-ring-card .thr-zone-card-counts')
+  await expect(counts.getByText(/personas?$/).first()).toBeVisible()
   await threadsKey.click()
-  await expect.poll(() => lines.count()).toBeLessThan(all)
+  await expect(counts.getByText(/personas?$/)).toHaveCount(0)
+  expect(await lines.count()).toBeLessThanOrEqual(all)
   await expect(
     page
       .locator('.thr-zone-card-counts')
@@ -860,6 +866,203 @@ test('RYT-274 names in the list never break inside a word at 150% text', async (
   )
   expect(broken).toEqual([])
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+})
+
+test('RYT-274 a map placed by something else offers to rearrange by faction, with Undo', async ({
+  page,
+}) => {
+  const map = await open(page, { crew: true })
+  const notice = page.locator('.thr-convert-notice')
+  await expect(notice).toHaveText(/Las facciones se cruzan en el mapa/)
+  await notice.getByRole('button', { name: 'Reordenar' }).click()
+  await expect
+    .poll(() => map.calls.filter((c) => c.method === 'arrange_chronicle_map').length)
+    .toBe(1)
+  // Nobody stands in a frame that is not theirs any more.
+  await expect(notice).toHaveCount(0)
+  const sent = map.calls.find((c) => c.method === 'arrange_chronicle_map')!.body
+  expect((sent.payload as Record<string, unknown>).zones).toBeUndefined()
+  await page
+    .locator('.mantine-Notifications-root')
+    .getByRole('button', { name: 'Deshacer', exact: true })
+    .click()
+  await expect(notice).toBeVisible()
+  // Put away, it stays away.
+  await notice.getByRole('button', { name: 'Ahora no' }).click()
+  await expect(notice).toHaveCount(0)
+  await page.reload()
+  await expect(page.locator('.thr-frame')).toBeVisible()
+  await expect(notice).toHaveCount(0)
+})
+
+test('RYT-274 each frame goes around its own people, and from afar whoever has none is one card', async ({
+  page,
+}, info) => {
+  await open(page, { crew: true })
+  await page.locator('.thr-convert-notice').getByRole('button', { name: 'Reordenar' }).click()
+  await expect(page.locator('.thr-convert-notice')).toHaveCount(0)
+  await page.locator('.mantine-Notifications-root').getByRole('button', { name: 'Cerrar' }).click()
+  await page.getByRole('button', { name: 'Encuadrar el mapa' }).click()
+  const card = (name: string) =>
+    page
+      .locator(
+        info.project.name.endsWith('mobile')
+          ? '.thr-ring-card'
+          : '.react-flow__node-zone .thr-zone-card',
+      )
+      .filter({ has: page.locator('.thr-zone-card-name', { hasText: name }) })
+  for (const name of ['El grupo', 'La corte', 'Sin facción']) await expect(card(name)).toBeVisible()
+  await expect(card('La corte')).toContainText('2 personas')
+  await capture(page, info.outputPath('factions-far-es.png'))
+  // Going into one, its people stand inside its frame.
+  await card('La corte').click()
+  await expect(page.locator('.thr-frame')).not.toHaveAttribute('data-far', /.*/)
+  await expect(person(page, 'Evran')).toBeVisible()
+  const inside = await person(page, 'Evran').evaluate((node) => {
+    const mark = node.querySelector('.thr-person-mark')!.getBoundingClientRect()
+    return [...document.querySelectorAll('.react-flow__node-zone .thr-zone')].filter((frame) => {
+      const box = frame.getBoundingClientRect()
+      return (
+        box.left < mark.left &&
+        mark.right < box.right &&
+        box.top < mark.top &&
+        mark.bottom < box.bottom
+      )
+    }).length
+  })
+  expect(inside).toBe(1)
+  // Nobody's card reads in the list, where it opens.
+  await page.getByRole('button', { name: 'Encuadrar el mapa' }).click()
+  await card('Sin facción').click()
+  const part = page.getByRole('button', { name: /^Sin facción \d+ personas$/ })
+  await expect(part).toHaveAttribute('aria-expanded', 'true')
+  // In sight, with the keyboard on it.
+  await expect(part).toBeFocused()
+  await expect(part).toBeInViewport({ ratio: 1 })
+})
+
+test('RYT-274 with the notice of repeated threads put away, the offer to rearrange takes its place', async ({
+  page,
+}) => {
+  await open(page, { crew: true, copies: true })
+  const notice = page.locator('.thr-convert-notice')
+  await expect(notice).toHaveCount(1)
+  await expect(notice).toContainText('se repiten')
+  await notice.getByRole('button', { name: 'Ahora no' }).click()
+  await expect(notice).toContainText('Las facciones se cruzan en el mapa')
+})
+
+test('RYT-274 a faction picked with the keyboard takes its people along, in one step', async ({
+  page,
+}, info) => {
+  test.skip(info.project.name.endsWith('mobile'), 'A keyboard')
+  const map = await open(page)
+  const flag = banner(page)
+  await expect(flag).toBeVisible()
+  // Arrows walk from node to node until the banner has the keyboard.
+  await page.locator('.react-flow__node[tabindex="0"]').first().focus()
+  const there = () => flag.evaluate((node) => node === document.activeElement)
+  for (const key of ['ArrowUp', 'ArrowLeft', 'ArrowUp', 'ArrowRight', 'ArrowUp', 'ArrowDown'])
+    for (let i = 0; i < 6 && !(await there()); i++) {
+      await page.keyboard.press(key)
+      await page.waitForTimeout(60)
+    }
+  expect(await there()).toBe(true)
+  await page.keyboard.press('Space')
+  await expect(flag).toHaveClass(/selected/)
+  const start = (() => {
+    const spot = map.data.positions.find((p) => p.person_id === ids.vakkrak)!
+    return [Math.round(Number(spot.x)), Math.round(Number(spot.y))].join()
+  })()
+  const before = (await person(page, 'Vakkrak').boundingBox())!
+  for (let i = 0; i < 3; i++) await page.keyboard.press('Shift+ArrowDown')
+  await expect
+    .poll(async () => (await person(page, 'Vakkrak').boundingBox())!.y - before.y)
+    .toBeGreaterThan(5)
+  await expect
+    .poll(() => map.calls.filter((c) => c.method === 'arrange_chronicle_map').length)
+    .toBeGreaterThan(0)
+  const sent = map.calls.find((c) => c.method === 'arrange_chronicle_map')!.body.payload as {
+    people: { person_id: string }[]
+  }
+  expect(sent.people.map((p) => p.person_id)).toContain(ids.vakkrak)
+  // Presses that follow each other are one move.
+  const moves = () => map.calls.filter((c) => c.method === 'arrange_chronicle_map').length
+  await page.waitForTimeout(700)
+  expect(moves()).toBe(1)
+  // A second move, and Undo takes back both, one after the other.
+  const at = () => {
+    const spot = map.data.positions.find((p) => p.person_id === ids.vakkrak)!
+    return [Math.round(Number(spot.x)), Math.round(Number(spot.y))].join()
+  }
+  const once = at()
+  await page.keyboard.press('Shift+ArrowRight')
+  await expect.poll(moves).toBe(2)
+  const twice = at()
+  expect(twice).not.toBe(once)
+  await page.keyboard.press('Control+z')
+  await expect.poll(at).toBe(once)
+  await page.waitForTimeout(300)
+  await page.keyboard.press('Control+z')
+  await expect.poll(at).toBe(start)
+  await page.waitForTimeout(300)
+  await page.keyboard.press('Control+Shift+z')
+  await expect.poll(at).toBe(once)
+  // Anything else pressed straight after an arrow saves the move first.
+  const saved = moves()
+  await flag.focus()
+  await expect(flag).toHaveClass(/selected/)
+  await page.keyboard.press('Shift+ArrowLeft')
+  await page.keyboard.press('Escape')
+  await expect.poll(moves).toBe(saved + 1)
+  expect(at()).not.toBe(once)
+})
+
+test('RYT-274 rearranged at an early episode, the frames stay apart in the later ones', async ({
+  page,
+}) => {
+  await open(page, { crew: true, crewFrom: 8 })
+  for (let i = 0; i < 5; i++) await back(page).click()
+  await page.getByRole('button', { name: 'Más herramientas' }).click()
+  await page
+    .getByRole('dialog', { name: 'Más herramientas' })
+    .getByRole('button', { name: 'Reordenar', exact: true })
+    .click()
+  await expect(page.getByText('Mapa reordenado.')).toBeVisible()
+  for (let i = 0; i < 5; i++) {
+    await page.getByRole('button', { name: 'Episodio siguiente' }).click()
+    await expect(page.locator('.thr-convert-notice')).toHaveCount(0)
+  }
+})
+
+test('RYT-274 Add offers a faction where it offered a zone', async ({ page }) => {
+  await open(page)
+  await page.locator('.thr-add').click()
+  await expect(page.getByRole('menuitem', { name: 'Zona' })).toHaveCount(0)
+  await page.getByRole('menuitem', { name: 'Facción', exact: true }).click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.getByRole('radio', { name: 'Facción' })).toBeChecked()
+  // It lands clear of every frame.
+  const map = page.waitForRequest(/move_chronicle_people/)
+  const frames = await page.locator('.react-flow__node-zone').evaluateAll((all) =>
+    all.map((node) => {
+      const at = new DOMMatrix(getComputedStyle(node).transform)
+      const box = node as HTMLElement
+      return { x: at.e, y: at.f, width: box.offsetWidth, height: box.offsetHeight }
+    }),
+  )
+  expect(frames.length).toBeGreaterThan(0)
+  await dialog.getByRole('textbox', { name: 'Nombre' }).fill('Los del faro')
+  await dialog.getByRole('button', { name: /^Crear|^Añadir/ }).click()
+  const sent = (await map).postDataJSON() as { payload: { x: number; y: number }[] }
+  const at = sent.payload[0]!
+  for (const box of frames)
+    expect(
+      at.x < box.x + box.width &&
+        box.x < at.x + 264 &&
+        at.y < box.y + box.height &&
+        box.y < at.y + 150,
+    ).toBe(false)
 })
 
 test('RYT-274 one tap from the map stands the party, or one’s own character', async ({ page }) => {

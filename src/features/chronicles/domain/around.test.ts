@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  byMainFaction,
+  byHome,
   castOfCharacter,
   newsAt,
   partyFaction,
@@ -10,6 +10,7 @@ import {
   tiesAround,
 } from './around'
 import type { Membership, Person } from './chronicle'
+import { homesAt } from './faction-map'
 import { inheritedThreads } from './factions'
 import type { Plot, Thread, ThreadKind } from './threads'
 
@@ -171,13 +172,16 @@ describe('the party', () => {
     expect(reach.nobody.map((p) => p.id)).toEqual(['2'])
   })
 
-  it('stands each person once, under the main faction that holds them, the party first', () => {
-    const groups = byMainFaction(people, byId(people), members, 9, 'party')
+  it('lists each person once, under the faction whose frame they stand in, the party first', () => {
+    const homes = homesAt(people, members, 9)
+    const groups = byHome(people, byId(people), homes, 'party')
     expect(groups.map((g) => [g.faction?.id ?? null, g.people.map((p) => p.id)])).toEqual([
-      ['party', ['vak', 'guide']],
+      ['party', ['vak', 'leo', 'guide']],
       ['court', ['king']],
-      [null, ['leo']],
     ])
+    expect(homes.get('leo')!.at).toEqual({ state: 'left', until: 9 })
+    const alone = byHome([...people, person('loner')], byId(people), homes, 'party')
+    expect(alone.at(-1)).toEqual({ faction: null, people: [person('loner')] })
   })
 })
 

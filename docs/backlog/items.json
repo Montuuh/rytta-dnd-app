@@ -8189,19 +8189,20 @@
       "title": "Threads easier to read: one person with everyone around them, loose ends by whom they touch, what each episode brought, and factions instead of places",
       "priority": "P2",
       "owner": "frontend",
-      "status": "in_progress",
+      "status": "review",
       "dependsOn": ["RYT-240"],
       "sources": [
         "Owner, 28 December 2026: \"Quiero tambien que te copies la campaña astyr en PRE, y hagas la auditoría de los hilos, que sea usable, util, y facil de usar y entender.\"",
-        "Options page \"Auditoría de Hilos\" answered 28 December 2026: H1 A to H8 A, with a comment on H4: \"Las facciones mandan en vez de los lugares. Valorar quitar agrupación y cuadro por lugar, y sustituirlo por facciones\"."
+        "Options page \"Auditoría de Hilos\" answered 28 December 2026: H1 A to H8 A, with a comment on H4: \"Las facciones mandan en vez de los lugares. Valorar quitar agrupación y cuadro por lugar, y sustituirlo por facciones\".",
+        "Options page \"Hilos por facciones\" (F1 to F5) answered 28 December 2026: \"Las recomendadas\"."
       ],
-      "scope": "docs/chronicles-design.md section 13. First part: H1, H2, H3, H5, H6 (by faction), H7 and H8. Second part, once the owner answers its options page (F1 to F5): the map's frames, far cards, phone ring and Rearrange by faction instead of by zone. Non-goals: the data model, deleting stored zones.",
+      "scope": "docs/chronicles-design.md section 13. First part: H1, H2, H3, H5, H6 (by faction), H7 and H8. Second part (F1 to F5, ADR 068 decision 9): the map's frames, far cards, phone ring and Rearrange by faction instead of by zone. Non-goals: the data model, deleting stored zones.",
       "acceptance": [
         "Around one person every relation reads at the page's own text size, with its reason and the faction it comes through, on a laptop, a tablet and a phone.",
         "A loose end is settled from its row at the episode being read, and its Undo takes back that one.",
         "An episode that brings something says how many threads, people and loose ends, and each part leaves only that in sight.",
         "The list opens on the party with each relation on a line, and every other faction is one row.",
-        "The map stands people by faction, with no frame by place (second part).",
+        "The map stands people by faction, with no frame by place, and each person stands in one frame.",
         "390px, 820px and a laptop, both schemes and languages, 150% text, keyboard, reduced motion and axe clean; UI review passes."
       ],
       "validation": ["npm run check", "chronicles browser specs", "UI review"],

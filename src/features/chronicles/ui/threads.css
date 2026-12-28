@@ -204,12 +204,13 @@ html[data-mantine-color-scheme='light'] .thr-board {
 .thr-shortcut.mantine-Button-root {
   height: auto;
   min-height: 44px;
-  max-width: 14rem;
+  max-width: 12rem;
   padding-inline: 6px 14px;
 }
 .thr-shortcut .mantine-Button-label {
   display: block;
   overflow: hidden;
+  white-space: nowrap;
   text-overflow: ellipsis;
 }
 .thr-shortcut .chr-mono,
@@ -293,13 +294,12 @@ html[data-mantine-color-scheme='light'] .thr-board {
 .thr-canvas .react-flow__node:focus-visible .thr-person-mark,
 .thr-canvas .react-flow__node:focus-visible .thr-sticky,
 .thr-canvas .react-flow__node:focus-visible .thr-plot,
-.thr-canvas .react-flow__node:focus-visible .thr-zone-label,
 .thr-canvas .react-flow__node:focus-visible .thr-zone-card {
   outline: 3px solid var(--app-focus);
   outline-offset: 3px;
 }
-/* Up close a zone lets taps through to the map beneath it; far away it is a card to tap. */
-.thr-frame:not([data-far]) .thr-canvas .react-flow__node.thr-zone-node {
+/* A frame lets taps through to the map beneath it; far away its card takes them. */
+.thr-canvas .react-flow__node.thr-zone-node {
   pointer-events: none !important;
 }
 
@@ -702,20 +702,28 @@ html[data-mantine-color-scheme='light'] .thr-board {
   height: 100%;
   /* Its card reads its height (cqh) to keep inside it, or to hang from its top when taller. */
   container-type: size;
-  border: 2px dashed var(--thr-zone);
+  border: 2px solid color-mix(in srgb, var(--thr-zone) 70%, var(--app-text));
   border-radius: var(--r-3);
   background: color-mix(in srgb, var(--thr-zone) 9%, transparent);
   pointer-events: none;
 }
-/* H1 D: the zone where the party is. */
+/* F2 A, F3 A: from afar a card can stand for people who have no frame. */
+.thr-zone[data-nobody] {
+  border-color: transparent;
+}
+/* H1 D: the faction of the party. */
 .thr-zone[data-party] {
-  border: 3px dashed var(--mark);
+  border: 3px solid var(--mark);
   box-shadow: 0 0 0 6px color-mix(in srgb, var(--mark) 16%, transparent);
 }
+/* Far away the cards alone say it: the frames, small and close, would lie over them. */
 .thr-frame[data-far] .thr-zone {
-  background: color-mix(in srgb, var(--thr-zone) 18%, transparent);
-  pointer-events: auto;
-  cursor: pointer;
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+}
+.thr-frame[data-far] .thr-zone[data-party] .thr-zone-card {
+  border-color: var(--mark);
 }
 /* Far away, or on Fit: each zone reads as a card with its name and what it holds, at a steady
    size on screen. */
@@ -733,7 +741,7 @@ html[data-mantine-color-scheme='light'] .thr-board {
   justify-items: center;
   width: max-content;
   /* Never narrower than a name of a few words, even when the zone is small on screen. */
-  max-width: max(160px, calc(90% * var(--thr-zoom, 1)));
+  max-width: max(160px, 7.5rem, calc(90% * var(--thr-zoom, 1)));
   padding: 13px 16px 10px;
   border: 1px solid var(--hollow-edge);
   border-radius: var(--r-3);
@@ -742,10 +750,8 @@ html[data-mantine-color-scheme='light'] .thr-board {
   box-shadow: var(--lift-2);
   text-align: center;
   scale: calc(1 / var(--thr-zoom, 1));
-}
-/* The search leaves in sight the zones that hold whom it finds. */
-.thr-frame[data-far] .thr-zone[data-dimmed] {
-  background: transparent;
+  pointer-events: auto;
+  cursor: pointer;
 }
 /* The card itself stays solid: the lines between zones never cross its words. */
 .thr-zone[data-dimmed] .thr-zone-card > *,
@@ -770,33 +776,6 @@ html[data-mantine-color-scheme='light'] .thr-board {
 }
 .thr-zone-card-count {
   white-space: nowrap;
-}
-.thr-zone-label {
-  position: absolute;
-  top: 0;
-  left: 18px;
-  transform: translateY(-50%);
-  display: block;
-  /* At the scale it is drawn, it may run a little past its zone into the gap, never further. */
-  max-width: calc((100% + 360px) / max(1, calc(1 / var(--thr-zoom, 1))));
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  line-height: 26px;
-  min-height: 32px;
-  padding: 2px 12px;
-  border: 1px solid var(--hollow-edge);
-  border-left: 4px solid var(--thr-zone);
-  border-radius: var(--r-2);
-  background: var(--app-raised);
-  color: var(--app-text);
-  font-weight: 700;
-  font-size: var(--fs-15);
-  /* R2 A: zone names keep their size on screen however far the whole map is fitted. */
-  scale: max(1, calc(1 / var(--thr-zoom, 1)));
-  transform-origin: left center;
-  pointer-events: auto;
-  cursor: grab;
 }
 .thr-plot {
   display: grid;
@@ -1040,6 +1019,30 @@ html[data-mantine-color-scheme='light'] .thr-canvas .react-flow__edge {
 @media (min-width: 70em) {
   .thr-zone-card {
     max-width: max(10rem, calc(90% * var(--thr-zoom, 1)));
+  }
+}
+/* RYT-274, F3 A: one card for every faction, small ones too. With many they are lower, so they fit a
+   laptop's map (fit-view.ts reads the same measures). */
+/* A laptop just wide enough keeps its tools in one row. */
+@media (min-width: 62em) and (max-width: 74.99em) {
+  .thr-shortcut.mantine-Button-root {
+    max-width: 8rem;
+  }
+}
+.thr-frame[data-many] .thr-zone-card {
+  gap: 0;
+  padding: 8px 12px 6px;
+}
+.thr-frame[data-many] .thr-zone-card-name {
+  font-size: var(--fs-15);
+  line-height: 1.2;
+}
+.thr-frame[data-many] .thr-zone-card-counts {
+  line-height: 1.35;
+}
+@media (min-width: 70em) {
+  .thr-frame[data-many] .thr-zone-card {
+    max-width: max(13.5rem, calc(90% * var(--thr-zoom, 1)));
   }
 }
 /* R27-S3: folded, the kinds open beside their button, which stays where it was. */
@@ -2070,8 +2073,15 @@ html[data-mantine-color-scheme='light'] .thr-canvas .react-flow__edge {
 .thr-faction-pennant {
   position: relative;
   display: inline-flex;
-  scale: var(--thr-lift, 1);
-  transform-origin: top center;
+  /* F1 A: the one name of its frame, it stays readable as the map is fitted further out; it grows
+     both ways from the frame's edge (fit-view.ts bannerScale). */
+  scale: clamp(1, calc(0.8 / var(--thr-zoom, 1)), 1.9);
+  transform-origin: center calc(100% - 30px);
+}
+/* A name of several lines grows up, out of the frame, never over its people. */
+.thr-faction:not([data-folded]) {
+  height: 54px;
+  justify-content: flex-end;
 }
 .thr-faction-flag {
   position: relative;
@@ -2080,7 +2090,8 @@ html[data-mantine-color-scheme='light'] .thr-canvas .react-flow__edge {
   align-items: center;
   gap: 1px;
   min-width: 132px;
-  max-width: 176px;
+  /* Wider with larger text, so a long word stays whole. */
+  max-width: max(176px, 11rem);
   min-height: 52px;
   padding: 6px 18px 18px;
   background: var(--thr-faction);
@@ -2110,16 +2121,20 @@ html[data-mantine-color-scheme='light'] .thr-canvas .react-flow__edge {
   filter: drop-shadow(3px 0 0 var(--app-focus)) drop-shadow(-3px 0 0 var(--app-focus))
     drop-shadow(0 3px 0 var(--app-focus)) drop-shadow(0 -3px 0 var(--app-focus));
 }
-/* Fold and unfold sit above the pennant, outside the frame where no member stands, and keep a
-   44px target on screen down to the zoom where zones become cards. */
+/* Fold and unfold sit beside the pennant, on its own frame's edge: above it they would lie on the frame
+   over it, or under the toolbar. They keep a 44px target on screen down to the zoom of the cards. */
 .thr-faction-fold {
   position: absolute;
-  bottom: calc(100% + 2px);
-  left: calc(50% - 22px);
+  top: 0;
+  left: calc(100% + 4px);
   opacity: 0;
   /* A little over 1/zoom: the zoom reaches here rounded, and the target must not fall under 44px. */
-  scale: clamp(1.03, calc(1.03 / var(--thr-zoom, 1) / var(--thr-lift, 1)), 3.5);
-  transform-origin: bottom center;
+  scale: clamp(
+    1.03,
+    calc(1.03 / var(--thr-zoom, 1) / clamp(1, calc(0.8 / var(--thr-zoom, 1)), 1.9)),
+    3.5
+  );
+  transform-origin: top left;
   transition: opacity 120ms ease;
 }
 .react-flow__node:hover .thr-faction-fold,
@@ -2142,13 +2157,6 @@ html[data-mantine-color-scheme='light'] .thr-canvas .react-flow__edge {
 }
 .thr-faction[data-picking] {
   cursor: crosshair;
-}
-/* Folded, the faces stand above the pennant: unfold sits beside it instead. */
-.thr-faction[data-folded] .thr-faction-fold {
-  bottom: auto;
-  top: 0;
-  left: calc(100% + 4px);
-  transform-origin: top left;
 }
 /* While a thread looks for its other end, a faction is a target as a person is. */
 .thr-faction[data-picking] .thr-faction-pennant {
@@ -2184,17 +2192,6 @@ html[data-mantine-color-scheme='light'] .thr-canvas .react-flow__edge {
   color: var(--app-text);
   font-weight: 650;
   font-size: var(--fs-meta);
-}
-/* A zone is a dashed field; a faction without its own zone is a plain rule around its members. */
-.thr-faction-frame {
-  width: 100%;
-  height: 100%;
-  border: 2px solid color-mix(in srgb, var(--thr-faction) 70%, var(--app-text));
-  border-radius: var(--r-3);
-  pointer-events: none;
-}
-.thr-canvas .react-flow__node-frame {
-  pointer-events: none !important;
 }
 /* A member who left the faction, or joins it later, stays in its frame in grey (the initials keep
    their contrast), with a door in the corner and when. */
@@ -2397,7 +2394,8 @@ html[data-mantine-color-scheme='light'] .thr-canvas .react-flow__edge {
 /* RYT-239 m8: with the folded faction open, its merged labels stand at one point by the node: they
    come over the other labels there, so "×n" stays readable and its tap reaches it. */
 .thr-label[data-merged] {
-  z-index: 2;
+  /* Over the lines of the open faction too, which React Flow lifts with its banner. */
+  z-index: 3000;
 }
 
 /* RYT-274, H1 A: one person in the middle and everyone tied to them around. Words sit on the outer
@@ -2601,4 +2599,25 @@ html[data-mantine-color-scheme='light']
   :is(.thr-around, .thr-list)
   :is(.thr-around-lines path:not(.thr-gap), .thr-tie-mark, .thr-kind-icon, .thr-sample) {
   filter: brightness(0.64) saturate(1.35);
+}
+.thr-list-away {
+  display: block;
+}
+/* Carried by its banner. */
+.react-flow__node-faction.draggable {
+  cursor: grab;
+}
+/* M5: on the phone's narrow cards a long count takes two lines at large text. */
+.thr-ring-card .thr-zone-card-count {
+  white-space: normal;
+}
+.thr-list-part {
+  scroll-margin-top: calc(var(--notices-h, 0px) + 80px);
+}
+.thr-list-part-name > .thr-list-fold {
+  scroll-margin-top: calc(var(--notices-h, 0px) + 80px);
+}
+/* Large text on a low map: with no room for every card, the names stay. */
+.thr-frame[data-tight] .thr-zone-card-counts {
+  display: none;
 }

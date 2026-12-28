@@ -13,15 +13,11 @@ import {
   Switch,
   Text,
   Textarea,
-  TextInput,
   Title,
 } from '@mantine/core'
 import {
   ArrowLeftRight,
   Crosshair,
-  Maximize2,
-  Minimize2,
-  Scan,
   History,
   Images,
   ImageOff,
@@ -38,7 +34,7 @@ import { Modal } from '@/shared/ui/overlays'
 import { useAlbum } from '../album-api'
 import type { MapElementKind } from '../data/threads-repository'
 import { kept } from '../domain/album'
-import { certainties, statusAt, type Person } from '../domain/chronicle'
+import { certainties, type Person } from '../domain/chronicle'
 import {
   arrows,
   kindDraft,
@@ -54,22 +50,18 @@ import {
   threadMoment,
   threadsOf,
   otherEnd,
-  inZone,
-  tenth,
-  zoneDraft,
   type PictureRef,
   type Plot,
   type Sticky,
   type Thread,
   type ThreadKind,
-  type Zone,
 } from '../domain/threads'
 import { useElementHistory, useThreadWrites } from '../threads-api'
 import { useUndoNotice } from './feedback'
 import { InlineField } from './inline-field'
 import type { MapActions } from './map-actions'
 import { PictureImage } from './picture-thumb'
-import { inheritedAt, monogramSize, useMapView, type PanelTarget } from './thread-context'
+import { inheritedAt, useMapView, type PanelTarget } from './thread-context'
 import { KindMark, LineSample } from './thread-look'
 import { kindIconOf, paletteNames, threadName, useMapSaveFailed } from './thread-words'
 import { InheritedRow, ThreadRow } from './thread-list'
@@ -610,8 +602,8 @@ export function ThreadEditor({ thread, actions, onClose }: PanelProps & { thread
   )
 }
 
-/** D3 A: the DM's lock on a kind (it takes its threads) or a zone, as people and threads have. */
-function SecretSwitch({ element, item }: { element: 'kind' | 'zone'; item: ThreadKind | Zone }) {
+/** D3 A: the DM's lock on a kind, which takes its threads, as people and threads have. */
+function SecretSwitch({ item }: { item: ThreadKind }) {
   const { t } = useTranslation()
   const view = useMapView()
   const writes = useThreadWrites()
@@ -620,14 +612,13 @@ function SecretSwitch({ element, item }: { element: 'kind' | 'zone'; item: Threa
   return (
     <Switch
       className="chr-secret-switch"
-      label={element === 'kind' ? t('threads.kind.dmOnly') : t('threads.zone.dmOnly')}
-      description={element === 'kind' ? t('threads.kind.dmOnlyHint') : undefined}
+      label={t('threads.kind.dmOnly')}
+      description={t('threads.kind.dmOnlyHint')}
       checked={item.dm_only}
       disabled={writes.secret.isPending}
       onChange={(event) =>
         void writes.secret
           .mutateAsync({
-            element,
             id: item.id,
             revision: item.revision,
             secret: event.currentTarget.checked,
@@ -766,7 +757,7 @@ export function KindEditor({ kind, actions, onClose }: PanelProps & { kind: Thre
       <Text c="dimmed" size="sm">
         {t('threads.kind.uses', { count: uses })}
       </Text>
-      <SecretSwitch element="kind" item={kind} />
+      <SecretSwitch item={kind} />
       <Group justify="flex-end">
         <Button
           variant="subtle"
@@ -966,200 +957,8 @@ export function StickyEditor({ sticky, actions, onClose }: PanelProps & { sticky
   )
 }
 
-/** Edits a zone: its name and colour; it is moved and resized on the map. */
-export function ZoneEditor({ zone, actions, onClose }: PanelProps & { zone: Zone }) {
-  const { t } = useTranslation()
-  const failed = useMapSaveFailed()
-  const undoNotice = useUndoNotice()
-  const before = zoneDraft(zone)
-  const save = (patch: Partial<typeof before>) =>
-    actions
-      .change(t('threads.label.zone'), 'zone', zone.id, zone.revision, before, {
-        ...before,
-        ...patch,
-      })
-      .catch(failed)
-  const remove = async () => {
-    try {
-      await actions.change(t('threads.label.zone'), 'zone', zone.id, zone.revision, before, null)
-      onClose()
-      undoNotice(t('threads.zone.deleted'), async () => {
-        await actions.undo().catch(failed)
-      })
-    } catch (error) {
-      failed(error)
-    }
-  }
-  return (
-    <PanelFrame
-      title={<span className="user-copy">{zone.name}</span>}
-      history={{ kind: 'zone', id: zone.id }}
-      onClose={onClose}
-    >
-      <div className="thr-field">
-        <Text component="span" className="thr-field-label">
-          {t('threads.zone.name')}
-        </Text>
-        <InlineField
-          label={t('threads.zone.name')}
-          value={zone.name}
-          empty={zone.name}
-          max={threadLimits.zoneName}
-          required
-          onSave={(name) => save({ name })}
-        />
-      </div>
-      <ColourField
-        label={t('threads.zone.colour')}
-        value={zone.colour}
-        onChange={(colour) => void save({ colour })}
-      />
-      <ZoneSize zone={zone} onSave={(box) => void save(box)} />
-      <ZonePeople zone={zone} />
-      <SecretSwitch element="zone" item={zone} />
-      <Group justify="flex-end">
-        <Button
-          variant="subtle"
-          color="red"
-          leftSection={<Trash2 size={16} aria-hidden="true" />}
-          onClick={() => void remove()}
-        >
-          {t('threads.zone.delete')}
-        </Button>
-      </Group>
-    </PanelFrame>
-  )
-}
-
-/** The people of the map standing in a zone at the episode, by their mark's centre. */
-function useZonePeople(zone: Zone) {
-  const view = useMapView()
-  const placed = new Map(view.map.positions.map((p) => [p.person_id, p]))
-  return view.chronicle.people
-    .filter(
-      (person) =>
-        !person.archived && (person.first_episode === null || person.first_episode <= view.episode),
-    )
-    .flatMap((person) => {
-      const at = placed.get(person.id)
-      if (!at) return []
-      const mark = monogramSize(person.size)
-      return inZone(zone, { x: at.x + 66, y: at.y + mark / 2 }) ? [{ person, at, mark }] : []
-    })
-    .sort((a, b) => a.person.name.localeCompare(b.person.name))
-}
-
 /**
- * M9: a zone's size from its panel, on the phone as on the tablet: grown or shrunk around its
- * centre, or fitted to the people standing in it.
- */
-function ZoneSize({
-  zone,
-  onSave,
-}: {
-  zone: Zone
-  onSave: (box: { x: number; y: number; width: number; height: number }) => void
-}) {
-  const { t } = useTranslation()
-  const inside = useZonePeople(zone)
-  const scale = (by: number) => {
-    const width = Math.max(80, zone.width * by)
-    const height = Math.max(80, zone.height * by)
-    onSave({
-      x: tenth(zone.x - (width - zone.width) / 2),
-      y: tenth(zone.y - (height - zone.height) / 2),
-      width: tenth(width),
-      height: tenth(height),
-    })
-  }
-  const fit = () => {
-    if (inside.length === 0) return
-    const left = Math.min(...inside.map(({ at }) => at.x)) - 40
-    const top = Math.min(...inside.map(({ at }) => at.y)) - 60
-    const right = Math.max(...inside.map(({ at }) => at.x + 132)) + 40
-    const bottom = Math.max(...inside.map(({ at, mark }) => at.y + mark + 56)) + 40
-    onSave({
-      x: tenth(left),
-      y: tenth(top),
-      width: tenth(Math.max(80, right - left)),
-      height: tenth(Math.max(80, bottom - top)),
-    })
-  }
-  return (
-    <div className="thr-field" role="group" aria-labelledby={`thr-size-${zone.id}`}>
-      <Text component="span" className="thr-field-label" id={`thr-size-${zone.id}`}>
-        {t('threads.zone.size')}
-      </Text>
-      <Group gap="xs">
-        <Button
-          variant="default"
-          leftSection={<Scan size={16} aria-hidden="true" />}
-          disabled={inside.length === 0}
-          onClick={fit}
-        >
-          {t('threads.zone.fit')}
-        </Button>
-        <ActionIcon
-          variant="default"
-          size={44}
-          aria-label={t('threads.zone.smaller')}
-          disabled={zone.width <= 80 && zone.height <= 80}
-          onClick={() => scale(1 / 1.2)}
-        >
-          <Minimize2 size={18} aria-hidden="true" />
-        </ActionIcon>
-        <ActionIcon
-          variant="default"
-          size={44}
-          aria-label={t('threads.zone.bigger')}
-          onClick={() => scale(1.2)}
-        >
-          <Maximize2 size={18} aria-hidden="true" />
-        </ActionIcon>
-      </Group>
-    </div>
-  )
-}
-
-/** M9: who stands in a zone; each opens their card. */
-function ZonePeople({ zone }: { zone: Zone }) {
-  const { t } = useTranslation()
-  const view = useMapView()
-  const inside = useZonePeople(zone)
-  return (
-    <section className="thr-field" aria-labelledby={`thr-zone-people-${zone.id}`}>
-      <Text component="span" className="thr-field-label" id={`thr-zone-people-${zone.id}`}>
-        {t('threads.zone.people', { count: inside.length })}
-      </Text>
-      {inside.length > 0 && (
-        <ul className="thr-lead-list">
-          {inside.map(({ person }) => {
-            const now = statusAt(person, view.episode)
-            return (
-              <li key={person.id}>
-                <button
-                  type="button"
-                  className="thr-lead-row"
-                  onClick={() => view.open({ kind: 'person', id: person.id })}
-                >
-                  <span className="thr-lead-text">
-                    <span className="thr-lead-name user-copy">{person.name}</span>
-                    {now?.status && now.status !== 'alive' && (
-                      <span className="chr-meta">{t(`chronicles.status.${now.status}`)}</span>
-                    )}
-                  </span>
-                </button>
-              </li>
-            )
-          })}
-        </ul>
-      )}
-    </section>
-  )
-}
-
-/**
- * M12: a new note, zone or plot starts as an empty field open for writing; it is created with
+ * M12: a new note or loose end starts as an empty field open for writing; it is created with
  * the first words, so nothing is saved with filler text.
  */
 export function NewElementEditor({
@@ -1168,7 +967,7 @@ export function NewElementEditor({
   onCreate,
   onClose,
 }: {
-  what: 'sticky' | 'zone' | 'plot'
+  what: 'sticky' | 'plot'
   /** The plots were asked for and wait for this to be created or cancelled (a narrow map). */
   waiting?: boolean
   onCreate: (text: string) => Promise<unknown>
@@ -1177,18 +976,8 @@ export function NewElementEditor({
   const { t } = useTranslation()
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
-  const max =
-    what === 'sticky'
-      ? threadLimits.sticky
-      : what === 'zone'
-        ? threadLimits.zoneName
-        : threadLimits.plot
-  const label =
-    what === 'sticky'
-      ? t('threads.note.body')
-      : what === 'zone'
-        ? t('threads.zone.name')
-        : t('threads.plot.body')
+  const max = threadLimits[what]
+  const label = what === 'sticky' ? t('threads.note.body') : t('threads.plot.body')
   const create = () => {
     const words = text.trim()
     if (!words || busy) return
@@ -1204,31 +993,21 @@ export function NewElementEditor({
         }}
       >
         <Stack gap="md">
-          {what === 'zone' ? (
-            <TextInput
-              label={label}
-              value={text}
-              maxLength={max}
-              autoFocus
-              onChange={(event) => setText(event.currentTarget.value)}
-            />
-          ) : (
-            <Textarea
-              label={label}
-              value={text}
-              maxLength={max}
-              autosize
-              minRows={3}
-              autoFocus
-              onChange={(event) => setText(event.currentTarget.value)}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
-                  event.preventDefault()
-                  create()
-                }
-              }}
-            />
-          )}
+          <Textarea
+            label={label}
+            value={text}
+            maxLength={max}
+            autosize
+            minRows={3}
+            autoFocus
+            onChange={(event) => setText(event.currentTarget.value)}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
+                event.preventDefault()
+                create()
+              }
+            }}
+          />
           <Group justify="flex-end">
             <Text size="sm" role="status" className="thr-new-waiting">
               {waiting ? t('threads.new.waiting') : null}
@@ -1489,12 +1268,6 @@ export function PanelFor({
     const sticky = map.stickies.find((x) => x.id === target.id)
     return sticky ? (
       <StickyEditor key={sticky.id} sticky={sticky} actions={actions} onClose={onClose} />
-    ) : null
-  }
-  if (target.kind === 'zone') {
-    const zone = map.zones.find((x) => x.id === target.id)
-    return zone ? (
-      <ZoneEditor key={zone.id} zone={zone} actions={actions} onClose={onClose} />
     ) : null
   }
   const plot = map.plots.find((x) => x.id === target.id)

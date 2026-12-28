@@ -17,14 +17,12 @@ import {
   type PlotDraft,
   type StickyDraft,
   type ThreadDraft,
-  type ZoneDraft,
 } from '../domain/threads'
 
 type Drafts = {
   kind: KindDraft
   thread: ThreadDraft
   sticky: StickyDraft
-  zone: ZoneDraft
   plot: PlotDraft
 }
 export type ElementKind = keyof Drafts
@@ -60,7 +58,6 @@ export function useMapActions(writes: ThreadWrites) {
           kind: () => writes.removeKind.mutateAsync({ id, revision: expected, moveTo: null }),
           thread: () => writes.removeThread.mutateAsync({ id, revision: expected }),
           sticky: () => writes.removeSticky.mutateAsync({ id, revision: expected }),
-          zone: () => writes.removeZone.mutateAsync({ id, revision: expected }),
           plot: () => writes.removePlot.mutateAsync({ id, revision: expected }),
         }[kind]
         await remove()
@@ -71,7 +68,6 @@ export function useMapActions(writes: ThreadWrites) {
         kind: () => writes.kind.mutateAsync({ ...input, draft: target as KindDraft }),
         thread: () => writes.thread.mutateAsync({ ...input, draft: target as ThreadDraft }),
         sticky: () => writes.sticky.mutateAsync({ ...input, draft: target as StickyDraft }),
-        zone: () => writes.zone.mutateAsync({ ...input, draft: target as ZoneDraft }),
         plot: () => writes.plot.mutateAsync({ ...input, draft: target as PlotDraft }),
       }[kind]()
       return saved.revision
@@ -80,7 +76,10 @@ export function useMapActions(writes: ThreadWrites) {
   )
 
   const push = useCallback((step: Step) => {
-    setDone((list) => [...list.slice(-49), step])
+    // Written at once: an Undo pressed before the next render takes back this step, not the one before.
+    const done = [...stacks.current.done.slice(-49), step]
+    stacks.current = { done, undone: [] }
+    setDone(done)
     setUndone([])
   }, [])
 
@@ -149,21 +148,97 @@ export function useMapActions(writes: ThreadWrites) {
   )
 
   /**
-   * One arrangement of many elements (Rearrange, a zone dragged with what it holds): one step.
+   * One arrangement of many elements (Rearrange, a faction dragged with its people): one step.
    * Undo reverts that arrangement by its id and redo reverts the revert, so each answers for
    * exactly what it did. The returned `undo` does the same for a notice, wherever the step is by then.
    */
   const arrange = useCallback(
     async (label: string, payload: ArrangePayload) => {
+      // Where each thing was and where this leaves it, to go back by hand when the server cannot.
+      type Spots = {
+        people: Map<string, Point>
+        plots: Map<string, Point>
+        stickies: Map<string, Point>
+      }
+      const spotsNow = (): Spots => {
+        const map = writes.current()
+        const at = (list: { id: string; x: number; y: number }[] | undefined, ids: string[]) =>
+          new Map(
+            (list ?? []).filter((e) => ids.includes(e.id)).map((e) => [e.id, { x: e.x, y: e.y }]),
+          )
+        return {
+          people: at(
+            map?.positions.map((p) => ({ id: p.person_id, x: p.x, y: p.y })),
+            (payload.people ?? []).map((p) => p.person_id),
+          ),
+          plots: at(
+            map?.plots,
+            (payload.plots ?? []).map((p) => p.id),
+          ),
+          stickies: at(
+            map?.stickies,
+            (payload.stickies ?? []).map((p) => p.id),
+          ),
+        }
+      }
+      const before = spotsNow()
       const first = await writes.arrange.mutateAsync(payload)
       // Nothing moved: there is nothing to undo.
       if (first.arrangement === null) return { undo: null }
       let id: string = first.arrangement
+      const list = <T>(value: T[] | undefined) => value ?? []
+      const after: Spots = {
+        people: new Map(list(payload.people).map((p) => [p.person_id, { x: p.x, y: p.y }])),
+        plots: new Map(list(payload.plots).map((p) => [p.id, { x: p.x, y: p.y }])),
+        stickies: new Map(list(payload.stickies).map((p) => [p.id, { x: p.x, y: p.y }])),
+      }
+      let there = after
+      let back = before
+      /**
+       * The server undoes an arrangement only while nothing has written over it, and the undo of a
+       * later one is a write too. When all of it stands where this step left it, the way back is
+       * another arrangement; when somebody has moved any of it since, it is refused.
+       */
+      const byHand = async (error: Error) => {
+        const map = writes.current()
+        const now = spotsNow()
+        const same = (a: Point | undefined, b: Point | undefined) =>
+          !!a && !!b && Math.abs(a.x - b.x) < 0.06 && Math.abs(a.y - b.y) < 0.06
+        const kinds = ['people', 'plots', 'stickies'] as const
+        const whole = kinds.every((kind) =>
+          [...there[kind]].every(
+            ([key, at]) => same(now[kind].get(key), at) && back[kind].has(key),
+          ),
+        )
+        if (!map || !whole) throw error
+        const revisions = new Map<string, number>([
+          ...map.positions.map((p) => [p.person_id, p.revision] as const),
+          ...map.plots.map((p) => [p.id, p.revision] as const),
+          ...map.stickies.map((p) => [p.id, p.revision] as const),
+        ])
+        const items = (kind: (typeof kinds)[number]) =>
+          [...back[kind]].map(([key, at]) => ({ key, ...at, revision: revisions.get(key) ?? 0 }))
+        const done = await writes.arrange.mutateAsync({
+          people: items('people').map(({ key, ...to }) => ({ person_id: key, ...to })),
+          plots: items('plots').map(({ key, ...to }) => ({ id: key, ...to })),
+          stickies: items('stickies').map(({ key, ...to }) => ({ id: key, ...to })),
+        })
+        return done.arrangement
+      }
       const flip = async () => {
-        const done = await writes.undoArrange.mutateAsync(id)
+        const unavailable = new Error('unavailable')
+        const done = await writes.undoArrange
+          .mutateAsync(id)
+          .then((answer) => answer.arrangement)
+          .catch((error: Error) => {
+            if (error.message !== 'stale') throw error
+            return null
+          })
+        const next = done ?? (await byHand(unavailable))
         // The revert moved nothing (it was already done): the step is spent.
-        if (done.arrangement === null) throw new Error('unavailable')
-        id = done.arrangement
+        if (next === null) throw unavailable
+        id = next
+        ;[there, back] = [back, there]
       }
       const step: Step = { label, undo: flip, redo: flip }
       push(step)

@@ -21,6 +21,7 @@ public. The encrypted version written on 22 November had never run, and would no
 | 52178397829 | First copy that is kept, 7.9 MB, until 27 March 2027 | Restored the same way from the encrypted file |
 | 52190202870 | Rehearsal with the uploaded files, nothing kept | Restored the same way; every file the database knows is there with its size |
 | 52190536430 | First whole copy that is kept, 48 MB, until 27 March 2027 | The same |
+| 52216704801 | First run by the clock, 28 December 2026 at 03:25 UTC, 48 MB, until 11 January 2027 | The same, in 4 min 23 s |
 
 - The owner's private key opened the kept artifact on the owner's computer, in memory; the ten files inside match their
   checksums. The key is a post-quantum one, made with age 1.4.0.
@@ -34,5 +35,4 @@ public. The encrypted version written on 22 November had never run, and would no
 
 ## Left
 
-- To see the first run by the clock: on `main` since 28 December 2026, 00:49 UTC, due at 03:17 UTC every day.
 - A restore into a real Supabase project.

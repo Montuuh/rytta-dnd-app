@@ -553,13 +553,14 @@ test('RYT-029 RYT-255: the campaign index is the DM home, Inicio current, with n
   // From 1200 px the side list of panels is the one home of Bestiario, the storeroom and the
   // settings (RYT-255): the landing does not draw them a second time.
   const wide = page.viewportSize()!.width >= 1200
-  for (const name of ['Abrir la mesa', 'Repartir botín', 'Diario de sesión'])
+  for (const name of ['Abrir la mesa', 'Diario de sesión'])
     await expect(table.getByRole('link', { name, exact: true })).toBeVisible()
   for (const name of ['Bestiario', 'Almacén de objetos'])
     await expect(table.getByRole('link', { name, exact: true })).toHaveCount(wide ? 0 : 1)
-  await expect(table.getByRole('link', { name: 'Repartir botín' })).toHaveAttribute(
-    'href',
-    /members\?panel=items&do=loot$/,
+  // RYT-273: the cart opens over this page.
+  await expect(table.getByRole('button', { name: 'Repartir botín', exact: true })).toHaveAttribute(
+    'aria-haspopup',
+    'dialog',
   )
   await expect(table.getByRole('button', { name: 'Ensayar en solitario' })).toBeVisible()
   if (!wide) {

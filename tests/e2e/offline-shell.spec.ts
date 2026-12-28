@@ -903,9 +903,9 @@ test.describe('RYT-259 a part of the app that does not load', () => {
 
   test('a sheet that cannot load says so in a dialog, and closing it goes on', async ({ page }) => {
     await identityFixture(page)
-    await breakPart(page, 'give-sheet')
+    await breakPart(page, 'cart-drawer')
     await page.goto(`./campaign/${campaignId}/party?do=give`)
-    const dialog = page.getByRole('dialog', { name: 'No se ha podido abrir Dar oro.' })
+    const dialog = page.getByRole('dialog', { name: 'No se ha podido abrir Repartir botín.' })
     await expect(dialog.getByRole('button', { name: 'Reintentar' })).toBeVisible()
     await axeClean(page)
     await page.keyboard.press('Escape')

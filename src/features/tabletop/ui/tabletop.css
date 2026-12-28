@@ -374,7 +374,6 @@ html.tt-ed-mode .top-notices {
   }
   .tt-title {
     font-size: var(--fs-body);
-    -webkit-line-clamp: 1;
   }
   .tt-mode > button {
     min-height: 56px;

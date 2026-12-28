@@ -807,7 +807,7 @@ test('RYT-270 with forced colours what is chosen is not drawn as the rest', asyn
     return colour
   })
   const only = async (chosen: string, rest: string) => {
-    expect(await grounds(page, chosen), chosen).toEqual([highlight])
+    await expect.poll(() => grounds(page, chosen), chosen).toEqual([highlight])
     const others = await grounds(page, rest)
     expect(others.length, rest).toBeGreaterThan(0)
     expect(others, rest).not.toContain(highlight)

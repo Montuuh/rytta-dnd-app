@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test'
+import { test, expect, type Locator, type Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 import { campaignId, identityFixture } from './fixtures/identity.ts'
 import { expectTouchTargets, limitMatrix, handOff } from './fixtures/audit.ts'
@@ -8,7 +8,7 @@ import { questServer, lighthouseId } from './fixtures/quests.ts'
 
 // RYT-211: gold with a purpose. Give gold and Charge gold (an amount split evenly or per character,
 // a reason the journal keeps, a preview of every purse, Undo), the gold journal with its river,
-// the gold line of the loot drawer, the reason on the gold editor, and promised rewards on quests
+// the reason on the gold editor, and promised rewards on quests
 // and in the session close. The campaign and its numbers are invented test data
 // (fixtures/gold.ts); the server's rules are tested in tests/database/gold-journal.test.ts.
 const home = `./campaign/${campaignId}`
@@ -33,15 +33,15 @@ async function prefer(page: Page, language: string, theme: string) {
 }
 
 /** No overflow, 44px targets and axe inside the open dialog, once its motion has settled. */
-async function audit(page: Page, name: string | RegExp) {
-  const dialog = page.getByRole('dialog', { name })
+async function audit(page: Page, name: string | Locator) {
+  const dialog = typeof name === 'string' ? page.getByRole('dialog', { name }) : name
   await dialog.evaluate((node) =>
     Promise.all(node.getAnimations({ subtree: true }).map((a) => a.finished.catch(() => null))),
   )
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   expect(
     await dialog.evaluate((node) => {
-      const scroll = node.querySelector('.eco-scroll')
+      const scroll = node.querySelector('.eco-scroll, .cart-scroll')
       return !scroll || scroll.scrollWidth <= node.clientWidth
     }),
   ).toBe(true)
@@ -56,7 +56,24 @@ async function audit(page: Page, name: string | RegExp) {
   expect(axe.violations).toEqual([])
 }
 
-const give = (es: boolean) => (es ? 'Dar oro' : 'Give gold')
+/** RYT-273: giving gold is the loot cart, open on the gold. */
+const cart = (page: Page) => page.locator('[role="dialog"].cart-drawer')
+const totalOf = (page: Page, es = true) =>
+  cart(page).getByRole('textbox', {
+    name: es ? 'Total a repartir (po)' : 'Total to share out (gp)',
+  })
+async function deliverGold(page: Page, es = true) {
+  await cart(page)
+    .getByRole('button', { name: es ? /^Echar .+ al carrito$/ : /^Put .+ in the cart$/ })
+    .click()
+  await handOff(page)
+  await cart(page)
+    .getByRole('button', { name: es ? /^Entregar / : /^Hand out / })
+    .click()
+  await expect(cart(page)).toHaveCount(0)
+}
+const delivered = (server: ReturnType<typeof goldServer>) =>
+  server.calls.filter((call) => call.method === 'distribute_loot').map((call) => call.body)
 const charge = (es: boolean) => (es ? 'Cobrar oro' : 'Charge gold')
 const digits = (value: number) => Math.round(value * 100) / 100
 
@@ -66,7 +83,7 @@ for (const [language, theme] of [
   ['es', 'parchment'],
   ['en', 'parchment'],
 ] as const) {
-  test(`RYT-211 the DM gives gold evenly with a reason, sees every purse land and undoes it (${language}, ${theme})`, async ({
+  test(`RYT-211 the DM shares gold out with a reason, sees every purse land and undoes it (${language}, ${theme})`, async ({
     page,
   }, info) => {
     limitMatrix(
@@ -81,59 +98,37 @@ for (const [language, theme] of [
     await server.install(page)
     await page.goto(`${home}?do=give`)
 
-    const dialog = page.getByRole('dialog', { name: give(es) })
+    const dialog = cart(page)
     await expect(dialog).toBeVisible()
     // The one-time `?do=give` is consumed: reloading does not open it again.
     await expect(page).not.toHaveURL(/do=give/)
-    // Everyone in play is ticked at the start; the absent character is not offered.
-    for (const name of ['Arin', 'Bera', 'Tomás'])
-      await expect(dialog.getByRole('checkbox', { name: new RegExp(name) })).toBeChecked()
-    await expect(dialog.getByRole('checkbox', { name: /Lio/ })).toHaveCount(0)
-
-    const total = dialog.getByRole('textbox', {
-      name: es ? 'Total a repartir (po)' : 'Total to split (gp)',
-    })
+    // Whoever came is ticked at the start; the absent character is offered, not ticked.
+    const among = (name: string) => dialog.getByRole('checkbox', { name: new RegExp(`${name}$`) })
+    for (const name of ['Arin', 'Bera', 'Tomás']) await expect(among(name)).toBeChecked()
+    await expect(among('Lio')).not.toBeChecked()
+    const total = totalOf(page, es)
     await expect(total).toBeFocused()
-    // An empty total asks for the total, not for an amount per character.
-    await expect(dialog.getByRole('status')).toContainText(
-      es ? 'Escribe el total.' : 'Write the total.',
-    )
     await total.fill('100')
-    // The preview: the cent left over goes to the first by name.
-    await expect(dialog.locator('.gd-person', { hasText: 'Arin' })).toContainText(
-      es ? /\+33,34 → 3\s?033,34 po/ : /\+33\.34 → 3,033\.34 gp/,
+    // Whole gold each, and what is left over for the stash.
+    await expect(dialog.locator('.cart-coins', { hasText: 'Bera' })).toContainText(
+      es ? '610 po, tendrá 643' : '610 gp, will have 643',
     )
-    await expect(dialog.locator('.gd-person', { hasText: 'Bera' })).toContainText(
-      es ? /\+33,33 → 643,33 po/ : /\+33\.33 → 643\.33 gp/,
-    )
-    // Why, not how much, is what is missing: the action waits and says so.
-    const action = dialog.getByRole('button', {
-      name: es ? 'Dar 100 po a 3 personajes' : 'Give 100 gp to 3 characters',
-    })
-    await expect(action).toBeDisabled()
-    await expect(dialog.getByRole('status')).toContainText(es ? 'Escribe por qué.' : 'Write why.')
     await dialog
       .getByRole('textbox', { name: es ? /^Por qué/ : /^Why/ })
       .fill('The lighthouse quest')
-    await expect(action).toBeEnabled()
-    await audit(page, give(es))
+    await audit(page, cart(page))
     await evidence(page, info.project.name, `give-${language}-${theme}`)
-
-    await action.click()
-    await expect(dialog).toHaveCount(0)
-    const sent = server.calls.find((call) => call.method === 'award_gold')!
-    expect(sent.body.payload).toEqual({
-      split: 'even',
-      total: 100,
-      characters: expect.arrayContaining([expect.any(String)]),
-      reason: 'The lighthouse quest',
-    })
-    expect(((sent.body.payload as { characters: string[] }).characters ?? []).length).toBe(3)
-    expect(server.purses().map((purse) => purse.gold)).toEqual([3033.34, 643.33, 273.33, 930])
+    await deliverGold(page, es)
+    const [sent] = delivered(server)
+    expect(sent!.allocations).toEqual([])
+    expect(sent!.gold).toMatchObject({ stash: 1, award: true, reason: 'The lighthouse quest' })
+    expect((sent!.gold as { lines: unknown[] }).lines).toHaveLength(3)
+    expect(server.purses().map((purse) => purse.gold)).toEqual([3033, 643, 273, 930])
 
     // The notification says what happened and offers Undo.
-    const notice = page.getByRole('alert').filter({ hasText: 'The lighthouse quest' })
-    await expect(notice).toContainText(es ? 'Diste' : 'Gave')
+    const notice = page.locator('[role="alert"][id^="gold-"]')
+    await expect(notice).toContainText(es ? 'Oro entregado' : 'Gold delivered')
+    await expect(notice).toContainText('Bera')
     await evidence(page, info.project.name, `give-done-${language}-${theme}`)
     await notice.getByRole('button', { name: es ? 'Deshacer' : 'Undo' }).click()
     await expect(
@@ -155,36 +150,28 @@ test('RYT-211 the DM gives each character their own amount and Escape returns fo
   await page.goto(`${home}/members`)
   // The command centre does not know the sheet yet; the address is the way in.
   await page.goto(`${home}?do=give`)
-  const dialog = page.getByRole('dialog', { name: 'Dar oro' })
-  await expect(dialog).toBeVisible()
-  await dialog.getByText('Una cantidad cada uno', { exact: true }).click()
-  await dialog.getByRole('checkbox', { name: /Tomás/ }).uncheck()
-  const arin = dialog.getByRole('textbox', { name: 'Oro para Arin (po)' })
-  await arin.fill('75')
-  // Bera is ticked but has no amount yet.
-  await expect(dialog.getByRole('status')).toContainText('Escribe una cantidad')
+  const dialog = cart(page)
+  await dialog.getByRole('textbox', { name: 'Oro para Arin (po)' }).fill('75')
   await dialog.getByRole('textbox', { name: 'Oro para Bera (po)' }).fill('25,5')
   await dialog.getByRole('textbox', { name: /^Por qué/ }).fill('Botín del molino')
-  await audit(page, 'Dar oro')
-  await dialog.getByRole('button', { name: 'Dar 100,50 po a 2 personajes' }).click()
-  await expect(dialog).toHaveCount(0)
-  expect(server.calls.find((call) => call.method === 'award_gold')!.body.payload).toEqual({
-    split: 'each',
-    lines: [
+  await audit(page, cart(page))
+  await deliverGold(page)
+  expect(delivered(server)[0]!.gold).toEqual({
+    lines: expect.arrayContaining([
       { character_id: expect.any(String), amount: 75 },
       { character_id: expect.any(String), amount: 25.5 },
-    ],
+    ]),
+    award: true,
     reason: 'Botín del molino',
   })
   expect(server.purses().map((purse) => purse.gold)).toEqual([3075, 635.5, 240, 930])
 
-  // Escape closes the sheet without sending anything.
+  // Escape closes what was only opened, without sending anything.
   await page.goto(`${home}?do=give`)
-  const again = page.getByRole('dialog', { name: 'Dar oro' })
-  await expect(again).toBeVisible()
+  await expect(totalOf(page)).toBeFocused()
   await page.keyboard.press('Escape')
-  await expect(again).toHaveCount(0)
-  expect(server.calls.filter((call) => call.method === 'award_gold')).toHaveLength(1)
+  await expect(cart(page)).toHaveCount(0)
+  expect(delivered(server)).toHaveLength(1)
 })
 
 for (const [language, theme] of [
@@ -257,11 +244,11 @@ test('RYT-211 the gold journal shows the river per level, the movements, pages a
   const server = goldServer({ rebuilt: true, history: 45 })
   await server.install(page)
   await page.goto(`${home}?do=give`)
-  const giveSheet = page.getByRole('dialog', { name: 'Dar oro' })
-  await giveSheet.getByRole('textbox', { name: 'Total a repartir (po)' }).fill('60')
-  await giveSheet.getByRole('textbox', { name: /^Por qué/ }).fill('Misión de la torre')
-  await giveSheet.getByRole('button', { name: /^Dar 60 po/ }).click()
-  await expect(giveSheet).toHaveCount(0)
+  await totalOf(page).fill('60')
+  await cart(page)
+    .getByRole('textbox', { name: /^Por qué/ })
+    .fill('Misión de la torre')
+  await deliverGold(page)
 
   await page.goto(`${home}?do=journal`)
   const journal = page.getByRole('dialog', { name: 'Diario de oro' })
@@ -361,8 +348,8 @@ test('RYT-211 the reward sheet hands its suggestion to Give gold', async ({ page
   await expect(button).toBeVisible()
   await evidence(page, info.project.name, 'reward-give-button')
   await button.click()
-  const sheet = page.getByRole('dialog', { name: 'Dar oro' })
-  await expect(sheet).toBeVisible()
+  const sheet = cart(page)
+  await expect(totalOf(page)).toBeVisible()
   await expect(reward).toHaveCount(0)
   // The amount and who is ticked come from the sheet; the moment is the reason, and the DM may change it.
   await expect(sheet.getByRole('textbox', { name: 'Total a repartir (po)' })).not.toHaveValue('')
@@ -370,55 +357,6 @@ test('RYT-211 the reward sheet hands its suggestion to Give gold', async ({ page
   await evidence(page, info.project.name, 'give-from-reward')
   await page.keyboard.press('Escape')
   await expect(sheet).toHaveCount(0)
-})
-
-test('RYT-211 the gold line of the loot drawer delivers gold with or without items', async ({
-  page,
-}, info) => {
-  const f = await identityFixture(page, { inventory: true, party: true })
-  await goldServer().install(page)
-  await page.goto(`${home}/items`)
-  await page.getByRole('button', { name: 'Repartir botín', exact: true }).click()
-  const loot = page.getByRole('dialog', { name: 'Repartir botín' })
-  await expect(loot).toBeVisible()
-  // Leave the item picker for the lines view, and add gold alone.
-  // Back stands on a phone where the key that opened the view was.
-  await handOff(page)
-  await loot.getByRole('button', { name: 'Volver' }).click()
-  await loot.getByRole('button', { name: 'Añadir oro' }).click()
-  const deliver = loot.getByRole('button', { name: /^Entregar/ })
-  await expect(deliver).toBeDisabled()
-  await expect(loot.getByText('Escribe cuánto oro, o quítalo.')).toBeVisible()
-  await loot.getByRole('textbox', { name: 'Cuánto oro (po)' }).fill('40')
-  // RYT-265: until a face is touched it is for the stash.
-  await expect(loot.locator('.loot-summary')).toHaveText('Al alijo: todo')
-  await loot.getByRole('button', { name: 'Arin', exact: true }).click()
-  await loot.getByRole('textbox', { name: 'Por qué (opcional)' }).fill('Tesoro del molino')
-  await expect(deliver).toBeEnabled()
-  await expect(deliver).toHaveText('Entregar 40 po')
-  await evidence(page, info.project.name, 'loot-gold')
-  await deliver.click()
-  await expect(page.getByRole('dialog')).toHaveCount(0)
-  const sent = f.calls.find((call) => call.method === 'distribute_loot')!
-  expect(sent.body.allocations).toEqual([])
-  expect(sent.body.gold).toMatchObject({
-    lines: [{ amount: 40 }],
-    reason: 'Tesoro del molino',
-  })
-})
-
-test('RYT-244 the loot button names the gold it delivers with the items', async ({ page }) => {
-  await identityFixture(page, { inventory: true, sheet: 'complete' })
-  await goldServer().install(page)
-  await page.goto(`${home}/items`)
-  await page.getByRole('button', { name: 'Repartir botín', exact: true }).click()
-  const loot = page.getByRole('dialog', { name: 'Repartir botín' })
-  await loot.getByRole('button', { name: /Poción de curación/ }).click()
-  const deliver = loot.getByRole('button', { name: /^Entregar/ })
-  await expect(deliver).toHaveText('Entregar 1 objeto')
-  await loot.getByRole('button', { name: 'Añadir oro' }).click()
-  await loot.getByRole('textbox', { name: 'Cuánto oro (po)' }).fill('40')
-  await expect(deliver).toHaveText('Entregar 1 objeto y el oro')
 })
 
 test('RYT-211 the gold editor takes an optional reason and sends it with the gold only', async ({
@@ -534,28 +472,23 @@ for (const [language, theme] of [
     await promised.getByRole('button', { name: es ? /^Pagar ahora/ : /^Pay now/ }).click()
 
     // Give gold opens with the promise's amount, its quest and a reason; focus is in the sheet.
-    const sheet = page.getByRole('dialog', { name: give(es) })
-    await expect(sheet).toBeVisible()
+    const sheet = cart(page)
     await expect(sheet).toContainText(es ? 'marca como pagada' : 'marks it paid')
-    await expect(
-      sheet.getByRole('textbox', { name: es ? 'Total a repartir (po)' : 'Total to split (gp)' }),
-    ).toHaveValue('200')
+    await expect(totalOf(page, es)).toHaveValue(/^200/)
     await expect(sheet.getByRole('textbox', { name: es ? /^Por qué/ : /^Why/ })).toHaveValue(
       es ? 'Recompensa prometida: The dark lighthouse' : 'Promised reward: The dark lighthouse',
     )
-    await audit(page, give(es))
+    await audit(page, cart(page))
     // Escape belongs to the sheet: the quest panel behind it stays open.
     await page.keyboard.press('Escape')
     await expect(sheet).toHaveCount(0)
     await expect(lighthouse).toBeVisible()
 
     await promised.getByRole('button', { name: es ? /^Pagar ahora/ : /^Pay now/ }).click()
-    await sheet.getByRole('button', { name: /^(Dar|Give) 200/ }).click()
-    await expect(sheet).toHaveCount(0)
-    const sent = server.calls.find((call) => call.method === 'award_gold')!
-    expect(sent.body.payload).toMatchObject({
-      split: 'even',
-      total: 200,
+    await deliverGold(page, es)
+    expect(delivered(server)[0]!.gold).toMatchObject({
+      stash: 2,
+      award: true,
       quest_id: lighthouseId,
       promise_id: expect.any(String),
     })
@@ -570,6 +503,94 @@ for (const [language, theme] of [
     expect(server.promises().find((p) => p.status === 'paid')?.quest_id).toBe(lighthouseId)
   })
 }
+
+test('RYT-273 paying a promise keeps the gold already in the cart, and the cart says what it pays', async ({
+  page,
+}) => {
+  await identityFixture(page, { modules: ['party', 'quests'], party: true })
+  const quests = questServer({ dm: true })
+  await quests.install(page)
+  const server = goldServer({
+    quests: () => quests.quests(),
+    promises: [{ quest_id: drywellId, gold: 150, promised_by: 'Brannoc' }],
+  })
+  await server.install(page)
+  await page.goto(`${home}?do=loot`)
+  await cart(page).getByRole('button', { name: /^Oro/ }).first().click()
+  await cart(page).getByRole('textbox', { name: 'Oro para Lio (po)' }).fill('30')
+  await page.keyboard.press('Enter')
+  await cart(page).getByRole('button', { name: 'Cerrar' }).click()
+  await page.goto(`${home}/members?panel=treasury`)
+  await page
+    .getByRole('article', { name: /misión completada aún debe/ })
+    .getByRole('button', { name: 'Pagar ahora' })
+    .click()
+  await expect(cart(page).getByRole('textbox', { name: 'Oro para Lio (po)' })).toHaveValue('30')
+  await cart(page).getByRole('button', { name: 'Echar 180 po al carrito' }).click()
+  await handOff(page)
+  await expect(cart(page).locator('.cart-tie')).toContainText('Paga la promesa 150 po')
+  await expect(cart(page).getByText(/^Por qué: Recompensa prometida/)).toBeVisible()
+  // Untied, it is gold as any other.
+  await cart(page).getByRole('button', { name: 'No pagar esa promesa con esto' }).click()
+  await expect(cart(page).locator('.cart-tie')).toHaveCount(0)
+  await cart(page).getByRole('button', { name: 'Entregar 180 po' }).click()
+  await expect(cart(page)).toHaveCount(0)
+  expect(delivered(server)[0]!.gold).not.toHaveProperty('promise_id')
+  expect(server.promises()[0]!.status).toBe('open')
+})
+
+test('RYT-273 a promise is paid once, one at a time, whatever is pressed on the way', async ({
+  page,
+}) => {
+  await identityFixture(page, { modules: ['party', 'quests'], party: true })
+  const quests = questServer({ dm: true })
+  await quests.install(page)
+  const server = goldServer({
+    quests: () => quests.quests(),
+    promises: [
+      { quest_id: drywellId, gold: 150, promised_by: 'Brannoc' },
+      { quest_id: drywellId, gold: 90, promised_by: 'Mara' },
+    ],
+  })
+  await server.install(page)
+  const pay = async (by: string) => {
+    await page.goto(`${home}/quests?quest=${drywellId}`)
+    await page
+      .getByRole('form', { name: 'The dry well' })
+      .getByRole('listitem')
+      .filter({ hasText: by })
+      .getByRole('button', { name: /^Pagar ahora/ })
+      .click()
+  }
+  await pay('Brannoc')
+  await cart(page).getByRole('button', { name: 'Echar 150 po al carrito' }).click()
+  await expect(cart(page).locator('.cart-tie')).toContainText('150 po')
+  // Asked again, it is the gold that is already there.
+  await pay('Brannoc')
+  await expect(cart(page).getByRole('button', { name: 'Echar 150 po al carrito' })).toBeVisible()
+  await expect(cart(page).locator('.cart-promise')).toContainText('150 po')
+  // Another promise waits for this one.
+  await pay('Mara')
+  await expect(cart(page).getByRole('alert')).toContainText('ya paga otra promesa')
+  await expect(cart(page).getByRole('button', { name: 'Entregar 150 po' })).toBeEnabled()
+  // "Dar oro" over it keeps what it pays.
+  await page.goto(`${home}?do=give`)
+  await expect(cart(page).locator('.cart-promise')).toContainText('150 po')
+  await cart(page).getByRole('textbox', { name: 'Oro para Lio (po)' }).fill('10')
+  await page.keyboard.press('Escape')
+  // Untied while that was being written, it stays untied.
+  if (page.viewportSize()!.width < 768)
+    await cart(page).getByRole('button', { name: 'Ver el carrito' }).click()
+  await expect(cart(page).getByText('Has escrito 160 po que no están en el carrito.')).toBeVisible()
+  await cart(page).getByRole('button', { name: 'No pagar esa promesa con esto' }).click()
+  await cart(page)
+    .getByRole('button', { name: /^Oro de Arin/ })
+    .click()
+  await expect(cart(page).getByRole('button', { name: 'Echar 160 po al carrito' })).toBeVisible()
+  await expect(cart(page).locator('.cart-promise')).toHaveCount(0)
+  await deliverGold(page)
+  expect(delivered(server)[0]!.gold).not.toHaveProperty('promise_id')
+})
 
 test('RYT-211 a promise can be edited and voided, and reopened', async ({ page }) => {
   await identityFixture(page, { modules: ['party', 'quests'], party: true })
@@ -632,10 +653,8 @@ test('RYT-211 the session close lists promises, adds one and pays it', async ({ 
   await expect(page.getByText('Sin misión')).toBeVisible()
   await evidence(page, info.project.name, 'session-promises')
   await page.getByRole('button', { name: /^Pagar ahora/ }).click()
-  const sheet = page.getByRole('dialog', { name: 'Dar oro' })
-  await expect(sheet.getByRole('textbox', { name: 'Total a repartir (po)' })).toHaveValue('80')
-  await sheet.getByRole('button', { name: /^Dar 80/ }).click()
-  await expect(sheet).toHaveCount(0)
+  await expect(totalOf(page)).toHaveValue(/^80/)
+  await deliverGold(page)
   await expect(page.getByText('Prometida por Mara')).toHaveCount(0)
   await expect(heading).toBeFocused()
   await expect(
@@ -668,12 +687,10 @@ test('RYT-211 an undo the server refuses says why and keeps Undo available', asy
   const server = goldServer()
   await server.install(page)
   await page.goto(`${home}?do=give`)
-  const dialog = page.getByRole('dialog', { name: 'Dar oro' })
-  await dialog.getByRole('textbox', { name: 'Total a repartir (po)' }).fill('90')
-  await dialog.getByRole('textbox', { name: /^Por qué/ }).fill('Botín del faro')
-  await dialog.getByRole('button', { name: /^Dar 90/ }).click()
+  await totalOf(page).fill('90')
+  await deliverGold(page)
   const notice = page.locator('[role="alert"][id^="gold-"]')
-  await expect(notice).toContainText('Botín del faro')
+  await expect(notice).toContainText('30 po')
   // Arin spent it before the DM changed their mind.
   server.purses()[0]!.gold = 5
   await notice.getByRole('button', { name: 'Deshacer' }).click()
@@ -689,16 +706,14 @@ test('RYT-211 Give gold can tie the movement to a quest', async ({ page }, info)
   const server = goldServer({ quests: () => quests.quests() })
   await server.install(page)
   await page.goto(`${home}?do=give`)
-  const dialog = page.getByRole('dialog', { name: 'Dar oro' })
+  const dialog = cart(page)
   const link = dialog.getByRole('combobox', { name: /Ligado a/ })
   await link.scrollIntoViewIfNeeded()
   await link.selectOption({ label: 'The dark lighthouse' })
   await evidence(page, info.project.name, 'give-linked')
-  await dialog.getByRole('textbox', { name: 'Total a repartir (po)' }).fill('30')
-  await dialog.getByRole('textbox', { name: /^Por qué/ }).fill('Pista del faro')
-  await dialog.getByRole('button', { name: /^Dar 30/ }).click()
-  await expect(dialog).toHaveCount(0)
-  expect(server.calls.find((call) => call.method === 'award_gold')!.body.payload).toMatchObject({
+  await totalOf(page).fill('30')
+  await deliverGold(page)
+  expect(delivered(server)[0]!.gold).toMatchObject({
     quest_id: lighthouseId,
   })
 })
@@ -729,12 +744,10 @@ test('RYT-211 the Treasury raises the promise and hand-edit findings with their 
   await evidence(page, info.project.name, 'findings-h2')
   // One owed promise with gold: the slip's action pays it, with the promise filled in.
   await owed.getByRole('button', { name: 'Pagar ahora' }).click()
-  const sheet = page.getByRole('dialog', { name: 'Dar oro' })
-  await expect(sheet.getByRole('textbox', { name: 'Total a repartir (po)' })).toHaveValue('150')
-  await expect(sheet).toContainText('marca como pagada')
+  await expect(totalOf(page)).toHaveValue(/^150/)
+  await expect(cart(page)).toContainText('marca como pagada')
   // Paying takes the slip away: the keyboard stays in the panel, never on the page body.
-  await sheet.getByRole('button', { name: /^Dar 150/ }).click()
-  await expect(sheet).toHaveCount(0)
+  await deliverGold(page)
   await expect(owed).toHaveCount(0)
   await expect
     .poll(() => page.evaluate(() => document.activeElement?.closest('.tr-panel') !== null))
@@ -775,7 +788,7 @@ test('RYT-211 focus goes back to the control that opened a gold sheet, on Escape
 
   // Escape on each sheet.
   for (const [trigger, name] of [
-    [give, 'Dar oro'],
+    [give, /^(Oro|Repartir botín)$/],
     [chargeButton, 'Cobrar oro'],
     [journalButton, 'Diario de oro'],
   ] as const) {
@@ -796,13 +809,13 @@ test('RYT-211 focus goes back to the control that opened a gold sheet, on Escape
 
   // Enter sends the form once everything is filled, and focus is back on "Dar oro" for the notice.
   await give.click()
-  const dialog = page.getByRole('dialog', { name: 'Dar oro' })
-  await dialog.getByRole('textbox', { name: 'Total a repartir (po)' }).fill('60')
-  await dialog.getByRole('textbox', { name: /^Por qué/ }).fill('Botín')
+  const dialog = cart(page)
+  await totalOf(page).fill('60')
   await dialog.getByRole('textbox', { name: /^Por qué/ }).press('Enter')
+  await dialog.getByRole('button', { name: 'Entregar 60 po' }).click()
   await expect(dialog).toHaveCount(0)
   await expect(give).toBeFocused()
-  expect(server.calls.filter((call) => call.method === 'award_gold')).toHaveLength(1)
+  expect(delivered(server)).toHaveLength(1)
   // The Undo notice is not closed while it has focus.
   const notice = page.locator('[role="alert"][id^="gold-"]')
   await notice.getByRole('button', { name: 'Deshacer' }).focus()
@@ -846,50 +859,13 @@ test('RYT-211 the promise form returns focus to its row on Escape', async ({ pag
   await expect(add).toBeFocused()
 })
 
-test('RYT-211 the loot gold line keeps focus: the amount on add, "Añadir oro" on remove', async ({
-  page,
-}) => {
-  await identityFixture(page, { inventory: true, party: true })
-  await goldServer().install(page)
-  await page.goto(`${home}/items`)
-  await page.getByRole('button', { name: 'Repartir botín', exact: true }).click()
-  const loot = page.getByRole('dialog', { name: 'Repartir botín' })
-  // Back stands on a phone where the key that opened the view was.
-  await handOff(page)
-  await loot.getByRole('button', { name: 'Volver' }).click()
-  await loot.getByRole('button', { name: 'Añadir oro' }).click()
-  await expect(loot.getByRole('textbox', { name: 'Cuánto oro (po)' })).toBeFocused()
-  await loot.getByRole('button', { name: 'Quitar el oro' }).click()
-  await expect(loot.getByRole('button', { name: 'Añadir oro' })).toBeFocused()
-})
-
-test('RYT-211 at 150 % text the split control wraps instead of cutting a label', async ({
-  page,
-}, info) => {
-  await identityFixture(page, { modules: ['party'], party: true })
-  await goldServer().install(page)
-  await page.goto(`${home}?do=give`)
-  await page.addStyleTag({ content: 'html { font-size: 150% !important; }' })
-  const dialog = page.getByRole('dialog', { name: 'Dar oro' })
-  await expect(dialog.getByText('Una cantidad cada uno')).toBeVisible()
-  const clipped = await dialog.evaluate(
-    (node) =>
-      [...node.querySelectorAll('.gd-split label')].filter(
-        (label) => label.scrollWidth > label.clientWidth + 1,
-      ).length,
-  )
-  expect(clipped).toBe(0)
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
-  await evidence(page, info.project.name, 'give-text-150')
-})
-
 test('RYT-211 the side drawer fills the height at 820 and the sheet stops short on a phone', async ({
   page,
 }, info) => {
   await identityFixture(page, { modules: ['party'], party: true })
   await goldServer().install(page)
-  await page.goto(`${home}?do=give`)
-  const dialog = page.getByRole('dialog', { name: 'Dar oro' })
+  await page.goto(`${home}?do=charge`)
+  const dialog = page.getByRole('dialog', { name: 'Cobrar oro' })
   await expect(dialog).toBeVisible()
   await dialog.evaluate((node) =>
     Promise.all(node.getAnimations({ subtree: true }).map((a) => a.finished.catch(() => null))),
@@ -903,27 +879,3 @@ test('RYT-211 the side drawer fills the height at 820 and the sheet stops short 
     expect(box.height).toBeLessThanOrEqual(viewport.height * 0.92 + 1)
   }
 })
-
-for (const language of ['es', 'en'] as const)
-  test(`RYT-250 the gold title of the loot drawer stays on one line at 150% text (${language})`, async ({
-    page,
-  }) => {
-    await page.addInitScript((to) => localStorage.setItem('rytta-language', to), language)
-    await identityFixture(page, { inventory: true, party: true })
-    await goldServer().install(page)
-    await page.goto(`${home}/items`)
-    await page.getByRole('button', { name: /^(Repartir botín|Distribute loot)$/ }).click()
-    const loot = page.getByRole('dialog')
-    // Back stands on a phone where the key that opened the view was.
-    await handOff(page)
-    await loot.getByRole('button', { name: /^(Volver|Back)$/ }).click()
-    await loot.getByRole('button', { name: /^(Añadir oro|Add gold)$/ }).click()
-    await page.evaluate(() => (document.documentElement.style.fontSize = '150%'))
-    const title = loot.locator('.loot-gold .loot-line-name')
-    await expect(title).toHaveText(language === 'es' ? 'Oro' : 'Gold')
-    const lines = await title.evaluate(
-      (node) => node.getBoundingClientRect().height / parseFloat(getComputedStyle(node).lineHeight),
-    )
-    expect(Math.round(lines)).toBe(1)
-    expect(await loot.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true)
-  })

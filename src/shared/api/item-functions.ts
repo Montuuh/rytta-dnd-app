@@ -12,6 +12,9 @@ export type ItemFunctions = {
   // RYT-211 (20270108120000): gold is {lines:[{character_id, amount}], reason?}; allocations may be empty with it.
   // RYT-265: an allocation carries either character_id or stash: true; gold may carry stash: amount
   // instead of lines.
+  // RYT-273 (20270305120000): an allocation may be {character_id, lot_id, quantity} out of the stash; gold
+  // may carry lines and stash at once, from_stash (lines out of the stash's purse), award, quest_id,
+  // encounter_id and promise_id. The answer's gold adds from_stash and promise.
   distribute_loot: Call<
     Keyed & { allocations: Json; batch_name: string | null; gold?: Json | null }
   >

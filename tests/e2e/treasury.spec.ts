@@ -452,7 +452,8 @@ test('RYT-211 the Treasury gold desk opens the give, charge, reward and journal 
   const desk = region(page).getByRole('region', { name: 'Oro del grupo' })
   await expect(desk).toBeVisible()
   const sheets = [
-    ['Dar oro', 'Dar oro'],
+    // RYT-273: giving gold is the loot cart, open on it.
+    ['Dar oro', /^(Oro|Repartir botín)$/],
     ['Cobrar oro', 'Cobrar oro'],
     ['¿Cuánto oro doy?', 'Recompensa'],
     ['Diario de oro', 'Diario de oro'],

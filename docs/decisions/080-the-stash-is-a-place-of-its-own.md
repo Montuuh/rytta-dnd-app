@@ -78,3 +78,12 @@ moment, at a table, on bad Wi-Fi.
 - The seller must be in play to ask that a sale pays the stash, not to accept a counter offer later: the choice
   was already made.
 - Notes travel with the thing and the whole group reads them. The screen says it before leaving it.
+
+## Since then
+
+- 2026-12-28 (`RYT-273`): `distribute_loot` is also a way out of the stash. In one transaction the DM's delivery
+  takes lots (`lot_id`) and gold (`from_stash`) for characters, before anything new comes in, and gives new
+  things and an amount of new gold to each and to the stash. The DM alone can call it. Out of the stash it writes
+  the same moves as a taking, and gold that only changes place is still no income. `undo_gold` takes back the
+  stash's part of a delivery too; that move names the batch it reverses (`reverses_group`) and the economy
+  counts neither. A delivery that took gold out of the stash is not undone.

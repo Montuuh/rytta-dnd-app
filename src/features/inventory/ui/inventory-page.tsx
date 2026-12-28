@@ -38,6 +38,7 @@ import { ItemCard } from './item-card'
 import { ItemReadout } from './item-readout'
 import { Ledger } from './ledger'
 import { PaperDoll } from './paper-doll'
+import { Sack } from './destinations'
 import { CharacterPortrait } from './portrait'
 import { PurseBar } from './purse-bar'
 import { BackpackGlyph } from '@/shared/ui/glyphs/drawings/backpack'
@@ -119,13 +120,21 @@ export function InventoryPage({ stash }: { stash?: StashSlot }) {
   })
   const action = useInventoryAction(campaign.id)
   const askedView = viewOf(params.get('view'), Boolean(stash))
-  const [view, setView] = useState<View>(askedView ?? 'satchel')
+  // RYT-273 (A2): the DM looks at the group's things first, unless a link asks for somebody's.
+  const [view, setView] = useState<View>(
+    askedView ??
+      (dm && stash && !params.get('character') && !params.get('item') ? 'stash' : 'satchel'),
+  )
   // RYT-265: a link to a view also works when the page is already open on another one.
   const { key: visit } = useLocation()
   const [visited, setVisited] = useState(visit)
   if (visit !== visited) {
     setVisited(visit)
     if (askedView) setView(askedView)
+    else if (dm && params.get('character')) {
+      setSelected(params.get('character'))
+      if (view === 'stash') setView('satchel')
+    }
   }
   // RYT-161: the shelf's own query, read here (same cache entry) so one line covers the screen.
   const proposals = useQuery({
@@ -337,9 +346,9 @@ export function InventoryPage({ stash }: { stash?: StashSlot }) {
         : (members.data?.find((m) => m.user_id === id)?.display_name ??
           t('inventory.ledger.someone'))
   const openStack = held && held.stack.id === card ? held.stack : card && stackById.get(card)
-  const views: View[] = stash
-    ? ['satchel', 'equipment', 'stash', 'ledger']
-    : ['satchel', 'equipment', 'ledger']
+  // For the DM the stash stands beside the characters, not among what one of them has.
+  const views: View[] =
+    stash && !dm ? ['satchel', 'equipment', 'stash', 'ledger'] : ['satchel', 'equipment', 'ledger']
   // The stash is the group's: for the DM no character stands over it.
   const nobodys = view === 'stash' && dm
 
@@ -364,14 +373,33 @@ export function InventoryPage({ stash }: { stash?: StashSlot }) {
         </div>
         <NoteSlot place="head" />
       </header>
-      {dm && !nobodys && visibleRoster.length > 1 && (
+      {dm && (stash || visibleRoster.length > 1) && (
         <div ref={tabRow} className="key-strip" role="group" aria-label={t('inventory.roster')}>
+          {stash && (
+            <UnstyledButton
+              aria-pressed={nobodys}
+              className="inventory-roster-key"
+              onClick={() => {
+                setView('stash')
+                setNotice(null)
+                setLeft(null)
+              }}
+            >
+              <span className="inventory-roster-sack">
+                <Sack />
+              </span>
+              <span>{t('stash.title')}</span>
+            </UnstyledButton>
+          )}
           {visibleRoster.map((c) => (
             <UnstyledButton
               key={c.id}
-              aria-pressed={c.id === character.id}
+              aria-pressed={!nobodys && c.id === character.id}
               className="inventory-roster-key"
-              onClick={() => setSelected(c.id)}
+              onClick={() => {
+                setSelected(c.id)
+                if (nobodys) setView('satchel')
+              }}
             >
               <CharacterPortrait
                 campaignId={campaign.id}
@@ -391,30 +419,32 @@ export function InventoryPage({ stash }: { stash?: StashSlot }) {
           {t('inventory.hiddenForPlayers')}
         </Text>
       )}
-      <SegmentedControl
-        fullWidth
-        className="view-switch"
-        ref={tabRow}
-        aria-label={t('inventory.views')}
-        value={view}
-        onChange={(value) => {
-          setView(value as View)
-          setNotice(null)
-          setLeft(null)
-        }}
-        data={views.map((value) => {
-          const Icon = value === 'stash' ? stash!.Icon : viewIcons[value]
-          return {
-            value,
-            label: (
-              <span className="view-switch-label">
-                <Icon size={18} aria-hidden="true" />
-                <span>{t(value === 'stash' ? 'stash.title' : `inventory.view.${value}`)}</span>
-              </span>
-            ),
-          }
-        })}
-      />
+      {!nobodys && (
+        <SegmentedControl
+          fullWidth
+          className="view-switch"
+          ref={tabRow}
+          aria-label={t('inventory.views')}
+          value={view}
+          onChange={(value) => {
+            setView(value as View)
+            setNotice(null)
+            setLeft(null)
+          }}
+          data={views.map((value) => {
+            const Icon = value === 'stash' ? stash!.Icon : viewIcons[value]
+            return {
+              value,
+              label: (
+                <span className="view-switch-label">
+                  <Icon size={18} aria-hidden="true" />
+                  <span>{t(value === 'stash' ? 'stash.title' : `inventory.view.${value}`)}</span>
+                </span>
+              ),
+            }
+          })}
+        />
+      )}
       {/* Announce through an out-of-flow live region; show the text only when present. */}
       <div aria-live="polite" className="visually-hidden-live">
         {notice ?? (left?.failed ? null : left?.text)}

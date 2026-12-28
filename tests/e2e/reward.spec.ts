@@ -207,11 +207,9 @@ test('RYT-210 the loot drawer opens the sheet over itself; Escape closes only th
   await economyServer({ below: true }).install(page)
   await page.goto(items)
   await page.getByRole('button', { name: 'Repartir botín', exact: true }).click()
-  const loot = page.getByRole('dialog', { name: 'Repartir botín' })
-  // It is beside "Añadir oro", past the picker the view opens with.
-  // Back stands on a phone where the key that opened the view was.
+  const loot = page.locator('[role="dialog"].cart-drawer')
   await handOff(page)
-  await loot.getByRole('button', { name: 'Volver', exact: true }).click()
+  await loot.getByRole('button', { name: /^Oro/ }).first().click()
   await loot.getByRole('button', { name: '¿Cuánto oro doy?' }).click()
   const dialog = sheet(page)
   await expect(dialog.locator('.rw-big')).toBeVisible()

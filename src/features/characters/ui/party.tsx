@@ -61,8 +61,9 @@ const fields = ['gold', 'water_units', 'rations', 'exhaustion'] as const
 type Editor = { kind: 'create' } | { kind: 'resources'; character: Character }
 type PartyEditor = Editor | { kind: 'assignment'; character: Character }
 
-/** `lead`: what the campaign puts over the characters (RYT-258, "La última vez"). */
-export function CharacterParty({ lead }: { lead?: ReactNode }) {
+/** `lead`: what the campaign puts over the characters (RYT-258, "La última vez"). `stash`: what the DM
+ * finds after them (RYT-273). */
+export function CharacterParty({ lead, stash }: { lead?: ReactNode; stash?: ReactNode }) {
   const { t } = useTranslation()
   const { state } = useAuth()
   const campaign = useCampaign()
@@ -293,6 +294,7 @@ export function CharacterParty({ lead }: { lead?: ReactNode }) {
                 onResourceError={setResourceError}
               />
             ))}
+            {stash && !playerPreview && <div className="party-stash">{stash}</div>}
           </div>
         </div>
       )}

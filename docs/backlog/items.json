@@ -8185,6 +8185,37 @@
       "evidence": ["docs/evidence/RYT-272/validation.md"]
     },
     {
+      "id": "RYT-273",
+      "title": "One cart for what the DM hands out, and the stash in the DM's sight",
+      "priority": "P1",
+      "owner": "fullstack",
+      "status": "review",
+      "dependsOn": ["RYT-211", "RYT-265"],
+      "sources": [
+        "The owner on 28 December 2026: handing out loot should be a cart of things and whom they are for, the same for gold, and the DM should reach the group's stash better.",
+        "docs/evidence/RYT-273/design.md: the owner's answers of 28 December 2026."
+      ],
+      "scope": "The eight decisions of the design record: the cart of things and gold for characters and the stash, kept on the device; giving gold with it; handing out what the stash has; the stash in Grupo and first in Inventario for the DM. Non-goals: a cart shared between devices, a shelf of the stash in the DM's home, undoing a delivery with things, what Players see of the stash.",
+      "acceptance": [
+        "Things and an amount of gold each, for several characters and the stash, go out in one delivery, repeated without effect, all or nothing.",
+        "What the stash has goes out in the same cart with its own name, picture, notes and origin, never more than there is, also when somebody takes from it meanwhile.",
+        "Each Player gets one notice of what they were given, wherever it came from.",
+        "Giving gold keeps the amount, the reason, the quest and the promise it settles, and Deshacer takes back all of it, the part of the stash too.",
+        "The cart survives closing, reloading and an answer that never came; signing out forgets it, with a warning.",
+        "Only the DM hands out; denial tests for anon, outsider, player and cross-campaign DM.",
+        "The DM sees the stash and its gold in Grupo, and first in Inventario; Players see it as before.",
+        "390px and 820px, both schemes and languages, 150% text, keyboard, focus and axe clean; UI review passes."
+      ],
+      "validation": [
+        "npm run check",
+        "PGlite denial tests",
+        "e2e at 820 and 390",
+        "security review",
+        "UI review"
+      ],
+      "evidence": ["docs/evidence/RYT-273/validation.md"]
+    },
+    {
       "id": "RYT-274",
       "title": "Threads easier to read: one person with everyone around them, loose ends by whom they touch, what each episode brought, and factions instead of places",
       "priority": "P2",

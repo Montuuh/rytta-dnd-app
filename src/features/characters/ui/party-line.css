@@ -20,6 +20,11 @@
 .party-line + .party-line {
   border-top: 1px solid var(--hairline);
 }
+.party-stash {
+  grid-column: 1 / -1;
+  min-width: 0;
+  border-top: 1px solid var(--hairline);
+}
 .party-line[data-open] {
   margin-inline: -12px;
   padding-inline: 12px;

@@ -552,21 +552,36 @@ export const lootBatchesQuery = (userId: string, campaignId: string, after: stri
     queryKey: ['private', userId, 'campaign', campaignId, 'loot-batches', after],
     queryFn: ({ signal }) => listLootBatches(campaignId, after, signal),
   })
-type Sent<Screen> = { request: LootRequest; screen: Screen }
-// What left and has no answer yet, by who sent it and from where. It outlives the screen: closed and
-// opened again, the same place goes on from there instead of delivering it a second time.
-const unanswered = new Map<string, Sent<unknown>>()
+export type SentLoot<Screen> = { request: LootRequest; screen: Screen }
+/**
+ * What left and has no answer yet. It outlives the screen: closed and opened again, the same place goes
+ * on from there instead of delivering it a second time.
+ */
+export type Unanswered<Screen> = {
+  read: () => SentLoot<Screen> | null
+  write: (sent: SentLoot<Screen> | null) => void
+}
+const unanswered = new Map<string, SentLoot<unknown>>()
 
 /**
  * Hands loot out, once. A second press while it is on its way does nothing. A delivery without an
  * answer (`lost`) may be done: until the server says, that same request is the only one that can be
  * sent, whoever shows it does not let it be edited, and `screen` brings back what was on it.
  */
-export function useLootDelivery<Screen>(campaignId: string, place: string) {
+export function useLootDelivery<Screen>(
+  campaignId: string,
+  place: string,
+  /** Where the place keeps it, when it must also outlive the tab. */
+  kept?: Unanswered<Screen>,
+) {
   const { userId, current } = useGuard()
   const cache = useQueryClient()
   const key = `${userId}:${campaignId}:${place}`
-  const [held, setHeld] = useState(() => (unanswered.get(key) as Sent<Screen> | undefined) ?? null)
+  const keep: Unanswered<Screen> = kept ?? {
+    read: () => (unanswered.get(key) as SentLoot<Screen> | undefined) ?? null,
+    write: (sent) => void (sent ? unanswered.set(key, sent) : unanswered.delete(key)),
+  }
+  const [held, setHeld] = useState(keep.read)
   const sending = useRef(false)
   // The same delivery after a refusal keeps its id.
   const last = useRef<{ draft: string; id: string } | null>(null)
@@ -589,24 +604,30 @@ export function useLootDelivery<Screen>(campaignId: string, place: string) {
   })
   const failure = grant.error ? lootFailure(grant.error.message) : held ? ('lost' as const) : null
   return {
-    /** Whether it was delivered. */
+    /** The id of what was delivered, or null when it was not. */
     send: async (draft: Omit<LootRequest, 'requestId'>, screen: Screen) => {
-      if (sending.current) return false
+      if (sending.current) return null
+      // Another tab sent it meanwhile: that delivery is the one to ask about.
+      const other = held ? null : keep.read()
+      if (other) {
+        setHeld(other)
+        return null
+      }
       const text = JSON.stringify(draft)
       if (last.current?.draft !== text) last.current = { draft: text, id: newRequestId() }
       const sent = held ?? { request: { ...draft, requestId: last.current.id }, screen }
       sending.current = true
-      unanswered.set(key, sent)
+      keep.write(sent)
       let lost = false
       try {
         await grant.mutateAsync({ request: sent.request, again: held !== null })
         last.current = null
-        return true
+        return sent.request.requestId
       } catch (error) {
         lost = lootFailure((error as Error).message) === 'lost'
-        return false
+        return null
       } finally {
-        if (!lost) unanswered.delete(key)
+        if (!lost) keep.write(null)
         setHeld(lost ? sent : null)
         sending.current = false
       }

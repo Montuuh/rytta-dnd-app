@@ -1,0 +1,534 @@
+/* RYT-273: the loot cart. A phone shows one half at a time with the way to the other at the foot; a tablet
+   shows both. Each half scrolls by itself, so whom it is for and what delivers it never leave. */
+/* Mantine gives the class to what places it too. */
+.mantine-Drawer-content.cart-drawer {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.cart-head {
+  position: static;
+  flex: none;
+  gap: 8px;
+  min-height: 60px;
+  padding-block: 8px;
+}
+.cart-back {
+  flex: none;
+  margin-inline-start: -12px;
+}
+.cart-title {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--font-title);
+  font-size: var(--fs-h2);
+  font-weight: 600;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.cart-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  padding-bottom: 0;
+}
+.cart-pick,
+.cart-side,
+.cart-gold {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+.cart-scroll {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  /* What stands outside a line (its rail, a focus ring) keeps its room. */
+  margin-inline: -8px;
+  padding: 12px 8px 16px;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+}
+.cart-scroll > * {
+  flex: none;
+}
+
+/* Whom it is for. */
+.cart-to {
+  display: flex;
+  flex: none;
+  align-items: flex-start;
+  gap: 10px;
+  padding-block: 2px 8px;
+  border-bottom: 1px solid var(--rule);
+}
+.cart-to-word {
+  flex: none;
+  padding-top: 18px;
+  font-family: var(--font-title);
+  font-size: var(--fs-17);
+  font-weight: 600;
+}
+.cart-to .dest-row {
+  flex: 1;
+}
+/* One row that slides: with six at the table a second one would take the list's place. */
+.cart-to .dest-faces {
+  display: flex;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.cart-to .dest-faces::-webkit-scrollbar {
+  display: none;
+}
+/* More of them that way: the row fades, as every row that slides. */
+.cart-to .dest-faces:is([data-moved], [data-more]) {
+  -webkit-mask: linear-gradient(
+    90deg,
+    transparent,
+    #000 var(--fade-start, 0px) calc(100% - var(--fade-end, 0px)),
+    transparent
+  );
+  mask: linear-gradient(
+    90deg,
+    transparent,
+    #000 var(--fade-start, 0px) calc(100% - var(--fade-end, 0px)),
+    transparent
+  );
+}
+.cart-to .dest-faces[data-moved] {
+  --fade-start: 2rem;
+}
+.cart-to .dest-faces[data-more] {
+  --fade-end: 2rem;
+}
+.cart-to .dest-faces > .dest {
+  flex: 1 0 4rem;
+  max-width: 6rem;
+}
+/* Out of the stash there is no sack over "All": it stands level with the faces. */
+.cart-to .dest-first > .dest-all:first-child {
+  margin-top: 8px;
+}
+.cart-why {
+  margin: 0;
+  color: var(--app-muted);
+  font-size: var(--fs-meta);
+}
+.cart-search input {
+  min-height: 48px;
+  font-size: max(1rem, 16px); /* style-ok: under 16px a phone zooms into the field */
+}
+.cart-ways {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 16px;
+  margin-block: -8px;
+}
+.cart-ways > .mantine-Button-root {
+  padding-inline: 4px;
+}
+.cart-ways > :not(.mantine-Button-root) {
+  flex: 1 1 100%;
+}
+
+/* What can be put in it. */
+.cart-row {
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 3.75rem;
+}
+.cart-row .rows-press {
+  flex-wrap: nowrap;
+}
+.cart-row .rows-note[data-held] {
+  color: var(--app-text);
+  font-weight: 600;
+}
+.cart-key {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--leather-edge);
+  border-radius: var(--r-2);
+  background: var(--leather-body);
+  box-shadow: inset 0 1px 0 var(--leather-hi);
+  color: var(--leather-ink);
+}
+.rows-press:active:not([aria-disabled='true']) .cart-key {
+  background: var(--sunk-body);
+  box-shadow: none;
+  color: var(--sunk-ink);
+}
+.rows-press[aria-disabled='true'] .cart-key {
+  border-color: var(--hairline);
+  background: none;
+  box-shadow: none;
+  color: var(--app-muted);
+}
+.cart-purse {
+  --thing-size: 44px;
+}
+
+/* The way to the cart, on a phone. */
+.cart-bar {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-inline: calc(-1 * var(--mantine-spacing-md));
+  padding: 10px var(--mantine-spacing-md) calc(10px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--rule);
+  background: var(--page-1);
+}
+.cart-face {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+}
+.cart-face .portrait-medallion {
+  border-width: 1.5px;
+  box-shadow: none;
+}
+/* As narrow as its longest word at least: with large text the key goes under it. */
+.cart-bar-words {
+  flex: 1 1 auto;
+  width: min-content;
+  line-height: 1.25;
+}
+.cart-bar-words > * {
+  display: block;
+}
+.cart-see {
+  flex: 0 1 auto;
+  margin-inline-start: auto;
+}
+.cart-bar-words > b {
+  font-family: var(--font-title);
+  font-size: var(--fs-17);
+}
+.cart-bar-words > span {
+  color: var(--app-muted);
+  font-size: var(--fs-meta);
+}
+
+/* What each one gets. */
+.cart-owner + .cart-owner,
+.cart-more {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--rule);
+}
+.cart-owner-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+}
+.cart-owner-words {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.cart-owner-name {
+  margin: 0;
+  font-family: var(--font-title);
+  font-size: var(--fs-18);
+  font-weight: 600;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.cart-owner-gold {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  min-width: 44px;
+  min-height: 44px;
+  padding-inline: 8px;
+  border-radius: var(--r-2);
+  font-family: var(--font-title);
+  font-size: var(--fs-18);
+  font-variant-numeric: lining-nums tabular-nums;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.cart-owner-gold[data-none] {
+  color: var(--app-muted);
+  font-family: inherit;
+  font-size: var(--fs-meta);
+  font-weight: 600;
+}
+.cart-owner-gold:focus-visible {
+  outline: 3px solid var(--app-focus);
+  outline-offset: -3px;
+}
+@media (hover: hover) {
+  .cart-owner-gold:not(:disabled):hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+.cart-lines {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cart-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  min-height: 56px;
+  padding-block: 4px;
+}
+.cart-line-face {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  color: var(--app-muted);
+}
+.cart-line-face.cart-purse {
+  --thing-size: 40px;
+}
+/* As narrow as its longest word at least: when that has no room beside the amount, the amount goes to a
+   row of its own. Blocks, not a grid, which would not count the word. */
+.cart-line-words {
+  flex: 1 1 auto;
+  width: min-content;
+  min-width: 0;
+  line-height: 1.3;
+}
+.cart-line-words > span {
+  display: block;
+}
+.cart-line-name {
+  font-weight: 600;
+  overflow-wrap: break-word;
+}
+.cart-line-note {
+  color: var(--app-muted);
+  font-size: var(--fs-meta);
+}
+.cart-line-gone {
+  color: var(--danger);
+  font-size: var(--fs-meta);
+  font-weight: 600;
+}
+.cart-line-units {
+  flex: none;
+  margin-inline-start: auto;
+}
+.cart-line-units .amount-input {
+  width: 2.75rem;
+  min-width: 2.75rem;
+  padding: 0;
+}
+.cart-line-units .amount-reason:empty {
+  padding: 0;
+}
+.cart-told {
+  display: grid;
+  gap: 4px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--rule);
+  color: var(--app-muted);
+  font-size: var(--fs-meta);
+}
+.cart-told > p {
+  margin: 0;
+}
+.cart-tie {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.cart-tie > svg {
+  flex: none;
+}
+.cart-tie > span {
+  flex: 1;
+  min-width: 0;
+}
+.cart-more {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+}
+.cart-more > .mantine-TextInput-root {
+  width: 100%;
+}
+.cart-more .mantine-Checkbox-body {
+  align-items: center;
+  min-height: 44px;
+}
+.cart-clear {
+  padding-inline: 0;
+}
+.cart-foot {
+  display: grid;
+  flex: none;
+  gap: 8px;
+  padding-block: 10px calc(12px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--rule);
+}
+.cart-foot .mantine-Button-root {
+  height: auto;
+  min-height: 48px;
+}
+.cart-foot .mantine-Button-label {
+  text-align: center;
+  white-space: normal;
+}
+.cart-changed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.cart-changed > p {
+  flex: 1 1 12rem;
+  margin: 0;
+}
+.cart-none {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  margin-block: auto;
+  padding: 24px 0;
+  color: var(--app-muted);
+  text-align: center;
+}
+.cart-none > p {
+  margin: 0;
+}
+
+/* An amount for each. */
+.cart-promise {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  color: var(--app-muted);
+  font-size: var(--fs-meta);
+}
+.cart-promise > svg {
+  flex: none;
+  margin-top: 2px;
+}
+.cart-split {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.cart-split-words {
+  display: grid;
+  flex: 1 1 9rem;
+  min-width: 0;
+  line-height: 1.3;
+}
+.cart-split-words > b {
+  font-family: var(--font-title);
+  font-size: var(--fs-17);
+}
+.cart-split-words > span {
+  color: var(--app-muted);
+  font-size: var(--fs-meta);
+}
+.cart-total,
+.cart-amount {
+  flex: none;
+  width: 7rem;
+  margin-inline-start: auto;
+}
+/* Seven figures, cents and the unit. */
+.cart-total {
+  width: 9.5rem;
+}
+.cart-total input,
+.cart-amount input {
+  min-height: 48px;
+  font-size: max(1rem, 16px); /* style-ok: under 16px a phone zooms into the field */
+  font-variant-numeric: lining-nums tabular-nums;
+  font-weight: 700;
+  text-align: end;
+}
+.cart-coins {
+  gap: 4px 10px;
+}
+/* The box and 44 px of its own around it. */
+.cart-among .mantine-Checkbox-inner {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-inline: -10px;
+}
+
+@media (min-width: 48em) {
+  .cart-body {
+    flex-direction: row;
+    padding-inline: 0;
+    border-top: 1px solid var(--rule);
+  }
+  .cart-left,
+  .cart-right {
+    display: flex;
+    flex: 1 1 52%;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    padding: 12px 20px 0;
+  }
+  /* Without an answer nothing more can go in: this half steps back. */
+  .cart-left[inert] {
+    opacity: 0.45;
+  }
+  .cart-nobody {
+    padding: 20px;
+  }
+  .cart-right {
+    flex-basis: 48%;
+    border-inline-start: 1px solid var(--rule);
+    background: var(--page-1);
+  }
+  .cart-panel-head {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 4px;
+  }
+  .cart-panel-head > h3,
+  .cart-panel-title {
+    margin: 0;
+    font-family: var(--font-title);
+    font-size: var(--fs-h3);
+    font-weight: 600;
+    line-height: 1.3;
+  }
+}
+/* A phone on its side: there is no room for what stays, so all of it scrolls together. */
+@media (max-height: 30em) and (max-width: 47.99em) {
+  .mantine-Drawer-content.cart-drawer,
+  .cart-scroll {
+    overflow: auto;
+  }
+  .cart-body,
+  .cart-pick,
+  .cart-side,
+  .cart-gold,
+  .cart-scroll {
+    flex: none;
+  }
+}

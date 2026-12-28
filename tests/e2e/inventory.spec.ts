@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
-import { identityFixture, campaignId } from './fixtures/identity.ts'
+import { identityFixture, campaignId, characterId } from './fixtures/identity.ts'
 import {
   expectNamesHoldText,
   expectTouchTargets,
@@ -140,7 +140,7 @@ test('RYT-244 a satchel whose items are all equipped says so', async ({ page }, 
   const fixture = await identityFixture(page, { inventory: true, sheet: 'complete' })
   const worn = fixture.inventory.stacks.filter((stack) => stack.equipped_slot)
   fixture.inventory.stacks.splice(0, fixture.inventory.stacks.length, ...worn)
-  await page.goto(url)
+  await page.goto(`${url}?character=${characterId}`)
   await expect(page.getByText('La mochila está vacía.')).toBeVisible()
   await expect(page.getByText('Lo que llevas está equipado: míralo en Equipo.')).toBeVisible()
   await expect(page.getByText('Aún no llevas nada', { exact: false })).toHaveCount(0)
@@ -254,7 +254,9 @@ test('the DM forges from an existing item, gives it out and sees the hidden-modu
   await expect(page.getByRole('status').filter({ hasText: /./ })).toContainText(
     'Arin recibe Espada del alba.',
   )
+  // For the DM the page opens on the stash; Arin is beside it.
   await page.goto(url)
+  await page.getByRole('button', { name: 'Arin', exact: true }).click()
   await expect(
     page.getByRole('button', { name: /Espada del alba, (cantidad|quantity) 1/ }),
   ).toBeVisible()

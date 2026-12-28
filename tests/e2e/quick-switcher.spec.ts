@@ -292,8 +292,7 @@ test('?do=loot opens the loot distribution once', async ({ page }) => {
   await page.goto(`${membersUrl}?panel=items&do=loot`)
   const loot = page.getByRole('dialog')
   await expect(loot).toBeVisible()
-  // With no line yet the loot view opens on the item picker.
-  await expect(loot.getByRole('searchbox', { name: 'Buscar objeto para añadir' })).toBeVisible()
+  await expect(loot.getByRole('list', { name: 'Objetos del almacén' })).toBeVisible()
   await expect.poll(() => page.url()).not.toContain('do=')
   await page.keyboard.press('Escape')
   await expect(page.getByRole('dialog')).toHaveCount(0)
@@ -326,8 +325,9 @@ test('the switcher takes the DM to an action that opens its dialog', async ({ pa
   await field(page).fill('repartir')
   await expect(switcher(page).getByRole('option').first()).toContainText('Repartir botín')
   await page.keyboard.press('Enter')
-  await expect(page.getByRole('searchbox', { name: 'Buscar objeto para añadir' })).toBeVisible()
-  await expect.poll(() => page.url()).not.toContain('do=')
+  await expect(page.getByRole('list', { name: 'Objetos del almacén' })).toBeVisible()
+  // Over the page the DM was on.
+  await expect.poll(() => page.url()).not.toMatch(/do=|panel=/)
   await expect(switcher(page)).toHaveCount(0)
 })
 
@@ -407,7 +407,7 @@ test('the same switcher works in English', async ({ page }) => {
   await expect(dialog).toBeVisible()
   await expect(dialog.getByRole('group', { name: 'Panels' })).toBeVisible()
   await dialog.getByRole('combobox', { name: 'Search the campaign' }).fill('loot')
-  await expect(dialog.getByRole('option').first()).toContainText('Distribute loot')
+  await expect(dialog.getByRole('option').first()).toContainText('Hand out loot')
   await dialog.getByRole('combobox').fill('party level')
   await expect(dialog.getByRole('option').first()).toContainText('Set party level')
   await dialog.getByRole('combobox').fill('zzzz')

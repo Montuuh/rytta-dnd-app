@@ -73,6 +73,7 @@ import { settingsAreOpen } from './open-settings'
 import { ConnectionContext } from '@/shared/lib/connection-context'
 import { isTableDisplay } from '@/shared/lib/table-display'
 import { SettingsPanel } from '@/pages/settings-panel'
+import { LootHost } from './loot-host'
 import { RewardHost } from './reward-host'
 import { StashHost } from './stash-host'
 import { ShowHost } from './show-host'
@@ -877,28 +878,30 @@ export function Layout() {
               <main id="main-content" ref={mainRef} tabIndex={-1}>
                 <ConnectionContext.Provider value={connection.phase}>
                   <SettingsDrawerContext.Provider value={settings.open}>
-                    <RewardHost campaignId={dmTools && campaign ? campaign.id : null}>
-                      <StashHost campaignId={dmTools && campaign ? campaign.id : null}>
-                        <ShowHost campaignId={dmTools && campaign ? campaign.id : null}>
-                          <NoticesLayer
-                            on={live && !!state.user && campaign?.role === 'player' && !fromShell}
-                            at={`${state.user?.id}:${pathname}`}
-                            openSettings={(kind, line) => {
-                              noticeLine.current = line
-                              setNoticeAsked(kind)
-                              settings.open()
-                            }}
-                          >
-                            <PartBoundary
-                              at={pathname}
-                              name={pageTitleKey ? t(pageTitleKey) : undefined}
+                    <LootHost campaignId={dmTools && campaign ? campaign.id : null}>
+                      <RewardHost campaignId={dmTools && campaign ? campaign.id : null}>
+                        <StashHost campaignId={dmTools && campaign ? campaign.id : null}>
+                          <ShowHost campaignId={dmTools && campaign ? campaign.id : null}>
+                            <NoticesLayer
+                              on={live && !!state.user && campaign?.role === 'player' && !fromShell}
+                              at={`${state.user?.id}:${pathname}`}
+                              openSettings={(kind, line) => {
+                                noticeLine.current = line
+                                setNoticeAsked(kind)
+                                settings.open()
+                              }}
                             >
-                              <Outlet key={state.user?.id ?? 'guest'} />
-                            </PartBoundary>
-                          </NoticesLayer>
-                        </ShowHost>
-                      </StashHost>
-                    </RewardHost>
+                              <PartBoundary
+                                at={pathname}
+                                name={pageTitleKey ? t(pageTitleKey) : undefined}
+                              >
+                                <Outlet key={state.user?.id ?? 'guest'} />
+                              </PartBoundary>
+                            </NoticesLayer>
+                          </ShowHost>
+                        </StashHost>
+                      </RewardHost>
+                    </LootHost>
                   </SettingsDrawerContext.Provider>
                 </ConnectionContext.Provider>
               </main>

@@ -1,3 +1,5 @@
+import { playerId } from './identity.ts'
+import { stashFixture } from './stash.ts'
 import type { Page } from '@playwright/test'
 import { arinId, beraId, economyServer, lioId, tomasId } from './economy.ts'
 
@@ -206,7 +208,7 @@ export function goldServer(
 
   /** Moves gold for each line as the server does: all or nothing, one row per character. */
   const move = (
-    kind: 'award' | 'charge' | 'undo',
+    kind: 'award' | 'charge' | 'loot' | 'undo',
     lines: { character_id: string; amount: number }[],
     group: string,
     meta: Partial<Row>,
@@ -214,6 +216,7 @@ export function goldServer(
     // A charge takes `amount`; an undo adds its (signed) amount: neither may leave a purse below zero.
     if (
       kind !== 'award' &&
+      kind !== 'loot' &&
       lines.some(
         (line) =>
           named(line.character_id).gold + (kind === 'undo' ? line.amount : -line.amount) < 0,
@@ -259,8 +262,26 @@ export function goldServer(
     /** Players-side proof: nothing here is reachable but through the DM-only RPCs. */
     async install(page: Page) {
       await economy.install(page)
+      // RYT-273: who the cart can give to, and what they have.
+      await page.route('**/rest/v1/characters?*', (route) => {
+        const query = new URL(route.request().url()).searchParams
+        if (!query.get('or')?.includes('absent')) return route.fallback()
+        return route.fulfill({
+          json: purses.map(({ id, name }) => ({
+            id,
+            name,
+            user_id: playerId,
+            is_active: name !== 'Lio',
+            absent: name === 'Lio',
+            archived_at: null,
+          })),
+        })
+      })
+      await page.route('**/rest/v1/character_resources?*', (route) =>
+        route.fulfill({ json: purses.map(({ id, gold }) => ({ character_id: id, gold })) }),
+      )
       await page.route(
-        /\/rest\/v1\/rpc\/(award_gold|charge_gold|undo_gold|list_gold_movements|list_reward_promises|save_reward_promise|set_reward_promise_status)$/,
+        /\/rest\/v1\/rpc\/(distribute_loot|award_gold|charge_gold|undo_gold|list_gold_movements|list_reward_promises|save_reward_promise|set_reward_promise_status)$/,
         async (route) => {
           const method = new URL(route.request().url()).pathname.split('/').at(-1)!
           let body: Json = {}
@@ -276,6 +297,9 @@ export function goldServer(
             const { status, body: error } = fail(message)
             return respond(error, status)
           }
+          // RYT-273: gold alone is this journal's; things too, and the stash, are the other fixtures'.
+          if (method === 'distribute_loot' && (body.allocations as unknown[]).length > 0)
+            return route.fallback()
           if (options.failing) return respond({ message: 'boom' }, 500)
           const request = String(body.request_id ?? '')
           if (request && replies.has(request)) return respond(replies.get(request))
@@ -366,7 +390,9 @@ export function goldServer(
             if (original.length === 0) return refuse('Invalid request')
             if (rows.some((row) => row.reverses_group === group)) return refuse('Already undone')
             if (
-              original.some((row) => row.reconstructed || !['award', 'charge'].includes(row.kind))
+              original.some(
+                (row) => row.reconstructed || !['award', 'charge', 'loot'].includes(row.kind),
+              )
             )
               return refuse('Invalid state')
             const made = move(
@@ -399,6 +425,41 @@ export function goldServer(
             })
           }
 
+          if (method === 'distribute_loot') {
+            const gold = body.gold as Json
+            const promise = promises.find((entry) => entry.id === gold.promise_id)
+            if (promise && promise.status !== 'open') return refuse('Invalid state')
+            const made = move(
+              gold.award ? 'award' : 'loot',
+              (gold.lines ?? []) as { character_id: string; amount: number }[],
+              request,
+              {
+                reason: (gold.reason as string) ?? null,
+                quest_id: (gold.quest_id as string) ?? promise?.quest_id ?? null,
+                encounter_id: (gold.encounter_id as string) ?? null,
+                promise_id: promise?.id ?? null,
+              },
+            )!
+            if (gold.stash) stashFixture(page).loot(request, [], Number(gold.stash))
+            if (promise)
+              Object.assign(promise, {
+                status: 'paid',
+                paid_group: request,
+                settled_at: tick(),
+                revision: promise.revision + 1,
+              })
+            return answer({
+              allocations: [],
+              batch_id: null,
+              gold: {
+                group_id: request,
+                reason: gold.reason ?? null,
+                movements: made,
+                ...(gold.stash ? { stash: gold.stash } : {}),
+                ...(promise ? { promise: withQuest(promise) } : {}),
+              },
+            })
+          }
           // award_gold and charge_gold
           const payload = body.payload as Json
           const award = method === 'award_gold'

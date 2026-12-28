@@ -386,7 +386,7 @@ const lootPersonSchema = z.object({
 export async function listLootPeople(campaignId: string, signal: AbortSignal) {
   const db = await client()
   const campaign = z.uuid().parse(campaignId)
-  const [characters, sheets] = await Promise.all([
+  const [characters, sheets, purses] = await Promise.all([
     db
       .from('characters')
       .select('id, name, user_id, is_active, absent, archived_at')
@@ -400,15 +400,28 @@ export async function listLootPeople(campaignId: string, signal: AbortSignal) {
       .select('character_id, portrait_path, class_key:build->>classKey')
       .eq('campaign_id', campaign)
       .abortSignal(signal),
+    db
+      .from('character_resources')
+      .select('character_id, gold')
+      .eq('campaign_id', campaign)
+      .abortSignal(signal),
   ])
   if (characters.error) throw characters.error
   if (sheets.error) throw sheets.error
+  if (purses.error) throw purses.error
   const faces = facesOf(sheets.data)
+  const gold = new Map(
+    z
+      .object({ character_id: z.uuid(), gold: z.coerce.number() })
+      .array()
+      .parse(purses.data)
+      .map((row) => [row.character_id, row.gold]),
+  )
   return lootPeople(
     lootPersonSchema
       .array()
       .parse(characters.data)
-      .map((row) => ({ ...row, ...faces(row.id) })),
+      .map((row) => ({ ...row, ...faces(row.id), gold: gold.get(row.id) ?? 0 })),
   )
 }
 
@@ -1016,37 +1029,57 @@ export async function mergeItemDefinitions(
   return mergeResultSchema.parse(result.data)
 }
 
-const reviewedAllocations = lootAllocationSchema
-  .and(z.object({ revision: z.number().int().nonnegative() }))
+const reviewedAllocations = z
+  .union([
+    lootAllocationSchema.and(z.object({ revision: z.number().int().nonnegative() })),
+    // RYT-273: units of a lot of the stash, for a character.
+    z.object({
+      character_id: z.uuid(),
+      lot_id: z.uuid(),
+      quantity: z.number().int().min(1).max(100_000),
+    }),
+  ])
   .array()
   .max(100)
 const lootAmount = z.number().positive().max(100_000_000)
 const lootReason = z.string().trim().max(200).optional()
-// RYT-211: gold goes with the items, or alone; RYT-265: to people or to the stash, never to both.
-const lootGold = z.union([
-  z.object({
-    lines: z.object({ character_id: z.uuid(), amount: lootAmount }).array().min(1).max(100),
-    reason: lootReason,
-  }),
-  z.object({ stash: lootAmount, reason: lootReason }),
-])
+const lootGoldLines = z
+  .object({ character_id: z.uuid(), amount: lootAmount })
+  .array()
+  .min(1)
+  .max(100)
+// RYT-211: gold goes with the items, or alone; RYT-273: an amount each, to people and to the stash at once,
+// and out of the stash's purse. The quest, the encounter or the promise it settles go with new gold only.
+const lootGold = z.object({
+  lines: lootGoldLines.optional(),
+  stash: lootAmount.optional(),
+  from_stash: lootGoldLines.optional(),
+  reason: lootReason,
+  award: z.literal(true).optional(),
+  quest_id: z.uuid().optional(),
+  encounter_id: z.uuid().optional(),
+  promise_id: z.uuid().optional(),
+})
 export type LootGold = z.infer<typeof lootGold>
-export type LootRequest = {
-  allocations: z.infer<typeof reviewedAllocations>
-  gold?: LootGold | null
-  name: string | null
-  requestId: string
-}
+const lootRequestSchema = z.object({
+  allocations: reviewedAllocations,
+  gold: lootGold.nullable().optional(),
+  name: z.string().trim().min(1).max(80).nullable(),
+  requestId: z.uuid(),
+})
+export type LootRequest = z.infer<typeof lootRequestSchema>
+/** Whether what was kept on the device can still be sent. */
+export const isLootRequest = (value: unknown) => lootRequestSchema.safeParse(value).success
 
 export async function distributeLoot(campaignId: string, input: LootRequest) {
   const db = await client()
-  const gold = input.gold ? lootGold.parse(input.gold) : null
-  if (input.allocations.length === 0 && !gold) throw new Error('invalid')
+  const { allocations, gold, name, requestId } = lootRequestSchema.parse(input)
+  if (allocations.length === 0 && !gold) throw new Error('invalid')
   const result = await db.rpc('distribute_loot', {
     target_campaign: z.uuid().parse(campaignId),
-    allocations: reviewedAllocations.parse(input.allocations),
-    batch_name: z.string().trim().min(1).max(80).nullable().parse(input.name),
-    request_id: z.uuid().parse(input.requestId),
+    allocations,
+    batch_name: name,
+    request_id: requestId,
     ...(gold ? { gold } : {}),
   })
   if (result.error) {
@@ -1056,12 +1089,7 @@ export async function distributeLoot(campaignId: string, input: LootRequest) {
     if (!result.error.code) throw new Error('lost')
     throw new Error(/^(PGRST|08|40|53|55|57)/.test(result.error.code) ? 'interrupted' : 'refused')
   }
-  return z
-    .object({
-      allocations: lootAllocationSchema.array().max(100),
-      batch_id: z.uuid().nullable(),
-    })
-    .parse(result.data)
+  return z.object({ batch_id: z.uuid().nullable() }).parse(result.data)
 }
 
 export async function listLootBatches(

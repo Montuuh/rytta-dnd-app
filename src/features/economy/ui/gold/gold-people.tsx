@@ -8,13 +8,12 @@ import { formatGold } from '../format'
 import { PersonLine } from '../person-line'
 
 /**
- * "Who receives it" / "Who pays": a ruled list where each row is the character, the purse before
+ * "Who pays": a ruled list where each row is the character, the purse before
  * and after, and, when every character gets their own amount, that amount's field. The preview is
  * the whole point: the DM sees where each purse lands before anything moves.
  */
 export function GoldPeople({
   campaignId,
-  direction,
   people,
   rows,
   selected,
@@ -25,7 +24,6 @@ export function GoldPeople({
   locked,
 }: {
   campaignId: string
-  direction: 'give' | 'charge'
   people: readonly Person[]
   rows: readonly GoldRow[]
   selected: readonly string[]
@@ -40,15 +38,13 @@ export function GoldPeople({
   const byId = new Map(rows.map((row) => [row.id, row]))
   return (
     <fieldset className="eco-field">
-      <legend className="eco-legend">
-        {t(direction === 'give' ? 'gold.who.give' : 'gold.who.charge')}
-      </legend>
+      <legend className="eco-legend">{t('gold.who.charge')}</legend>
       <ul className="rows">
         {people.map((person) => {
           const row = byId.get(person.id)
           const on = selected.includes(person.id)
           const moved = row && row.delta !== 0
-          const short = direction === 'charge' && moved && row.after < 0
+          const short = moved && row.after < 0
           return (
             <li key={person.id} className="eco-person gd-person" data-on={on || undefined}>
               <Checkbox

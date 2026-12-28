@@ -10,9 +10,9 @@ import { useAuth } from '@/features/auth'
 import { newRequestId } from '@/shared/lib/request-id'
 import { economyScope } from './api'
 import {
+  chargeGold,
   listGoldMovements,
   listRewardPromises,
-  moveGold,
   saveRewardPromise,
   setRewardPromiseStatus,
   undoGold,
@@ -44,20 +44,16 @@ function useGuard() {
 const refresh = (cache: QueryClient, userId: string, campaignId: string) =>
   cache.invalidateQueries({ queryKey: ['private', userId, 'campaign', campaignId] })
 
-/** Gives or charges one batch. The request id belongs to the draft: a retry repeats it. */
-export function useMoveGold(campaignId: string) {
+/** Charges one batch. The request id belongs to the draft: a retry repeats it. */
+export function useChargeGold(campaignId: string) {
   const { userId, check, same } = useGuard()
   const cache = useQueryClient()
   return useMutation({
     retry: false,
     networkMode: 'always',
-    mutationFn: async (input: {
-      direction: 'give' | 'charge'
-      payload: GoldPayload
-      requestId: string
-    }) => {
+    mutationFn: async (input: { payload: GoldPayload; requestId: string }) => {
       check()
-      return moveGold(campaignId, input.direction, input.payload, input.requestId)
+      return chargeGold(campaignId, input.payload, input.requestId)
     },
     onSuccess: async () => {
       if (same()) await refresh(cache, userId!, campaignId)

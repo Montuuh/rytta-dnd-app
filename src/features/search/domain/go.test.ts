@@ -30,7 +30,7 @@ describe('RYT-257 "Ir a"', () => {
       ['panel-ai', 'IA externa', '/campaign/c1/members?panel=ai'],
       ['panel-audit', 'Auditoría', '/campaign/c1/members?panel=audit'],
       ['action-invite', 'Invitar jugador', '/campaign/c1/members?do=invite'],
-      ['action-loot', 'Repartir botín', '/campaign/c1/members?panel=items&do=loot'],
+      ['action-loot', 'Repartir botín', '/campaign/c1/shops?shop=s1&do=loot'],
       ['action-reward', 'Recompensa', '/campaign/c1/shops?shop=s1&do=reward'],
       ['action-show', 'Mostrar', '/campaign/c1/shops?shop=s1&do=show'],
       ['action-newCreature', 'Nueva criatura', '/campaign/c1/members?panel=bestiary&do=new'],

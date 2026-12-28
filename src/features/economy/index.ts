@@ -14,9 +14,6 @@ export const RewardSheet = lazyPart(() =>
 export { CampaignTreasuryLayer } from './ui/fix/treasury-layer'
 export { ItemReference } from './ui/fix/lazy-item-reference'
 // RYT-211: gold sheets, the river, the movements and the promise slots load when a DM screen shows them.
-export const GiveGoldSheet = lazyPart(() =>
-  import('./ui/gold/give-sheet').then((module) => ({ default: module.GiveGoldSheet })),
-)
 export const ChargeGoldSheet = lazyPart(() =>
   import('./ui/gold/charge-sheet').then((module) => ({ default: module.ChargeGoldSheet })),
 )
@@ -38,4 +35,7 @@ export const SessionPromises = lazyPart(() =>
 export const PromiseThis = lazyPart(() =>
   import('./ui/promises/promise-slots').then((module) => ({ default: module.PromiseThis })),
 )
+// RYT-273: the loot cart hands gold out, and offers the same way back.
+export { useUndoNotice } from './ui/gold/use-undo-notice'
+export { usePromises } from './gold-api'
 export type { GivePrefill } from './domain/gold'

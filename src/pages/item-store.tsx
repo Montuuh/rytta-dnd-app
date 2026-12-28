@@ -57,7 +57,6 @@ import {
   ItemSheet,
   itemCategories,
   MergeItems,
-  LootDrawer,
   noFilter,
   PackFinds,
   PackChoice,
@@ -91,6 +90,7 @@ import { StoreCards, StoreList, StoreTable } from './item-store-views'
 import { GiftGlyph } from '@/shared/ui/glyphs/drawings/gift'
 import { LoadError } from '@/shared/ui/load-error'
 import { tabRow } from '@/shared/ui/tab-row'
+import { useCartWaiting, useLootTools } from '@/shared/ui/loot-context'
 import { footRoom } from '@/shared/ui/foot-room'
 import './item-store.css'
 
@@ -238,7 +238,8 @@ export function ItemStore({ campaignId }: { campaignId: string }) {
     start?: EditorStart
   } | null>(null)
   const [sheetId, setSheetId] = useState<string | null>(null)
-  const [give, setGive] = useState<ItemDefinition | true | null>(null)
+  const loot = useLootTools()
+  const cartWaiting = useCartWaiting()
   const [managing, setManaging] = useState(false)
   const [mergeSource, setMergeSource] = useState<string | null>(null)
   const [shop, setShop] = useState<ItemDefinition | null>(null)
@@ -336,15 +337,13 @@ export function ItemStore({ campaignId }: { campaignId: string }) {
     focusPacks.current = false
     packsTab.current?.focus()
   }, [tab])
-  // RYT-179: `?do=new` and `?do=loot` (from the quick switcher) act once and leave the URL, so a
-  // reload or Back never repeats them. Loot waits for the catalogue, which its button needs.
-  const action = params.get('do')
-  const due = action === 'new' || (action === 'loot' && !query.isPending) ? action : null
+  // RYT-179: `?do=new` (from the quick switcher) acts once and leaves the URL, so a reload or Back
+  // never repeats it. `?do=loot` is the cart's (app/loot-host.tsx).
+  const due = params.get('do') === 'new' ? 'new' : null
   const [seenAction, setSeenAction] = useState<string | null>(null)
   if (due !== seenAction) {
     setSeenAction(due)
-    if (due === 'new') setEditor({ item: null })
-    else if (due === 'loot' && (query.data ?? []).some((item) => !item.archived)) setGive(true)
+    if (due) setEditor({ item: null })
   }
   useEffect(() => {
     if (!due) return
@@ -650,17 +649,17 @@ export function ItemStore({ campaignId }: { campaignId: string }) {
       )}
     </Button>
   )
-  const lootButton = all.length > 0 && (
+  const lootButton = loot && all.length > 0 && (
     <Button
       variant="default"
       className="store-tool store-loot"
       leftSection={<GiftGlyph size={18} aria-hidden="true" />}
-      onClick={(event) => {
-        rememberTrigger(event.currentTarget)
-        setGive(true)
-      }}
+      onClick={() => loot.open()}
     >
-      {t('loot.open')}
+      <span className="store-loot-words">
+        {t('loot.open')}
+        {cartWaiting && <small>{cartWaiting}</small>}
+      </span>
     </Button>
   )
   // P3 B: New item, with the other ways to create one beside it.
@@ -817,7 +816,7 @@ export function ItemStore({ campaignId }: { campaignId: string }) {
       }}
       onShare={() => {
         setSheetId(null)
-        setGive(item)
+        loot?.open({ item: item.id }, trigger.current)
       }}
       reference={<ItemReference campaignId={campaignId} definitionId={item.id} />}
       onGiven={(character, quantity, onScreen) => {
@@ -1108,18 +1107,6 @@ export function ItemStore({ campaignId }: { campaignId: string }) {
           returnFocusToOpener={false}
           onClose={closeEditor}
           onSaved={saved}
-        />
-      )}
-      {give && (
-        <LootDrawer
-          campaignId={campaignId}
-          items={all}
-          initial={give === true ? undefined : give}
-          onDelivered={(delivered) => setNotice({ tone: 'ok', text: delivered })}
-          onClose={() => {
-            setGive(null)
-            returnFocus()
-          }}
         />
       )}
       {managing && (

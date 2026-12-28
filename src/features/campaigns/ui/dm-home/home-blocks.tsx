@@ -1,8 +1,9 @@
-import { useId, type MouseEvent, type ReactNode } from 'react'
+import { Fragment, useId, type MouseEvent, type ReactNode } from 'react'
 import { UnstyledButton } from '@mantine/core'
 import { ChevronRight, Play, SmartphoneNfc, type LucideIcon } from 'lucide-react'
 import { Link } from 'react-router'
 import { useTranslation } from 'react-i18next'
+import { useCartWaiting, useLootTools } from '@/shared/ui/loot-context'
 import { useShow } from '@/shared/ui/show-context'
 import { dmPlaceHref } from '../../domain/dm-panels'
 import { dmPanelIcons } from '../dm-panel-meta'
@@ -79,14 +80,11 @@ export function HomeShortcuts({
 }) {
   const { t } = useTranslation()
   const show = useShow()
+  const loot = useLootTools()
+  const waiting = useCartWaiting()
   const base = `/campaign/${campaignId}`
   const keys: { to: string; icon: LucideIcon; label: string; detail?: string }[] = [
     { to: `${base}/tabletop`, icon: MapGlyph, label: t('centre.shortcuts.table') },
-    {
-      to: dmPlaceHref(campaignId, 'items', 'loot'),
-      icon: GiftGlyph,
-      label: t('centre.shortcuts.loot'),
-    },
     {
       to: `${base}/session`,
       icon: OpenBookGlyph,
@@ -102,12 +100,22 @@ export function HomeShortcuts({
         {t('centre.shortcuts.title')}
       </h2>
       <div ref={tabRow} className="key-strip dm-keys" data-grow="">
-        {keys.map(({ to, icon: Icon, label, detail }) => (
-          <Link key={label} to={to}>
-            <Icon size={28} aria-hidden="true" />
-            {label}
-            {detail && <span className="dm-key-detail user-copy">{detail}</span>}
-          </Link>
+        {keys.map(({ to, icon: Icon, label, detail }, place) => (
+          <Fragment key={label}>
+            <Link to={to}>
+              <Icon size={28} aria-hidden="true" />
+              {label}
+              {detail && <span className="dm-key-detail user-copy">{detail}</span>}
+            </Link>
+            {/* RYT-273: over this page, with what waits in the cart. */}
+            {place === 0 && loot && (
+              <UnstyledButton aria-haspopup="dialog" onClick={() => loot.open()}>
+                <GiftGlyph size={28} aria-hidden="true" />
+                {t('centre.shortcuts.loot')}
+                {waiting && <span className="dm-key-detail">{waiting}</span>}
+              </UnstyledButton>
+            )}
+          </Fragment>
         ))}
         {show && (
           <UnstyledButton aria-haspopup="dialog" onClick={() => show.choose()}>

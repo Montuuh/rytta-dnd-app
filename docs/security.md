@@ -136,7 +136,8 @@ commit any gold change without a newer revision and its journal row. `award_gold
 `charge_gold`, `undo_gold`, `list_gold_movements` and the reward promise RPCs are DM-only
 security definer functions with the campaign lock and request-id replay; both tables have no
 client grants. `undo_gold` reverses award, charge and loot batches once. Undoing a loot batch
-reverses its gold only, never its items, and skips characters deleted since. Account deletion
+reverses its gold only, never its items, and skips characters deleted since. Since RYT-273 it also takes
+back what the stash got of the batch, and refuses one that took gold out of the stash. Account deletion
 clears the actor and author columns; the export lists the account's movements without balances.
 Each receipt entry identifies its inventory event. The per-campaign batch quota defaults to 100.
 A campaign DM can free a slot through the idempotent `delete_loot_batch` RPC without changing stock.
@@ -1159,6 +1160,20 @@ browser role has any privilege. `public.stash_signals` holds a revision per camp
 - Accepted: a Player whose character is absent reads in the movements what the DM gave them, as the whole table
   does. Only the news, the card and the notice wait. Waiting is presentation, not a secret: the policies of
   `inventory_items` and `character_resources` let them read their satchel and their purse as always.
+
+The loot cart (`20270305120000`, RYT-273):
+
+- `distribute_loot` also takes out of the stash: `{character_id, lot_id, quantity}` and gold's `from_stash`. The DM
+  alone calls it, for characters of their campaign, absent ones too. It goes first in the transaction, so a cart
+  never lends itself its own new gold. An OAuth token may not ask for either, nor for an undo that takes gold out
+  of the stash (`Forbidden`); an undo approved in the application names that gold in its preview.
+- Gold may be for characters and for the stash at once. `quest_id`, `encounter_id` and `promise_id` are checked
+  against the campaign and go with new gold only.
+- `undo_gold` takes the stash's part back with the rest or refuses whole (`Insufficient gold`). It refuses a batch
+  that took gold out of the stash (`Invalid state`), also after its characters were deleted.
+- The cart waits in `localStorage` under `rytta.loot.<account>.<campaign>`: ids, amounts, the reason and the text
+  of the notice; never a secret or a private note. Signing out clears it and says so before. A delivery without
+  an answer is kept with it, at most twenty days, since the server forgets request ids after thirty.
 
 What the table hears (`20270302140000`):
 

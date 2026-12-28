@@ -1,13 +1,15 @@
 import { useMemo, useRef, useState, type ComponentProps } from 'react'
-import { Button, Loader, TextInput, UnstyledButton } from '@mantine/core'
-import { Plus, RotateCw, Search, Undo2 } from 'lucide-react'
+import { Button, TextInput, UnstyledButton } from '@mantine/core'
+import { Plus, Search, Undo2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { keepsStaleData, StaleLine, useCampaign, useCampaignView } from '@/features/campaigns'
-import { LootDrawer, type InventoryPage } from '@/features/inventory'
+import type { InventoryPage } from '@/features/inventory'
 import { rankSearch } from '@/shared/lib/search-rank'
 import { focusLost } from '@/shared/ui/focus-lost'
 import { focusWhenReady } from '@/shared/ui/focus-when-ready'
+import { GiftGlyph } from '@/shared/ui/glyphs/drawings/gift'
 import { LoadError } from '@/shared/ui/load-error'
+import { useCartWaiting, useLootTools } from '@/shared/ui/loot-context'
 import { useStash, useStashAction } from '../api'
 import { movedName } from '../domain/moves'
 import type { StashMove } from '../domain/stash'
@@ -32,7 +34,6 @@ import { PursePicture } from './purse-picture'
 import { ThingSheet } from './thing-sheet'
 import { searchFrom, ThingTile } from './thing-tile'
 import { useNow } from './use-now'
-import { useLootAsked } from './use-loot-asked'
 import { usePlaces } from './use-places'
 import './stash.css'
 
@@ -60,7 +61,8 @@ export function StashView({ canAct, noCharacter, Readout }: Props) {
   const before = useRef<HTMLElement | null>(null)
   const purseButton = useRef<HTMLButtonElement>(null)
   const leaveButton = useRef<HTMLButtonElement>(null)
-  const loot = useLootAsked(campaign.id, leaveButton)
+  const loot = useLootTools()
+  const cartWaiting = useCartWaiting()
   const stash = useMemo(
     () => query.data && (playerPreview ? asPlayer(query.data, previewUserId) : query.data),
     [query.data, playerPreview, previewUserId],
@@ -184,27 +186,16 @@ export function StashView({ canAct, noCharacter, Readout }: Props) {
   const leave = () => {
     setNotice(null)
     giver.reset()
-    if (stash.dm) loot.ask()
+    if (stash.dm) loot?.open()
     else show({ kind: 'leave' })
   }
-  const leaveWord = t(
-    loot.waiting ? 'stash.opening' : loot.failed ? 'stash.openFailed' : 'stash.leaveSomething',
-  )
+  const leaveWord = t('stash.leaveSomething')
+  // RYT-273 (A3): the DM hands out several things, and the gold, at once.
+  const handsOut = acts && stash.dm && loot && !bare
   const leaving = acts && !many && (
-    <UnstyledButton
-      ref={leaveButton}
-      className="lying stash-thing stash-thing-add"
-      aria-disabled={loot.waiting || undefined}
-      onClick={() => !loot.waiting && leave()}
-    >
+    <UnstyledButton ref={leaveButton} className="lying stash-thing stash-thing-add" onClick={leave}>
       <span className="lying-place" aria-hidden="true">
-        {loot.waiting ? (
-          <Loader size={26} />
-        ) : loot.failed ? (
-          <RotateCw size={26} />
-        ) : (
-          <Plus size={28} />
-        )}
+        <Plus size={28} />
       </span>
       <span className="lying-name">{leaveWord}</span>
     </UnstyledButton>
@@ -222,7 +213,7 @@ export function StashView({ canAct, noCharacter, Readout }: Props) {
       <StaleLine queries={[query]} />
       {away && canAct && <p className="stash-line user-copy">{away}</p>}
       <div aria-live="polite" className="visually-hidden-live">
-        {loot.waiting || loot.failed ? leaveWord : notice?.text}
+        {notice?.text}
       </div>
       <StashTable
         titleRef={title}
@@ -238,33 +229,47 @@ export function StashView({ canAct, noCharacter, Readout }: Props) {
           </UnstyledButton>
         }
       >
-        {many && (
+        {(many || handsOut) && (
           <div className="stash-tools">
-            <TextInput
-              type="search"
-              className="stash-search"
-              aria-label={t('stash.search')}
-              placeholder={t('stash.searchHint')}
-              leftSection={<Search size={16} aria-hidden="true" />}
-              value={search}
-              onChange={(event) => setSearch(event.currentTarget.value)}
-            />
+            {many && (
+              <TextInput
+                type="search"
+                className="stash-search"
+                aria-label={t('stash.search')}
+                placeholder={t('stash.searchHint')}
+                leftSection={<Search size={16} aria-hidden="true" />}
+                value={search}
+                onChange={(event) => setSearch(event.currentTarget.value)}
+              />
+            )}
+            {handsOut && (
+              <Button
+                variant="default"
+                leftSection={<GiftGlyph size={20} aria-hidden="true" />}
+                onClick={() => {
+                  setNotice(null)
+                  loot.open({ from: 'stash' })
+                }}
+              >
+                <span className="stash-hand-words">
+                  {t('stash.handOut')}
+                  {cartWaiting && <small>{cartWaiting}</small>}
+                </span>
+              </Button>
+            )}
             {/* The end of so many things is far away. */}
-            {acts && (
+            {acts && many && (
               <Button
                 ref={leaveButton}
                 variant="default"
                 className="stash-leave-top"
-                leftSection={
-                  loot.waiting ? <Loader size={18} /> : <Plus size={18} aria-hidden="true" />
-                }
-                aria-disabled={loot.waiting || undefined}
-                onClick={() => !loot.waiting && leave()}
+                leftSection={<Plus size={18} aria-hidden="true" />}
+                onClick={leave}
               >
                 {leaveWord}
               </Button>
             )}
-            {stash.moves.length > 0 && (
+            {many && stash.moves.length > 0 && (
               <Button variant="subtle" onClick={() => goTo(movesTitle.current)}>
                 {t('stash.moves')}
               </Button>
@@ -417,18 +422,7 @@ export function StashView({ canAct, noCharacter, Readout }: Props) {
           }}
         />
       )}
-      {loot.items && stash.dm && (
-        <LootDrawer
-          campaignId={campaign.id}
-          items={loot.items.filter((item) => !item.archived)}
-          onDelivered={(text) => setNotice({ text })}
-          onClose={() => {
-            loot.close()
-            focusWhenReady(() => leaveButton.current)
-          }}
-        />
-      )}
-      {shown && !open && !loot.items && (
+      {shown && !open && (
         <FootNotice
           text={shown.text}
           failed={shown.failed}

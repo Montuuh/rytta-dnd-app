@@ -54,7 +54,8 @@ import { CheatSheetBridge } from '@/features/cheat-sheet'
 // RYT-256: the header's bell brings the news with the app, so its layer has no load of its own to fail.
 import { HubNewsMark, NewsLayer } from '@/features/news'
 // RYT-265: the stash is a view of the inventory; the slot is light and its view loads when opened.
-import { stashSlot } from '@/features/stash'
+import { StashLine, stashSlot } from '@/features/stash'
+import { LootCart } from './loot-host'
 
 // RYT-034: campaign pages render inside the trade layer (invitation popup, window, dock).
 const TradeLayer = lazyPart(() =>
@@ -168,6 +169,15 @@ function ItemsRedirect() {
       relative="path"
       replace
     />
+  )
+}
+
+/** RYT-273 (A1): the group's stash after its characters, for the DM. */
+function PartyStash() {
+  return (
+    <PartBoundary look="line">
+      <StashLine campaignId={useCampaign().id} />
+    </PartBoundary>
   )
 }
 
@@ -399,6 +409,7 @@ export function AppRouter() {
                                     element={
                                       <>
                                         <CheatSheetBridge />
+                                        <LootCart />
                                         <SearchLayer />
                                       </>
                                     }
@@ -413,6 +424,7 @@ export function AppRouter() {
                                               <PlayerAiStrip />
                                               <CharacterParty
                                                 lead={<NextSessionLead last={<LastTime />} />}
+                                                stash={<PartyStash />}
                                               />
                                             </>
                                           }

@@ -65,6 +65,16 @@
   flex: 1 1 10rem;
   max-width: 26rem;
 }
+/* What waits in the cart, under the name of the key. */
+.stash-hand-words {
+  display: grid;
+  line-height: 1.2;
+}
+.stash-hand-words > small {
+  color: color-mix(in srgb, currentColor 82%, transparent);
+  font-size: var(--fs-tag);
+  font-weight: 400;
+}
 /* The purse at the top of the table */
 .stash-purse {
   display: flex;

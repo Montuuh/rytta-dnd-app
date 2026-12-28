@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 import { identityFixture, campaignId } from './fixtures/identity.ts'
-import { capture, expectTouchTargets } from './fixtures/audit.ts'
+import { capture, expectTouchTargets, handOff } from './fixtures/audit.ts'
 import { goldServer } from './fixtures/gold.ts'
 import { coverCampaign } from './fixtures/chronicles-cover.ts'
 import { liveServer } from './fixtures/chronicles-live.ts'
@@ -74,15 +74,16 @@ test('RYT-145 the DM can skip combat, grant loot, and carry private notes and th
   await expect(page.getByText('Dos monedas para Bea', { exact: true })).toBeVisible()
   await page.getByRole('button', { name: 'Repartir objetos ahora' }).click()
   const loot = page.getByRole('dialog')
-  await loot.getByRole('button', { name: /Poción de curación/ }).click()
-  // RYT-265: from the journal too, a line starts for the stash.
+  // RYT-265: from the journal too, things start for the stash.
   await expect(loot.getByRole('button', { name: 'Al alijo', exact: true })).toHaveAttribute(
     'aria-pressed',
     'true',
   )
-  await loot.getByRole('button', { name: 'Arin', exact: true }).click()
-  // One fixed action delivers and closes the view.
-  await loot.getByRole('button', { name: 'Entregar 1 objeto' }).click()
+  await loot.getByRole('button', { name: /^Poción de curación/ }).click()
+  if (page.viewportSize()!.width < 768)
+    await loot.getByRole('button', { name: 'Ver el carrito' }).click()
+  await handOff(page)
+  await loot.getByRole('button', { name: 'Entregar 1 cosa' }).click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await expect(page.getByRole('status').filter({ hasText: 'Objetos entregados' })).toBeVisible()
   await page.getByRole('button', { name: 'Siguiente' }).click()

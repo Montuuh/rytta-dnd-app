@@ -91,7 +91,7 @@ export const centreEn = {
 
   'centre.shortcuts.title': 'At the table',
   'centre.shortcuts.table': 'Open the table',
-  'centre.shortcuts.loot': 'Share out loot',
+  'centre.shortcuts.loot': 'Hand out loot',
   'centre.shortcuts.journal': 'Session journal',
   'centre.shortcuts.last': 'Last: {{what}}',
   'centre.shortcuts.bestiary': 'Bestiary',

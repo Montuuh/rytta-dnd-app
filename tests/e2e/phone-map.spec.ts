@@ -783,7 +783,9 @@ test('RYT-132 a DM in the Player view can still leave it from the phone map', as
   await expectReachable(page)
   await leave.click()
   await expect(page.locator('.tt-pm')).toHaveCount(0)
-  await expect(page.getByRole('heading', { level: 1, name: 'Mesa' })).toBeVisible()
+  // RYT-281: a DM with a map on the table comes back to that map.
+  await expect(page.locator('.tt-editor')).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Puente de Vado' })).toBeVisible()
 })
 
 test('RYT-132 rotating the phone keeps the own token on screen, and the sheet closes with the mode', async ({
@@ -990,7 +992,8 @@ test('RYT-135 on its side the update notice stacks above the measure readout and
   await expect(update).toBeVisible()
   await page.getByRole('button', { name: 'Medir' }).click()
   const board = (await page.locator('.tt-viewport').boundingBox())!
-  await page.touchscreen.tap(board.x + board.width / 2, board.y + board.height / 2)
+  // Clear of the notice, which reaches the middle of the board.
+  await page.touchscreen.tap(board.x + board.width * 0.7, board.y + board.height / 2)
   const chip = page.locator('.tt-pm-chip')
   const clear = page.getByRole('button', { name: 'Borrar la medida' })
   await expect(clear).toBeVisible()

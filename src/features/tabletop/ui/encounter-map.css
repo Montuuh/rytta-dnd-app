@@ -1,0 +1,16 @@
+.encounter-map {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.encounter-map-words {
+  margin: 0;
+  font-size: var(--fs-meta);
+}
+.encounter-map-words:not(:empty) {
+  flex: 1 1 16rem;
+}
+.encounter-map-words:empty {
+  display: none;
+}

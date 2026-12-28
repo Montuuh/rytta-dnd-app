@@ -33,42 +33,107 @@
 /* The DM's tabletop is the one section that spans the window from edge to edge: the board, the
    panels and the scene plates use the room (RYT-063). Phones keep the app's own gutters. */
 @media (min-width: 48em) {
-  .app-layout:has(.tt-editor, .tt-library) main {
+  .app-layout:has(.tt-library) main {
     --page-pad: clamp(16px, 1.5vw, 32px);
     max-width: none;
     padding-inline: var(--page-pad);
   }
 }
 
-.tt-editor {
-  /* Wide screens give the panels a little more room as well. */
-  --tt-dock: clamp(22rem, 20vw, 28rem);
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  height: calc(100dvh - var(--tt-chrome, 9.5rem));
-  min-height: 26rem;
-}
-.tt-editor.is-phone {
-  height: calc(100dvh - var(--tt-chrome, 9.5rem) + 3rem);
-}
-/* The phone editor is a full-screen instrument: the back arrow leaves it, so the app's bottom bar
-   and the space kept for it step aside while it is open. */
-.app-layout:has(.tt-editor.is-phone) .bottom-nav {
+/* RYT-281: the board is the page. The app's header and bottom bar make way (`html.tt-ed-mode`, set by the
+   editor) and every control is a dark plate over the map, the same in both themes: the map does not
+   change with them. The DM's cheat sheet keeps its place at the side. */
+html.tt-ed-mode :is(.app-header, .bottom-nav) {
   display: none;
 }
-.app-layout:has(.tt-editor) .workspace {
-  padding-bottom: 0;
+/* A menu taller than the window scrolls inside it: every tool can be reached on a phone on its side. */
+html.tt-ed-mode .mantine-Menu-dropdown {
+  max-height: calc(100dvh - 16px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+/* There the menu of the tools stands over their key. */
+@media (max-height: 30em) {
+  html.tt-ed-mode .mantine-Menu-dropdown {
+    max-height: calc(100dvh - 90px);
+  }
+}
+html.tt-ed-mode {
+  overflow: hidden;
+  overscroll-behavior: none;
+  scrollbar-gutter: auto;
+}
+.tt-editor {
+  --tt-dock: min(23rem, 38vw);
+  --tt-edge: 12px;
+  position: fixed;
+  inset: 0 var(--aside-w) 0 0;
+  z-index: 100;
+  overflow: clip;
+  background: var(--tt-void);
+}
+.tt-editor.is-phone {
+  --tt-edge: 8px;
+}
+.tt-editor .dark-ground,
+.tt-float {
+  --app-text: var(--tt-cream);
+  --app-muted: var(--tt-sand);
+  --app-focus: var(--tt-gold);
+  --warn: var(--tt-gold);
+  color: var(--app-text);
+}
+.tt-float {
+  border: 1px solid var(--leather-edge);
+  border-radius: var(--r-3);
+  background: var(--page-body);
+  box-shadow: var(--lift-3);
+}
+/* The notices of the page go under the map's own plates (`--tt-ed-top`, set by the editor), and what the
+   map says goes under them. */
+html.tt-ed-mode .top-notices {
+  position: fixed;
+  z-index: 101;
+  top: var(--tt-ed-top, 8.5rem);
+  left: calc(50% - var(--aside-w) / 2);
+  width: min(34rem, calc(100vw - var(--aside-w) - 14rem));
+  max-height: 30dvh;
+  overflow-y: auto;
+  border-radius: var(--r-3);
+  translate: -50% 0;
+}
+@media (max-width: 47.99em) {
+  html.tt-ed-mode .top-notices {
+    width: calc(100vw - 16px);
+  }
+}
+.tt-top {
+  position: absolute;
+  z-index: 3;
+  top: var(--tt-edge);
+  right: var(--tt-edge);
+  left: var(--tt-edge);
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  pointer-events: none;
+}
+.tt-top > * {
+  pointer-events: auto;
 }
 .tt-head {
   display: flex;
+  flex: none;
   align-items: center;
-  gap: 0.625rem;
-  flex-wrap: wrap;
-  min-width: 0;
+  gap: 0.25rem;
+  min-height: 56px;
+  max-width: min(20rem, max(24%, 13rem));
+  padding: 4px 14px 4px 4px;
 }
 .tt-back {
   display: inline-grid;
+  flex: none;
   place-items: center;
   width: 44px;
   height: 44px;
@@ -78,57 +143,94 @@
 .tt-back:hover {
   background: var(--app-hover);
 }
+.tt-head-words {
+  min-width: 0;
+}
 .tt-title:focus {
   outline: none;
 }
 .tt-title {
+  display: -webkit-box;
+  overflow: hidden;
   margin: 0;
   font-family: var(--font-title);
-  font-size: var(--fs-h2);
+  font-size: var(--fs-h3);
   font-weight: 600;
-  min-width: 0;
-  flex: 1 1 10rem;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  line-height: 1.15;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: break-word;
+}
+.tt-on-table {
+  display: block;
+  color: var(--tt-gold);
+  font-size: var(--fs-meta);
+  line-height: 1.3;
   white-space: nowrap;
 }
-/* RYT-262: "Nota" sits right after the title (about 92px, 44px high). While it is there the title
-   asks for less room, so the note stays on the title's row at 360px and at 150% text; the other
-   actions wrap under it as they always did. */
 .tt-head-note {
   flex: none;
 }
 .tt-head-note:empty {
   display: none;
 }
-.tt-head:has(.tt-head-note:not(:empty)) .tt-title {
-  flex-basis: 6rem;
+.tt-order-plate {
+  flex: 0 1 auto;
+  min-width: 0;
 }
-.tt-head-actions {
+.tt-top-end {
   display: flex;
-  gap: 0.5rem;
-  flex-wrap: wrap;
+  flex: none;
+  align-items: flex-start;
+  justify-content: flex-end;
+  gap: 8px;
 }
-/* A phone's title takes a second line before it is cut, also lying down. */
-.tt-editor:is(.is-phone, .is-compact) .tt-title {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-height: 1.15;
-  overflow-wrap: anywhere;
-  white-space: normal;
+/* The scene's name keeps the room that the word of the note would take. */
+.tt-editor:is(.is-low, .is-tight) {
+  /* Its word stays for a screen reader. */
+  .tt-head-note .mantine-Button-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .tt-head-note .mantine-Button-root {
+    width: 44px;
+    padding: 0;
+  }
 }
-/* On a phone each action finds its own room, so the map starts one row higher. */
-.tt-editor.is-phone .tt-head-actions {
-  display: contents;
+.tt-editor.is-low {
+  .tt-head {
+    flex: none;
+    max-width: 13.5rem;
+  }
+  .tt-title {
+    font-size: var(--fs-body);
+  }
+  .tt-top-end {
+    flex-flow: row wrap;
+    max-width: 10.5rem;
+  }
+  .tt-head-note .mantine-Button-section {
+    margin: 0;
+  }
 }
-.tt-seal-line {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-  font-size: var(--fs-meta);
-  color: var(--app-text);
-  font-weight: 600;
+.tt-top-end > .key-strip > * {
+  min-height: 46px;
+}
+.tt-screen-keys .mantine-Button-root {
+  height: auto;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+.tt-screen-keys .chs-trigger .profile-label,
+.tt-screen-keys .tt-key-long {
+  display: none;
+}
+.tt-screen-keys .mantine-Button-section {
+  margin: 0;
 }
 .tt-seal {
   display: inline-grid;
@@ -145,50 +247,249 @@
   color: var(--app-muted);
   box-shadow: inset 0 0 0 1px var(--hollow-edge);
 }
-.tt-stale,
-.tt-hint-line {
-  margin: 0;
-  font-size: var(--fs-meta);
-  color: var(--app-muted);
+.tt-stage {
+  position: absolute;
+  inset: 0;
+}
+.tt-side-tools {
+  position: absolute;
+  z-index: 2;
+  top: 50%;
+  left: var(--tt-edge);
+  max-height: calc(100% - 11rem);
+  translate: 0 -50%;
+}
+/* What answers the tool in hand, a failure or a change: under the plates of the top, one below another. */
+.tt-under-head {
+  position: absolute;
+  z-index: 5;
+  top: calc(var(--tt-ed-top, 8.5rem) + var(--notices-h));
+  left: 50%;
+  display: grid;
+  grid-template-columns: minmax(0, max-content);
+  justify-content: center;
+  justify-items: center;
+  gap: 8px;
+  width: 100%;
+  max-width: min(46rem, calc(100% - 13rem));
+  translate: -50% 0;
+  pointer-events: none;
+}
+/* Beside an open panel it keeps to the map that is left. */
+.tt-editor.is-tight {
+  &[data-side] .tt-under-head {
+    left: calc(var(--tt-edge) + 5.25rem);
+    width: calc(100% - var(--tt-dock) - 3 * var(--tt-edge) - 5.25rem);
+    max-width: none;
+    translate: none;
+  }
+}
+.tt-under-head > * {
+  max-width: 100%;
+  pointer-events: auto;
 }
 .tt-stale {
-  color: var(--warn);
+  margin: 0;
+  padding: 10px 14px;
+  font-size: var(--fs-meta);
 }
-.tt-body {
+.tt-bottom {
+  position: absolute;
+  z-index: 3;
+  right: 0;
+  bottom: max(var(--tt-edge), env(safe-area-inset-bottom));
+  left: 0;
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  gap: 0.625rem;
-  flex: 1 1 auto;
-  min-height: 0;
-}
-.tt-editor.is-phone .tt-body {
   grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  gap: 8px;
+  pointer-events: none;
 }
-.tt-stage {
+.tt-bottom > *,
+.tt-bottom-row > * {
+  pointer-events: auto;
+}
+.tt-bottom-row {
+  display: contents;
+}
+/* Between the corner's keys, with as much on the other side. */
+.tt-editor:not(.is-short, .is-phone) .tt-turn-plate {
+  max-width: calc(100% - 2 * (17rem + var(--tt-edge)));
+}
+.tt-corner {
+  position: absolute;
+  right: var(--tt-edge);
+  bottom: 0;
   display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  min-width: 0;
-  min-height: 0;
+  gap: 6px;
 }
-/* Portrait tablets: the board takes the full width, tools sit in a row under it and the panels
-   open below it instead of covering it. */
-.tt-editor.is-compact .tt-body {
-  grid-template-columns: minmax(0, 1fr);
-  /* The stage never shrinks below board + tools: large text grows the page instead of overlapping. */
-  grid-template-rows: minmax(min-content, 1fr) auto;
+/* Without the width for both in one row, the corner stands over the turn and over what a tool asks. */
+.tt-editor.is-short {
+  .tt-corner {
+    position: static;
+    order: -1;
+    justify-self: end;
+    margin-right: var(--tt-edge);
+  }
 }
-.tt-editor.is-compact .tt-stage {
-  min-height: auto;
+/* The panel stands between the keys of the top and those of the corner. */
+.tt-dock {
+  position: absolute;
+  z-index: 4;
+  top: var(--tt-ed-top, 8.5rem);
+  right: var(--tt-edge);
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
 }
-.tt-editor.is-compact .tt-dock {
-  grid-template-columns: minmax(0, 1fr);
-  gap: 0.375rem;
+.tt-dock > * {
+  max-height: calc(100dvh - var(--tt-ed-top, 8.5rem) - var(--tt-ed-bottom, 6rem));
 }
-.tt-editor.is-compact .tt-dock .tt-sheet {
+.tt-card-plate {
+  position: absolute;
+  z-index: 4;
+  width: 332px;
+  max-height: calc(100dvh - var(--tt-ed-top, 8.5rem) - var(--tt-edge));
+  overflow: hidden auto;
+  padding: 12px 14px 14px;
+}
+/* Without room beside its token the card stands over the turn, and undoing right above it. */
+.tt-bottom > .tt-card-plate {
   position: static;
-  width: auto;
-  max-height: 38dvh;
+  justify-self: end;
+  max-height: 60dvh;
+  margin-right: var(--tt-edge);
+}
+.tt-editor.is-phone {
+  .tt-top {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .tt-head {
+    flex: 1 1 0;
+    padding-right: 6px;
+  }
+  .tt-head-words {
+    flex: 1 1 auto;
+  }
+  .tt-title {
+    font-size: var(--fs-body);
+    -webkit-line-clamp: 1;
+  }
+  .tt-mode > button {
+    min-height: 56px;
+    padding-inline: 10px;
+    font-size: var(--fs-meta);
+  }
+  .tt-order-plate {
+    flex: 1 1 100%;
+    order: 1;
+  }
+  .tt-under-head {
+    max-width: calc(100% - 16px);
+  }
+  .tt-bottom {
+    padding-inline: var(--tt-edge);
+  }
+  .tt-bottom-row {
+    display: flex;
+    align-items: stretch;
+    gap: 6px;
+    width: 100%;
+  }
+  .tt-phone-tools {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  &[data-fight] .tt-phone-tools {
+    flex: none;
+  }
+  .tt-turn-plate {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .tt-corner {
+    margin-right: 0;
+  }
+  .is-zoom,
+  .tt-corner .tt-key-long {
+    display: none;
+  }
+  .tt-bottom > .tt-card-plate {
+    width: 100%;
+    margin-right: 0;
+  }
+}
+/* On its side: one row at the top, one at the bottom, and the card at the side with a scroll of its own. */
+.tt-editor.is-phone.is-flat {
+  .tt-top {
+    flex-wrap: nowrap;
+  }
+  .tt-head {
+    flex: none;
+    max-width: 13rem;
+  }
+  .tt-order-plate {
+    flex: 0 1 auto;
+    order: 0;
+  }
+  .map-order {
+    padding-block: 2px;
+  }
+  .map-order-face {
+    min-height: 54px;
+  }
+  .map-order-word,
+  .tt-placebar.is-hint {
+    display: none;
+  }
+  .tt-bottom {
+    display: flex;
+    flex-wrap: wrap-reverse;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .tt-bottom-row {
+    width: auto;
+    max-width: 100%;
+  }
+  .tt-corner {
+    order: 1;
+  }
+  .tt-placebar {
+    flex: 0 1 auto;
+  }
+  .tt-bottom > .tt-card-plate {
+    position: fixed;
+    top: var(--tt-ed-top, 5rem);
+    right: calc(var(--aside-w) + var(--tt-edge));
+    bottom: var(--tt-edge);
+    width: 332px;
+    max-height: none;
+  }
+  &[data-card] .tt-bottom {
+    right: 340px;
+  }
+  &[data-card] .tt-under-head {
+    left: var(--tt-edge);
+    width: calc(100% - 340px - 2 * var(--tt-edge));
+    max-width: none;
+    translate: none;
+  }
+  /* What does not fit goes to a second row instead of out of sight. */
+  .tt-strip:not(.tt-strip-area) {
+    flex-wrap: wrap;
+  }
+  .tt-strip.tt-strip-area {
+    flex-wrap: nowrap;
+  }
+  .tt-strip.tt-strip-area > .bst-tiles {
+    flex: 1 1 14rem;
+  }
+  .tt-strip.tt-strip-area > :not(.bst-tiles) {
+    flex: 0 0 9.5rem;
+  }
 }
 
 /* ------------------------------------------------------------------ the kit */
@@ -199,15 +500,17 @@
 }
 .tt-kit.is-rail {
   flex-direction: column;
+  max-height: calc(100dvh - 11rem);
   overflow: hidden auto;
 }
-.tt-kit.is-tray,
-.tt-kit.is-row {
+.tt-kit.is-tray {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
+  width: 100%;
 }
-.tt-kit.is-row {
-  grid-template-columns: repeat(9, minmax(0, 1fr));
+.tt-kit.is-key.key-strip > .tt-key {
+  width: 4.25rem;
+  min-height: 100%;
 }
 .tt-kit.key-strip > .tt-key {
   position: relative;
@@ -225,7 +528,7 @@
 }
 /* Keys one over another are cut across. */
 .tt-kit.is-rail > .tt-key + .tt-key:not([aria-checked='true']),
-.tt-editor:not(.is-compact) .tt-tabs > .tt-tab + .tt-tab:not([aria-expanded='true']) {
+.tt-tabs > .tt-tab + .tt-tab:not([aria-expanded='true']) {
   box-shadow:
     inset 0 1px 0 var(--leather-cut),
     inset 0 2px 0 var(--leather-hi);
@@ -254,7 +557,7 @@
   font-family: var(--font-title);
   opacity: 0.75;
 }
-.tt-kit.is-tray .tt-key-letter {
+:is(.tt-kit.is-tray, .tt-editor.is-phone) .tt-key-letter {
   display: none;
 }
 
@@ -267,8 +570,9 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 0.5rem 0.875rem;
+  justify-content: safe center;
   min-height: 3rem;
-  padding: 0.25rem 0.125rem 0.375rem;
+  padding: 4px 12px;
   overflow-x: auto;
 }
 .tt-readout {
@@ -356,36 +660,58 @@
   align-items: center;
 }
 
+/* The shapes of an area keep one row of their own, so the size and the damage are always in sight. */
+.tt-strip.tt-strip-area {
+  flex-wrap: wrap;
+  overflow-x: visible;
+}
+.tt-strip.tt-strip-area > .bst-tiles {
+  flex: 0 1 100%;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.tt-strip.tt-strip-area .bst-tiles-grid {
+  flex-wrap: nowrap;
+  width: max-content;
+  margin-inline: auto;
+}
+.is-low .tt-strip-area .bst-tile {
+  padding-inline: 0.5rem;
+}
+.is-phone .tt-strip.tt-strip-area > :not(.bst-tiles) {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
 /* ------------------------------------------------------------------ the board */
 
 .tt-board-frame {
   position: relative;
-  flex: 1 1 0;
-  min-height: 12rem;
   min-width: 0;
+}
+.tt-stage > .tt-board-frame {
+  position: absolute;
+  inset: 0;
+}
+.tt-stage .tt-viewport {
+  border: 0;
+  border-radius: 0;
 }
 /* A failed write, or an undo after removing something, over the top of the board. */
 .tt-banner {
-  position: absolute;
-  z-index: 6;
-  top: calc(var(--notices-h) + 0.5rem);
-  left: 0.5rem;
-  right: 4.25rem;
   display: flex;
   align-items: center;
   gap: 0.25rem 0.5rem;
   flex-wrap: wrap;
   max-width: 34rem;
-  padding: 0.25rem 0.25rem 0.25rem 0.875rem;
-  border-radius: var(--r-3);
-  border: 1px solid var(--rule);
-  background: var(--app-raised);
-  color: var(--app-text);
-  box-shadow: var(--lift-2);
+  min-height: 46px;
+  padding: 0 0.25rem 0 0.875rem;
 }
 .tt-banner p {
-  flex: 1 1 12rem;
+  flex: 1 1 auto;
   margin: 0;
+  padding: 6px 0.625rem 6px 0;
   font-size: var(--fs-meta);
 }
 .tt-banner.is-failure {
@@ -584,9 +910,6 @@
   stroke: var(--app-focus);
   stroke-width: calc(0.047px / var(--tt-z, 1));
 }
-.tt-door-leaf.is-open {
-  transform-origin: 0 0;
-}
 @media (prefers-reduced-motion: no-preference) {
   .tt-door-leaf {
     transition: transform 180ms ease;
@@ -628,9 +951,11 @@
   stroke-width: 0.05;
 }
 
-/* Tokens: world pixels (64 per square); the board scales them with the map. */
+/* Tokens: world pixels (64 per square); the board scales them with the map. Each one keeps its layers to
+   itself: its name never rises over the fog that covers it (RYT-280). */
 .tt-token {
   position: absolute;
+  isolation: isolate;
   display: grid;
   place-items: center;
   padding: 0;
@@ -875,11 +1200,13 @@ button.tt-token:focus-visible {
 .tt-frame-tab {
   fill: color-mix(in srgb, var(--tt-night) 85%, transparent);
   stroke: var(--tt-gold);
-  stroke-width: 0.03;
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
 }
 .tt-frame-label {
   fill: var(--tt-gold);
-  font-family: system-ui, sans-serif;
+  font-family: var(--font-body, system-ui), sans-serif;
+  font-weight: 600;
 }
 /* RYT-075: the tab is the frame's handle with Select: drag it, or tap it and then a square. */
 .tt-frame-handle {
@@ -899,7 +1226,7 @@ button.tt-token:focus-visible {
 .tt-frame.is-drag .tt-frame-tab,
 .tt-frame.is-wait .tt-frame-tab {
   fill: color-mix(in srgb, var(--tt-sepia) 96%, var(--tt-gold));
-  stroke-width: 0.05;
+  stroke-width: 2px;
 }
 /* While the frame moves, what the table will not show is dimmed. */
 .tt-frame-outside {
@@ -965,16 +1292,29 @@ button.tt-token:focus-visible {
   gap: 0.3rem;
 }
 
-.tt-zoom {
+.tt-player-board > .tt-zoom {
   position: absolute;
   right: 0.5rem;
   bottom: 0.5rem;
 }
-.tt-zoom.key-strip {
+.tt-player-board > .tt-zoom.key-strip {
   flex-direction: column;
   overflow: visible;
 }
 .tt-zoom.key-strip > .tt-icon-button {
+  width: 46px;
+  padding: 0;
+}
+.tt-player-board > .tt-zoom.key-strip > .tt-icon-button + .tt-icon-button {
+  box-shadow:
+    inset 0 1px 0 var(--leather-cut),
+    inset 0 2px 0 var(--leather-hi);
+}
+.tt-zoom > [aria-disabled='true'] {
+  color: var(--app-muted);
+  cursor: default;
+}
+.tt-icon-button {
   width: 46px;
   padding: 0;
 }
@@ -1004,41 +1344,16 @@ button.tt-token:focus-visible {
 
 /* ------------------------------------------------------------------ dock and sheets */
 
-.tt-dock {
-  position: relative;
-  display: grid;
-  grid-template-columns: auto auto;
-  gap: 0.625rem;
-  align-items: start;
-  min-height: 0;
-}
-/* Without the room of 75em (the editor says when: `is-roomy`) the sheet floats over the board instead
-   of narrowing it. */
-:where(.tt-editor:not(.is-roomy)) {
-  .tt-dock {
-    grid-template-columns: auto;
-  }
-  .tt-dock .tt-sheet {
-    position: absolute;
-    top: 0;
-    right: calc(100% + 0.5rem);
-    z-index: 5;
-    max-height: 100%;
-    width: min(var(--tt-dock), 70vw);
-    box-shadow: var(--lift-3);
-  }
-}
-/* Beside the board one key over another; under it, in a row across its width. */
 .tt-tabs.key-strip > .tt-tab {
   min-height: 3rem;
   padding: 0.375rem 0.125rem;
   font-size: var(--fs-meta);
 }
-.tt-editor:not(.is-compact) .tt-tabs.key-strip {
+.tt-tabs.key-strip {
   flex-direction: column;
   overflow: hidden auto;
 }
-.tt-editor:not(.is-compact) .tt-tabs.key-strip > .tt-tab {
+.tt-tabs.key-strip > .tt-tab.tt-tab {
   flex-direction: column;
   gap: 0.125rem;
   width: 4.25rem;
@@ -1047,12 +1362,37 @@ button.tt-token:focus-visible {
 }
 .tt-sheet {
   width: var(--tt-dock);
-  max-height: 100%;
   overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 0.875rem;
+  border: 1px solid var(--leather-edge);
   border-radius: var(--r-3);
   background: var(--page-body);
-  box-shadow: var(--page-lift);
+  box-shadow: var(--lift-3);
+}
+.tt-sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.5rem;
+}
+.tt-sheet-head .tt-sheet-title {
+  margin: 0;
+}
+/* The way back and the way out stay while the sheet scrolls under them. */
+.tt-sheet-head.is-pinned {
+  position: sticky;
+  z-index: 2;
+  top: -1rem;
+  margin: -1rem -1rem 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border-bottom: 1px solid var(--leather-edge);
+  background: var(--page-body);
+}
+.tt-sheet-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
 }
 .tt-sheet-title {
   margin: 0 0 0.75rem;
@@ -2387,27 +2727,30 @@ html.tt-table-mode {
 }
 
 /* Wide and tablet editors end above the fold. */
-.tt-editor.is-wide,
-.tt-editor.is-compact {
-  height: calc(100dvh - var(--tt-chrome, 9.5rem) - 3.25rem);
-}
 /* The area tool talks over the board: its hint first, then the caught tokens and Keep. */
 .tt-placebar {
-  position: absolute;
-  z-index: 5;
-  left: 0.5rem;
-  bottom: 0.5rem;
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 0.25rem 0.75rem;
-  max-width: calc(100% - 4.75rem);
+  max-width: calc(100% - 2 * var(--tt-edge));
   margin: 0;
   padding: 0.375rem 0.5rem 0.375rem 0.75rem;
-  border-radius: var(--r-3);
-  border: 1px solid var(--rule);
-  background: var(--app-raised);
-  box-shadow: var(--lift-2);
+}
+/* Its count and its way out share the first line; what can be done with them, the next one if it must. */
+.tt-placebar.is-group {
+  flex-wrap: nowrap;
+}
+.is-phone .tt-placebar.is-group {
+  flex-wrap: wrap;
+  .tt-icon-button {
+    order: 1;
+    margin-left: auto;
+  }
+  .key-strip {
+    flex: 1 1 100%;
+    order: 2;
+  }
 }
 .tt-placebar.is-hint {
   padding-block: 0.5rem;
@@ -2419,7 +2762,9 @@ html.tt-table-mode {
 }
 .tt-placebar-actions {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
+  justify-content: flex-end;
   gap: 0.25rem;
   margin-left: auto;
 }
@@ -3017,16 +3362,13 @@ html.tt-over-board .top-notices {
 }
 /* A board this low has no room for both them and three keys one over another. */
 @media (max-height: 30em) {
-  .tt-board-frame > .tt-zoom.key-strip {
+  .tt-player-board > .tt-zoom.key-strip {
     flex-direction: row;
   }
-  .tt-zoom.key-strip > .tt-icon-button + .tt-icon-button {
+  .tt-player-board > .tt-zoom.key-strip > .tt-icon-button + .tt-icon-button {
     box-shadow:
       inset 1px 0 0 var(--leather-cut),
       inset 2px 0 0 var(--leather-hi);
-  }
-  .tt-board-frame > .tt-placebar {
-    max-width: calc(100% - 13.5rem);
   }
 }
 
@@ -3400,9 +3742,6 @@ html.tt-pm-mode {
 
 /* RYT-268: beside the DM's cheat sheet the board has what is left of the window, and on a portrait
    tablet the option strip is one scrolling row, as on a phone. */
-html[data-aside] .app-layout:has(.tt-editor) main {
-  margin-left: 0;
-}
 html[data-aside='narrow'] {
   /* Both actions on the row under the title, so the map starts one row higher. */
   .tt-head-actions {
@@ -3430,4 +3769,164 @@ html[data-aside='narrow'] {
     flex: 1 1 auto;
     min-width: 0;
   }
+}
+
+/* RYT-281, RYT-283: what a token says of its fight ------------------------------------------------- */
+
+/* The DM's plates keep their size on screen at any zoom; from afar only the chosen and the acting speak. */
+.tt-world[data-mode='dm'] {
+  .tt-token-name {
+    max-width: calc(116px / var(--tt-z, 1));
+    padding: calc(1px / var(--tt-z, 1)) calc(6px / var(--tt-z, 1));
+    border-radius: var(--r-3);
+    font-size: calc(12.5px / var(--tt-z, 1)); /* style-ok: the inverse of the board's zoom */
+    font-weight: 600;
+  }
+  .tt-token:is(.is-selected, :focus-visible, :hover) {
+    z-index: 1;
+  }
+}
+/* Without room for its name a creature says the number that tells it from its kind, on the token itself. */
+.tt-token-number {
+  position: absolute;
+  z-index: 2;
+  /* Clear of the health of whoever stands right below. */
+  right: 0;
+  bottom: 16%;
+  place-items: center;
+  min-width: max(24px, calc(17px / var(--tt-z, 1)));
+  height: max(24px, calc(17px / var(--tt-z, 1)));
+  padding-inline: 3px;
+  border: 1.5px solid var(--tt-gold);
+  border-radius: var(--r-round);
+  background: var(--tt-night);
+  color: var(--tt-cream);
+  font-size: max(17px, calc(12px / var(--tt-z, 1))); /* style-ok: the inverse of the board's zoom */
+  font-weight: 700;
+  font-variant-numeric: lining-nums tabular-nums;
+  line-height: 1;
+  pointer-events: none;
+}
+.tt-token-number {
+  display: none;
+}
+:is(.tt-token[data-crowded], [data-names='few'] .tt-token):not(
+    .is-active,
+    .is-selected,
+    :hover,
+    :focus-visible
+  ).has-number {
+  > .tt-token-name {
+    display: none;
+  }
+  > .tt-token-number {
+    display: grid;
+  }
+}
+[data-names='few'] .tt-token:not(.is-active, .is-selected, :hover, :focus-visible) .tt-token-name {
+  display: none;
+}
+.tt-token-hp {
+  position: absolute;
+  z-index: 1;
+  bottom: 97%;
+  left: 6%;
+  width: 88%;
+}
+.tt-token-hp .health-tube {
+  width: 100%;
+  height: max(7px, calc(6px / var(--tt-z, 1)));
+  box-shadow: 0 0 0 calc(1.5px / var(--tt-z, 1)) var(--tt-night);
+}
+.tt-token-states {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  right: -14%;
+  display: grid;
+  gap: 1px;
+  color: var(--tt-cream);
+}
+.tt-token-states > svg {
+  width: 22px;
+  height: 22px;
+  padding: 3px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--tt-night) 88%, transparent);
+}
+/* The state as a ring that empties with it: told by its length as well as by its colour. */
+.tt-band {
+  position: absolute;
+  inset: -5%;
+  width: 110%;
+  height: 110%;
+  overflow: visible;
+  fill: none;
+  stroke-width: 6;
+  pointer-events: none;
+}
+.tt-band-bed {
+  stroke: color-mix(in srgb, var(--tt-night) 85%, transparent);
+  stroke-width: 9;
+}
+.tt-band-left {
+  stroke: #7fb069; /* style-ok: drawn on the map, the same in every theme */
+}
+.tt-band[data-band='wounded'] .tt-band-left {
+  stroke: #e9c355; /* style-ok: drawn on the map, the same in every theme */
+}
+.tt-band[data-band='bloodied'] .tt-band-left {
+  stroke: #e8863a; /* style-ok: drawn on the map, the same in every theme */
+}
+.tt-band[data-band='critical'] .tt-band-left {
+  stroke: #e0483e; /* style-ok: drawn on the map, the same in every theme */
+}
+/* A real miniature stands here: the glass shows the mark of its base and keeps the square clear. */
+.tt-mini-base {
+  width: 84%;
+  aspect-ratio: 1;
+  border: 2px dashed color-mix(in srgb, var(--tt-cream) 80%, transparent);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--tt-night) 22%, transparent);
+}
+.tt-mini-base[data-side='party'],
+.tt-mini-base[data-side='ally'] {
+  border-color: #6fb6dd; /* style-ok: drawn on the map, the same in every theme */
+}
+.tt-mini-base[data-side='enemy'] {
+  border-color: #e0685a; /* style-ok: drawn on the map, the same in every theme */
+  border-style: solid;
+}
+.tt-token.is-mini .tt-token-name {
+  top: 100%;
+}
+.tt-veil {
+  opacity: 0.46;
+}
+.tt-marquee {
+  fill: color-mix(in srgb, var(--tt-gold) 14%, transparent);
+  stroke: var(--tt-gold);
+  stroke-width: 2px;
+  stroke-dasharray: 6px 4px;
+}
+.tt-room-aim {
+  fill: color-mix(in srgb, var(--tt-gold) 26%, transparent);
+}
+.tt-drop {
+  fill: color-mix(in srgb, var(--tt-gold) 20%, transparent);
+  stroke: var(--tt-gold);
+  stroke-width: 2px;
+}
+.tt-drop.is-off {
+  fill: color-mix(in srgb, var(--wax-1) 45%, transparent);
+  stroke: var(--wax-ink);
+  stroke-dasharray: 5px 4px;
+}
+.tt-world[data-fixed] .tt-prop {
+  cursor: inherit;
+}
+.tt-menu-anchor {
+  position: fixed;
+  width: 1px;
+  height: 1px;
 }

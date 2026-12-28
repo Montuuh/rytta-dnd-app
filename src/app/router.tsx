@@ -128,6 +128,9 @@ const TableProjectionButton = (props: { campaignId: string; short?: string }) =>
     <LazyProjectionButton {...props} />
   </PartBoundary>
 )
+const LazyEncounterMap = lazyPart(() =>
+  import('@/features/tabletop').then((module) => ({ default: module.EncounterMap })),
+)
 const TabletopScenePage = lazyPart(() =>
   import('@/features/tabletop').then((module) => ({ default: module.TabletopScenePage })),
 )
@@ -472,6 +475,7 @@ export function AppRouter() {
                                           element={
                                             <CombatEncounterPage
                                               projection={TableProjectionButton}
+                                              map={LazyEncounterMap}
                                             />
                                           }
                                         />

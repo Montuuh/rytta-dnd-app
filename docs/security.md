@@ -1333,3 +1333,22 @@ privilege on them, `service_role` included.
 
 Denial tests: `tests/database/failure-reports.test.ts`, public and PRE; what leaves the device,
 `src/shared/lib/failures/*.test.ts`; the mail, `tests/functions/failure-mail.test.ts`.
+
+## The map and the fight agree (RYT-280, RYT-281)
+
+Migration `20270309120000_map_and_fight_together.sql`. No new function can be called from outside, and the signatures and
+grants of `get_tabletop`, `change_tabletop_fog` and `set_tabletop_live` stay as they were.
+
+- **A creature's token under the DM's fog is not sent.** Before, the fog was only drawn over a token whose name and
+  place had already reached every phone. `private.tabletop_uncovered_tokens` lets a token out once the middle of one of its
+  squares is uncovered. The caller's own character always goes out. Scenes with vision or lighting were already
+  filtered. Doors, props and areas under the fog do go out, without DM notes, and a creature that the fight does not
+  hide is in the turn order wherever it stands: hiding it is what keeps it secret.
+- **One hidden state.** `tabletop_items.hidden` and `encounter_combatants.hidden` follow each other through triggers,
+  whoever writes: the map, the fight, an event or a connected assistant. When a token is given a creature the hidden
+  side wins, a move that does not touch the switch changes nothing, and an ended fight keeps its summary. Players need
+  a creature shown on both sides, so the backfill hides tokens and shows nothing. Hiding the token of a character
+  hides the character in the fight, too.
+- `restore` in `change_tabletop_fog` goes through the checks of any other fog change: the DM of the campaign only,
+  and the same limits on the shapes.
+- `sits` of a door says how deep in the wall it stands. The picture of the map already shows it.

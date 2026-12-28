@@ -101,7 +101,7 @@ export function CombatantDetail(props: Props) {
             <CombatantToken combatant={combatant} size={72} showActive={false} described viewable />
           )}
           <div>
-            <Title order={3} className="combat-detail-name">
+            <Title order={3} className="combat-detail-name" tabIndex={-1}>
               {combatant.name}
             </Title>
             {/* Each "label value" pair stays on one line (RYT-043 F4). */}

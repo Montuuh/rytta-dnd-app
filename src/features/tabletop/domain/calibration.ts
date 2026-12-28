@@ -1,4 +1,4 @@
-import type { ScreenSetup } from './model'
+import type { Miniatures, ScreenSetup } from './model'
 
 /**
  * ADR 032 calibration: one square equals one miniature base on the screen lying on the table.
@@ -13,6 +13,8 @@ export interface Calibration {
   fine: number
   /** Rotate the table view 180° for players sitting on the far side. */
   flip: boolean
+  /** Which tokens are miniatures on the glass: the table draws only the mark of their base. */
+  minis: Miniatures
 }
 
 export const tvSizes = [32, 43, 50, 55, 65, 75, 86] as const
@@ -25,6 +27,7 @@ export const defaultCalibration: Calibration = {
   baseMm: 25.4,
   fine: 1,
   flip: false,
+  minis: 'party',
 }
 
 export const pixelsPerInch = (c: Pick<Calibration, 'diagonalIn' | 'pxW' | 'pxH'>) =>
@@ -52,7 +55,7 @@ export function screenInches(c: Pick<Calibration, 'diagonalIn' | 'pxW' | 'pxH'>)
 /** The stored setup as a calibration, or null while any part is missing or out of range. */
 export function fromSetup(setup: ScreenSetup | null | undefined): Calibration | null {
   if (!setup) return null
-  const { diagonal_in, px_w, px_h, base_mm, fine, flip } = setup
+  const { diagonal_in, px_w, px_h, base_mm, fine, flip, minis } = setup
   if (!diagonal_in || !px_w || !px_h || !base_mm) return null
   if (diagonal_in < 5 || px_w < 320 || px_h < 240 || base_mm < 10) return null
   return {
@@ -62,6 +65,8 @@ export function fromSetup(setup: ScreenSetup | null | undefined): Calibration | 
     baseMm: base_mm,
     fine: fine && fine >= 0.85 && fine <= 1.15 ? fine : 1,
     flip: Boolean(flip),
+    // A table set up for a miniature base plays with the party's miniatures until it says otherwise.
+    minis: minis ?? 'party',
   }
 }
 
@@ -72,6 +77,7 @@ export const toSetup = (c: Calibration): Required<ScreenSetup> => ({
   base_mm: round(c.baseMm, 1),
   fine: round(c.fine, 3),
   flip: c.flip,
+  minis: c.minis,
 })
 
 /** The resolution a screen reports, in physical pixels (landscape first). */

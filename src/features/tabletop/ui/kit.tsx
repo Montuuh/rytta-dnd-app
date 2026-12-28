@@ -7,8 +7,9 @@ import { areaShapes, damageTypes } from '../domain/model'
 import { snapFeet } from '../domain/distance'
 import { measurePath, type Point } from '../domain/geometry'
 import { useDistanceDial, useRouteText } from './distance'
+import type { Mode } from './map-controls'
 import {
-  phoneTools,
+  mainTools,
   toolIcons,
   toolKeys,
   tools,
@@ -27,17 +28,22 @@ export function ToolKit({
   tool,
   onChange,
   variant,
+  mode = 'prepare',
+  children,
 }: {
   tool: Tool
   onChange: (tool: Tool) => void
-  /** A column beside the board, a row under it (portrait tablets) or a phone tray with "More". */
-  variant: 'rail' | 'row' | 'tray'
+  /** A column beside the board, a phone tray with "More", or one key beside the turn on a phone. */
+  variant: 'rail' | 'tray' | 'key'
+  /** Playing, the tools of preparing wait under "More". */
+  mode?: Mode
+  /** What else "More" holds: the panels, choosing several. */
+  children?: ReactNode
 }) {
   const { t } = useTranslation()
   const refs = useRef<(HTMLButtonElement | null)[]>([])
-  const tray = variant === 'tray'
-  const visible = tray ? phoneTools : tools
-  const extra = tray ? tools.filter((x) => !phoneTools.includes(x)) : []
+  const visible = variant === 'key' ? [] : variant === 'tray' || mode === 'play' ? mainTools : tools
+  const extra = tools.filter((x) => !visible.includes(x))
   const move = (event: KeyboardEvent, index: number) => {
     const last = visible.length - 1
     const next =
@@ -63,7 +69,7 @@ export function ToolKit({
     <div
       ref={tabRow}
       className={`tt-kit key-strip is-${variant}`}
-      role="radiogroup"
+      role={visible.length ? 'radiogroup' : 'group'}
       aria-label={t('tabletop.kit.label')}
     >
       {visible.map((key, index) => {
@@ -92,13 +98,13 @@ export function ToolKit({
           </button>
         )
       })}
-      {extra.length > 0 && (
-        <Menu position="top-end" withinPortal>
+      {(extra.length > 0 || children) && (
+        <Menu position={variant === 'rail' ? 'right-end' : 'top-start'} withinPortal>
           <Menu.Target>
             <button
               type="button"
               className="tt-key"
-              data-chosen={extra.includes(tool) || undefined}
+              data-chosen={(variant !== 'key' && extra.includes(tool)) || undefined}
               aria-label={
                 extra.includes(tool)
                   ? t('tabletop.kit.moreActive', { tool: t(`tabletop.tool.${tool}`) })
@@ -127,6 +133,7 @@ export function ToolKit({
                 </Menu.Item>
               )
             })}
+            {children}
           </Menu.Dropdown>
         </Menu>
       )}
@@ -134,10 +141,19 @@ export function ToolKit({
   )
 }
 
-/** A thin ruled strip above the board with the active tool's instruments. */
-export function OptionStrip({ children, label }: { children: ReactNode; label: string }) {
+/** The active tool's instruments, over the map under the scene's name: the board never moves. */
+export function OptionStrip({
+  children,
+  label,
+  shapes = false,
+}: {
+  children: ReactNode
+  label: string
+  /** The shapes of an area lead it, in a row of their own. */
+  shapes?: boolean
+}) {
   return (
-    <div className="tt-strip" role="group" aria-label={label}>
+    <div className={shapes ? 'tt-strip tt-strip-area' : 'tt-strip'} role="group" aria-label={label}>
       {children}
     </div>
   )

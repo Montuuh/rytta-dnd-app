@@ -352,10 +352,10 @@ PROPS: dict[str, Prop] = {
     ),
     "lever": Prop(
         "wall levers",
-        1, 1, "a lever takes about half of its square, against the wall", 0.5,
+        1, 1, "a lever takes about three quarters of its square, against the wall", 0.75,
         [
-            ["an iron lever pulled up", "an iron lever pushed down", "a wooden lever in a bracket",
-             "a chain pull with a handle"],
+            ["a long iron lever with a round knob, tilted to the left, on a square iron plate", "the same iron lever tilted to the right",
+             "a thick wooden lever with a leather grip, on a stone block", "a loop of iron chain with a wooden handle, lying on a stone block"],
         ],
         "dungeon puzzles",
         anchor="back", facing=WALL_BACK,
@@ -456,10 +456,10 @@ PROPS: dict[str, Prop] = {
     ),
     "brazier": Prop(
         "braziers",
-        1, 1, "a brazier takes a little over half of its square", 0.6,
+        1, 1, "a brazier takes most of its square", 0.8,
         [
-            ["an iron brazier full of glowing coals", "a bronze tripod brazier", "an unlit brazier with cold coals",
-             "a brazier with blue magical fire"],
+            ["a wide round iron bowl full of glowing orange coals", "a square bronze bowl with three stubby feet showing past its rim, full of embers",
+             "a wide iron bowl with cold grey coals and ash", "a stone bowl of pale blue embers"],
         ],
         "dungeon shrines and halls",
         halo=1.2, spin=True,
@@ -476,7 +476,7 @@ PROPS: dict[str, Prop] = {
     ),
     "torch": Prop(
         "wall torches",
-        1, 1, "a torch and its bracket take about half of its square, against the wall", 0.75,
+        1, 1, "a torch and its bracket take about three quarters of its square, against the wall", 0.9,
         [
             ["an iron wall sconce with a burning torch", "an unlit torch in a sconce", "a lantern on a wall hook",
              "a torch with a blue flame"],
@@ -559,6 +559,16 @@ PROPS: dict[str, Prop] = {
 # New props for the library: more variety for generated maps once Rytta places them.
 NEW = dict(library="new", priority=3, second_priority=3)
 PROPS.update({
+    # RYT-284: one leaf fits its opening in the wall band; the board turns the same picture on its hinge to open it.
+    "door": Prop("door leaves", 1, 1, "a closed door leaf is as wide as its square and about a quarter as deep: a long, thin, horizontal bar", 1.0,
+                 [["an old dark oak door bound with two black iron bands", "a plain tavern door of three light brown planks",
+                   "a heavy grey stone slab door with a chipped edge", "an iron portcullis: a thick iron rail with the round tops of its bars in a row"],
+                  ["a bronze temple door with worn green patina", "a noble's door of polished walnut with a thin brass trim",
+                   "a rotten old door, cracked, with a missing piece in its edge", "a barricade of three rough logs lashed with rope"]],
+                 "doors of dungeons, crypts, taverns and temples",
+                 facing="Each door is shut and lies horizontally, seen from directly above, so only the top edge of its thickness is visible: a long narrow bar. The hinge is at its left end and a small iron ring handle sticks out a little from both long sides near its right end.",
+                 above="the narrow top edge of the door as a long horizontal bar, with the bands crossing it; never the face of the door, never an arch, a frame or a wall",
+                 **NEW),
     "stool": Prop("stools", 1, 1, "a stool takes about a third of its square", 0.4,
                   [["a round three-legged stool", "a square stool", "a stool with a cushion", "a tall bar stool"]],
                   "tavern bar and hall", spin=True, **NEW),
@@ -573,8 +583,8 @@ PROPS.update({
                    "a cluttered alchemist's desk with flasks", "a tidy desk with a map and compass"]],
                  "studies, libraries, captain's rooms", anchor="back", facing=WALL_BACK, **NEW),
     "throne": Prop("thrones", 1, 1, "a throne nearly fills its square", 0.9,
-                   [["a gilded throne with red cushions", "a stone throne", "a throne of bones and antlers: from above, the antlers spread along its top rail",
-                     "a carved wooden chieftain's seat"]], "throne rooms, lairs",
+                   [["a gilded throne: a square red seat cushion between two golden armrests, a golden bar along the top edge", "a stone throne: a square worn seat between two thick stone armrests, a stone bar along the top edge",
+                     "a throne of bones: a hide seat between two armrests of long bones, a row of antlers along the top edge", "a chieftain's seat of dark wood with a fur on the seat, two plank armrests and a carved bar along the top edge"]], "throne rooms, lairs",
                    facing="Each throne is seen from directly above: the high back is a thick top rail along the top edge, the seat cushion and the armrests below it.", **NEW),
     "bathtub": Prop("bathtubs", 1, 2, "a tub fills its 1 by 2 squares", 0.95,
                     [["a wooden tub with steaming water", "a copper tub", "an empty stone basin", "a tub with soap and a brush"]],
@@ -615,7 +625,8 @@ PROPS.update({
                            [["a straw dummy on a post", "a wooden dummy with arms", "a dummy with a dented helmet",
                              "a broken dummy"]], "barracks, yards", **NEW),
     "archery-target": Prop("archery targets", 1, 1, "a target takes most of its square", 0.8,
-                           [["a straw target with arrows: from above, the round straw boss standing on its edge as a thick bar, arrow fletchings sticking out of its front", "a painted wooden target", "a target on its wooden A-frame stand, seen from above", "a worn target"]],
+                           [["a straw target standing on edge: a thick horizontal straw bar bound with rope, three arrows sticking out of its bottom side with their fletchings", "a wooden target standing on edge: a horizontal bar of planks between two round posts",
+                            "a straw bar on a wooden A-frame, whose legs show as two short struts behind it", "a worn straw bar losing its straw, with one broken arrow on the ground"]],
                            "yards, barracks", **NEW),
     "banner": Prop("wall banners", 1, 1, "a banner spans its square along the wall", 1.0,
                    [["a red banner with a gold border: from above, the pole along the wall and the cloth as a narrow red strip with a gold edge", "a blue banner: the pole and a narrow blue strip of cloth", "a torn black banner: the pole and a ragged black strip", "a green banner: the pole and a narrow green strip with a gold fringe"]],
@@ -660,7 +671,8 @@ PROPS.update({
                     [["a black stone obelisk", "a sandstone obelisk", "a cracked obelisk", "an obelisk with carved bands"]],
                     "ruins, deserts, shrines", spin=True, **NEW),
     "idol": Prop("idols", 1, 1, "an idol takes about two thirds of its square", 0.7,
-                 [["a squat stone idol", "a golden idol on a pedestal", "a wooden totem pole: from above, its carved top with outspread wings", "a horned idol: from above, its head with the horns spread"]],
+                 [["a squat grey stone idol: a round plinth, and on it a wide oval of shoulders with the round crown of the head at its centre", "a golden idol: a square stone plinth, and on it golden shoulders and the round crown of a head with a thin crown rim",
+                  "a wooden totem: a round carved trunk seen end-on, with concentric growth rings and four stubby painted wings around it", "a horned idol: a dark round plinth, a round crown of the head and two horns curving outward to the sides"]],
                  "shrines, jungles, lairs", facing="Each idol faces the bottom of the image, seen from directly above: the top of its head and its shoulders, never its face.", **NEW),
     "pit": Prop("pits", 1, 1, "a pit fills its square", 0.95,
                 [["a dark round pit", "a square pit with stone edges", "a pit covered with a broken grate",
@@ -831,10 +843,10 @@ EFFECTS = [
 ]
 
 MAGIC_CIRCLES = [
-    "a glowing blue summoning circle of interlocking rings",
-    "a golden protective circle with radiating lines",
-    "a crimson ritual circle ringed by candle marks",
-    "a green druidic circle of leaves and vines",
+    "a summoning circle of interlocking rings drawn by hand in pale blue-white chalk, uneven and smudged",
+    "a protective circle with radiating lines inlaid in dull old brass, worn by footsteps",
+    "a ritual circle painted with a brush in dark dried red, with drips and gaps, ringed by small round spots of melted wax",
+    "a druidic circle of moss, small leaves and thin vines growing in rings",
 ]
 
 # Pictures saved at their path that the import must not use, with the reason shown in the catalogue.
@@ -891,11 +903,22 @@ OBJECT_EXTRAS: dict[tuple[str, int], dict] = {
     ("props/torch-1.png", 1): {"halo": 0.0},
 }
 
-# Sheets to generate again (empty since the 2026-11-08 redo). The import leaves out the listed objects
+# Sheets to generate again. The import leaves out the listed objects
 # of a sheet (None: the whole sheet, so Rytta draws the prop; an empty set: it keeps the current
 # pictures), and the catalogue shows the sheet as pending with the reason. Example:
 # "props/chest-1.png": ({0, 3}, "Redo top left and bottom right: they read as barrels.")
-REDO: dict[str, tuple[set[int] | None, str]] = {}
+# RYT-284 asks for these again; until they arrive the pictures of 2026-11-08 stay.
+_FRONT = "Drawn from the front or at three quarters; the board looks straight down."
+REDO: dict[str, tuple[set[int] | None, str]] = {
+    "props/idol-1.png": (set(), _FRONT),
+    "props/throne-1.png": (set(), _FRONT),
+    "props/lever-1.png": (set(), _FRONT),
+    "props/archery-target-1.png": (set(), _FRONT),
+    "props/tent-1.png": (set(), _FRONT),
+    "props/brazier-1.png": (set(), "Too small in its square: it does not read under a miniature."),
+    "props/torch-1.png": (set(), "Too small in its square: it does not read on the wall."),
+    "effects/magic-circles.png": (set(), "Neon lines beside painted floors: chalk, brass, paint and moss instead."),
+}
 
 # Pictures that came out wrong, with the reason (none since the shards were redone on 2026-11-08).
 REJECTED: dict[str, str] = {}

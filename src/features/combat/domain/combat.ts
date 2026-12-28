@@ -798,3 +798,20 @@ export function initiativeRollState(
     return rolled === null ? { kind: 'none' } : { kind: 'unsaved', total: rolled }
   return rolled === saved ? { kind: 'saved', total: saved } : { kind: 'set', total: saved }
 }
+
+/** The events a hit left in the log that can still be taken back, the newest first. */
+export function undoableHits(
+  events: readonly CombatEvent[],
+  hit: { mode: HpMode; hits: readonly { combatant_id: string }[] },
+  before: ReadonlySet<string>,
+) {
+  const wanted = new Set(hit.hits.map((h) => h.combatant_id))
+  return events.filter(
+    (e) =>
+      e.kind === hit.mode &&
+      e.undoable &&
+      !e.undone &&
+      !before.has(e.id) &&
+      Boolean(e.target_combatant && wanted.has(e.target_combatant)),
+  )
+}

@@ -28,7 +28,15 @@ import {
   stillRevealed,
 } from './geometry'
 
-const tv: Calibration = { diagonalIn: 55, pxW: 3840, pxH: 2160, baseMm: 25.4, fine: 1, flip: false }
+const tv: Calibration = {
+  diagonalIn: 55,
+  pxW: 3840,
+  pxH: 2160,
+  baseMm: 25.4,
+  fine: 1,
+  flip: false,
+  minis: 'party',
+}
 
 describe('ADR 032 calibration', () => {
   it('turns a 55-inch 4K screen and a one-inch base into squares', () => {

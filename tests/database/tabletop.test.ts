@@ -236,6 +236,8 @@ describe('RYT-055 tabletop', () => {
     expect(full.items).toHaveLength(12)
     expect(full.scene!.rooms).toEqual([{ id: 'r1', rects: [[2, 2, 6, 4]] }])
     expect((await pub.view(c, scene.id, true)).scene).toBeNull()
+    // RYT-280: under the fog no token goes out (map-and-fight.test.ts); here the map is uncovered.
+    await pub.fog(c, scene.id, { reset: 'revealed' })
     // Players read nothing while the module is off, even with the scene on the table.
     await pub.live(c, { scene_id: scene.id, view_x: 15, view_y: 10 })
     await asUser(player)

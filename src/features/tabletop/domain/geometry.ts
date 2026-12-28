@@ -1,4 +1,11 @@
-import type { AreaData, CreatureSize, FogOp, Item, Room } from './model'
+import {
+  isPassage,
+  type AreaData,
+  type CreatureSize,
+  type FogOp,
+  type Item,
+  type Room,
+} from './model'
 
 export type Point = readonly [number, number]
 export const feetPerSquare = 5
@@ -249,6 +256,28 @@ export function doorSquares(door: { x: number; y: number; rotation: number }) {
         [Math.round(door.x) - 1, Math.floor(door.y)],
         [Math.round(door.x), Math.floor(door.y)],
       ] as const)
+}
+
+/**
+ * RYT-283: how far from its line a door is drawn, towards the wall it closes (squares; down or right is
+ * positive). Walls are painted outside a room's floor: a third of a square against a passage, a whole one
+ * between the rooms of a building. The server sends the same number to the table (`sits`).
+ */
+export function doorSits(
+  scene: { map_kind: string; rooms?: readonly Room[] },
+  door: { x: number; y: number; rotation: number },
+) {
+  const rooms = scene.rooms ?? []
+  if (scene.map_kind !== 'generated' || !rooms.length) return 0
+  const flat = door.rotation % 180 === 0
+  const at = (d: number) =>
+    roomAt(rooms, flat ? [door.x, door.y + d] : [door.x + d, door.y])?.id ?? null
+  const [before, after] = [at(-0.5), at(0.5)]
+  if ((before === null) !== (after === null))
+    return (rooms.some((r) => isPassage(r.id)) ? 0.17 : 0.5) * (after === null ? 1 : -1)
+  if (before !== null && after !== null && isPassage(before) !== isPassage(after))
+    return 0.17 * (isPassage(after) ? 1 : -1)
+  return 0
 }
 
 /**

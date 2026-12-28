@@ -248,7 +248,8 @@ for (const turned of [false, true])
       expect(over.x).toBeGreaterThanOrEqual(x - 1)
       expect(over.x + over.width).toBeLessThanOrEqual(x + width + 1)
     }
-    for (const name of ['Acercar', 'Alejar'])
+    // RYT-281: on a phone the map zooms with two fingers and keeps one key, the one that fits it.
+    for (const name of info.project.name === phone ? ['Encajar el mapa'] : ['Acercar', 'Alejar'])
       expect((await page.getByRole('button', { name }).boundingBox())!.y).toBeGreaterThanOrEqual(
         over.y + over.height,
       )

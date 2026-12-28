@@ -20,7 +20,12 @@ const portrait = { width: 820, height: 1180 }
 const landscape = { width: 1180, height: 820 }
 const laptop = { width: 1440, height: 1000 }
 
-const trigger = (page: Page) => page.locator('header [data-cheat-trigger]')
+/** The map once it is the page: the header, with its own key of the sheet, has made way. */
+const openMap = async (page: Page, map: string) => {
+  await page.goto(map)
+  await expect(page.locator('.tt-editor')).toBeVisible()
+}
+const trigger = (page: Page) => page.locator('[data-cheat-trigger]:visible')
 const side = (page: Page) => page.getByRole('complementary', { name: 'Chuleta', exact: true })
 const dialog = (page: Page) => page.getByRole('dialog', { name: 'Chuleta', exact: true })
 const title = (page: Page) => page.locator('[data-cheat-title]')
@@ -125,8 +130,11 @@ async function apart(page: Page) {
         .map(name),
       count: controls.length,
       edge: [
+        // The map has no header over it (RYT-281): the window's own edge stands for it.
         Math.round(
-          column.right - document.querySelector('.app-header')!.getBoundingClientRect().right,
+          column.right -
+            (document.querySelector('.app-header')!.getBoundingClientRect().right ||
+              root.clientWidth),
         ),
         Math.round(column.bottom - innerHeight),
       ],
@@ -181,7 +189,7 @@ for (const size of [portrait, landscape, laptop])
 for (const size of [portrait, landscape, laptop])
   test(`and the map at ${size.width} × ${size.height}`, async ({ page }) => {
     const { map } = await world(page, size)
-    await page.goto(map)
+    await openMap(page, map)
     const board = page.getByRole('application')
     await expect(board).toBeVisible()
     const alone = await boxOf(board)
@@ -196,23 +204,31 @@ for (const size of [portrait, landscape, laptop])
     const beside = await boxOf(board)
     expect(beside.x + beside.width).toBeLessThanOrEqual(column.x)
     expect(beside.width).toBeGreaterThan(size === portrait ? 400 : 700)
-    await page.getByRole('button', { name: 'Fichas', exact: true }).click()
-    await expect(tokens).toBeVisible()
-    await apart(page)
-    const panel = await boxOf(tokens)
-    expect(panel.x).toBeGreaterThanOrEqual(0)
-    expect(panel.x + panel.width).toBeLessThanOrEqual(column.x)
-    await page.getByRole('button', { name: 'Fichas', exact: true }).click()
+    // RYT-281: with a phone's width left the panels open as on a phone, over both (tabletop.spec.ts).
+    if (size !== portrait) {
+      await page.getByRole('button', { name: 'Fichas', exact: true }).click()
+      await expect(tokens).toBeVisible()
+      await apart(page)
+      const panel = await boxOf(tokens)
+      expect(panel.x).toBeGreaterThanOrEqual(0)
+      expect(panel.x + panel.width).toBeLessThanOrEqual(column.x)
+      await page.getByRole('button', { name: 'Fichas', exact: true }).click()
+    }
     // Every tool is at hand, one of them behind "Más" where there is a phone's width.
     if (size === portrait) await page.getByRole('button', { name: 'Más herramientas' }).click()
     await page
       .getByRole(size === portrait ? 'menuitem' : 'radio', { name: 'Objeto', exact: true })
       .click()
     await expect(page.locator('.tt-strip')).toBeVisible()
+    // As on a phone, the panel of the things to place is a drawer over both.
+    if (size === portrait) {
+      await page.getByRole('dialog').getByRole('button', { name: 'Cerrar', exact: true }).click()
+      await expect(page.getByRole('dialog')).toHaveCount(0)
+    }
     await apart(page)
     await close(page).click()
     await expect(side(page)).toHaveCount(0)
-    await page.locator('.tt-tab[aria-expanded="true"]').click()
+    if (size !== portrait) await page.locator('.tt-tab[aria-expanded="true"]').click()
     await page.getByRole('radio', { name: 'Elegir', exact: true }).click()
     if (size === laptop) await page.getByRole('button', { name: 'Fichas', exact: true }).click()
     await expect.poll(() => boxOf(board)).toEqual(alone)
@@ -220,7 +236,7 @@ for (const size of [portrait, landscape, laptop])
 
 test('the panel of the map that opened by itself comes back with its room', async ({ page }) => {
   const { map } = await world(page, laptop)
-  await page.goto(map)
+  await openMap(page, map)
   const tokens = page.getByRole('region', { name: 'Fichas' })
   await expect(tokens).toBeVisible()
   await trigger(page).click()
@@ -339,7 +355,7 @@ test('what the DM is showing stays above it, whole, and the column holds under i
   await expect.poll(async () => Math.round((await boxOf(notices)).y)).toBe(0)
   await expect.poll(under).toBe(0)
   // Over a map they lie on its board, and the column begins with the page.
-  await page.goto(map)
+  await openMap(page, map)
   await expect(page.getByRole('application')).toBeVisible()
   await expect(side(page)).toBeVisible()
   await expect(strip).toBeVisible()
@@ -417,7 +433,7 @@ test('kept at the side it comes back to the fight and the map, and nowhere else'
   await page.reload()
   await expect(side(page)).toBeVisible()
   await expect(tab(page, 'Estados')).toHaveAttribute('aria-selected', 'true')
-  await page.goto(map)
+  await openMap(page, map)
   await expect(side(page)).toBeVisible()
   // On the list of scenes, no; in the scene again, yes.
   await page
@@ -532,7 +548,7 @@ test('from whole back to the side by its button, Escape and Back; the cross clos
   page,
 }) => {
   const { map } = await world(page, portrait)
-  await page.goto(map)
+  await openMap(page, map)
   await expect(page.getByRole('application')).toBeVisible()
   const url = page.url()
   await trigger(page).click()
@@ -646,7 +662,7 @@ test('whoever writes at the side does not lose it to a keyboard that lowers the 
   page,
 }) => {
   const { map } = await world(page, landscape)
-  await page.goto(map)
+  await openMap(page, map)
   await trigger(page).click()
   await tab(page, 'Lo tuyo').click()
   const paper = side(page).getByRole('textbox')
@@ -794,7 +810,7 @@ for (const language of ['es', 'en'])
     await page.addInitScript((to) => localStorage.setItem('rytta-language', to), language)
     // From the map: nobody has a turn, so nothing stands over the actions.
     const { map } = await world(page, landscape)
-    await page.goto(map)
+    await openMap(page, map)
     await trigger(page).click()
     await page.locator('.chs-whole-key').click()
     await expect(whole(page)).toBeVisible()

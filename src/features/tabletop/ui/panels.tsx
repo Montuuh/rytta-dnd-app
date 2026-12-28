@@ -1,5 +1,5 @@
 import { VisibilitySettings } from './visibility'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Button, FileButton, Select, Slider, Switch, Textarea, TextInput } from '@mantine/core'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
@@ -106,11 +106,15 @@ const normalize = (value: string) =>
 export function TokensPanel({
   campaignId,
   items,
+  fightId,
   onPlace,
 }: {
   campaignId: string
   items: readonly Item[]
-  onPlace: (tokens: ItemPatch[]) => void
+  /** The fight the map follows, chosen first. */
+  fightId: string | null
+  /** The tokens wait for the room the DM points at: together, or spread over it. */
+  onPlace: (tokens: ItemPatch[], spread: boolean, label: string) => void
 }) {
   const { t } = useTranslation()
   const { state } = useAuth()
@@ -120,7 +124,8 @@ export function TokensPanel({
   const list = (encounters.data ?? []).filter((e) => e.status !== 'ended')
   const live = list.find((e) => e.status === 'active' || e.status === 'initiative')
   const [chosen, setChosen] = useState<string | null>(null)
-  const encounterId = chosen ?? live?.id ?? list[0]?.id ?? null
+  const encounterId =
+    chosen ?? live?.id ?? list.find((e) => e.id === fightId)?.id ?? list[0]?.id ?? null
   const fight = useQuery({
     ...combatStateQuery(userId, campaignId, encounterId, false),
     enabled: Boolean(encounterId),
@@ -130,9 +135,9 @@ export function TokensPanel({
     () => new Map((index.data?.monsters ?? []).map((m) => [m.id, m.size[0]!])),
     [index.data],
   )
-  const placed = new Set(items.filter((i) => i.combatant_id).map((i) => i.combatant_id))
   const combatants = (fight.data?.combatants ?? []).filter((c) => c.kind !== 'lair')
   const party = (roster.data ?? []).filter((c) => c.is_active && !c.archived_at && !c.absent)
+  const placed = new Set(items.filter((i) => i.combatant_id).map((i) => i.combatant_id))
   const placedCharacters = new Set([
     ...items.filter((i) => i.kind === 'token').map((i) => i.character_id),
     ...combatants.filter((c) => placed.has(c.id)).map((c) => c.character_id),
@@ -153,125 +158,142 @@ export function TokensPanel({
       data: { size, ...(c.srd_id ? { srd_id: c.srd_id } : {}) },
     }
   }
-  const unplacedEnemies = combatants.filter((c) => c.side === 'enemy' && !placed.has(c.id))
-  const unplacedParty = combatants.filter((c) => c.side !== 'enemy' && !onMap(c))
+  // Each person once: those of the fight as the fight has them, then the rest of the party.
+  const inFight = new Set(combatants.flatMap((c) => (c.character_id ? [c.character_id] : [])))
+  type Row = { id: string; name: string; token: ItemPatch; on: boolean; combatant?: Combatant }
+  const row = (c: Combatant): Row => ({
+    id: c.id,
+    name: c.name,
+    token: tokenFor(c),
+    on: onMap(c),
+    combatant: c,
+  })
+  const ours: Row[] = [
+    ...combatants.filter((c) => c.side !== 'enemy').map(row),
+    ...party
+      .filter((character) => !inFight.has(character.id))
+      .map((character) => ({
+        id: character.id,
+        name: character.name,
+        on: placedCharacters.has(character.id),
+        token: {
+          kind: 'token' as const,
+          character_id: character.id,
+          label: character.name.slice(0, 80),
+          w: 1,
+          h: 1,
+          data: { size: 'medium' },
+        },
+      })),
+  ]
+  const foes = combatants.filter((c) => c.side === 'enemy').map(row)
+  const side = (id: string, title: string, rows: Row[], spread: boolean, all: string) => {
+    const waiting = rows.filter((r) => !r.on)
+    return (
+      <section className="tt-section" aria-labelledby={id}>
+        <h3 id={id} className="tt-section-title">
+          {title}
+        </h3>
+        {waiting.length > 0 && (
+          <Button
+            variant="default"
+            leftSection={
+              spread ? (
+                <Plus size={18} aria-hidden="true" />
+              ) : (
+                <PartyGlyph size={20} aria-hidden="true" />
+              )
+            }
+            onClick={() =>
+              onPlace(
+                waiting.map((r) => r.token),
+                spread,
+                title,
+              )
+            }
+          >
+            {all}
+          </Button>
+        )}
+        <ul className="tt-list">
+          {rows.map((r) => (
+            <li key={r.id} className="tt-list-row">
+              {r.combatant && (
+                <Token
+                  name={r.name}
+                  side={r.combatant.kind === 'lair' ? 'lair' : r.combatant.side}
+                  imageKind={r.combatant.kind === 'character' ? 'character' : 'creature'}
+                  path={r.combatant.image_path}
+                  size={36}
+                  hidden={r.combatant.hidden}
+                />
+              )}
+              <span className="tt-list-name">
+                {r.name}
+                {r.combatant?.hidden && (
+                  <span className="tt-list-meta">{t('tabletop.token.hidden')}</span>
+                )}
+              </span>
+              {r.on ? (
+                <span className="tt-placed">{t('tabletop.tokens.onMap')}</span>
+              ) : (
+                <Button
+                  size="compact-md"
+                  variant="subtle"
+                  onClick={() => onPlace([r.token], false, r.name)}
+                  aria-label={t('tabletop.tokens.placeOne', { name: r.name })}
+                >
+                  {t('tabletop.tokens.place')}
+                </Button>
+              )}
+            </li>
+          ))}
+        </ul>
+      </section>
+    )
+  }
+  const count = (rows: Row[]) => rows.filter((r) => !r.on).length
   const [name, setName] = useState('')
   const [color, setColor] = useState<TokenColor>('crimson')
   const [size, setSize] = useState<CreatureSize>('medium')
   return (
     <div className="tt-panel-body">
-      {party.length > 0 && (
-        <section className="tt-section" aria-labelledby="tt-party">
-          <h3 id="tt-party" className="tt-section-title">
-            {t('tabletop.tokens.party')}
-          </h3>
-          <ul className="tt-list">
-            {party.map((character) => (
-              <li key={character.id} className="tt-list-row">
-                <span className="tt-list-name">{character.name}</span>
-                {placedCharacters.has(character.id) ? (
-                  <span className="tt-placed">{t('tabletop.tokens.onMap')}</span>
-                ) : (
-                  <Button
-                    variant="subtle"
-                    aria-label={t('tabletop.tokens.placeOne', { name: character.name })}
-                    onClick={() =>
-                      onPlace([
-                        {
-                          kind: 'token',
-                          character_id: character.id,
-                          label: character.name.slice(0, 80),
-                          w: 1,
-                          h: 1,
-                          data: { size: 'medium' },
-                        },
-                      ])
-                    }
-                  >
-                    {t('tabletop.tokens.place')}
-                  </Button>
-                )}
-              </li>
-            ))}
-          </ul>
-        </section>
+      {list.length === 0 ? (
+        <p className="tt-note">{t('tabletop.tokens.noFight')}</p>
+      ) : (
+        <>
+          <Select
+            label={t('tabletop.tokens.encounter')}
+            value={encounterId}
+            onChange={setChosen}
+            allowDeselect={false}
+            data={list.map((e) => ({
+              value: e.id,
+              label: `${e.name} · ${t(`tabletop.tokens.status.${e.status}`)}`,
+            }))}
+            comboboxProps={{ zIndex: 420 }}
+          />
+          {encounterId && list.find((e) => e.id === encounterId)?.status === 'draft' && (
+            <p className="tt-note">{t('tabletop.tokens.draftNote')}</p>
+          )}
+        </>
       )}
-      <section className="tt-section" aria-labelledby="tt-fight">
-        <h3 id="tt-fight" className="tt-section-title">
-          {t('tabletop.tokens.fight')}
-        </h3>
-        {list.length === 0 ? (
-          <p className="tt-note">{t('tabletop.tokens.noFight')}</p>
-        ) : (
-          <>
-            <Select
-              label={t('tabletop.tokens.encounter')}
-              value={encounterId}
-              onChange={setChosen}
-              allowDeselect={false}
-              data={list.map((e) => ({
-                value: e.id,
-                label: `${e.name} · ${t(`tabletop.tokens.status.${e.status}`)}`,
-              }))}
-              comboboxProps={{ zIndex: 420 }}
-            />
-            {encounterId && list.find((e) => e.id === encounterId)?.status === 'draft' && (
-              <p className="tt-note">{t('tabletop.tokens.draftNote')}</p>
-            )}
-            <div className="tt-row">
-              <Button
-                variant="light"
-                leftSection={<Plus size={18} aria-hidden="true" />}
-                disabled={!unplacedEnemies.length}
-                onClick={() => onPlace(unplacedEnemies.map(tokenFor))}
-              >
-                {t('tabletop.tokens.placeEnemies', { count: unplacedEnemies.length })}
-              </Button>
-              <Button
-                variant="default"
-                leftSection={<PartyGlyph size={20} aria-hidden="true" />}
-                disabled={!unplacedParty.length}
-                onClick={() => onPlace(unplacedParty.map(tokenFor))}
-              >
-                {t('tabletop.tokens.placeParty', { count: unplacedParty.length })}
-              </Button>
-            </div>
-            <ul className="tt-list">
-              {combatants.map((c) => (
-                <li key={c.id} className="tt-list-row">
-                  <Token
-                    name={c.name}
-                    side={c.side}
-                    imageKind={c.kind === 'character' ? 'character' : 'creature'}
-                    path={c.image_path}
-                    size={36}
-                    hidden={c.hidden}
-                  />
-                  <span className="tt-list-name">
-                    {c.name}
-                    <span className="tt-list-meta">
-                      {t(`combat.side.${c.side}`)}
-                      {c.hidden ? ` · ${t('tabletop.token.hidden')}` : ''}
-                    </span>
-                  </span>
-                  {onMap(c) ? (
-                    <span className="tt-placed">{t('tabletop.tokens.onMap')}</span>
-                  ) : (
-                    <Button
-                      size="compact-md"
-                      variant="subtle"
-                      onClick={() => onPlace([tokenFor(c)])}
-                      aria-label={t('tabletop.tokens.placeOne', { name: c.name })}
-                    >
-                      {t('tabletop.tokens.place')}
-                    </Button>
-                  )}
-                </li>
-              ))}
-            </ul>
-          </>
+      {foes.length > 0 &&
+        side(
+          'tt-foes',
+          t('tabletop.tokens.enemies'),
+          foes,
+          true,
+          t('tabletop.tokens.placeEnemies', { count: count(foes) }),
         )}
-      </section>
+      {ours.length > 0 &&
+        side(
+          'tt-party',
+          t('tabletop.tokens.ours'),
+          ours,
+          false,
+          t('tabletop.tokens.placeParty', { count: count(ours) }),
+        )}
       <section className="tt-section" aria-labelledby="tt-free">
         <h3 id="tt-free" className="tt-section-title">
           {t('tabletop.tokens.free')}
@@ -306,9 +328,19 @@ export function TokensPanel({
           disabled={!name.trim()}
           onClick={() => {
             const squares = sizeSquares[size]
-            onPlace([
-              { kind: 'token', w: squares, h: squares, label: name.trim(), data: { color, size } },
-            ])
+            onPlace(
+              [
+                {
+                  kind: 'token',
+                  w: squares,
+                  h: squares,
+                  label: name.trim(),
+                  data: { color, size },
+                },
+              ],
+              false,
+              name.trim(),
+            )
             setName('')
           }}
         >
@@ -650,7 +682,32 @@ export function AudioPanel({
     setVolume(live.volume)
   }
   const send = (patch: Parameters<typeof action.mutate>[0]) => action.mutate(patch)
-  const tracks = library.data?.tracks ?? []
+  // A deleted track waits a moment for the DM to take it back: its file is gone for good after that.
+  const [leaving, setLeaving] = useState<{ id: string; title: string; path: string } | null>(null)
+  const deleteNow = useRef<(() => void) | null>(null)
+  useEffect(() => {
+    if (!leaving) return
+    let done = false
+    const finish = () => {
+      if (done) return
+      done = true
+      send({ kind: 'deleteTrack', trackId: leaving.id, path: leaving.path })
+    }
+    deleteNow.current = finish
+    const timer = window.setTimeout(() => {
+      finish()
+      setLeaving(null)
+    }, 7_000)
+    return () => {
+      window.clearTimeout(timer)
+      // Closing the panel does not change the DM's mind; "Undo" clears it first.
+      window.setTimeout(() => {
+        if (deleteNow.current === finish) finish()
+      }, 0)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [leaving])
+  const tracks = (library.data?.tracks ?? []).filter((track) => track.id !== leaving?.id)
   const nowPlaying = live.playing
     ? live.ambience
       ? t(`tabletop.ambience.${live.ambience}`)
@@ -788,7 +845,10 @@ export function AudioPanel({
                   type="button"
                   className="tt-icon-button"
                   aria-label={t('tabletop.audio.deleteNamed', { name: track.title })}
-                  onClick={() => send({ kind: 'deleteTrack', trackId: track.id, path: track.path })}
+                  onClick={() => {
+                    deleteNow.current?.()
+                    setLeaving({ id: track.id, title: track.title, path: track.path })
+                  }}
                 >
                   <Trash2 size={16} aria-hidden="true" />
                 </button>
@@ -796,6 +856,21 @@ export function AudioPanel({
             )
           })}
         </ul>
+        {leaving && (
+          <p className="tt-row tt-note" role="status">
+            {t('tabletop.audio.deleted', { name: leaving.title })}
+            <button
+              type="button"
+              className="tt-text-action"
+              onClick={() => {
+                deleteNow.current = null
+                setLeaving(null)
+              }}
+            >
+              {t('tabletop.undo')}
+            </button>
+          </p>
+        )}
         <FileButton
           accept="audio/mpeg,audio/ogg,audio/mp4,audio/webm,audio/x-m4a"
           onChange={async (file) => {
@@ -847,10 +922,13 @@ export function ScenePanel({
   campaignId,
   scene,
   onDeleted,
+  onAlign,
 }: {
   campaignId: string
+  /** With the grid where the DM has just put it, saved or not. */
   scene: Scene
   onDeleted: () => void
+  onAlign: (offset: { offset_x?: number; offset_y?: number }) => void
 }) {
   const { t } = useTranslation()
   const action = useTabletopAction(campaignId)
@@ -926,7 +1004,7 @@ export function ScenePanel({
                   size="compact-md"
                   onClick={() => {
                     const step = scene.cell_px / 8
-                    save(
+                    onAlign(
                       dir === 'left' || dir === 'right'
                         ? {
                             offset_x: Number(

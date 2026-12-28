@@ -358,6 +358,7 @@ export function TableScreen({ campaignId }: { campaignId: string }) {
             scene={scene}
             items={view.items}
             mode="table"
+            minis={calibration?.minis}
             combatants={combatants}
             overlay={
               <>

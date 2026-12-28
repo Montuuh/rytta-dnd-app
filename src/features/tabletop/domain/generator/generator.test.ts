@@ -394,7 +394,7 @@ describe('map themes (RYT-068)', () => {
     expect(recipeOf(generateMap(base('forest', 5, { theme: 'winter' })).options)).toMatchObject({
       kind: 'forest',
       theme: 'winter',
-      version: 3,
+      version: 4,
     })
   })
 

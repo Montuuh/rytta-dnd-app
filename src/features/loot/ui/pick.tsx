@@ -114,7 +114,7 @@ export function Pick({
   source: Source
   onSource: (next: Source) => void
   /** Gold written in its view and not put in the cart. */
-  unsentGold: Record<GoldSource, number>
+  unsentGold: Record<GoldSource, number | null>
   query: string
   onQuery: (next: string) => void
   /** The storeroom on its first reading, or why it cannot be read. */
@@ -180,9 +180,12 @@ export function Pick({
   const [press] = useState(() => (row: Row) => latest.current(row))
   const goldSource: GoldSource = source === 'stash' ? 'purse' : 'gold'
   const gold = cart[goldSource]
+  const waits = unsentGold[goldSource]
   const goldNote =
-    unsentGold[goldSource] > 0
-      ? t('lootCart.unsent', { amount: gp(unsentGold[goldSource]) })
+    waits !== null
+      ? waits > 0
+        ? t('lootCart.unsent', { amount: gp(waits) })
+        : t('lootCart.changes')
       : sumOf(gold) > 0
         ? Object.entries(gold)
             .map(([to, amount]) => t('lootCart.holds', { who: whoOf(to), n: gp(amount) }))

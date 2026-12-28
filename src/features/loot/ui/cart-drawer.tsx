@@ -245,14 +245,18 @@ export function CartDrawer({
     gold: unsent(writing.gold, cart.gold),
     purse: unsent(writing.purse, cart.purse),
   }
+  const waits = [left.gold, left.purse].filter((more) => more !== null)
+  const missing = waits.includes(0) ? 0 : waits.reduce((sum, more) => sum + more, 0)
   const back = () => {
     if (deleting) return setDeleting(null)
     setPrefill(undefined)
     go('pick')
   }
+  // On a tablet the cart is always beside the rest.
+  const shown: View = !phone && view === 'cart' ? 'pick' : view
   // "Dar oro" with nothing else in the cart is only that: leaving it leaves the cart.
   const alone = Boolean(ask.gold) && view === 'gold' && isEmpty(cart)
-  const inner = view !== 'pick' && !locked && !alone
+  const inner = shown !== 'pick' && !locked && !alone
   // Each step is one of the phone's Back too.
   useBackToClose(inner, back)
   useBackToClose(inner && deleting !== null, () => setDeleting(null))
@@ -332,8 +336,6 @@ export function CartDrawer({
     gold: t('lootCart.gold.title'),
     purse: t('lootCart.gold.titlePurse'),
   }
-  // On a tablet the cart is always beside the rest.
-  const shown: View = !phone && view === 'cart' ? 'pick' : view
   const backKey = (
     <ActionIcon
       variant="subtle"
@@ -527,9 +529,11 @@ export function CartDrawer({
               {t('lootCart.paysOther')}
             </p>
           )}
-          {!writes && !locked && left.gold + left.purse > 0 && (
+          {!writes && !locked && waits.length > 0 && (
             <p className="cart-why">
-              {t('lootCart.unsentHere', { amount: gp(left.gold + left.purse) })}
+              {missing > 0
+                ? t('lootCart.unsentHere', { amount: gp(missing) })
+                : t('lootCart.changesHere')}
             </p>
           )}
           {writes && <p className="cart-why">{t('lootCart.goldFirst')}</p>}

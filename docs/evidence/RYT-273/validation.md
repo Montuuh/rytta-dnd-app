@@ -28,8 +28,8 @@ One cart for what the DM hands out, and the stash in the DM's sight. Decisions i
 ## Reviews
 
 - Design critique, in the working session: "¿Cuánto oro doy?" moved to the gold, and the keyboard comes back to where one goes on.
-- UI review: passed on the third round. The first found two blockers (a second Back left the page; on a tablet a delivery left behind the gold being written) and six major points; the second, four faults with promises (gold doubled, a promise replaced, or untied without a word). All fixed, each with its test.
-- Left open, minor: with gold in the cart and more being written, the line above the delivery says the whole sum and not what is missing; on a tablet, after asking for a second promise, the first Escape does nothing in sight.
+- UI review: passed. The first found two blockers (a second Back left the page; on a tablet a delivery left behind the gold being written) and six major points; the second, four faults with promises (gold doubled, a promise replaced, or untied without a word). All fixed, each with its test.
+- The two minor points it left were fixed and passed a fourth round: the line about gold not yet in the cart says only what is missing, and on a tablet the first Escape closes the cart after a second promise was asked for.
 
 ## Not covered
 

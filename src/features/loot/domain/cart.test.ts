@@ -130,10 +130,14 @@ describe('RYT-273 the gold', () => {
       reason: null,
       pays: null,
     }
-    expect(unsent(undefined, {})).toBe(0)
-    expect(unsent(writing, { [bruna]: 5 })).toBe(0)
-    expect(unsent(writing, { [bruna]: 4 })).toBe(5)
-    expect(unsent(writing, { [bruna]: 5, [ilse]: 1 })).toBe(5)
+    expect(unsent(undefined, {})).toBeNull()
+    expect(unsent(writing, { [bruna]: 5 })).toBeNull()
+    expect(unsent(writing, {})).toBe(5)
+    // Only what is missing, not all that is written.
+    expect(unsent(writing, { [bruna]: 4 })).toBe(1)
+    // Less for somebody is a change, not an amount.
+    expect(unsent(writing, { [bruna]: 5, [ilse]: 1 })).toBe(0)
+    expect(unsent(writing, { [bruna]: 1, [ilse]: 1 })).toBe(0)
   })
   it('can be undone only when it is new gold alone', () => {
     const cart = setGold(emptyCart, 'gold', { [bruna]: 5 })

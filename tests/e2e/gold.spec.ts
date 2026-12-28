@@ -573,6 +573,13 @@ test('RYT-273 a promise is paid once, one at a time, whatever is pressed on the 
   await pay('Mara')
   await expect(cart(page).getByRole('alert')).toContainText('ya paga otra promesa')
   await expect(cart(page).getByRole('button', { name: 'Entregar 150 po' })).toBeEnabled()
+  // One Escape is one step: on a tablet the cart is no step of its own.
+  await page.keyboard.press('Escape')
+  if (page.viewportSize()!.width < 768) {
+    await expect(cart(page).getByRole('button', { name: 'Ver el carrito' })).toBeVisible()
+    await page.keyboard.press('Escape')
+  }
+  await expect(cart(page)).toHaveCount(0)
   // "Dar oro" over it keeps what it pays.
   await page.goto(`${home}?do=give`)
   await expect(cart(page).locator('.cart-promise')).toContainText('150 po')
@@ -581,7 +588,9 @@ test('RYT-273 a promise is paid once, one at a time, whatever is pressed on the 
   // Untied while that was being written, it stays untied.
   if (page.viewportSize()!.width < 768)
     await cart(page).getByRole('button', { name: 'Ver el carrito' }).click()
-  await expect(cart(page).getByText('Has escrito 160 po que no están en el carrito.')).toBeVisible()
+  await expect(
+    cart(page).getByText('Faltan 10 po que has escrito y no has echado al carrito.'),
+  ).toBeVisible()
   await cart(page).getByRole('button', { name: 'No pagar esa promesa con esto' }).click()
   await cart(page)
     .getByRole('button', { name: /^Oro de Arin/ })

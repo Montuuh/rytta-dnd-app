@@ -205,16 +205,17 @@ export type Writing = {
   reason: string | null
   pays: Cart['pays']
 }
-/** What is written and not in the cart yet; 0 when it says the same. */
+/**
+ * What is written and not in the cart yet: how much more it is, or 0 when something in the cart would
+ * change or go. Null when both say the same.
+ */
 export function unsent(writing: Writing | undefined, inCart: Record<string, number>) {
-  if (!writing) return 0
-  const written = Object.fromEntries(
-    Object.entries(writing.amounts).filter((entry): entry is [string, number] => Boolean(entry[1])),
+  if (!writing) return null
+  const parts = [...new Set([...Object.keys(writing.amounts), ...Object.keys(inCart)])].map((to) =>
+    roundGp((writing.amounts[to] ?? 0) - (inCart[to] ?? 0)),
   )
-  const same =
-    Object.keys(written).length === Object.keys(inCart).length &&
-    Object.entries(written).every(([to, amount]) => inCart[to] === amount)
-  return same ? 0 : sumOf(written)
+  if (parts.every((part) => part === 0)) return null
+  return parts.some((part) => part < 0) ? 0 : roundGp(parts.reduce((sum, part) => sum + part, 0))
 }
 export const sumOfParts = (a: Record<string, number>, b: Record<string, number>) =>
   Object.entries(b).reduce(

@@ -55,7 +55,12 @@ export function ConvertNotice({
         variant="subtle"
         color="gray"
         leftSection={<X size={14} aria-hidden="true" />}
-        onClick={() => {
+        onClick={(event) => {
+          // The button goes away with the notice: the keyboard goes on from the tools below it.
+          event.currentTarget
+            .closest('.thr-board')
+            ?.querySelector<HTMLElement>('.thr-toolbar button:not(:disabled)')
+            ?.focus({ preventScroll: true })
           try {
             localStorage.setItem(seenKey(campaignId), sign)
           } catch {

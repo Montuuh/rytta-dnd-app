@@ -171,6 +171,53 @@ notice of repeated threads and the map was not there.
 - Not tested here: the open plots column with the notice shown, turning a tablet, iOS Safari, a
   screen reader and the hosted Astyr data.
 
+## Follow-up on 28 December 2026: Threads read with the real record
+
+The owner asked for the small findings left open, a copy of Astyr in PRE and an audit of Threads.
+
+- PRE copy: the campaign was added to `pre` with its own id by one transaction as the database owner,
+  after a rehearsal that rolled itself back. 2,046 rows of the tables that name a campaign; left out:
+  join codes and requests, invitations, session dates, notices to phones, assistant and
+  administration access. Content packs were matched by slug and version, since PRE keeps its own ids.
+  Every foreign key was checked before the commit, and the threads are equal to production's by md5.
+  The other five PRE campaigns were not touched and `public` was only read. Uploaded files were not
+  copied.
+- Fixed:
+  - far away, the banner of a faction without a zone of its own covered the cards of the zones where
+    its people stand: seven banners, four of them over a card at 1366 px and six at 820 px. Now none;
+  - threads that end at a faction were missing from the lines between zones;
+  - "Their threads" and an open person left out what reaches them through their faction, which their
+    card does list;
+  - a pennant that would cover another person's name folds to its flag; faded people show none, and a
+    faded banner goes behind people;
+  - far away the search shows which zones hold whom it finds; its count no longer touches the edge;
+  - the notice of repeated threads stands over the tools in the map and the list at every width, and
+    putting it away leaves the keyboard on the first tool. The switch between map and list comes
+    before the search, so it keeps its place in both views;
+  - a zone just entered shows its name below the toolbar, and the opening view, which waits for the
+    fonts, no longer takes back a view chosen meanwhile. That race was found in the code; it was not
+    reproduced in the browser;
+  - the list no longer offers Layers and Rearrange, which act on the map alone.
+- UI review, first round: changes required. The switch had moved sideways when the list hid its
+  tools, so a second press landed on the search or on Add; the line "Only … and their threads"
+  covered someone at 1366 px; on the phone's ring the search box covered the zone it had found; a
+  folded flag could touch another person's words. Second round: the four no longer block, but on a
+  tablet the count left no room for the words typed in the search; the field now keeps 16rem. Left
+  knowingly: a folded flag may still touch the end of someone's state lines, and at 1024x768 the
+  line of "Their threads" still covers some people, fewer than before.
+  Third round: PASS on fingerprint
+  `d937239ddbfb40f8046734accd8173a5b21e0d16c3f628e6cc1c4e9d26092a8f`. Low, left open: from 992 to
+  about 1024 px wide a long name is cut beside the count in the map.
+- Tests: five new ones in `chronicles-factions.spec.ts`. Its first runs failed at 820 and 390 px on
+  assertions that expected the notice below the tools; corrected, that file and
+  `chronicles-map.spec.ts` give 106 passed and 68 skipped by design. One case of `chronicles-cast.spec.ts` (a Player writes a life
+  line, Spanish, Parchment, 390 px) failed under the scratch configuration, and fails the same on the
+  build before these changes. `npm run check`: 5,550 tests passed.
+- Left for the owner to decide, on an options page of eight questions (H1 to H8): how "Their threads"
+  is laid out (names measure 5.6 to 8 px today), the flat list of open plots, what changed in an
+  episode, zones and factions that overlap, "plot" meaning two things, the list, what opens first and
+  how many tools are in sight.
+
 ## Not tested
 
 - The real batch from the web against hosted Supabase (PRE was exercised through SQL as the DM),

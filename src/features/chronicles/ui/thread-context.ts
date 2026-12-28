@@ -36,6 +36,8 @@ export type MapView = {
   partyZone: string | null
   /** How many people and plots each zone holds at this episode. */
   zoneCounts: Map<string, { people: number; plots: number }>
+  /** Far away: the zones that hold whom the search finds; null when there is no search. */
+  foundZones: Set<string> | null
   /** Zooms into a zone from far away. */
   enterZone: (zone: Zone) => void
   open: (target: PanelTarget) => void

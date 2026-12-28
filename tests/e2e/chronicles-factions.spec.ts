@@ -11,6 +11,7 @@ import { kindIds, mapServer, ownerStory } from './fixtures/chronicles-map.ts'
 const threads = `./campaign/${campaignId}/chronicles/threads`
 const pid = (id: string) => `70000000-0000-4000-8000-${id.padStart(12, '0')}`
 const partyId = '7a000000-0000-4000-8000-000000000001'
+const crewId = '7a000000-0000-4000-8000-000000000002'
 const at = '2026-12-17T21:00:00Z'
 const stamp = { updated_at: at, updated_by: null, revision: 1 }
 const ids = {
@@ -40,7 +41,13 @@ const spans: [string, number, number | null][] = [
 
 async function open(
   page: Page,
-  options: { language?: string; theme?: string; copies?: boolean; path?: string } = {},
+  options: {
+    language?: string
+    theme?: string
+    copies?: boolean
+    crew?: boolean
+    path?: string
+  } = {},
 ) {
   await page.addInitScript(
     ({ language, theme }) => {
@@ -140,6 +147,20 @@ async function open(
     dm_only: false,
     ...stamp,
   }))
+  // Two people of another zone in a faction that has no zone of its own.
+  if (options.crew) {
+    people.push({ ...people.at(-1)!, id: crewId, name: 'La corte' })
+    memberships.push(
+      ...[ids.evran, pid('75b2')].map((person_id, i) => ({
+        ...memberships[0]!,
+        id: `7c000000-0000-4000-8000-0000000000f${i}`,
+        person_id,
+        faction_id: crewId,
+        from_episode: 1,
+        until_episode: null,
+      })),
+    )
+  }
   const episodes = Array.from({ length: 10 }, (_, i) => ({
     id: `7d000000-0000-4000-8000-0000000000${String(i + 10)}`,
     number: i + 1,
@@ -486,16 +507,131 @@ for (const [width, height] of [
     const map = await box('.thr-frame')
     expect(map.height).toBeGreaterThanOrEqual(360)
     expect(map.y).toBeGreaterThanOrEqual(told.y + told.height)
-    expect(bar.y >= told.y + told.height || bar.y + bar.height <= told.y).toBe(true)
+    expect(bar.y).toBeGreaterThanOrEqual(told.y + told.height)
     // The toolbar is over the map or in a row of its own, never across the map's edge.
-    expect(bar.y >= map.y || bar.y + bar.height <= told.y).toBe(true)
-    // Once put away, the map takes the row the notice leaves.
+    expect(bar.y >= map.y || bar.y + bar.height <= map.y).toBe(true)
+    // Once put away, the map moves up by the row the notice leaves.
     await notice.getByRole('button', { name: 'Ahora no' }).click()
     await expect(notice).toBeHidden()
-    await expect.poll(async () => (await box('.thr-frame')).y).toBeLessThanOrEqual(told.y + 1)
+    await expect
+      .poll(async () => (await box('.thr-frame')).y)
+      .toBeLessThanOrEqual(map.y - told.height)
     expect((await box('.thr-frame')).height).toBeGreaterThanOrEqual(360)
   })
 }
+
+test('RYT-240 putting the notice away keeps the keyboard on the tools, and the list shows it in the same place', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1366, height: 768 })
+  await open(page, { copies: true })
+  const notice = page.locator('.thr-convert-notice')
+  const inMap = (await notice.boundingBox())!
+  const view = page.locator('.thr-toolbar .mantine-SegmentedControl-root')
+  const pressed = (await view.boundingBox())!
+  await page.locator('.thr-toolbar').getByText('Lista', { exact: true }).click()
+  await expect(page.locator('.thr-list-layout')).toBeVisible()
+  const inList = (await notice.boundingBox())!
+  expect(Math.abs(inList.y - inMap.y)).toBeLessThanOrEqual(1)
+  // The switch stays under the finger, give or take the map's own margin.
+  expect(Math.abs((await view.boundingBox())!.x - pressed.x)).toBeLessThanOrEqual(12)
+  // Layers and Rearrange change nothing in a list.
+  await expect(page.getByRole('button', { name: 'Reordenar' })).toBeHidden()
+  await expect(page.getByRole('button', { name: 'Capas' })).toBeHidden()
+  await notice.getByRole('button', { name: 'Ahora no' }).focus()
+  await page.keyboard.press('Enter')
+  await expect(notice).toBeHidden()
+  await expect(page.locator('.thr-toolbar button:not(:disabled)').first()).toBeFocused()
+})
+
+test('RYT-239 far away no banner covers the zone cards, and the search shows which zone holds them', async ({
+  page,
+}, info) => {
+  await page.setViewportSize({ width: 1366, height: 768 })
+  await open(page, { crew: true, path: `${threads}?focus=all` })
+  const cards = page.locator('.thr-zone-card')
+  await expect(cards.first()).toBeVisible()
+  await expect(page.locator('.react-flow__node-faction:visible')).toHaveCount(0)
+  // The threads of the party count between zones, though they end at its banner.
+  await page.getByRole('searchbox').fill('evran')
+  await expect(page.locator('.thr-zone:not([data-dimmed]) .thr-zone-card')).toHaveCount(1)
+  await capture(page, info.outputPath('far-search.png'))
+  // Up close the faction without a zone has its banner.
+  await page.getByRole('searchbox').press('Enter')
+  await expect(page.locator('.react-flow__node-faction[aria-label^="La corte,"]')).toBeVisible()
+})
+
+test('RYT-239 on the phone the ring shows the zone the search finds, clear of the search box', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await open(page)
+  await page.locator('.thr-frame').getByRole('button', { name: 'Encuadrar' }).click()
+  await expect(page.locator('.thr-ring-card').first()).toBeVisible()
+  await page
+    .locator('.thr-toolbar')
+    .getByRole('button', { name: /Buscar/ })
+    .click()
+  await page.locator('.thr-phone-search input').fill('evran')
+  const found = page.locator('.thr-ring-card:not([data-dimmed])')
+  await expect(found).toHaveCount(1)
+  await expect
+    .poll(async () => {
+      const box = (await page.locator('.thr-phone-search').boundingBox())!
+      return (await found.boundingBox())!.y - (box.y + box.height)
+    })
+    .toBeGreaterThanOrEqual(0)
+})
+
+test('RYT-240 on a tablet a name typed in the search reads beside its count, in the map and the list', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 820, height: 1180 })
+  await open(page, { path: `${threads}?focus=all` })
+  const field = page.locator('.thr-toolbar .thr-search input')
+  const room = () =>
+    field.evaluate((input: HTMLInputElement) => {
+      const style = getComputedStyle(input)
+      const ink = document.createElement('canvas').getContext('2d')!
+      ink.font = style.font
+      return (
+        input.clientWidth -
+        parseFloat(style.paddingLeft) -
+        parseFloat(style.paddingRight) -
+        ink.measureText(input.value).width
+      )
+    })
+  await field.fill('vakkrak')
+  await expect(page.locator('.thr-search-count')).toBeVisible()
+  expect(await room()).toBeGreaterThanOrEqual(0)
+  await page.locator('.thr-toolbar').getByText('Lista', { exact: true }).click()
+  await expect(page.locator('.thr-list-layout')).toBeVisible()
+  expect(await room()).toBeGreaterThanOrEqual(0)
+})
+
+test('RYT-240 around one person, what reaches them through their faction is there too', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1366, height: 768 })
+  await open(page, { path: `${threads}?focus=${ids.vakkrak}` })
+  for (const name of ['Evran', 'Gobta', 'Conga']) await expect(person(page, name)).toBeVisible()
+  // Nobody stands behind the line that says whose threads these are.
+  await expect
+    .poll(async () => {
+      const line = (await page.locator('.thr-banner').boundingBox())!
+      const marks = await page
+        .locator('.thr-person-mark')
+        .evaluateAll((all) => all.map((x) => x.getBoundingClientRect().toJSON() as DOMRect))
+      return marks.filter(
+        (m) =>
+          m.left < line.x + line.width &&
+          m.right > line.x &&
+          m.top < line.y + line.height &&
+          m.bottom > line.y,
+      ).length
+    })
+    .toBe(0)
+})
 
 test('RYT-240 Reparto lists factions apart and groups people by faction at the episode', async ({
   page,

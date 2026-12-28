@@ -191,7 +191,7 @@ function cardSize(node: Node, zoom: number, counts: string[], column: boolean) {
  * open column and panel, or over them; with wide or narrow edges), a zoom from the nearest that
  * holds the whole map down to the least, and the map set to either side of the room it leaves.
  * What the map shows there (the zone cards far away, the people near) is scored, in order: inside
- * the pane; the fewest things hidden under the toolbar, the zoom buttons, the kinds, the off-map
+ * the pane; the fewest things hidden under the toolbar, the focus banner, the zoom buttons, the kinds, the off-map
  * and plots buttons, the minimap or each other; clear of the column and the panel, else the
  * fewest under them; no further out than `least` unless that clears more; by the
  * area still covered;
@@ -253,7 +253,7 @@ export function bestFit({
   const column = !!board?.querySelector('.thr-frame[data-plots]')
   const controls = [
     ...(wide ? at(':scope > .thr-toolbar') : []),
-    ...at('.thr-zoom, .thr-dock-stack > *'),
+    ...at('.thr-zoom, .thr-dock-stack > *, .thr-banner'),
   ]
   // Far away the minimap steps out of sight.
   const minimap = at('.thr-minimap')

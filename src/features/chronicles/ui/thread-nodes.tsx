@@ -321,6 +321,9 @@ export function ZoneNodeView({ data, selected }: NodeProps<ZoneNode>) {
       <div
         className="thr-zone"
         data-party={view.partyZone === zone.id || undefined}
+        data-dimmed={
+          (view.far && view.foundZones !== null && !view.foundZones.has(zone.id)) || undefined
+        }
         style={{ '--thr-zone': zone.colour } as CSSProperties}
       >
         {view.far ? (

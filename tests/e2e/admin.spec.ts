@@ -64,6 +64,8 @@ for (const [language, theme] of [
     await expect(
       page.getByRole('heading', { level: 1, name: es ? 'Administración' : 'Administration' }),
     ).toBeVisible()
+    // RYT-276: the panel opens on what failed.
+    await page.getByRole('tab', { name: es ? 'Campañas' : 'Campaigns' }).click()
     const list = page.getByRole('list', { name: es ? 'Campañas' : 'Campaigns' })
     await expect(list.getByRole('listitem')).toHaveCount(2)
     await audit(page)
@@ -204,7 +206,7 @@ test('RYT-153 a failed load offers to try again', async ({ page }) => {
       ? route.fulfill({ status: 500, contentType: 'application/json', body: '{"message":"boom"}' })
       : route.fallback(),
   )
-  await page.goto('./admin')
+  await page.goto('./admin?tab=campaigns')
   const alert = page.getByRole('alert')
   await expect(alert).toContainText('No se pudo cargar.')
   fail = false

@@ -27,6 +27,9 @@ if (typeof document !== 'undefined')
 if (typeof window !== 'undefined')
   window.addEventListener('vite:preloadError', ({ payload }) => noteLoadError(payload))
 
+/** The files that failed and have not come since. */
+export const failedFiles = (): string[] => [...failed]
+
 /** Asks again for the files that failed; true when none is missing any more. */
 export async function askForFailedParts(): Promise<boolean> {
   const came = await Promise.all(

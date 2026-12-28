@@ -42,8 +42,10 @@ export const legalEs: Record<keyof typeof legalEn, string> = {
     'Las imágenes y el audio que subes para criaturas, objetos, tiendas y escenas de mesa.',
   'legal.privacy.collect.l5':
     'Lo que un DM enseña a sus jugadores: textos, imágenes y fotos, a quién y si lo han abierto. Lo que no se quedan se borra a los 30 días.',
+  'legal.privacy.collect.l6':
+    'Los fallos de la aplicación: qué pantalla o acción falló, el error técnico, la versión, el tipo de dispositivo y de navegador, la hora, tu cuenta y la campaña abierta. No incluye lo que escribes en tus partidas ni tus imágenes. Si cuentas un problema, también guardamos ese texto.',
   'legal.privacy.collect.p2':
-    'Estos datos se usan solo para iniciar tu sesión, mostrar tus campañas a las personas con las que juegas y conservar tu partida. No se venden ni se usan para publicidad.',
+    'Estos datos se usan solo para iniciar tu sesión, mostrar tus campañas a las personas con las que juegas, conservar tu partida y arreglar lo que falla. No se venden ni se usan para publicidad.',
   'legal.privacy.collect.p3':
     'El titular también cuenta, de forma agregada, cuántas campañas empiezan a jugar y vuelven a usarse cada semana, para saber si Rytta resulta útil. Esos recuentos no identifican a nadie ni a ninguna campaña.',
 
@@ -74,7 +76,7 @@ export const legalEs: Record<keyof typeof legalEn, string> = {
 
   'legal.privacy.retention.title': 'Cuánto tiempo los guardamos',
   'legal.privacy.retention.p1':
-    'Tus datos se conservan mientras exista tu cuenta, para que tus campañas sigan disponibles. Cuando eliminas tu cuenta desde Ajustes, se borran tu perfil, tus membresías y las campañas donde eres el único miembro, con sus imágenes. En las campañas compartidas se conserva el historial sin tu nombre y tus personajes vuelven a la reserva de la campaña. Las copias de seguridad de la base de datos se borran cuando caducan.',
+    'Tus datos se conservan mientras exista tu cuenta, para que tus campañas sigan disponibles. Cuando eliminas tu cuenta desde Ajustes, se borran tu perfil, tus membresías y las campañas donde eres el único miembro, con sus imágenes. En las campañas compartidas se conserva el historial sin tu nombre y tus personajes vuelven a la reserva de la campaña. Los avisos de fallos se borran a los 90 días, y los tuyos también cuando eliminas tu cuenta. Las copias de seguridad de la base de datos se borran cuando caducan.',
 
   'legal.privacy.rights.title': 'Tus derechos',
   'legal.privacy.rights.p1':

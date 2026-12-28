@@ -94,7 +94,8 @@ describe('public to pre bulk refresh', () => {
     // RYT-264 adds private.push_settings, push_devices and push_outbox.
     // RYT-265 adds stash_signals and private.stashes, stash_lots and stash_moves.
     // RYT-266 adds show_signals and private.table_shows and table_show_people.
-    expect(report.rows[0]!.result.tables).toHaveLength(145)
+    // RYT-276 adds private.failure_settings, failures and failure_reports.
+    expect(report.rows[0]!.result.tables).toHaveLength(148)
     expect((await db.query("select to_regnamespace('pre') ns")).rows).toEqual([{ ns: null }])
     await db.exec('commit')
   })
@@ -330,6 +331,10 @@ describe('public to pre bulk refresh', () => {
         'private.table_shows',
         'private.table_show_people',
         'public.show_signals',
+        // RYT-276: nor what failed on the devices of production, nor its gate of the mail.
+        'private.failure_settings',
+        'private.failures',
+        'private.failure_reports',
       ].sort(),
     )
     for (const [schema, table] of joinTables)

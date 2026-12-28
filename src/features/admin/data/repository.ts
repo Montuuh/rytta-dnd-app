@@ -11,6 +11,7 @@ import {
   usageRowSchema,
 } from '../domain/admin'
 import { aiLogEntrySchema, aiMonthSchema, type AiLimits } from '../domain/ai'
+import { failureDetailSchema, failureRowSchema } from '../domain/failures'
 
 /** RYT-153 admin RPCs. The server checks the role on every call; results are validated here. */
 async function client() {
@@ -164,4 +165,32 @@ export async function checkAiConnection() {
   } finally {
     window.clearTimeout(timer)
   }
+}
+
+// RYT-276: what failed on people's devices.
+export async function countFailures(signal: AbortSignal) {
+  const db = await client()
+  const result = await db.rpc('admin_count_failures').abortSignal(signal)
+  if (result.error) fail(result.error)
+  return z.number().int().parse(result.data)
+}
+
+export async function loadFailures(signal: AbortSignal) {
+  const db = await client()
+  const result = await db.rpc('admin_list_failures').abortSignal(signal)
+  if (result.error) fail(result.error)
+  return z.array(failureRowSchema).parse(result.data)
+}
+
+export async function loadFailure(id: string, signal: AbortSignal) {
+  const db = await client()
+  const result = await db.rpc('admin_get_failure', { target: uuid(id) }).abortSignal(signal)
+  if (result.error) fail(result.error)
+  return failureDetailSchema.parse(result.data)
+}
+
+export async function resolveFailure(id: string, resolved: boolean) {
+  const db = await client()
+  const result = await db.rpc('admin_resolve_failure', { target: uuid(id), resolved })
+  if (result.error) fail(result.error)
 }

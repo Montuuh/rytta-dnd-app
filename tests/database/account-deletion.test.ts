@@ -187,6 +187,8 @@ describe('foreign keys to auth.users', () => {
       // RYT-216: the chapters someone wrote stop naming them.
       'pre_private.chronicle_chapter_authors',
       'pre_private.content_editors',
+      // RYT-276: the failures somebody met leave with the account.
+      'pre_private.failure_reports',
       'pre_private.join_code_attempts',
       // RYT-233: AI connections and their action log leave with the account.
       'pre_private.mcp_actions',
@@ -210,6 +212,7 @@ describe('foreign keys to auth.users', () => {
       'private.cheat_sheets',
       'private.chronicle_chapter_authors',
       'private.content_editors',
+      'private.failure_reports',
       'private.join_code_attempts',
       'private.mcp_actions',
       'private.mcp_connections',

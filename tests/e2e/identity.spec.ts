@@ -1072,10 +1072,11 @@ test('home uses a compact settings menu and accessible theme icons', async ({ pa
   const campaignsItem = page.getByRole('menuitem', { name: 'Mis campañas', exact: true })
   const settings = page.getByRole('menuitem', { name: 'Ajustes', exact: true })
   await expect(campaignsItem).toBeFocused()
-  // My campaigns, Settings and Sign out; language and theme live in Settings (RYT-033).
-  await expect(page.getByRole('menuitem')).toHaveCount(3)
+  // My campaigns, Settings, telling a problem (RYT-276) and Sign out; language and theme live in
+  // Settings (RYT-033).
+  await expect(page.getByRole('menuitem')).toHaveCount(4)
   const bounds = await page.getByRole('menu').boundingBox()
-  expect(bounds!.height).toBeLessThan(260)
+  expect(bounds!.height).toBeLessThan(306)
   expect(bounds!.width).toBeLessThanOrEqual(260)
   await capture(page, info.outputPath('compact-settings-menu.png'))
   await page.keyboard.press('Escape')
@@ -1325,6 +1326,7 @@ test('RYT-095 a Player leaves from the profile menu inside the campaign', async 
   await expect(page.getByRole('menuitem')).toHaveText([
     'Mis campañas',
     'Ajustes',
+    'Contar un problema',
     'Cerrar sesión',
     'Abandonar campaña',
   ])

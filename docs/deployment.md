@@ -219,6 +219,20 @@ platform injects, through four RPCs granted to `service_role` only.
   push service tells whether it accepts the signature and the payload; that is the first check after
   the deployment, on a desktop browser against PRE.
 
+## Mail about new failures: the `failure-mail` and `failure-mail-pre` functions
+
+RYT-276 (ADR 084) writes to the super admins when something fails that had not failed before. Both functions share
+`supabase/functions/_shared/failure-mail/` and are guarded like the notice sender: no gateway check, and the wake token in
+`x-rytta-push` compared by the first RPC. `failure-mail` serves `public`; `failure-mail-pre` serves `pre`, where nothing is
+sent unless `pre_private.failure_settings.mail_on` is set for a probe.
+
+- Order: the two migrations `20270308*`, then the functions, then the web. The released web does not know any of it.
+- The one secret set by hand is `BREVO_API_KEY` (Supabase, Edge Functions, Secrets): an API key of the Brevo account that
+  already sends Rytta's mail as `no-reply@rytta.app`. Without it the function answers 503 and claims nothing.
+- To stop the mail: `update private.failure_settings set mail_on = false`. To stop the reports: revoke execute on
+  `public.report_failure(jsonb)` from `anon` and `authenticated`; the web goes on without a word.
+- Reading a trace: copy the report from Administración and run `node scripts/failures/trace.mjs report.txt`.
+
 ## Migration first: the sheet's concentration marker
 
 `20261203120000_sheet_concentration.sql` (RYT-134) adds `character_vitals.concentration`. The

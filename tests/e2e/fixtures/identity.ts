@@ -1226,6 +1226,7 @@ export async function identityFixture(
     },
   ]
   const calls: { method: string; body: Record<string, unknown> }[] = []
+  const failures: Record<string, unknown>[] = []
   // RYT-078: usernames held by accounts; 'Taken_Name' belongs to someone outside the fixture.
   const usernames = new Map<string, string>([
     ['00000000-0000-4000-8000-0000000000ff', 'Taken_Name'],
@@ -1297,9 +1298,14 @@ export async function identityFixture(
     } catch {
       /* GET */
     }
-    calls.push({ method, body })
     const respond = (data: unknown, status = 200) =>
       route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(data) })
+    // RYT-276: a report of what failed is no call of the screen under test.
+    if (method === 'report_failure') {
+      failures.push(body.report as Record<string, unknown>)
+      return respond({ accepted: true })
+    }
+    calls.push({ method, body })
     if (newsMethods.has(method)) return newsRpc(page, method, body, actor, respond)
     // RYT-264: notices on the phone (fixtures/notices.ts); closed unless a spec installs them.
     if (noticesMethods.has(method)) return noticesRpc(page, method, body, actor, respond)
@@ -2708,6 +2714,7 @@ export async function identityFixture(
   })
   return {
     calls,
+    failures,
     /** RYT-080: a teammate (or the DM for an unassigned character) votes on the open rest. */
     restVote: (
       character: string,

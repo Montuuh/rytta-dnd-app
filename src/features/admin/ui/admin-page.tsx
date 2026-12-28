@@ -28,9 +28,13 @@ import {
   useAdminAccess,
   useAdminFavourite,
   useAdminStatus,
+  useOpenFailures,
 } from '../api'
 import { share, type AdminCampaign, type AuditEntry } from '../domain/admin'
 import { SpendWarning } from './ai-warning'
+import { FailuresTab, type PlaceTitle } from './failures-tab'
+import { AdminLoadError as LoadError } from './admin-load-error'
+import { useDate } from './use-date'
 import { assistantName, useUsd } from './ai-format'
 import type { AiLoggedAssistant } from '../domain/ai'
 import { lazyPart } from '@/shared/lib/failed-parts'
@@ -40,23 +44,8 @@ import '@/shared/ui/page-card.css'
 import '@/shared/ui/rows.css'
 import './admin.css'
 
-const tabs = ['campaigns', 'library', 'usage', 'audit', 'accounts', 'ai'] as const
+const tabs = ['failures', 'campaigns', 'library', 'usage', 'audit', 'accounts', 'ai'] as const
 type Tab = (typeof tabs)[number]
-
-/** A failed read says so and offers to try again. */
-function LoadError({ onRetry }: { onRetry: () => void }) {
-  const { t } = useTranslation()
-  return (
-    <Alert color="red" role="alert">
-      <Stack gap="xs" align="flex-start">
-        <Text size="sm">{t('superAdmin.error')}</Text>
-        <Button size="sm" variant="default" onClick={onRetry}>
-          {t('common.retry')}
-        </Button>
-      </Stack>
-    </Alert>
-  )
-}
 
 function usePercent() {
   const { i18n } = useTranslation()
@@ -77,48 +66,48 @@ const providerLabel = (t: TFunction, provider: string) =>
       ? t('superAdmin.accounts.providerEmail')
       : provider
 
-function useDate() {
-  const { i18n } = useTranslation()
-  return (value: string | null, withTime = false) =>
-    value
-      ? new Intl.DateTimeFormat(i18n.language, {
-          dateStyle: 'medium',
-          ...(withTime ? { timeStyle: 'short' } : {}),
-        }).format(new Date(value))
-      : '—'
-}
-
 /** RYT-153: the super admin panel. The server refuses every call to anyone else. */
-export function AdminPage() {
+export function AdminPage({ placeTitle }: { placeTitle: PlaceTitle }) {
   const { t } = useTranslation()
   const status = useAdminStatus()
   const [params, setParams] = useSearchParams()
-  const tab: Tab = tabs.includes(params.get('tab') as Tab)
-    ? (params.get('tab') as Tab)
-    : 'campaigns'
+  const tab: Tab = tabs.includes(params.get('tab') as Tab) ? (params.get('tab') as Tab) : 'failures'
+  const open = useOpenFailures(!!status.data?.super_admin).data ?? 0
   if (status.isPending) return <Loader aria-label={t('common.loading')} />
   if (!status.data?.super_admin) return <Navigate to="/" replace />
   return (
     <Stack gap="lg">
-      <PageHead title={t('superAdmin.title')} />
+      <PageHead title={t('superAdmin.title')} titleClassName="admin-title" />
       {tab !== 'ai' && <AiHeaderWarning />}
       <Tabs
         value={tab}
         onChange={(value) => {
           const next = new URLSearchParams(params)
-          next.set('tab', value ?? 'campaigns')
+          next.set('tab', value ?? 'failures')
           next.delete('campaign')
+          next.delete('failure')
           setParams(next, { replace: true })
         }}
         keepMounted={false}
       >
         <Tabs.List aria-label={t('superAdmin.title')} className="admin-tabs">
           {tabs.map((value) => (
-            <Tabs.Tab key={value} value={value}>
+            <Tabs.Tab
+              key={value}
+              value={value}
+              rightSection={
+                value === 'failures' && open > 0 ? (
+                  <span className="admin-tab-count">{open}</span>
+                ) : undefined
+              }
+            >
               {t(`superAdmin.tab.${value}`)}
             </Tabs.Tab>
           ))}
         </Tabs.List>
+        <Tabs.Panel value="failures" pt="lg">
+          <FailuresTab placeTitle={placeTitle} />
+        </Tabs.Panel>
         <Tabs.Panel value="campaigns" pt="lg">
           <CampaignsTab />
         </Tabs.Panel>

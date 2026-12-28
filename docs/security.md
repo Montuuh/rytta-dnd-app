@@ -9,7 +9,7 @@ have empty search_path and use auth.uid(), never caller-supplied identity.
 
 ## Current policy contract
 
-- Anonymous: no application reads/writes or campaign bootstrap.
+- Anonymous: no application reads or campaign bootstrap; its one write is a failure report (RYT-276).
 - Outsider: no rows from another campaign.
 - Player: campaign metadata, own membership, own characters/resources; no direct writes.
 - DM: own campaign's membership and characters/resources; may edit name/description and
@@ -1294,3 +1294,42 @@ to 40 pins (kind, reference and the name it had). RLS is on, without policies, a
 
 Denial tests: `tests/database/cheat-sheet.test.ts` and `cheat-sheet-account.test.ts`, public and PRE. PGlite holds one
 connection: two writes at the same instant are not shown there.
+
+## What fails on a person's device (RYT-276, ADR 084)
+
+What is stored: `private.failures`, one row for each different failure, and `private.failure_reports`, one for each time it
+happened or for each problem somebody tells: the account, the campaign, the hour, the build, the device and browser from
+closed lists, the technical error and what the person wrote about it. RLS is on, without policies, and no role has any
+privilege on them, `service_role` included.
+
+| Caller                        | `report_failure`                     | `admin_*_failure(s)` | `failure_mail_*` |
+| ----------------------------- | ------------------------------------ | -------------------- | ---------------- |
+| Anon                          | Without account or campaign, 60/hour | No execution         | No execution     |
+| Any account                   | As itself, 40/day                    | `Forbidden`          | No execution     |
+| DM, about their own table     | As any account                       | `Forbidden`          | No execution     |
+| Super admin                   | As any account                       | All                  | No execution     |
+| OAuth token                   | `Forbidden`                          | `Forbidden`          | No execution     |
+| `service_role` with the token | No execution                         | No execution         | Claim and settle |
+
+- **Who it happened to is `auth.uid()`.** A report says of whom it is (`by`) only so that one that waited on the device is
+  never written under another account: when they differ it is not taken. The campaign stays only when the account belongs
+  to it.
+- **Nothing can be read back**: the answer is whether it was taken. Knowing the id of a report lets its own account add
+  words to it once, and nobody else.
+- **Junk cannot fill the disk.** The newest 1000 of everybody signed out, 300 of each account and 500 of each failure stay,
+  by the server's clock. Of the five mails a day, one is for failures that nobody signed in has had and two for those of one
+  account alone: it takes several accounts to use them up, and the panel shows every failure all the same.
+- **What must not be in it.** An engine prints in its messages what it was working on. So no message is sent: the device
+  recognises the known ones and writes its own words for them, with names that are of the code
+  (`src/shared/lib/failures/describe.ts`); of any other it says the kind and the file. A frame of the trace stays only when
+  it is in a file of the program, and a table code, a query or the browser's own line never leave. The server refuses what is
+  not of its shape and takes out addresses and ids again (`private.failure_clean`). The details and hint of a database
+  error, which print rows, are never read, and its message only for errors of the schema. Free text is only what the
+  person writes on purpose. All of it is shown as text.
+- **The mail** goes to the super admins through Brevo with the kind, the screen, the device and the hour, all from closed
+  lists. No name, campaign or word of anybody. The function logs two counts.
+- `delete_my_account` deletes the caller's reports, words included; the export has them; `prune_stale_rows` deletes them
+  after 90 days. The PRE refresh copies the tables as schema only.
+
+Denial tests: `tests/database/failure-reports.test.ts`, public and PRE; what leaves the device,
+`src/shared/lib/failures/*.test.ts`; the mail, `tests/functions/failure-mail.test.ts`.

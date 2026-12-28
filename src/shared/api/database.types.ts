@@ -26,6 +26,7 @@ import type { PushFunctions } from './push-functions'
 import type { ShowFunctions } from './show-functions'
 import type { CheatFunctions } from './cheat-functions'
 import type { StashFunctions } from './stash-functions'
+import type { FailureFunctions } from './failure-functions'
 import type {
   CampaignRollSignalsTable,
   CampaignRollsTable,
@@ -214,6 +215,7 @@ type PublicDatabase = Omit<GeneratedDatabase, 'public'> & {
       ShowFunctions &
       CheatFunctions &
       StashFunctions &
+      FailureFunctions &
       CampaignSettingsFunctions & {
         list_my_invitations: Omit<Functions['list_my_invitations'], 'Returns'> & {
           Returns: (Functions['list_my_invitations']['Returns'][number] & {

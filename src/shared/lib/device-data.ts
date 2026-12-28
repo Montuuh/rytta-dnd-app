@@ -14,7 +14,7 @@ const localPrefixes = [
   'rytta.loot.',
 ]
 /** Goes with the rest, but nobody typed it: signing out does not ask about it. */
-const quietPrefixes = ['rytta.show.marks.']
+const quietPrefixes = ['rytta.show.marks.', 'rytta.failures']
 const databases = ['rytta-live-notes']
 
 /**

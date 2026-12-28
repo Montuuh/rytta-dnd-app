@@ -392,6 +392,43 @@ html[data-aside='narrow'] .workspace > main {
   padding-inline: 12px;
   font-weight: 600;
 }
+/* RYT-276: failures that wait for whoever runs Rytta, on their own button and in its menu. */
+.profile-trigger-btn {
+  position: relative;
+  overflow: visible;
+}
+.profile-failures {
+  /* On the corner, outside the silhouette. */
+  position: absolute;
+  inset-block-start: -0.4em;
+  inset-inline-end: -0.4em;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  min-width: 1.5em;
+  height: 1.5em;
+  padding: 0 0.35em;
+  border-radius: var(--r-round);
+  background: var(--metal-body);
+  color: var(--metal-ink);
+  font-size: var(--fs-tag);
+  font-variant-numeric: lining-nums tabular-nums;
+  font-weight: 700;
+  line-height: 1;
+  box-shadow: 0 0 0 1px var(--metal-edge);
+}
+.profile-failures[data-inline] {
+  position: static;
+  min-width: 1.8em;
+  height: 1.8em;
+}
+@media (min-width: 36.01em) {
+  /* Beside the word, which the narrow header does not show. */
+  .profile-label + .profile-failures {
+    position: static;
+    margin-inline-start: 8px;
+  }
+}
 .nav-tabs-row {
   border-top: 1px solid var(--app-border);
   background: var(--app-bg);
@@ -607,6 +644,8 @@ main h3 {
 }
 .fatal-error {
   max-width: none;
+  /* It stands outside the frame that gives the page its face. */
+  font-family: 'Inter Variable', Inter, ui-sans-serif, system-ui, sans-serif;
   box-sizing: border-box;
   background: var(--app-bg);
   min-height: 100dvh;
@@ -630,6 +669,44 @@ main h3 {
 }
 .fatal-error p {
   max-width: 30rem;
+}
+.fatal-error h1:focus {
+  outline: none;
+}
+/* RYT-276: what became of the report, and the words that go with it. */
+.fatal-error-sent {
+  font-weight: 600;
+}
+/* In the line, so that it stays by the first word when the text takes two. */
+.fatal-error-sent > svg {
+  margin-inline-end: 8px;
+  vertical-align: -0.25em;
+}
+.fatal-error-sent[data-state='sent'] {
+  color: var(--success);
+}
+.fatal-error-words {
+  display: grid;
+  gap: 8px;
+  width: min(30rem, 100%);
+  margin-top: 10px;
+  padding-top: 20px;
+  border-top: 1px solid var(--hairline);
+  text-align: start;
+}
+.fatal-error-words label {
+  font-weight: 600;
+}
+.fatal-error-words textarea {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 10px 12px;
+  font: inherit;
+  font-size: var(--fs-body);
+  resize: vertical;
+}
+.fatal-error-words .btn {
+  justify-self: start;
 }
 .mantine-Menu-item {
   min-height: 44px;

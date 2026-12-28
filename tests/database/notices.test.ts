@@ -258,7 +258,14 @@ describe.each(schemas)('who can do what in %s', (s) => {
       [s, priv(s)],
     )
     expect(reaching).toEqual(
-      ['push_pair', 'push_renew_keys', 'push_store_sender_keys', 'push_wake'].map((fn) => ({
+      [
+        // RYT-276: the mail about failures leaves the same way.
+        'failure_mail_wake',
+        'push_pair',
+        'push_renew_keys',
+        'push_store_sender_keys',
+        'push_wake',
+      ].map((fn) => ({
         fn,
         prosecdef: true,
       })),

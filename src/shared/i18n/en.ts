@@ -58,6 +58,7 @@ import { nextSessionEn } from './next-session-en'
 import { noticesEn } from './notices-en'
 import { cartEn } from './cart-en'
 import { stashEn } from './stash-en'
+import { failuresEn } from './failures-en'
 import { showingEn } from './showing-en'
 import { cheatEn } from './cheat-en'
 import { cheatPartyEn } from './cheat-party-en'
@@ -76,6 +77,7 @@ export const en = {
   ...noticesEn,
   ...stashEn,
   ...cartEn,
+  ...failuresEn,
   ...showingEn,
   ...cheatEn,
   ...cheatPartyEn,
@@ -185,7 +187,6 @@ export const en = {
   'campaigns.unavailable': 'Campaigns unavailable',
   'error.signIn': 'Sign-in is required. Authentication screens are planned in RYT-001.',
   'error.campaigns': 'Campaigns could not be loaded. Check your connection and campaign access.',
-  'error.title': 'The companion could not open',
   'error.help': 'Reload the page. If it keeps failing, go back to the start and try again.',
   'error.home': 'Go to the start',
   'error.reload': 'Reload',

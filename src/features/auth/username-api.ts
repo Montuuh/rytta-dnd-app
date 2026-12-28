@@ -31,7 +31,13 @@ export function useUsernameAvailability(candidate: string | null) {
   const { state } = useAuth()
   const userId = state.user?.id
   return useQuery({
-    queryKey: ['private', userId ?? 'none', 'username-available', candidate?.toLowerCase()],
+    // What is being typed goes in an object: a failure names a reading by the words of its key (RYT-276).
+    queryKey: [
+      'private',
+      userId ?? 'none',
+      'username-available',
+      { candidate: candidate?.toLowerCase() },
+    ],
     queryFn: async ({ signal }) => (await repository()).available(candidate!, signal),
     enabled: Boolean(userId && candidate),
     staleTime: 15_000,

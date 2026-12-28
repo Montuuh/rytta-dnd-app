@@ -5,6 +5,10 @@
   padding-inline: 12px;
   white-space: nowrap;
 }
+/* At a large text on a phone the word still fits its line. */
+.admin-title {
+  font-size: min(var(--mantine-h1-font-size), 12cqi);
+}
 .admin-summary-title {
   scroll-margin-top: 80px;
 }
@@ -95,4 +99,81 @@
 .admin-banner-text {
   flex: 1 1 12rem;
   min-width: 0;
+}
+
+/* RYT-276: what failed on people's devices, and what they tell. */
+.admin-tab-count {
+  color: var(--danger);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.admin-failure-face[data-look='open'] {
+  color: var(--danger);
+}
+.admin-failure-face[data-look='told'] {
+  color: var(--mark);
+}
+.admin-failure-face[data-look='resolved'] {
+  color: var(--success);
+}
+/* The day stays whole when the line breaks. */
+.admin-failure-when {
+  white-space: nowrap;
+}
+/* What is told may be long: the list shows its start, its page all of it. */
+.rows-name.admin-failure-name {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+.admin-failure-notes {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.admin-failure-notes blockquote,
+.admin-failure-told {
+  margin: 0;
+  font-family: var(--font-title);
+  font-size: var(--fs-17);
+  font-style: italic;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+.admin-failure-code {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-2);
+  background: var(--hollow);
+  font-size: var(--fs-13);
+}
+.admin-failure-code code {
+  overflow-wrap: anywhere;
+}
+.admin-failure-code summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.admin-failure-code summary::-webkit-details-marker {
+  display: none;
+}
+.admin-failure-code summary svg {
+  transition: rotate var(--press) ease;
+}
+.admin-failure-code [open] > summary svg {
+  rotate: 90deg;
+}
+.admin-failure-code pre {
+  margin: 0;
+  overflow-x: auto;
 }

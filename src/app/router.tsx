@@ -327,6 +327,19 @@ function OpenFromNotice() {
 /** RYT-160: the title of an offline section of a kept campaign, as its document title. */
 const shellTitle = (pathname: string) => documentTitleKey({ pathname, live: true, signedIn: true })
 
+/** RYT-276: a failure names its screen as the screen names itself. */
+function AdminRoute() {
+  const { t } = useTranslation()
+  return (
+    <AdminPage
+      placeTitle={(place) => {
+        const key = shellTitle(place)
+        return key && t(key)
+      }}
+    />
+  )
+}
+
 export function AppRouter() {
   const { state } = useAuth()
   const live = config.VITE_DATA_MODE === 'supabase'
@@ -505,7 +518,7 @@ export function AppRouter() {
                   {/* RYT-093: the content library, for editor accounts (the database decides). */}
                   {live && (
                     <>
-                      <Route path="admin" element={<AdminPage />} />
+                      <Route path="admin" element={<AdminRoute />} />
                       <Route path="library" element={<LibraryPage />} />
                       <Route path="library/:packId" element={<LibraryPage />} />
                       <Route path="library/:packId/:kind" element={<LibraryPage />} />

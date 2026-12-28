@@ -59,3 +59,11 @@ verify_jwt = false
 
 [functions.push-pre]
 verify_jwt = false
+
+# RYT-276 (ADR 084): the mail about new failures. The database wakes it as it does the notice
+# sender, with the same wake token in `x-rytta-push`, compared by its first RPC.
+[functions.failure-mail]
+verify_jwt = false
+
+[functions.failure-mail-pre]
+verify_jwt = false

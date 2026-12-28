@@ -8238,6 +8238,39 @@
       ],
       "validation": ["npm run check", "chronicles browser specs", "UI review"],
       "evidence": ["docs/evidence/RYT-274/validation.md"]
+    },
+    {
+      "id": "RYT-276",
+      "title": "What fails on a person's device reaches the owner: reports by themselves, a place to tell a problem, a page to read them and a mail",
+      "priority": "P1",
+      "owner": "frontend",
+      "status": "review",
+      "dependsOn": ["RYT-153", "RYT-264"],
+      "sources": [
+        "The owner on 28 December 2026: \"sigue con el siguiente punto débil\", the third of the list of 27 December (nobody learns of a failure unless a Player tells it).",
+        "Launch audit of 17 November 2026, operations gap 4 (docs/evidence/launch-audit/audit-scale-env.md): the error boundary's place for reports was empty.",
+        "docs/evidence/RYT-276/design.md: the owner's answers F1 to F7 of 28 December 2026."
+      ],
+      "scope": "Failures of the application in production and PRE: screens that break, code and data errors, answers of the server that are not a refusal, files that are missing; a sheet to tell a problem; a tab for super admins; a mail about each new failure; the privacy policy. Non-goals: an outside service, usage analytics, what breaks before the application starts, failures of the MCP server and of the media Worker.",
+      "acceptance": [
+        "A screen that breaks sends its report by itself, says so, and takes what the person was doing; without a connection the report waits on the device and leaves later.",
+        "A refusal of the game, a lost connection and a tab older than the last version are not reported; a server error, data that is not understood and an error of the code are.",
+        "Nothing that somebody writes in the game, an email, a table code or an id leaves in a report, except what the person writes about the problem on purpose.",
+        "Anybody signed in tells a problem from the profile menu.",
+        "A super admin sees each failure once, with how many times, to whom and where, copies its report and marks it as resolved; it opens again when it happens on a newer build. Nobody else reads anything.",
+        "A number on the super admin's profile says how many are open, and a mail that names nobody tells of a new one, five a day at most.",
+        "Deleting an account deletes its reports, the export has them, and all go after 90 days.",
+        "390px and 820px, both schemes and languages, 150% text, keyboard and axe clean; UI review passes."
+      ],
+      "validation": [
+        "npm run check",
+        "browser suite",
+        "denial tests in public and PRE",
+        "security review",
+        "UI review",
+        "a failure caused on purpose in PRE read in Administración"
+      ],
+      "evidence": ["docs/evidence/RYT-276/design.md", "docs/evidence/RYT-276/validation.md"]
     }
   ]
 }

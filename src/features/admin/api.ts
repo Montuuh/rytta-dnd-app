@@ -4,6 +4,7 @@ import { config } from '@/shared/lib/config'
 import type { AiLimits } from './domain/ai'
 import {
   checkAiConnection,
+  countFailures,
   enterCampaign,
   exitCampaign,
   findAccount,
@@ -11,10 +12,13 @@ import {
   loadAiMonth,
   loadAudit,
   loadCampaigns,
+  loadFailure,
+  loadFailures,
   loadFavourites,
   loadStatus,
   loadSummary,
   loadUsage,
+  resolveFailure,
   setAiAccess,
   setAiCredit,
   setAiLimits,
@@ -142,4 +146,37 @@ export function useAiChanges() {
     }),
     check: useMutation({ mutationFn: checkAiConnection, onSettled: refresh }),
   }
+}
+
+/** RYT-276: how many failures are open, for the mark on a super admin's own button. */
+export function useOpenFailures(admin: boolean) {
+  const { state } = useAuth()
+  const userId = state.user?.id ?? ''
+  return useQuery({
+    queryKey: [...root(userId), 'failures', 'count'],
+    queryFn: ({ signal }) => countFailures(signal),
+    staleTime: 60_000,
+    refetchInterval: 5 * 60_000,
+    enabled: admin && !!state.user,
+  })
+}
+export const adminFailuresQuery = (userId: string) =>
+  queryOptions({
+    queryKey: [...root(userId), 'failures', 'list'],
+    queryFn: ({ signal }) => loadFailures(signal),
+  })
+export const adminFailureQuery = (userId: string, id: string) =>
+  queryOptions({
+    queryKey: [...root(userId), 'failures', 'one', id],
+    queryFn: ({ signal }) => loadFailure(id, signal),
+  })
+export function useResolveFailure() {
+  const client = useQueryClient()
+  const { state } = useAuth()
+  return useMutation({
+    mutationFn: ({ id, resolved }: { id: string; resolved: boolean }) =>
+      resolveFailure(id, resolved),
+    onSettled: () =>
+      client.invalidateQueries({ queryKey: [...root(state.user?.id ?? ''), 'failures'] }),
+  })
 }

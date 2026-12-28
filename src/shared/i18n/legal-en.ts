@@ -38,8 +38,10 @@ export const legalEn = {
     'The images and audio you upload for creatures, items, shops and tabletop scenes.',
   'legal.privacy.collect.l5':
     'What a DM shows their players: texts, pictures and photos, to whom and whether they opened them. What they do not keep is deleted after 30 days.',
+  'legal.privacy.collect.l6':
+    'Failures of the application: which screen or action failed, the technical error, the version, the kind of device and browser, the time, your account and the open campaign. It does not include what you write in your games or your images. If you tell us about a problem, we also keep that text.',
   'legal.privacy.collect.p2':
-    'This data is used only to sign you in, show your campaigns to the people you play with and keep your game. It is not sold and not used for advertising.',
+    'This data is used only to sign you in, show your campaigns to the people you play with, keep your game and repair what fails. It is not sold and not used for advertising.',
   'legal.privacy.collect.p3':
     'The owner also counts, in aggregate, how many campaigns start playing and come back each week, to learn whether Rytta is useful. These counts do not identify anyone or any campaign.',
 
@@ -70,7 +72,7 @@ export const legalEn = {
 
   'legal.privacy.retention.title': 'How long we keep it',
   'legal.privacy.retention.p1':
-    'Your data is kept while your account exists, so your campaigns stay available. When you delete your account from Settings, your profile, your memberships and the campaigns where you are the only member are removed, with their images. In shared campaigns the history stays without your name and your characters return to the campaign pool. Database backups are deleted as they expire.',
+    'Your data is kept while your account exists, so your campaigns stay available. When you delete your account from Settings, your profile, your memberships and the campaigns where you are the only member are removed, with their images. In shared campaigns the history stays without your name and your characters return to the campaign pool. Failure reports are deleted after 90 days, and yours also when you delete your account. Database backups are deleted as they expire.',
 
   'legal.privacy.rights.title': 'Your rights',
   'legal.privacy.rights.p1':

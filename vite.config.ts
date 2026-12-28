@@ -227,6 +227,9 @@ export default defineConfig(({ mode, command }) => {
     // loaded only when a definition is opened. App chunks stay far below this limit.
     build: {
       chunkSizeWarningLimit: 600,
+      // RYT-276: the source is public. The maps are beside the files and no file names them, so only
+      // whoever reads the trace of a failure downloads one (scripts/failures/trace.mjs).
+      sourcemap: 'hidden',
       rollupOptions: {
         output: {
           // RYT-117: the interface catalogues are one lazy chunk per language; a stable name

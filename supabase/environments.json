@@ -1,5 +1,6 @@
 {
   "projectRef": "ekscdsmniukuxqjixapu",
+  "testProjectRef": "lynyorwnfpzhvlyjqqxr",
   "productionSchema": "public",
   "developmentSchema": "pre",
   "developmentPrivateSchema": "pre_private"

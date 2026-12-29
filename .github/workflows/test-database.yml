@@ -1,0 +1,76 @@
+name: Test database
+# RYT-116. Every change of the database is tried here before production has it: the whole history from
+# nothing, then what the test project lacks, and both must end the same (docs/deployment.md, "Environments").
+# The repository is public: this log can be read by anybody. The test project holds invented data only.
+on:
+  push:
+    branches: [next, test-database]
+    paths:
+      - 'supabase/migrations/**'
+      - 'supabase/seed/**'
+      - 'scripts/test-database/**'
+      - '.github/workflows/test-database.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: test-database
+  cancel-in-progress: false
+env:
+  # postgres:17.12, never older than the server's version.
+  POSTGRES: postgres@sha256:00bac32e99d4924150fa2a55aa5ae7ef0cea493b04f9484af55219ca20152a57
+  CLI: https://github.com/supabase/cli/releases/download/v3.8.0/supabase_3.8.0_linux_amd64.tar.gz
+  CLI_SHA256: 2400039a779e802bd6b347e153162b6bc22e9961d160e3fabe14d032a9dffc96
+  LOCAL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: The address is the test project's
+        env:
+          TEST_DB_URL: ${{ secrets.STAGING_DB_URL }}
+        run: |
+          test=$(jq -r .testProjectRef supabase/environments.json)
+          production=$(jq -r .projectRef supabase/environments.json)
+          [ -n "$TEST_DB_URL" ] || { echo "::error::STAGING_DB_URL is not set"; exit 1; }
+          case "$TEST_DB_URL" in *"$production"*) echo "::error::STAGING_DB_URL is production's"; exit 1 ;; esac
+          case "$TEST_DB_URL" in *"$test"*) ;; *) echo "::error::STAGING_DB_URL is not the test project's"; exit 1 ;; esac
+          echo "PROJECT=$test" >>"$GITHUB_ENV"
+      - name: Start an empty Supabase database
+        run: |
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/cli.tar.gz" "$CLI"
+          echo "$CLI_SHA256  $RUNNER_TEMP/cli.tar.gz" | sha256sum --check --quiet
+          mkdir -p "$RUNNER_TEMP/cli" "$RUNNER_TEMP/local/supabase"
+          tar -xzf "$RUNNER_TEMP/cli.tar.gz" -C "$RUNNER_TEMP/cli"
+          printf 'project_id = "rehearsal"\n[db]\nport = 54322\nmajor_version = 17\n' >"$RUNNER_TEMP/local/supabase/config.toml"
+          docker pull --quiet "$POSTGRES" >/dev/null
+          "$RUNNER_TEMP/cli/supabase" --workdir "$RUNNER_TEMP/local" db start
+      - name: Replay every migration from nothing
+        run: |
+          docker run --rm --network host -v "$PWD:/repo:ro" "$POSTGRES" \
+            bash /repo/scripts/test-database/migrate.sh "$LOCAL" "$PROJECT"
+      - name: Apply what the test project lacks
+        env:
+          TEST_DB_URL: ${{ secrets.STAGING_DB_URL }}
+        run: |
+          docker run --rm --network host -e TEST_DB_URL -v "$PWD:/repo:ro" "$POSTGRES" \
+            bash -c 'bash /repo/scripts/test-database/migrate.sh "$TEST_DB_URL" "$0"' "$PROJECT"
+      - name: Both are the same
+        env:
+          TEST_DB_URL: ${{ secrets.STAGING_DB_URL }}
+        run: |
+          shape() { docker run --rm --network host -e DB -v "$PWD:/repo:ro" "$POSTGRES" \
+            bash -c 'psql "$DB" -Xq -v ON_ERROR_STOP=1 -f /repo/scripts/test-database/shape.sql'; }
+          DB=$LOCAL shape >"$RUNNER_TEMP/replayed.txt"
+          DB=$TEST_DB_URL shape >"$RUNNER_TEMP/hosted.txt"
+          wc -l <"$RUNNER_TEMP/replayed.txt"
+          if ! diff "$RUNNER_TEMP/replayed.txt" "$RUNNER_TEMP/hosted.txt" >"$RUNNER_TEMP/diff.txt"; then
+            echo "::error::The test project is not what the migrations make"
+            sed -E 's/^< /only replayed: /; s/^> /only hosted: /' "$RUNNER_TEMP/diff.txt" | grep '^only' | head -80
+            exit 1
+          fi
+          echo "SAME: every table, function, policy, grant, job and bucket"

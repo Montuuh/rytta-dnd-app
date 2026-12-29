@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""RYT-066/068: turn the painted art the author made with ChatGPT into the pictures Rytta ships.
+"""RYT-066/068: turn the author's painted art into the pictures Rytta ships.
 
 Reads the catalogue (scripts/sprites/catalogue.py) and every picture of it saved under
 art/sprites/source/ (docs/sprite-art.md). Rejected rows (catalogue.REJECTED) are skipped.
@@ -22,6 +22,8 @@ Map art (RYT-068), read by the painter (src/features/tabletop/ui/painter.ts):
   in public/tabletop/textures/{floors,walls}/<slug>.webp;
 - effects: the same tiles with transparency (painted on black: the light is the opacity; on white:
   the shade is), in public/tabletop/textures/effects/<slug>.webp, for spell areas;
+- doors: the leaves of the two door sheets, each closed and lying flat with its hinge at the left, in
+  public/tabletop/doors/<leaf>.webp (RYT-284);
 - decals: each sheet of 9 cut into a 3 x 3 atlas of DECAL pixel cells, public/tabletop/decals/<slug>.webp.
 
 It then writes src/features/tabletop/ui/prop-pictures.ts and map-art.ts (the lists the app reads),
@@ -30,6 +32,9 @@ and the catalogue again with these pictures marked imported.
 Run: python scripts/sprites/import_sheets.py            (writes the pictures and the lists)
      python scripts/sprites/import_sheets.py --inspect  (prints what it finds, writes nothing)
      python scripts/sprites/import_sheets.py --props    (props only; --art for map art only)
+     python scripts/sprites/import_sheets.py --only=props/door-1.png,floors/moss.png
+                                                         (cuts only those sheets and keeps every other picture
+                                                         as it is; the whole import takes a long while)
      python scripts/sprites/import_sheets.py --thumbs   (only the tiles' thumbnails, from the tiles)
 """
 
@@ -38,6 +43,7 @@ from __future__ import annotations
 import math
 import os
 import random
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -52,6 +58,7 @@ SOURCE = ROOT / "art/sprites/source"
 OUT = ROOT / "public/tabletop/props"
 TEXTURES = ROOT / "public/tabletop/textures"
 DECALS = ROOT / "public/tabletop/decals"
+DOORS = ROOT / "public/tabletop/doors"
 LIST = ROOT / "src/features/tabletop/ui/prop-pictures.ts"
 ART_LIST = ROOT / "src/features/tabletop/ui/map-art.ts"
 
@@ -67,6 +74,13 @@ GLOW = 0.28  # halo strength, as propSprite's glow() call
 ALPHA_LO, ALPHA_HI = 16, 248  # below: dropped; above: opaque (the sheets' bodies sit at 250-253)
 STEP = 4  # the mask used to find props is the sheet divided by this
 TILE = 512  # pixels of a 4 x 4 square tile: 128 a square, above the 64-96 maps are painted at
+DOOR = 256  # pixels along a door leaf
+DOOR_PAD, DOOR_HEIGHT = 0.08, 0.6  # margin at each end and height of its picture, in leaf lengths
+# The sheets draw the leaves a ninth as deep as they are long; in a wall band they read at a sixth.
+DOOR_DEPTH = {"barricade": 1.0, "iron": 2.1}
+DOOR_DEPTH_ELSE = 1.6
+# Iron hangs over ash and obsidian, as dark as itself: its picture is lifted to worn, warm metal.
+DOOR_LIGHT = {"iron": (1.95, 1.75, 1.6)}
 DECAL = 160  # pixels of a decal cell (a decal is at most one square)
 WEBP = dict(format="WEBP", method=6)
 
@@ -307,7 +321,8 @@ def run_body(pic: Image.Image, run: dict, width: int, length: int) -> Image.Imag
     return out
 
 
-def halo(size: tuple[int, int], centre: tuple[float, float], radius: float, back: float | None) -> Image.Image:
+def halo(size: tuple[int, int], centre: tuple[float, float], radius: float, back: float | None,
+         cool: bool = False) -> Image.Image:
     """The warm halo of glow() in ui/sprites.ts: stops at 0, 0.45 and 1 of the radius, dithered so its
     faint edge does not band. With `back` (the y of a wall prop's back edge) it stops at the wall."""
     w, h = size
@@ -316,6 +331,8 @@ def halo(size: tuple[int, int], centre: tuple[float, float], radius: float, back
     noise = random.Random(7)
     fade = 0.12 * PX
     stops = [(0, (255, 196, 110), GLOW), (0.45, (255, 160, 70), GLOW * 0.45), (1, (255, 140, 60), 0)]
+    if cool:
+        stops = [(0, (160, 210, 255), GLOW), (0.45, (100, 165, 245), GLOW * 0.45), (1, (80, 140, 235), 0)]
     x0, x1 = max(0, int(centre[0] - radius)), min(w, int(centre[0] + radius) + 1)
     y0, y1 = max(0, int(centre[1] - radius)), min(h, int(centre[1] + radius) + 1)
     for y in range(y0, y1):
@@ -341,7 +358,7 @@ def compose(body: Image.Image, w: int, h: int, item: dict, pad: float) -> Image.
     if item.get("halo"):
         centre = ((pad + w / 2) * PX, (pad + h / 2) * PX)
         back = (pad + INSET) * PX if item.get("anchor") == "back" else None
-        canvas.alpha_composite(halo(size, centre, (max(w, h) / 2 + pad) * PX, back))
+        canvas.alpha_composite(halo(size, centre, (max(w, h) / 2 + pad) * PX, back, bool(item.get("cool"))))
     x = (pad + w / 2) * PX - body.width / 2
     y = (pad + INSET) * PX if item.get("anchor") == "back" else (pad + h / 2) * PX - body.height / 2
     at = (round(x), round(y))
@@ -382,56 +399,70 @@ def options(prop: str, extra: dict) -> dict:
     }
 
 
-def import_props(rows: list, inspect: bool) -> list[str]:
+def import_props(rows: list, inspect: bool, only: set[str] | None = None) -> list[str]:
     # prop -> size -> fitted pictures, in catalogue order.
-    pictures: dict[str, dict[tuple[int, int], list[tuple[Image.Image, float | None]]]] = {}
+    pictures: dict[str, dict[tuple[int, int], list[tuple[Image.Image | None, dict]]]] = {}
     specs: dict[str, dict] = {}
     for row in rows:
+        if row.file.startswith("props/door-"):
+            continue  # not library props: import_doors
+        kept = only is not None and row.file not in only  # its pictures stay as they are
         if row.category == "prop":
-            image = clean(Image.open(ROOT / row.path))
+            image = None if kept else clean(Image.open(ROOT / row.path))
             entries = row.props
         elif row.file == "effects/magic-circles.png":
-            image = clean(on_black(Image.open(ROOT / row.path)))
+            image = None if kept else clean(on_black(Image.open(ROOT / row.path)))
             hints = [(0.25, 0.25), (0.75, 0.25), (0.25, 0.75), (0.75, 0.75)]
             entries = [("magic-circle", at, {}) for at in hints]
         else:
             continue
-        crops = locate(image, [{"prop": prop, "at": at} for prop, at, _ in entries], row.file)
+        crops = ([None] * len(entries) if image is None
+                 else locate(image, [{"prop": prop, "at": at} for prop, at, _ in entries], row.file))
         for (prop, _, extra), pic in zip(entries, crops):
             if extra.get("skip"):
                 continue
             item = options(prop, extra)
             if inspect:
+                if pic is None:
+                    continue
                 print(f"{row.file}: {prop} {pic.size} sizes {item['sizes']}")
                 continue
             specs.setdefault(prop, {k: v for k, v in item.items() if k not in ("sizes", "run")})
             for w, h in item["sizes"]:
                 # Fitted with this sheet's own extras; the board mirrors and turns it for more variety.
                 # Each picture keeps its own halo: an unlit torch casts no light (UI review RYT-068 round 14).
-                pictures.setdefault(prop, {}).setdefault((w, h), []).append((fitted(pic, w, h, item), item.get("halo")))
+                pictures.setdefault(prop, {}).setdefault((w, h), []).append(
+                    (None if pic is None else fitted(pic, w, h, item), {"halo": item.get("halo"), "cool": item.get("cool")}))
     if inspect:
         return []
     OUT.mkdir(parents=True, exist_ok=True)
-    for old in OUT.glob("*.webp"):
-        old.unlink()
+    if only is None:
+        for old in OUT.glob("*.webp"):
+            old.unlink()
     files: list[str] = []
     listing = {}
     for prop, by_size in sorted(pictures.items()):
         item = specs[prop]
         pad = max(PAD, item.get("halo", 0))
         for (w, h), bodies in sorted(by_size.items()):
-            for v, (body, halo) in enumerate(bodies):
+            for v, (body, light) in enumerate(bodies):
                 path = OUT / f"{prop}-{v}-{w}x{h}.webp"
-                compose(body, w, h, {**item, "halo": halo}, pad).save(path, quality=86, **WEBP)
+                if body is not None:
+                    compose(body, w, h, {**item, **light}, pad).save(path, quality=86, **WEBP)
+                elif not path.exists():
+                    raise SystemExit(f"{path.name} is missing: import its sheet as well")
                 files.append(path.name)
         listing[prop] = {
             "sizes": {f"{w}x{h}": len(b) for (w, h), b in sorted(by_size.items())},
             "pad": pad,
             "spin": bool(item.get("spin")),
         }
+    for old in OUT.glob("*.webp"):
+        if old.name not in files:
+            old.unlink()
     lines = [
         "// Generated by scripts/sprites/import_sheets.py from the catalogue (scripts/sprites/catalogue.py);",
-        "// do not edit by hand. RYT-066: painted props the author made with ChatGPT (docs/sprite-art.md).",
+        "// do not edit by hand. RYT-066: the author's painted props (docs/sprite-art.md).",
         "",
         "export interface PropPicture {",
         "  /** Pictures per size in squares (`${w}x${h}`, as drawn before any turn). */",
@@ -488,13 +519,55 @@ def tone(im: Image.Image) -> str:
     return f"#{r:02x}{g:02x}{b:02x}"
 
 
-def import_art(rows: list, inspect: bool) -> list[str]:
+def import_doors(rows: list, inspect: bool) -> list[str]:
+    """The door leaves: each fitted to one length, a little deeper than painted, with its contact shadow."""
+    crops: list[Image.Image] = []
+    for row in sorted((r for r in rows if r.file.startswith("props/door-")), key=lambda r: r.file):
+        items = [{"prop": prop, "at": at} for prop, at, _ in row.props]
+        crops += locate(clean(Image.open(ROOT / row.path)), items, row.file)
+    names = catalogue.DOOR_LEAVES[: len(crops)]
+    if inspect:
+        print("doors:", dict(zip(names, (c.size for c in crops))))
+        return names
+    DOORS.mkdir(parents=True, exist_ok=True)
+    size = (round(DOOR * (1 + DOOR_PAD * 2)), round(DOOR * DOOR_HEIGHT))
+    for name, pic in zip(names, crops):
+        body = resize(pic, DOOR, pic.height * DOOR / pic.width * DOOR_DEPTH.get(name, DOOR_DEPTH_ELSE))
+        if name in DOOR_LIGHT:
+            *rgb, a = body.split()
+            rgb = [c.point(lambda v, k=k: min(255, round(v * k))) for c, k in zip(rgb, DOOR_LIGHT[name])]
+            body = Image.merge("RGBA", (*rgb, a))
+        at = (round(DOOR * DOOR_PAD), (size[1] - body.height) // 2)
+        shade = Image.new("L", size)
+        shade.paste(body.getchannel("A"), at)
+        shade = shade.filter(ImageFilter.GaussianBlur(DOOR * 0.03)).point(lambda v: round(v * SHADOW_OPACITY))
+        canvas = Image.merge("RGBA", (*(Image.new("L", size),) * 3, shade))
+        canvas.alpha_composite(body, at)
+        canvas.save(DOORS / f"{name}.webp", quality=88, **WEBP)
+    return names
+
+
+def recorded(name: str) -> dict:
+    """What the app's list already says of a kind of map art (map-art.ts)."""
+    text = ART_LIST.read_text(encoding="utf-8")
+    body = re.search(rf"export const {name} = \{{(.*?)\}} as const", text, re.S)
+    pairs = re.findall(r"'?([\w-]+)'?: (?:'([^']*)'|(\d+))", body.group(1)) if body else []
+    return {k: v if v else int(n) for k, v, n in pairs}
+
+
+def import_art(rows: list, inspect: bool, only: set[str] | None = None) -> list[str]:
     floors: dict[str, str] = {}
     walls: dict[str, str] = {}
     effects: dict[str, str] = {}
     decals: dict[str, int] = {}
+    redo_doors = only is None or any(f.startswith("props/door-") for f in only)
+    doors = import_doors(rows, inspect) if redo_doors else [n for n in catalogue.DOOR_LEAVES if (DOORS / f"{n}.webp").exists()]
+    if only is not None:
+        floors, walls, effects, decals = (recorded(f"{kind}Art") for kind in ("floor", "wall", "effect", "decal"))
     band = TILE // 24
     for row in rows:
+        if only is not None and row.file not in only:
+            continue
         slug = Path(row.file).stem
         src = ROOT / row.path
         if row.category in ("floor", "wall"):
@@ -554,7 +627,7 @@ def import_art(rows: list, inspect: bool) -> list[str]:
 
     lines = [
         "// Generated by scripts/sprites/import_sheets.py from the catalogue (scripts/sprites/catalogue.py);",
-        "// do not edit by hand. RYT-068: painted map art the author made with ChatGPT (docs/sprite-art.md).",
+        "// do not edit by hand. RYT-068: the author's painted map art (docs/sprite-art.md).",
         "",
         "/** Pixels of a texture tile; every tile covers 4 × 4 squares. */",
         f"export const tilePixels = {TILE}",
@@ -565,6 +638,13 @@ def import_art(rows: list, inspect: bool) -> list[str]:
         *record("wallArt", "Wall tiles (public/tabletop/textures/walls) and their average colour.", walls),
         *record("effectArt", "Spell effect tiles with transparency (public/tabletop/textures/effects).", effects),
         *record("decalArt", "Decal atlases (public/tabletop/decals) and how many cells each holds.", decals),
+        "/** Door leaves (public/tabletop/doors): the hinge at the left, the leaf from end to end. */",
+        f"export const doorArt = {doors!r} as const",
+        "/** Margin at each end of a leaf's picture, and the picture's height, in leaf lengths. */",
+        f"export const doorPad = {DOOR_PAD}",
+        f"export const doorHeight = {DOOR_HEIGHT}",
+        "",
+        "export type DoorArt = (typeof doorArt)[number]",
         "export type FloorArt = keyof typeof floorArt",
         "export type WallArt = keyof typeof wallArt",
         "export type EffectArt = keyof typeof effectArt",
@@ -597,12 +677,16 @@ def main() -> None:
     inspect = "--inspect" in sys.argv
     only_props, only_art = "--props" in sys.argv, "--art" in sys.argv
     rows = [r for r in catalogue.build_rows() if (ROOT / r.path).exists() and r.file not in catalogue.REJECTED]
+    asked = next((a.split("=", 1)[1] for a in sys.argv if a.startswith("--only=")), None)
+    only = {f.strip() for f in asked.split(",") if f.strip()} if asked is not None else None
+    if only is not None and (only - {r.file for r in rows} or not only):
+        raise SystemExit(f"No such sheet, or not saved yet: {', '.join(sorted(only - {r.file for r in rows})) or '(none)'}")
     written: list[str] = []
     if not only_art:
-        written += import_props(rows, inspect)
+        written += import_props(rows, inspect, only)
     if not only_props:
-        written += import_art(rows, inspect)
-        if not inspect:
+        written += import_art(rows, inspect, only)
+        if not inspect and (only is None or any(f.startswith(("floors/", "walls/")) for f in only)):
             thumbnails()
     if inspect:
         return

@@ -157,6 +157,8 @@ export const sceneSchema = z.object({
   recipe: recipeSchema.nullable().optional(),
   /** The generated look (ink or painted), for everyone; the recipe stays DM-only. */
   look: z.string().max(20).nullable().optional(),
+  /** RYT-284: a generated map's kind and theme, for everyone, so its doors match the place. */
+  setting: z.object({ kind: z.string(), theme: z.string().nullable() }).nullable().optional(),
 })
 export type Scene = z.infer<typeof sceneSchema>
 

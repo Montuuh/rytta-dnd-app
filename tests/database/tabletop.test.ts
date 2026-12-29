@@ -250,6 +250,8 @@ describe('RYT-055 tabletop', () => {
       expect(view.scene).not.toHaveProperty('recipe')
       // RYT-064: the look (ink or painted) reaches the table; the seed does not.
       expect(view.scene).toHaveProperty('look', 'ink')
+      // RYT-284: its kind and theme only from a map the generator made (map-and-fight.test.ts).
+      expect(view.scene).toHaveProperty('setting', null)
       // Compare whole values, not a substring of the JSON: ids and timestamps may hold "4242".
       const leaves: unknown[] = []
       const collect = (value: unknown): void => {

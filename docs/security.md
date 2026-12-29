@@ -1352,3 +1352,6 @@ grants of `get_tabletop`, `change_tabletop_fog` and `set_tabletop_live` stay as 
 - `restore` in `change_tabletop_fog` goes through the checks of any other fog change: the DM of the campaign only,
   and the same limits on the shapes.
 - `sits` of a door says how deep in the wall it stands. The picture of the map already shows it.
+- `setting` of a scene (RYT-284, `20270310120000_map_setting.sql`) gives Players and the table the kind and theme of a
+  generated map, for its doors. Only the generator's own words go out; the seed, the secrets switch, the rooms and
+  anything else in the recipe stay with the DM.

@@ -134,8 +134,10 @@ switch (command) {
       const runner = SETS[set].import
       const group = targets.filter((r) => r.set === set)
       if (runner) {
-        console.log(`> ${runner.join(' ')}`)
-        const run = spawnSync(runner[0], runner.slice(1), { cwd: ROOT, stdio: 'inherit' })
+        const args = runner.slice(1)
+        if (SETS[set].only) args.push(SETS[set].only(group.map((r) => r.path)))
+        console.log(`> ${[runner[0], ...args].join(' ')}`)
+        const run = spawnSync(runner[0], args, { cwd: ROOT, stdio: 'inherit' })
         if (run.status !== 0)
           throw new Error(`${set} import failed (exit ${run.status}); nothing marked imported`)
       } else

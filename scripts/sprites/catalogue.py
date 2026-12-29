@@ -842,6 +842,10 @@ EFFECTS = [
     ("grease", "multiply", "slick dark oily puddles"),
 ]
 
+# RYT-284: the leaves of props/door-1.png and door-2.png, in the order of the sheets. They are not props of the
+# library: the board draws them for its doors (public/tabletop/doors, src/features/tabletop/ui/materials.ts).
+DOOR_LEAVES = ["oak", "planks", "stone", "iron", "bronze", "walnut", "rotten", "barricade"]
+
 MAGIC_CIRCLES = [
     "a summoning circle of interlocking rings drawn by hand in pale blue-white chalk, uneven and smudged",
     "a protective circle with radiating lines inlaid in dull old brass, worn by footsteps",
@@ -901,24 +905,17 @@ def decal_above(slug: str) -> str:
 OBJECT_EXTRAS: dict[tuple[str, int], dict] = {
     # The unlit torch casts no light: no warm halo around it (UI review RYT-068 round 14).
     ("props/torch-1.png", 1): {"halo": 0.0},
+    ("props/brazier-1.png", 2): {"halo": 0.0},
+    # Blue embers and the blue flame light their square in their own colour (RYT-284).
+    ("props/torch-1.png", 3): {"cool": True},
+    ("props/brazier-1.png", 3): {"cool": True},
 }
 
 # Sheets to generate again. The import leaves out the listed objects
 # of a sheet (None: the whole sheet, so Rytta draws the prop; an empty set: it keeps the current
 # pictures), and the catalogue shows the sheet as pending with the reason. Example:
 # "props/chest-1.png": ({0, 3}, "Redo top left and bottom right: they read as barrels.")
-# RYT-284 asks for these again; until they arrive the pictures of 2026-11-08 stay.
-_FRONT = "Drawn from the front or at three quarters; the board looks straight down."
-REDO: dict[str, tuple[set[int] | None, str]] = {
-    "props/idol-1.png": (set(), _FRONT),
-    "props/throne-1.png": (set(), _FRONT),
-    "props/lever-1.png": (set(), _FRONT),
-    "props/archery-target-1.png": (set(), _FRONT),
-    "props/tent-1.png": (set(), _FRONT),
-    "props/brazier-1.png": (set(), "Too small in its square: it does not read under a miniature."),
-    "props/torch-1.png": (set(), "Too small in its square: it does not read on the wall."),
-    "effects/magic-circles.png": (set(), "Neon lines beside painted floors: chalk, brass, paint and moss instead."),
-}
+REDO: dict[str, tuple[set[int] | None, str]] = {}
 
 # Pictures that came out wrong, with the reason (none since the shards were redone on 2026-11-08).
 REJECTED: dict[str, str] = {}

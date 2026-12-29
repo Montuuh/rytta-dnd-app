@@ -8376,13 +8376,14 @@
       "title": "Painted doors and top-down replacements for the map objects that do not match",
       "priority": "P2",
       "owner": "fullstack",
-      "status": "planned",
+      "status": "review",
       "dependsOn": ["RYT-283"],
       "sources": [
+        "Owner, 29 December 2026: \"revisa como generar arte, recuerda que tu mismo lo puedes hacer. En mi navegador tienes la sesion de gemini, ahí puedes promptear en modo crear imagen y generar el arte.\"",
         "Owner, 28 December 2026, on the audit of the map and the encounters: \"D1: A · D2: A · D3: A · D4: A · D5: A · D6: A · D7: A · D8: B · D9: A · D10: B\"",
         "Owner, 28 December 2026: \"Generar nuevos sprites si no encajan o no tienen cohesion con los mapas y mejorar las puertas (no encajan nada).\""
       ],
-      "scope": "Ten sheets in the image queue (IMG-744 to IMG-753): two of door leaves, seven of objects drawn from the front or too small, and magic circles without neon. When they arrive: review, import, remove their rows from REDO in scripts/sprites/catalogue.py, and draw DoorShape with the painted leaf of each theme.",
+      "scope": "Ten sheets in the image queue (IMG-744 to IMG-753): two of door leaves, seven of objects drawn from the front or too small, and magic circles without neon. Painted in Gemini on 29 December 2026, reviewed and imported; the board draws each door with the painted leaf of its theme, and get_tabletop sends the kind and theme of a generated map (setting) so the table and Players see the same door.",
       "acceptance": [
         "Every door on a generated map uses a painted leaf of its theme, closed and open.",
         "No object of the library shows its front."
@@ -8393,7 +8394,7 @@
         "Captures of a dungeon, a crypt and a tavern on the table",
         "UI review"
       ],
-      "evidence": []
+      "evidence": ["docs/evidence/RYT-284/validation.md"]
     }
   ]
 }

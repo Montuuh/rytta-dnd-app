@@ -43,7 +43,8 @@ import {
 import { InkFilter, PropDrawing } from './prop-art'
 import { decodePictures, drawnSprite, picturesReady, propSprite, variantOf } from './sprites'
 import { effectArt, type EffectArt } from './map-art'
-import { effectUrl } from './materials'
+import { DoorLeaf } from './door-leaf'
+import { doorJambOf, doorLeafOf, doorUrl, effectUrl } from './materials'
 import { mistSquares, mistTile } from './mist'
 import {
   damageColors,
@@ -130,7 +131,14 @@ export const Board = memo(function Board(props: BoardProps) {
     ...items.filter((i) => i.kind === 'area' || i.kind === 'prop'),
     ...items.filter((i) => i.kind === 'door'),
   ]
-  const art = usePropArt(painted, props.items)
+  // RYT-284: every door of a painted map is the leaf of its place; Players get the theme in `setting`.
+  const made = scene.recipe ?? scene.setting
+  const place = {
+    kind: scene.map_kind === 'generated' ? made?.kind : null,
+    theme: made?.theme as string | null | undefined,
+  }
+  const leaf = painted && !marker ? doorUrl(doorLeafOf({ ...place, ground: scene.ground })) : null
+  const art = usePropArt(painted, props.items, leaf)
   // Pictures of props without a line drawing are printed in ink on ink maps (RYT-068).
   const ink = `ink${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
   const tokens = items.filter((i): i is ItemOf<'token'> => i.kind === 'token')
@@ -197,6 +205,9 @@ export const Board = memo(function Board(props: BoardProps) {
               item={item}
               mode={mode}
               painted={painted}
+              leafUrl={leaf}
+              jambs={doorJambOf(place)}
+              shown={art}
               marker={marker}
               sits={mode === 'dm' ? doorSits(scene, item) : (item.data.sits ?? 0)}
               selected={chosen(item)}
@@ -601,9 +612,10 @@ const drawnSize = (item: ItemOf<'prop'>): [number, number] =>
  * first load the props appear together (up to 1.5 s) instead of one by one; afterwards new pictures
  * simply load.
  */
-function usePropArt(painted: boolean, items: readonly Item[]) {
+function usePropArt(painted: boolean, items: readonly Item[], leaf: string | null) {
   const urls = useMemo(() => {
     const set = new Set<string>()
+    if (leaf && items.some((item) => item.kind === 'door')) set.add(leaf)
     for (const item of items) {
       if (item.kind !== 'prop' || (!painted && hasDrawing(item.data.prop))) continue
       const [w, h] = drawnSize(item)
@@ -611,7 +623,7 @@ function usePropArt(painted: boolean, items: readonly Item[]) {
       if (sprite?.picture) set.add(sprite.url)
     }
     return [...set]
-  }, [painted, items])
+  }, [painted, items, leaf])
   const [shown, setShown] = useState(() => picturesReady(urls))
   useEffect(() => {
     if (shown) return
@@ -747,13 +759,16 @@ function PropShape({
 
 /**
  * A door from above, inside the wall it closes (RYT-283): the threshold, two jambs as deep as the wall in
- * its own shade, and a leaf of dark oak with iron across it. Open, the leaf stands into the room, never
- * over the passage.
+ * its own shade, and the painted leaf of its place (RYT-284; drawn in oak on ink maps, or when the picture
+ * fails). Open, the leaf stands into the room, never over the passage.
  */
 function DoorShape({
   item,
   mode,
   painted,
+  leafUrl,
+  jambs,
+  shown,
   marker,
   sits,
   selected,
@@ -764,6 +779,11 @@ function DoorShape({
   item: ItemOf<'door'>
   mode: BoardMode
   painted: boolean
+  /** The painted leaf, or null where doors are drawn. */
+  leafUrl: string | null
+  /** The colour of its jambs. */
+  jambs: string
+  shown: boolean
   marker: boolean
   /** How far into the wall it stands (domain/geometry.ts). */
   sits: number
@@ -773,6 +793,7 @@ function DoorShape({
   onActivate?: BoardProps['onItemActivate']
 }) {
   const { t } = useTranslation()
+  const [failed, setFailed] = useState<string | null>(null)
   const length = item.w
   const state = item.data.state
   const secret = mode === 'dm' && item.data.secret
@@ -790,7 +811,9 @@ function DoorShape({
   const swing = deep < 0 ? 1 : -1
   const half = length / 2
   const jamb = 0.09
-  const leaf = length - jamb * 2
+  // From a square and a half on, a door has two leaves that meet in the middle.
+  const hinges = length >= 1.5 ? [-1, 1] : [-1]
+  const leaf = (length - jamb * 2) / hinges.length
   const thin = painted ? 0.2 : 0.16
   const wood = painted ? '#754e2e' : '#a06c3c'
   const dark = '#1c130b'
@@ -883,8 +906,16 @@ function DoorShape({
                 y={-0.19}
                 width={jamb + 0.03}
                 height={0.38}
-                fill="#8d8578"
-                opacity={0.7}
+                fill={jambs}
+              />
+              {/* Lit a little, so a dark wall's jambs still stand out of the threshold. */}
+              <rect
+                x={side < 0 ? -half - 0.03 : half - jamb}
+                y={-0.19}
+                width={jamb + 0.03}
+                height={0.38}
+                fill="#fff"
+                opacity={0.14}
               />
               <path
                 d={`M ${side * (half - jamb)} -0.19 V 0.19`}
@@ -924,13 +955,28 @@ function DoorShape({
         />
       ) : (
         (!marker || state === 'open') && (
-          <g
-            className="tt-door-leaf"
-            transform={`translate(${-half + jamb} 0) rotate(${state === 'open' ? swing * 82 : 0})`}
-          >
-            {oak}
+          <>
+            {hinges.map((side) => (
+              <g key={side} transform={`translate(${side * (half - jamb)} 0) scale(${-side} 1)`}>
+                <g
+                  className="tt-door-leaf"
+                  transform={`rotate(${state === 'open' ? swing * 82 : 0})`}
+                >
+                  {leafUrl && leafUrl !== failed ? (
+                    <DoorLeaf
+                      url={leafUrl}
+                      length={leaf}
+                      shown={shown}
+                      onError={() => setFailed(leafUrl)}
+                    />
+                  ) : (
+                    oak
+                  )}
+                </g>
+              </g>
+            ))}
             {state === 'locked' && (
-              <g transform={`translate(${leaf * 0.62} 0)`}>
+              <g transform={`translate(${hinges.length > 1 ? 0 : -half + jamb + leaf * 0.62} 0)`}>
                 <rect
                   x={-0.075}
                   y={-0.055}
@@ -949,7 +995,7 @@ function DoorShape({
                 />
               </g>
             )}
-          </g>
+          </>
         )
       )}
       {marker && state === 'locked' && (

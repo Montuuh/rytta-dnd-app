@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-28T14:51:02.355Z",
+  "updatedAt": "2026-12-29T07:44:51.946Z",
   "batches": [
     {
       "id": "basic-items-pilot",
@@ -52392,7 +52392,7 @@
       "ticket": "RYT-284",
       "batch": "map-doors",
       "purpose": "Door leaves of the battle maps: today they are drawn in code and there is no painted door.",
-      "status": "pending",
+      "status": "imported",
       "prompt": "Create a square (1:1) sprite sheet of 4 different door leaves for a fantasy tabletop RPG battle map. Each one is a separate object on a footprint of one 5-foot square (1.5 m); at that scale a closed door leaf is as wide as its square and about a quarter as deep: a long, thin, horizontal bar.\nLayout: a 2 by 2 arrangement, one object in the middle of each quarter of the image. All of them at the same scale, each alone in its own space with wide empty space around it; nothing touches, overlaps or crosses into its neighbour's space. Do not draw a grid.\nEach door is shut and lies horizontally, seen from directly above, so only the top edge of its thickness is visible: a long narrow bar. The hinge is at its left end and a small iron ring handle sticks out a little from both long sides near its right end.\n- Top left: an old dark oak door bound with two black iron bands.\n- Top right: a plain tavern door of three light brown planks.\n- Bottom left: a heavy grey stone slab door with a chipped edge.\n- Bottom right: an iron portcullis: a thick iron rail with the round tops of its bars in a row.\nSeen from directly above, each one shows only the narrow top edge of the door as a long horizontal bar, with the bands crossing it; never the face of the door, never an arch, a frame or a wall.",
       "aspect": "1:1",
       "minSide": 1024,
@@ -52405,10 +52405,59 @@
         "Each material reads at a glance beside the others.",
         "Transparent background, thin dark outline, same muted palette as the shipped props; no cast shadow and no glow outside the objects."
       ],
-      "notes": "",
+      "notes": "Painted in Gemini (create image) on 2026-12-29 from this prompt, shortened to one line; on flat magenta instead of a transparent background, taken out by scripts/art-queue/from_download.py.",
       "createdAt": "2026-12-28T14:51:02.354Z",
-      "updatedAt": "2026-12-28T14:51:02.354Z",
-      "attempts": []
+      "updatedAt": "2026-12-29T07:44:51.946Z",
+      "attempts": [
+        {
+          "n": 1,
+          "prompt": "Create a square (1:1) sprite sheet of 4 different door leaves for a fantasy tabletop RPG battle map. Each one is a separate object on a footprint of one 5-foot square (1.5 m); at that scale a closed door leaf is as wide as its square and about a quarter as deep: a long, thin, horizontal bar.\nLayout: a 2 by 2 arrangement, one object in the middle of each quarter of the image. All of them at the same scale, each alone in its own space with wide empty space around it; nothing touches, overlaps or crosses into its neighbour's space. Do not draw a grid.\nEach door is shut and lies horizontally, seen from directly above, so only the top edge of its thickness is visible: a long narrow bar. The hinge is at its left end and a small iron ring handle sticks out a little from both long sides near its right end.\n- Top left: an old dark oak door bound with two black iron bands.\n- Top right: a plain tavern door of three light brown planks.\n- Bottom left: a heavy grey stone slab door with a chipped edge.\n- Bottom right: an iron portcullis: a thick iron rail with the round tops of its bars in a row.\nSeen from directly above, each one shows only the narrow top edge of the door as a long horizontal bar, with the bands crossing it; never the face of the door, never an arch, a frame or a wall.",
+          "savedAt": "2026-12-29T07:26:55.794Z",
+          "source": "cli",
+          "sha256": "f94c10dea616ebd4ddd286c89d5abc5356acf7147d60d25e7cf6eea05ee9b38f",
+          "width": 2048,
+          "height": 2048,
+          "provenance": {
+            "c2pa": false,
+            "names": [
+              "Google Gemini"
+            ]
+          },
+          "checks": [
+            {
+              "key": "file",
+              "level": "ok",
+              "message": "PNG."
+            },
+            {
+              "key": "size",
+              "level": "ok",
+              "message": "2048×2048."
+            },
+            {
+              "key": "aspect",
+              "level": "ok",
+              "message": "Proporción 1:1."
+            },
+            {
+              "key": "alpha",
+              "level": "ok",
+              "message": "Fondo transparente (93% de la imagen)."
+            },
+            {
+              "key": "provenance",
+              "level": "ok",
+              "message": "Descarga convertida de Google Gemini."
+            }
+          ],
+          "review": {
+            "verdict": "approved",
+            "reason": "Second attempt in the conversation. Four bars from straight above, no arch or wall. Painted a seventh as deep as long, not a quarter: the import makes them deeper.",
+            "at": "2026-12-29T07:27:17.029Z"
+          }
+        }
+      ],
+      "importedAt": "2026-12-29T07:44:51.933Z"
     },
     {
       "id": "IMG-745",
@@ -52417,7 +52466,7 @@
       "ticket": "RYT-284",
       "batch": "map-doors",
       "purpose": "Door leaves of the battle maps: today they are drawn in code and there is no painted door.",
-      "status": "pending",
+      "status": "imported",
       "prompt": "Create a square (1:1) sprite sheet of 4 different door leaves for a fantasy tabletop RPG battle map. Each one is a separate object on a footprint of one 5-foot square (1.5 m); at that scale a closed door leaf is as wide as its square and about a quarter as deep: a long, thin, horizontal bar.\nLayout: a 2 by 2 arrangement, one object in the middle of each quarter of the image. All of them at the same scale, each alone in its own space with wide empty space around it; nothing touches, overlaps or crosses into its neighbour's space. Do not draw a grid.\nEach door is shut and lies horizontally, seen from directly above, so only the top edge of its thickness is visible: a long narrow bar. The hinge is at its left end and a small iron ring handle sticks out a little from both long sides near its right end.\n- Top left: a bronze temple door with worn green patina.\n- Top right: a noble's door of polished walnut with a thin brass trim.\n- Bottom left: a rotten old door, cracked, with a missing piece in its edge.\n- Bottom right: a barricade of three rough logs lashed with rope.\nSeen from directly above, each one shows only the narrow top edge of the door as a long horizontal bar, with the bands crossing it; never the face of the door, never an arch, a frame or a wall.",
       "aspect": "1:1",
       "minSide": 1024,
@@ -52430,10 +52479,59 @@
         "Each material reads at a glance beside the others.",
         "Transparent background, thin dark outline, same muted palette as the shipped props; no cast shadow and no glow outside the objects."
       ],
-      "notes": "",
+      "notes": "Painted in Gemini (create image) on 2026-12-29 from this prompt, shortened to one line; on flat magenta instead of a transparent background, taken out by scripts/art-queue/from_download.py.",
       "createdAt": "2026-12-28T14:51:02.354Z",
-      "updatedAt": "2026-12-28T14:51:02.354Z",
-      "attempts": []
+      "updatedAt": "2026-12-29T07:44:51.946Z",
+      "attempts": [
+        {
+          "n": 1,
+          "prompt": "Create a square (1:1) sprite sheet of 4 different door leaves for a fantasy tabletop RPG battle map. Each one is a separate object on a footprint of one 5-foot square (1.5 m); at that scale a closed door leaf is as wide as its square and about a quarter as deep: a long, thin, horizontal bar.\nLayout: a 2 by 2 arrangement, one object in the middle of each quarter of the image. All of them at the same scale, each alone in its own space with wide empty space around it; nothing touches, overlaps or crosses into its neighbour's space. Do not draw a grid.\nEach door is shut and lies horizontally, seen from directly above, so only the top edge of its thickness is visible: a long narrow bar. The hinge is at its left end and a small iron ring handle sticks out a little from both long sides near its right end.\n- Top left: a bronze temple door with worn green patina.\n- Top right: a noble's door of polished walnut with a thin brass trim.\n- Bottom left: a rotten old door, cracked, with a missing piece in its edge.\n- Bottom right: a barricade of three rough logs lashed with rope.\nSeen from directly above, each one shows only the narrow top edge of the door as a long horizontal bar, with the bands crossing it; never the face of the door, never an arch, a frame or a wall.",
+          "savedAt": "2026-12-29T07:26:56.613Z",
+          "source": "cli",
+          "sha256": "9539ffcfcf595a639dcc90e87051202cf904fc10a414417e7bdc4e35df33942c",
+          "width": 2048,
+          "height": 2048,
+          "provenance": {
+            "c2pa": false,
+            "names": [
+              "Google Gemini"
+            ]
+          },
+          "checks": [
+            {
+              "key": "file",
+              "level": "ok",
+              "message": "PNG."
+            },
+            {
+              "key": "size",
+              "level": "ok",
+              "message": "2048×2048."
+            },
+            {
+              "key": "aspect",
+              "level": "ok",
+              "message": "Proporción 1:1."
+            },
+            {
+              "key": "alpha",
+              "level": "ok",
+              "message": "Fondo transparente (92% de la imagen)."
+            },
+            {
+              "key": "provenance",
+              "level": "ok",
+              "message": "Descarga convertida de Google Gemini."
+            }
+          ],
+          "review": {
+            "verdict": "approved",
+            "reason": "Four bars in the same style as the first sheet; the barricade is thicker, as asked. Same depth note as IMG-744.",
+            "at": "2026-12-29T07:27:18.941Z"
+          }
+        }
+      ],
+      "importedAt": "2026-12-29T07:44:51.946Z"
     },
     {
       "id": "IMG-746",
@@ -52442,7 +52540,7 @@
       "ticket": "RYT-284",
       "batch": "map-props-top-down",
       "purpose": "Replaces the shipped sheet: Too small in its square: it does not read under a miniature.",
-      "status": "pending",
+      "status": "imported",
       "prompt": "Create a square (1:1) sprite sheet of 4 different braziers for a fantasy tabletop RPG battle map. Each one is a separate object on a footprint of one 5-foot square (1.5 m); at that scale a brazier takes most of its square.\nLayout: a 2 by 2 arrangement, one object in the middle of each quarter of the image. All of them at the same scale, each alone in its own space with wide empty space around it; nothing touches, overlaps or crosses into its neighbour's space. Do not draw a grid.\n- Top left: a wide round iron bowl full of glowing orange coals.\n- Top right: a square bronze bowl with three stubby feet showing past its rim, full of embers.\n- Bottom left: a wide iron bowl with cold grey coals and ash.\n- Bottom right: a stone bowl of pale blue embers.",
       "aspect": "1:1",
       "minSide": 1024,
@@ -52454,10 +52552,59 @@
         "Each bowl fills most of its quarter; coals are a glowing bed, no upright flames.",
         "Transparent background, thin dark outline, same muted palette as the shipped props; no cast shadow and no glow outside the objects."
       ],
-      "notes": "",
+      "notes": "Painted in Gemini (create image) on 2026-12-29 from this prompt, shortened to one line; on flat magenta instead of a transparent background, taken out by scripts/art-queue/from_download.py.",
       "createdAt": "2026-12-28T14:51:02.354Z",
-      "updatedAt": "2026-12-28T14:51:02.354Z",
-      "attempts": []
+      "updatedAt": "2026-12-29T07:44:51.946Z",
+      "attempts": [
+        {
+          "n": 1,
+          "prompt": "Create a square (1:1) sprite sheet of 4 different braziers for a fantasy tabletop RPG battle map. Each one is a separate object on a footprint of one 5-foot square (1.5 m); at that scale a brazier takes most of its square.\nLayout: a 2 by 2 arrangement, one object in the middle of each quarter of the image. All of them at the same scale, each alone in its own space with wide empty space around it; nothing touches, overlaps or crosses into its neighbour's space. Do not draw a grid.\n- Top left: a wide round iron bowl full of glowing orange coals.\n- Top right: a square bronze bowl with three stubby feet showing past its rim, full of embers.\n- Bottom left: a wide iron bowl with cold grey coals and ash.\n- Bottom right: a stone bowl of pale blue embers.",
+          "savedAt": "2026-12-29T07:26:57.278Z",
+          "source": "cli",
+          "sha256": "b396b7c6da856493b1f4019c5003de9d985fdf5d39663827fd3210d2869457a0",
+          "width": 2048,
+          "height": 2048,
+          "provenance": {
+            "c2pa": false,
+            "names": [
+              "Google Gemini"
+            ]
+          },
+          "checks": [
+            {
+              "key": "file",
+              "level": "ok",
+              "message": "PNG."
+            },
+            {
+              "key": "size",
+              "level": "ok",
+              "message": "2048×2048."
+            },
+            {
+              "key": "aspect",
+              "level": "ok",
+              "message": "Proporción 1:1."
+            },
+            {
+              "key": "alpha",
+              "level": "ok",
+              "message": "Fondo transparente (53% de la imagen)."
+            },
+            {
+              "key": "provenance",
+              "level": "ok",
+              "message": "Descarga convertida de Google Gemini."
+            }
+          ],
+          "review": {
+            "verdict": "approved",
+            "reason": "Bowls from straight above that fill their quarter; coals as a bed, no flames.",
+            "at": "2026-12-29T07:27:21.228Z"
+          }
+        }
+      ],
+      "importedAt": "2026-12-29T07:44:51.946Z"
     },
     {
       "id": "IMG-747",
@@ -52466,7 +52613,7 @@
       "ticket": "RYT-284",
       "batch": "map-props-top-down",
       "purpose": "Replaces the shipped sheet: Too small in its square: it does not read on the wall.",
-      "status": "pending",
+      "status": "imported",
       "prompt": "Create a square (1:1) sprite sheet of 4 different wall torches for a fantasy tabletop RPG battle map. Each one is a separate object on a footprint of one 5-foot square (1.5 m); at that scale a torch and its bracket take about three quarters of its square, against the wall.\nLayout: a 2 by 2 arrangement, one object in the middle of each quarter of the image. All of them at the same scale, each alone in its own space with wide empty space around it; nothing touches, overlaps or crosses into its neighbour's space. Do not draw a grid.\nEach one stands against a wall, seen from directly above: its back runs along the top edge of its space and its front is only the bottom edge of its outline; its front face is not visible.\n- Top left: an iron wall sconce with a burning torch.\n- Top right: an unlit torch in a sconce.\n- Bottom left: a lantern on a wall hook.\n- Bottom right: a torch with a blue flame.\nSeen from directly above, each one shows only the iron bracket as a small plate on the edge that touches the wall, and the flame as a round bright core with embers; never an upright tongue of fire or a bracket seen from the front.",
       "aspect": "1:1",
       "minSide": 1024,
@@ -52478,10 +52625,59 @@
         "Each one fills about three quarters of its space.",
         "Transparent background, thin dark outline, same muted palette as the shipped props; no cast shadow and no glow outside the objects."
       ],
-      "notes": "",
+      "notes": "Painted in Gemini (create image) on 2026-12-29 from this prompt, shortened to one line; on flat magenta instead of a transparent background, taken out by scripts/art-queue/from_download.py.",
       "createdAt": "2026-12-28T14:51:02.354Z",
-      "updatedAt": "2026-12-28T14:51:02.354Z",
-      "attempts": []
+      "updatedAt": "2026-12-29T07:44:51.946Z",
+      "attempts": [
+        {
+          "n": 1,
+          "prompt": "Create a square (1:1) sprite sheet of 4 different wall torches for a fantasy tabletop RPG battle map. Each one is a separate object on a footprint of one 5-foot square (1.5 m); at that scale a torch and its bracket take about three quarters of its square, against the wall.\nLayout: a 2 by 2 arrangement, one object in the middle of each quarter of the image. All of them at the same scale, each alone in its own space with wide empty space around it; nothing touches, overlaps or crosses into its neighbour's space. Do not draw a grid.\nEach one stands against a wall, seen from directly above: its back runs along the top edge of its space and its front is only the bottom edge of its outline; its front face is not visible.\n- Top left: an iron wall sconce with a burning torch.\n- Top right: an unlit torch in a sconce.\n- Bottom left: a lantern on a wall hook.\n- Bottom right: a torch with a blue flame.\nSeen from directly above, each one shows only the iron bracket as a small plate on the edge that touches the wall, and the flame as a round bright core with embers; never an upright tongue of fire or a bracket seen from the front.",
+          "savedAt": "2026-12-29T07:26:57.995Z",
+          "source": "cli",
+          "sha256": "c7711518b60b9c673130ba43f8f3adc41180ddca9b9b20aa05c903c011371b50",
+          "width": 2048,
+          "height": 2048,
+          "provenance": {
+            "c2pa": false,
+            "names": [
+              "Google Gemini"
+            ]
+          },
+          "checks": [
+            {
+              "key": "file",
+              "level": "ok",
+              "message": "PNG."
+            },
+            {
+              "key": "size",
+              "level": "ok",
+              "message": "2048×2048."
+            },
+            {
+              "key": "aspect",
+              "level": "ok",
+              "message": "Proporción 1:1."
+            },
+            {
+              "key": "alpha",
+              "level": "ok",
+              "message": "Fondo transparente (76% de la imagen)."
+            },
+            {
+              "key": "provenance",
+              "level": "ok",
+              "message": "Descarga convertida de Google Gemini."
+            }
+          ],
+          "review": {
+            "verdict": "approved",
+            "reason": "Plate on the wall, arm and round core. The lantern shows a little of its glass.",
+            "at": "2026-12-29T07:27:23.540Z"
+          }
+        }
+      ],
+      "importedAt": "2026-12-29T07:44:51.946Z"
     },
     {
       "id": "IMG-748",
@@ -52490,7 +52686,7 @@
       "ticket": "RYT-284",
       "batch": "map-props-top-down",
       "purpose": "Replaces the shipped sheet: Drawn from the front or at three quarters; the board looks straight down.",
-      "status": "pending",
+      "status": "imported",
       "prompt": "Create a square (1:1) sprite sheet of 4 different wall levers for a fantasy tabletop RPG battle map. Each one is a separate object on a footprint of one 5-foot square (1.5 m); at that scale a lever takes about three quarters of its square, against the wall.\nLayout: a 2 by 2 arrangement, one object in the middle of each quarter of the image. All of them at the same scale, each alone in its own space with wide empty space around it; nothing touches, overlaps or crosses into its neighbour's space. Do not draw a grid.\nEach one stands against a wall, seen from directly above: its back runs along the top edge of its space and its front is only the bottom edge of its outline; its front face is not visible.\n- Top left: a long iron lever with a round knob, tilted to the left, on a square iron plate.\n- Top right: the same iron lever tilted to the right.\n- Bottom left: a thick wooden lever with a leather grip, on a stone block.\n- Bottom right: a loop of iron chain with a wooden handle, lying on a stone block.",
       "aspect": "1:1",
       "minSide": 1024,
@@ -52502,10 +52698,59 @@
         "The first two differ clearly in which side they lean to.",
         "Transparent background, thin dark outline, same muted palette as the shipped props; no cast shadow and no glow outside the objects."
       ],
-      "notes": "",
+      "notes": "Painted in Gemini (create image) on 2026-12-29 from this prompt, shortened to one line; on flat magenta instead of a transparent background, taken out by scripts/art-queue/from_download.py.",
       "createdAt": "2026-12-28T14:51:02.354Z",
-      "updatedAt": "2026-12-28T14:51:02.354Z",
-      "attempts": []
+      "updatedAt": "2026-12-29T07:44:51.946Z",
+      "attempts": [
+        {
+          "n": 1,
+          "prompt": "Create a square (1:1) sprite sheet of 4 different wall levers for a fantasy tabletop RPG battle map. Each one is a separate object on a footprint of one 5-foot square (1.5 m); at that scale a lever takes about three quarters of its square, against the wall.\nLayout: a 2 by 2 arrangement, one object in the middle of each quarter of the image. All of them at the same scale, each alone in its own space with wide empty space around it; nothing touches, overlaps or crosses into its neighbour's space. Do not draw a grid.\nEach one stands against a wall, seen from directly above: its back runs along the top edge of its space and its front is only the bottom edge of its outline; its front face is not visible.\n- Top left: a long iron lever with a round knob, tilted to the left, on a square iron plate.\n- Top right: the same iron lever tilted to the right.\n- Bottom left: a thick wooden lever with a leather grip, on a stone block.\n- Bottom right: a loop of iron chain with a wooden handle, lying on a stone block.",
+          "savedAt": "2026-12-29T07:26:59.588Z",
+          "source": "cli",
+          "sha256": "0efeea8c6f8d696b14de5f128306f1508061376e66734ce2864f6c048794c644",
+          "width": 2048,
+          "height": 2048,
+          "provenance": {
+            "c2pa": false,
+            "names": [
+              "Google Gemini"
+            ]
+          },
+          "checks": [
+            {
+              "key": "file",
+              "level": "ok",
+              "message": "PNG."
+            },
+            {
+              "key": "size",
+              "level": "ok",
+              "message": "2048×2048."
+            },
+            {
+              "key": "aspect",
+              "level": "ok",
+              "message": "Proporción 1:1."
+            },
+            {
+              "key": "alpha",
+              "level": "ok",
+              "message": "Fondo transparente (58% de la imagen)."
+            },
+            {
+              "key": "provenance",
+              "level": "ok",
+              "message": "Descarga convertida de Google Gemini."
+            }
+          ],
+          "review": {
+            "verdict": "approved",
+            "reason": "Plates from above; the first two lean to opposite sides. A faint shadow of the arm on its own plate.",
+            "at": "2026-12-29T07:27:25.726Z"
+          }
+        }
+      ],
+      "importedAt": "2026-12-29T07:44:51.946Z"
     },
     {
       "id": "IMG-749",
@@ -52514,7 +52759,7 @@
       "ticket": "RYT-284",
       "batch": "map-props-top-down",
       "purpose": "Replaces the shipped sheet: Drawn from the front or at three quarters; the board looks straight down.",
-      "status": "pending",
+      "status": "imported",
       "prompt": "Create a square (1:1) sprite sheet of 4 different idols for a fantasy tabletop RPG battle map. Each one is a separate object on a footprint of one 5-foot square (1.5 m); at that scale an idol takes about two thirds of its square.\nLayout: a 2 by 2 arrangement, one object in the middle of each quarter of the image. All of them at the same scale, each alone in its own space with wide empty space around it; nothing touches, overlaps or crosses into its neighbour's space. Do not draw a grid.\nEach idol faces the bottom of the image, seen from directly above: the top of its head and its shoulders, never its face.\n- Top left: a squat grey stone idol: a round plinth, and on it a wide oval of shoulders with the round crown of the head at its centre.\n- Top right: a golden idol: a square stone plinth, and on it golden shoulders and the round crown of a head with a thin crown rim.\n- Bottom left: a wooden totem: a round carved trunk seen end-on, with concentric growth rings and four stubby painted wings around it.\n- Bottom right: a horned idol: a dark round plinth, a round crown of the head and two horns curving outward to the sides.\nSeen from directly above, each one shows only the top of the head and the shoulders on the plinth; never the face.",
       "aspect": "1:1",
       "minSide": 1024,
@@ -52526,10 +52771,59 @@
         "The four outlines differ from each other.",
         "Transparent background, thin dark outline, same muted palette as the shipped props; no cast shadow and no glow outside the objects."
       ],
-      "notes": "",
+      "notes": "Painted in Gemini (create image) on 2026-12-29 from this prompt, shortened to one line; on flat magenta instead of a transparent background, taken out by scripts/art-queue/from_download.py.",
       "createdAt": "2026-12-28T14:51:02.355Z",
-      "updatedAt": "2026-12-28T14:51:02.355Z",
-      "attempts": []
+      "updatedAt": "2026-12-29T07:44:51.946Z",
+      "attempts": [
+        {
+          "n": 1,
+          "prompt": "Create a square (1:1) sprite sheet of 4 different idols for a fantasy tabletop RPG battle map. Each one is a separate object on a footprint of one 5-foot square (1.5 m); at that scale an idol takes about two thirds of its square.\nLayout: a 2 by 2 arrangement, one object in the middle of each quarter of the image. All of them at the same scale, each alone in its own space with wide empty space around it; nothing touches, overlaps or crosses into its neighbour's space. Do not draw a grid.\nEach idol faces the bottom of the image, seen from directly above: the top of its head and its shoulders, never its face.\n- Top left: a squat grey stone idol: a round plinth, and on it a wide oval of shoulders with the round crown of the head at its centre.\n- Top right: a golden idol: a square stone plinth, and on it golden shoulders and the round crown of a head with a thin crown rim.\n- Bottom left: a wooden totem: a round carved trunk seen end-on, with concentric growth rings and four stubby painted wings around it.\n- Bottom right: a horned idol: a dark round plinth, a round crown of the head and two horns curving outward to the sides.\nSeen from directly above, each one shows only the top of the head and the shoulders on the plinth; never the face.",
+          "savedAt": "2026-12-29T07:27:01.336Z",
+          "source": "cli",
+          "sha256": "876c9e3370894e29608bf1d32f176adf2314b58906e968d48a37bc7bad78ba69",
+          "width": 2048,
+          "height": 2048,
+          "provenance": {
+            "c2pa": false,
+            "names": [
+              "Google Gemini"
+            ]
+          },
+          "checks": [
+            {
+              "key": "file",
+              "level": "ok",
+              "message": "PNG."
+            },
+            {
+              "key": "size",
+              "level": "ok",
+              "message": "2048×2048."
+            },
+            {
+              "key": "aspect",
+              "level": "ok",
+              "message": "Proporción 1:1."
+            },
+            {
+              "key": "alpha",
+              "level": "ok",
+              "message": "Fondo transparente (55% de la imagen)."
+            },
+            {
+              "key": "provenance",
+              "level": "ok",
+              "message": "Descarga convertida de Google Gemini."
+            }
+          ],
+          "review": {
+            "verdict": "approved",
+            "reason": "Second attempt: domes and shoulders only, no faces; four different outlines.",
+            "at": "2026-12-29T07:27:27.738Z"
+          }
+        }
+      ],
+      "importedAt": "2026-12-29T07:44:51.946Z"
     },
     {
       "id": "IMG-750",
@@ -52538,7 +52832,7 @@
       "ticket": "RYT-284",
       "batch": "map-props-top-down",
       "purpose": "Replaces the shipped sheet: Drawn from the front or at three quarters; the board looks straight down.",
-      "status": "pending",
+      "status": "imported",
       "prompt": "Create a square (1:1) sprite sheet of 4 different thrones for a fantasy tabletop RPG battle map. Each one is a separate object on a footprint of one 5-foot square (1.5 m); at that scale a throne nearly fills its square.\nLayout: a 2 by 2 arrangement, one object in the middle of each quarter of the image. All of them at the same scale, each alone in its own space with wide empty space around it; nothing touches, overlaps or crosses into its neighbour's space. Do not draw a grid.\nEach throne is seen from directly above: the high back is a thick top rail along the top edge, the seat cushion and the armrests below it.\n- Top left: a gilded throne: a square red seat cushion between two golden armrests, a golden bar along the top edge.\n- Top right: a stone throne: a square worn seat between two thick stone armrests, a stone bar along the top edge.\n- Bottom left: a throne of bones: a hide seat between two armrests of long bones, a row of antlers along the top edge.\n- Bottom right: a chieftain's seat of dark wood with a fur on the seat, two plank armrests and a carved bar along the top edge.\nSeen from directly above, each one shows only the seat cushion, the armrests and the top of the high back; never the back seen from the front.",
       "aspect": "1:1",
       "minSide": 1024,
@@ -52550,10 +52844,59 @@
         "Each back is a bar along the top edge.",
         "Transparent background, thin dark outline, same muted palette as the shipped props; no cast shadow and no glow outside the objects."
       ],
-      "notes": "",
+      "notes": "Painted in Gemini (create image) on 2026-12-29 from this prompt, shortened to one line; on flat magenta instead of a transparent background, taken out by scripts/art-queue/from_download.py.",
       "createdAt": "2026-12-28T14:51:02.355Z",
-      "updatedAt": "2026-12-28T14:51:02.355Z",
-      "attempts": []
+      "updatedAt": "2026-12-29T07:44:51.946Z",
+      "attempts": [
+        {
+          "n": 1,
+          "prompt": "Create a square (1:1) sprite sheet of 4 different thrones for a fantasy tabletop RPG battle map. Each one is a separate object on a footprint of one 5-foot square (1.5 m); at that scale a throne nearly fills its square.\nLayout: a 2 by 2 arrangement, one object in the middle of each quarter of the image. All of them at the same scale, each alone in its own space with wide empty space around it; nothing touches, overlaps or crosses into its neighbour's space. Do not draw a grid.\nEach throne is seen from directly above: the high back is a thick top rail along the top edge, the seat cushion and the armrests below it.\n- Top left: a gilded throne: a square red seat cushion between two golden armrests, a golden bar along the top edge.\n- Top right: a stone throne: a square worn seat between two thick stone armrests, a stone bar along the top edge.\n- Bottom left: a throne of bones: a hide seat between two armrests of long bones, a row of antlers along the top edge.\n- Bottom right: a chieftain's seat of dark wood with a fur on the seat, two plank armrests and a carved bar along the top edge.\nSeen from directly above, each one shows only the seat cushion, the armrests and the top of the high back; never the back seen from the front.",
+          "savedAt": "2026-12-29T07:27:04.117Z",
+          "source": "cli",
+          "sha256": "3ac3c85ac9e7d29d75fda0ecd0f26feab8f98d266ddf8a7ec88d219433cd97ea",
+          "width": 2048,
+          "height": 2048,
+          "provenance": {
+            "c2pa": false,
+            "names": [
+              "Google Gemini"
+            ]
+          },
+          "checks": [
+            {
+              "key": "file",
+              "level": "ok",
+              "message": "PNG."
+            },
+            {
+              "key": "size",
+              "level": "ok",
+              "message": "2048×2048."
+            },
+            {
+              "key": "aspect",
+              "level": "ok",
+              "message": "Proporción 1:1."
+            },
+            {
+              "key": "alpha",
+              "level": "ok",
+              "message": "Fondo transparente (53% de la imagen)."
+            },
+            {
+              "key": "provenance",
+              "level": "ok",
+              "message": "Descarga convertida de Google Gemini."
+            }
+          ],
+          "review": {
+            "verdict": "approved",
+            "reason": "Third attempt: the back is a bar along the top edge and there are no feet. A thin strip of the back still shows under the bar.",
+            "at": "2026-12-29T07:27:29.556Z"
+          }
+        }
+      ],
+      "importedAt": "2026-12-29T07:44:51.946Z"
     },
     {
       "id": "IMG-751",
@@ -52562,7 +52905,7 @@
       "ticket": "RYT-284",
       "batch": "map-props-top-down",
       "purpose": "Replaces the shipped sheet: Drawn from the front or at three quarters; the board looks straight down.",
-      "status": "pending",
+      "status": "imported",
       "prompt": "Create a square (1:1) sprite sheet of 4 different archery targets for a fantasy tabletop RPG battle map. Each one is a separate object on a footprint of one 5-foot square (1.5 m); at that scale a target takes most of its square.\nLayout: a 2 by 2 arrangement, one object in the middle of each quarter of the image. All of them at the same scale, each alone in its own space with wide empty space around it; nothing touches, overlaps or crosses into its neighbour's space. Do not draw a grid.\n- Top left: a straw target standing on edge: a thick horizontal straw bar bound with rope, three arrows sticking out of its bottom side with their fletchings.\n- Top right: a wooden target standing on edge: a horizontal bar of planks between two round posts.\n- Bottom left: a straw bar on a wooden A-frame, whose legs show as two short struts behind it.\n- Bottom right: a worn straw bar losing its straw, with one broken arrow on the ground.\nSeen from directly above, each one shows only the boss standing on its edge as a thick round-ended bar on its stand; never the painted face.",
       "aspect": "1:1",
       "minSide": 1024,
@@ -52573,10 +52916,59 @@
         "Each target is a thick horizontal bar; no round painted face with rings.",
         "Transparent background, thin dark outline, same muted palette as the shipped props; no cast shadow and no glow outside the objects."
       ],
-      "notes": "",
+      "notes": "Painted in Gemini (create image) on 2026-12-29 from this prompt, shortened to one line; on flat magenta instead of a transparent background, taken out by scripts/art-queue/from_download.py.",
       "createdAt": "2026-12-28T14:51:02.355Z",
-      "updatedAt": "2026-12-28T14:51:02.355Z",
-      "attempts": []
+      "updatedAt": "2026-12-29T07:44:51.946Z",
+      "attempts": [
+        {
+          "n": 1,
+          "prompt": "Create a square (1:1) sprite sheet of 4 different archery targets for a fantasy tabletop RPG battle map. Each one is a separate object on a footprint of one 5-foot square (1.5 m); at that scale a target takes most of its square.\nLayout: a 2 by 2 arrangement, one object in the middle of each quarter of the image. All of them at the same scale, each alone in its own space with wide empty space around it; nothing touches, overlaps or crosses into its neighbour's space. Do not draw a grid.\n- Top left: a straw target standing on edge: a thick horizontal straw bar bound with rope, three arrows sticking out of its bottom side with their fletchings.\n- Top right: a wooden target standing on edge: a horizontal bar of planks between two round posts.\n- Bottom left: a straw bar on a wooden A-frame, whose legs show as two short struts behind it.\n- Bottom right: a worn straw bar losing its straw, with one broken arrow on the ground.\nSeen from directly above, each one shows only the boss standing on its edge as a thick round-ended bar on its stand; never the painted face.",
+          "savedAt": "2026-12-29T07:27:06.699Z",
+          "source": "cli",
+          "sha256": "43ff849022a9aa459b79cfa371856b33d5615dbde02633e3246b92ed59f612b3",
+          "width": 2048,
+          "height": 2048,
+          "provenance": {
+            "c2pa": false,
+            "names": [
+              "Google Gemini"
+            ]
+          },
+          "checks": [
+            {
+              "key": "file",
+              "level": "ok",
+              "message": "PNG."
+            },
+            {
+              "key": "size",
+              "level": "ok",
+              "message": "2048×2048."
+            },
+            {
+              "key": "aspect",
+              "level": "ok",
+              "message": "Proporción 1:1."
+            },
+            {
+              "key": "alpha",
+              "level": "ok",
+              "message": "Fondo transparente (81% de la imagen)."
+            },
+            {
+              "key": "provenance",
+              "level": "ok",
+              "message": "Descarga convertida de Google Gemini."
+            }
+          ],
+          "review": {
+            "verdict": "approved",
+            "reason": "Second attempt: thick bars, no painted face; the wooden one redrawn without perspective.",
+            "at": "2026-12-29T07:27:31.398Z"
+          }
+        }
+      ],
+      "importedAt": "2026-12-29T07:44:51.946Z"
     },
     {
       "id": "IMG-752",
@@ -52585,7 +52977,7 @@
       "ticket": "RYT-284",
       "batch": "map-props-top-down",
       "purpose": "Replaces the shipped sheet: Drawn from the front or at three quarters; the board looks straight down.",
-      "status": "pending",
+      "status": "imported",
       "prompt": "Create a square (1:1) sprite sheet of 4 different tents seen from above for a fantasy tabletop RPG battle map. Each one is a separate object on a footprint of 2 by 2 five-foot squares; at that scale a tent fills its 2 by 2 squares.\nLayout: a 2 by 2 arrangement, one object in the middle of each quarter of the image. All of them at the same scale, each alone in its own space with wide empty space around it; nothing touches, overlaps or crosses into its neighbour's space. Do not draw a grid.\nEach tent is seen from directly above: the roof canvas with its ridge line, the entrance only as a flap on the bottom edge.\n- Top left: a cream canvas tent.\n- Top right: a red-and-cream striped tent.\n- Bottom left: a leather hide tent.\n- Bottom right: a collapsed tent.\nSeen from directly above, each one shows only the roof canvas with its ridge line, the guy ropes and the pegs; no walls and no doorway seen from the front.",
       "aspect": "1:1",
       "minSide": 1024,
@@ -52597,10 +52989,59 @@
         "The ridge line runs from top to bottom through the middle of the first three.",
         "Transparent background, thin dark outline, same muted palette as the shipped props; no cast shadow and no glow outside the objects."
       ],
-      "notes": "",
+      "notes": "Painted in Gemini (create image) on 2026-12-29 from this prompt, shortened to one line; on flat magenta instead of a transparent background, taken out by scripts/art-queue/from_download.py.",
       "createdAt": "2026-12-28T14:51:02.355Z",
-      "updatedAt": "2026-12-28T14:51:02.355Z",
-      "attempts": []
+      "updatedAt": "2026-12-29T07:44:51.946Z",
+      "attempts": [
+        {
+          "n": 1,
+          "prompt": "Create a square (1:1) sprite sheet of 4 different tents seen from above for a fantasy tabletop RPG battle map. Each one is a separate object on a footprint of 2 by 2 five-foot squares; at that scale a tent fills its 2 by 2 squares.\nLayout: a 2 by 2 arrangement, one object in the middle of each quarter of the image. All of them at the same scale, each alone in its own space with wide empty space around it; nothing touches, overlaps or crosses into its neighbour's space. Do not draw a grid.\nEach tent is seen from directly above: the roof canvas with its ridge line, the entrance only as a flap on the bottom edge.\n- Top left: a cream canvas tent.\n- Top right: a red-and-cream striped tent.\n- Bottom left: a leather hide tent.\n- Bottom right: a collapsed tent.\nSeen from directly above, each one shows only the roof canvas with its ridge line, the guy ropes and the pegs; no walls and no doorway seen from the front.",
+          "savedAt": "2026-12-29T07:27:11.743Z",
+          "source": "cli",
+          "sha256": "cad07155cc2baf306788078b56886ecabdc46a1ba0d8b533a4a56a5a30e08a0f",
+          "width": 2048,
+          "height": 2048,
+          "provenance": {
+            "c2pa": false,
+            "names": [
+              "Google Gemini"
+            ]
+          },
+          "checks": [
+            {
+              "key": "file",
+              "level": "ok",
+              "message": "PNG."
+            },
+            {
+              "key": "size",
+              "level": "ok",
+              "message": "2048×2048."
+            },
+            {
+              "key": "aspect",
+              "level": "ok",
+              "message": "Proporción 1:1."
+            },
+            {
+              "key": "alpha",
+              "level": "ok",
+              "message": "Fondo transparente (55% de la imagen)."
+            },
+            {
+              "key": "provenance",
+              "level": "ok",
+              "message": "Descarga convertida de Google Gemini."
+            }
+          ],
+          "review": {
+            "verdict": "approved",
+            "reason": "Second attempt: roofs with a vertical ridge and no opening. A narrow strip of the front canvas is left at the bottom edge.",
+            "at": "2026-12-29T07:27:33.299Z"
+          }
+        }
+      ],
+      "importedAt": "2026-12-29T07:44:51.946Z"
     },
     {
       "id": "IMG-753",
@@ -52609,7 +53050,7 @@
       "ticket": "RYT-284",
       "batch": "map-circles",
       "purpose": "Replaces the shipped sheet: Neon lines beside painted floors: chalk, brass, paint and moss instead.",
-      "status": "pending",
+      "status": "imported",
       "prompt": "Create a square (1:1) sheet of 4 different magic circles for a fantasy tabletop RPG battle map, each 2 by 2 five-foot squares, seen from directly above. Layout: a 2 by 2 arrangement, one in the middle of each quarter of the image, with empty space around each.\n- Top left: a summoning circle of interlocking rings drawn by hand in pale blue-white chalk, uneven and smudged.\n- Top right: a protective circle with radiating lines inlaid in dull old brass, worn by footsteps.\n- Bottom left: a ritual circle painted with a brush in dark dried red, with drips and gaps, ringed by small round spots of melted wax.\n- Bottom right: a druidic circle of moss, small leaves and thin vines growing in rings.",
       "aspect": "1:1",
       "minSide": 1024,
@@ -52620,10 +53061,54 @@
         "Chalk, brass, dried paint and moss on black; no neon lines, no glow and no lens flare.",
         "Four separate circles, none touching, no letters or runes."
       ],
-      "notes": "",
+      "notes": "Painted in Gemini (create image) on 2026-12-29 from this prompt, shortened to one line; on black, as asked.",
       "createdAt": "2026-12-28T14:51:02.355Z",
-      "updatedAt": "2026-12-28T14:51:02.355Z",
-      "attempts": []
+      "updatedAt": "2026-12-29T07:44:51.946Z",
+      "attempts": [
+        {
+          "n": 1,
+          "prompt": "Create a square (1:1) sheet of 4 different magic circles for a fantasy tabletop RPG battle map, each 2 by 2 five-foot squares, seen from directly above. Layout: a 2 by 2 arrangement, one in the middle of each quarter of the image, with empty space around each.\n- Top left: a summoning circle of interlocking rings drawn by hand in pale blue-white chalk, uneven and smudged.\n- Top right: a protective circle with radiating lines inlaid in dull old brass, worn by footsteps.\n- Bottom left: a ritual circle painted with a brush in dark dried red, with drips and gaps, ringed by small round spots of melted wax.\n- Bottom right: a druidic circle of moss, small leaves and thin vines growing in rings.",
+          "savedAt": "2026-12-29T07:27:14.474Z",
+          "source": "cli",
+          "sha256": "0ff41ee3accdd5d5038741e4b3a0f07904809457304fa190ab02772cf6bca12a",
+          "width": 2048,
+          "height": 2048,
+          "provenance": {
+            "c2pa": false,
+            "names": [
+              "Google Gemini"
+            ]
+          },
+          "checks": [
+            {
+              "key": "file",
+              "level": "ok",
+              "message": "PNG."
+            },
+            {
+              "key": "size",
+              "level": "ok",
+              "message": "2048×2048."
+            },
+            {
+              "key": "aspect",
+              "level": "ok",
+              "message": "Proporción 1:1."
+            },
+            {
+              "key": "provenance",
+              "level": "ok",
+              "message": "Descarga convertida de Google Gemini."
+            }
+          ],
+          "review": {
+            "verdict": "approved",
+            "reason": "Chalk, brass, paint and moss on black; no glow, no letters.",
+            "at": "2026-12-29T07:27:35.404Z"
+          }
+        }
+      ],
+      "importedAt": "2026-12-29T07:44:51.946Z"
     }
   ]
 }

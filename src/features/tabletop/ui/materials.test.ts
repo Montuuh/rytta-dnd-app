@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { mapKinds, mapThemes } from '../domain/generator'
-import { decalArt, effectArt, floorArt, wallArt } from './map-art'
-import { artUrls, materialsOf, sampleOf } from './materials'
+import { decalArt, doorArt, effectArt, floorArt, wallArt } from './map-art'
+import { artUrls, doorLeafOf, materialsOf, sampleOf } from './materials'
 
 describe('map art (RYT-068)', () => {
   // The files shipped in public/, listed without loading them.
@@ -17,6 +17,7 @@ describe('map art (RYT-068)', () => {
       ...Object.keys(wallArt).map((n) => `tabletop/textures/walls/${n}.webp`),
       ...Object.keys(effectArt).map((n) => `tabletop/textures/effects/${n}.webp`),
       ...Object.keys(decalArt).map((n) => `tabletop/decals/${n}.webp`),
+      ...doorArt.map((n) => `tabletop/doors/${n}.webp`),
     ]
     for (const file of listed) expect(shipped.has(file), file).toBe(true)
     const art = [...shipped].filter(
@@ -84,5 +85,37 @@ describe('map art (RYT-068)', () => {
         expect(lum(rock.base), `${kind} ${theme}`).toBeLessThan(30)
         expect(lum(rock.light), `${kind} ${theme}`).toBeLessThan(60)
       }
+  })
+})
+
+describe('RYT-284 the doors of a place', () => {
+  it('gives each theme with doors a leaf of its own material, and a cave what somebody piled up', () => {
+    expect(doorLeafOf({ kind: 'dungeon', theme: 'temple' })).toBe('bronze')
+    expect(doorLeafOf({ kind: 'dungeon', theme: 'volcanic' })).toBe('iron')
+    expect(doorLeafOf({ kind: 'tavern', theme: 'walnut' })).toBe('walnut')
+    for (const theme of mapThemes.cave)
+      expect(doorLeafOf({ kind: 'cave', theme })).toBe('barricade')
+    for (const kind of ['dungeon', 'crypt', 'tavern'] as const)
+      for (const theme of mapThemes[kind])
+        expect(doorLeafOf({ kind, theme }), `${kind}/${theme}`).not.toBe('barricade')
+  })
+
+  it('is known to the server, which sends the table only the kinds and themes it lists', () => {
+    const [sql] = Object.values(
+      import.meta.glob<string>('/supabase/migrations/20270310120000_map_setting.sql', {
+        query: '?raw',
+        import: 'default',
+        eager: true,
+      }),
+    )
+    for (const word of [...mapKinds, ...Object.values(mapThemes).flat()])
+      expect(sql, word).toContain(`''${word}''`)
+  })
+
+  it('falls back to the default theme of the kind, then to the ground', () => {
+    expect(doorLeafOf({ kind: 'crypt', theme: null })).toBe('stone')
+    expect(doorLeafOf({ kind: 'crypt', theme: 'gone' })).toBe('stone')
+    expect(doorLeafOf({ kind: 'constructor', theme: 'x', ground: 'stone' })).toBe('oak')
+    expect(doorLeafOf({ kind: null, ground: 'grass' })).toBe('planks')
   })
 })

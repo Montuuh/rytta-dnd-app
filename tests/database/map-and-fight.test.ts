@@ -413,6 +413,70 @@ describe('RYT-283 where a door stands', () => {
   })
 })
 
+for (const schema of ['public', 'pre'])
+  describe(`RYT-284 what the table knows of the place (${schema})`, () => {
+    type Table = Awaited<ReturnType<typeof fight>>
+    const seen = async ({ on, c }: Table, recipe: Json | null, map_kind = 'generated') => {
+      await asSystem()
+      const path = `${schema}/${c}/map/${randomUUID()}.webp`
+      await db.query("insert into storage.objects(bucket_id, name) values ('tabletop-media', $1)", [
+        path,
+      ])
+      await asUser(dm)
+      const map = { map_path: path, map_width: 640, map_height: 640, cols: 20, rows: 20 }
+      const scene = await on.save(c, null, { name: 'M', map_kind, ...map, recipe }, null)
+      await on.live(c, { scene_id: scene.id })
+      const full = (await on.view(c, scene.id)).scene!
+      const table = (await on.view(c, null, true)).scene!
+      await asUser(player)
+      const own = (await on.view(c, null)).scene!
+      expect(own.setting).toEqual(table.setting)
+      expect(full.setting).toEqual(table.setting)
+      for (const scene of [table, own]) {
+        expect(scene).not.toHaveProperty('recipe')
+        expect(JSON.stringify(scene)).not.toContain('"seed"')
+      }
+      return table.setting
+    }
+    const recipe = { kind: 'dungeon', seed: 4242, look: 'painted', theme: 'temple', version: 4 }
+
+    it('sends the kind and theme of a generated map to everyone, and nothing else of its recipe', async () => {
+      const on = await fight(schema)
+      expect(await seen(on, { ...recipe, secret: true, note: 'behind the altar' })).toEqual({
+        kind: 'dungeon',
+        theme: 'temple',
+      })
+      expect(await seen(on, { kind: 'crypt', seed: 1, look: 'ink', version: 2 })).toEqual({
+        kind: 'crypt',
+        theme: null,
+      })
+    })
+
+    it('sends nothing of other maps, nor text that is not a theme', async () => {
+      const on = await fight(schema)
+      expect(await seen(on, recipe, 'upload')).toBeNull()
+      expect(await seen(on, null)).toBeNull()
+      expect(await seen(on, { ...recipe, kind: 'The Lich Lair' })).toBeNull()
+      for (const kind of ['constructor', 'behindthealtar', true, 7, ['dungeon']])
+        expect(await seen(on, { ...recipe, kind })).toBeNull()
+      for (const theme of ['the lich waits', 'gold', true, null])
+        expect(await seen(on, { ...recipe, theme })).toEqual({ kind: 'dungeon', theme: null })
+    })
+  })
+
+describe('RYT-284 the migration', () => {
+  it('changes nothing the second time', async () => {
+    await asSystem()
+    const read = () =>
+      one<{ def: string }>(
+        "select pg_get_functiondef('private.tabletop_scene_json(public.tabletop_scenes,boolean)'::regprocedure) def",
+      )
+    const before = await read()
+    await db.exec(readFileSync('supabase/migrations/20270310120000_map_setting.sql', 'utf8'))
+    expect(await read()).toEqual(before)
+  })
+})
+
 describe('RYT-281 the fog as it was', () => {
   it('puts back every kind of change, also after hiding it all', async () => {
     const { on, c, scene } = await fight()

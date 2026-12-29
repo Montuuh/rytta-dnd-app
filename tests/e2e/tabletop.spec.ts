@@ -294,6 +294,13 @@ test('RYT-055 the DM sets up the table, generates a dungeon and works the map', 
   expect(pictures.length).toBeGreaterThan(0)
   for (const href of pictures) expect((await page.request.get(href)).status(), href).toBe(200)
   await expect(board.locator('image.tt-prop-art[data-shown="false"]')).toHaveCount(0)
+  // RYT-284: its doors are the painted leaf of a dwarf hold, one picture for all of them.
+  const leaves = await board
+    .locator('.tt-door-leaf image')
+    .evaluateAll((nodes) => [...new Set(nodes.map((n) => n.getAttribute('href')!))])
+  expect(leaves).toHaveLength(1)
+  expect(leaves[0]).toMatch(/tabletop\/doors\/stone\.webp$/)
+  expect((await page.request.get(leaves[0]!)).status()).toBe(200)
   await evidence(page, info, 'editor')
   // Room keys never sit under a DM note (they look for a free corner).
   const boxes = async (selector: string) =>
@@ -1655,4 +1662,71 @@ test('RYT-266 a card put on the map by an app not yet updated can be taken away'
   await expect.poll(() => server.live.card_id).toBeNull()
   await expect(panel.getByRole('button', { name: 'Quitar de la mesa' })).toHaveCount(0)
   expect(showing.sent('show_to_table')).toEqual([])
+})
+
+test('RYT-284 a door picture that does not load leaves a drawn door, on the map and in the preview', async ({
+  page,
+}, info) => {
+  test.skip(size(info) !== 'tablet', 'one size is enough')
+  const { server } = await prepare(page)
+  await page.route('**/tabletop/doors/*', (route) => route.abort())
+  await page.goto(`./campaign/${campaignId}/tabletop`)
+  await page.getByRole('button', { name: 'Nueva escena' }).click()
+  await page.getByRole('button', { name: /Generar un mapa/ }).click()
+  const generator = page.getByRole('dialog', { name: 'Generar un mapa' })
+  await expect(generator.locator('.tt-preview-frame')).not.toHaveAttribute('data-loading')
+  const drawn = generator.locator('.tt-preview-items > rect')
+  await expect.poll(() => drawn.count()).toBeGreaterThan(0)
+  await expect(generator.locator('image[href*="tabletop/doors/"]')).toHaveCount(0)
+  await generator.getByRole('button', { name: 'Crear la escena' }).click()
+  const board = page.getByRole('application', { name: 'Mapa de Mazmorra' })
+  await expect(board).toBeVisible({ timeout: 20_000 })
+  expect(server.items.some((i) => i.kind === 'door')).toBe(true)
+  await expect(board.locator('.tt-door-leaf rect').first()).toBeAttached()
+  await expect(board.locator('.tt-door-leaf image')).toHaveCount(0)
+})
+
+test('RYT-284 a wide door has two leaves that meet, and the table gets the place of the map', async ({
+  page,
+}, info) => {
+  test.skip(size(info) !== 'desktop', 'one size is enough')
+  const { server } = await prepare(page)
+  const act = (method: string, body: object) =>
+    server.act(method, {
+      target_campaign: campaignId,
+      request_id: crypto.randomUUID(),
+      ...body,
+    }) as { id: string }
+  const scene = act('save_tabletop_scene', {
+    target_scene: null,
+    fields: {
+      name: 'Templo',
+      map_kind: 'generated',
+      cols: 12,
+      rows: 7,
+      ground: 'stone',
+      fog_enabled: false,
+      recipe: { kind: 'dungeon', theme: 'temple', seed: 7, look: 'painted', version: 4 },
+    },
+  })
+  act('put_tabletop_items', {
+    target_scene: scene.id,
+    items: [1, 2].map((w, i) => ({
+      kind: 'door',
+      x: 3 + i * 4,
+      y: 3,
+      w,
+      h: 0.25,
+      rotation: 0,
+      data: { state: 'closed' },
+    })),
+  })
+  act('set_tabletop_live', { patch: { scene_id: scene.id, view_x: 6, view_y: 3 } })
+  await page.goto(`./campaign/${campaignId}/tabletop-table`)
+  const doors = page.locator('.tt-door')
+  await expect(doors).toHaveCount(2)
+  await expect(doors.nth(0).locator('.tt-door-leaf')).toHaveCount(1)
+  await expect(doors.nth(1).locator('.tt-door-leaf')).toHaveCount(2)
+  for (const leaf of await page.locator('.tt-door-leaf image').all())
+    await expect(leaf).toHaveAttribute('href', /tabletop\/doors\/bronze\.webp$/)
 })

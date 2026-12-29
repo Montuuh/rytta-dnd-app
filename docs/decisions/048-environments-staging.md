@@ -1,6 +1,7 @@
 # ADR 048: three environments, a staging project and the hosted migration procedure
 
-Date: 2026-11-18. Status: accepted. Records the environment decisions taken on 2026-11-17 and
+Date: 2026-11-18. Status: accepted; the staging project, its automation and the end of PRE continue in
+[ADR 086](086-tests-live-in-their-own-project.md). Records the environment decisions taken on 2026-11-17 and
 2026-11-18. Supersedes the environment part of ADR 007 (one Supabase project holding production
 and PRE as the only non-local target); the PRE copier and its runbook stay as ADR 007 describes
 until PRE is removed. Builds on ADR 047 for hosting.

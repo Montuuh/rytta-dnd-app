@@ -23,6 +23,12 @@ Auth is shared by PRE and production, so a test account can also sign in on prod
 production data unless a check creates some; the production test accounts are the owner's own
 Google accounts.
 
+## The test project
+
+`node scripts/test-accounts.mjs --test-project --out <scratch>/test-accounts.sql` writes the same accounts and
+table for the separate test project (`npm run dev:test`). Its accounts are its own: they do not exist in
+production. The SQL stops in a database that holds PRE.
+
 ## Use
 
 1. `node scripts/test-accounts.mjs --seed-pre --out <scratch>/test-accounts.sql`

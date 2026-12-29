@@ -124,20 +124,21 @@ never reaches a bundle). No database migration runs from any build.
 
 ## Environments
 
-Decision, costs and open items: [ADR 048](decisions/048-environments-staging.md). Three
-environments exist today, all on free plans:
+Decisions and open items: [ADR 048](decisions/048-environments-staging.md) and
+[ADR 086](decisions/086-tests-live-in-their-own-project.md). Three environments exist today, all on free plans:
 
 | Environment | Backend                                                       | Frontend                                | Data                             |
 | ----------- | ------------------------------------------------------------- | --------------------------------------- | -------------------------------- |
 | Production  | the production Supabase project, `public` / `private` schemas | https://rytta.app, built from main      | real campaigns                   |
-| Staging     | a separate Supabase project (same organisation, eu-west-1)    | none yet                                | none: no data and no users       |
+| Test        | the separate Supabase project `rytta-staging`                 | local server with `npm run dev:test`    | an invented table                |
 | PRE         | `pre` / `pre_private` schemas inside the production project   | local development and loopback previews | copied from production (ADR 007) |
 
-- Staging has the full migration history, replayed from zero. It has no OAuth client, no
-  redirect URLs and no seed yet, so nobody signs in there; checks run as actors inside
-  rolled-back statements.
+- The workflow `Test database` (`.github/workflows/test-database.yml`, `scripts/test-database/`) runs when a
+  migration reaches `next`. It replays every migration in an empty Supabase database, applies to the test
+  project what it lacks, and compares both object by object. It needs the repository secret
+  `STAGING_DB_URL`: the _Session pooler_ address of `rytta-staging` with its password.
 - PRE keeps working as [PRE environment](pre-environment.md) describes, and every migration
-  still mirrors itself into it, until staging replaces it for local development.
+  still mirrors itself into it, until the test project replaces it.
 - Configure providers, Google sign-in and exact Auth redirect URLs per project; see
   [Google and Supabase setup](setup-google-supabase.md). In-app invitations need no SMTP.
   Secrets stay server-side and are entered by the owner, never by tooling. PKCE callbacks return
@@ -150,15 +151,13 @@ SQL sent to a hosted database is plain ASCII without backslash escapes (the deli
 backslash-u escapes in transit; build such text inside the database), and the committed LF
 content is applied, never the CRLF working copy.
 
-Applying a migration to the hosted databases, by hand until CI promotion exists:
+Applying a migration to production, by hand:
 
-1. Confirm the hosted history of staging and production, and that the migration is not applied.
-2. Apply the committed LF file to staging.
-3. Compare the md5 and length of the statement stored in staging's migration history with the
-   file; any difference stops the procedure.
-4. Verify the new objects in staging's catalog and run an actor-level check (the allowed role
-   succeeds, anon, outsider, Player and cross-campaign DM are denied, as the migration requires)
-   inside a statement that is rolled back.
+1. Push it to `next` and wait for `Test database` to end green. A red run stops the procedure.
+2. Confirm the hosted history of production, and that the migration is not applied.
+3. Run an actor-level check in the test project (the allowed role succeeds, anon, outsider, Player and
+   cross-campaign DM are denied, as the migration requires) inside a statement that is rolled back.
+4. Compare the md5 and length of the statement that arrives with the committed LF file.
 5. In production, take a checksum of the existing data the migration must not change.
 6. Apply the same file to production and repeat the md5 and length comparison.
 7. Take the checksum again and compare it with step 5; repeat the catalog check. Log both

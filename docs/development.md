@@ -20,6 +20,22 @@ See [PRE workflow](pre-environment.md) for the one-way ETL, backups and restore.
 not required for this shared-project setup. The optional local container stack below remains
 useful for offline schema rehearsals; it is not the active PRE environment.
 
+## The test project
+
+`npm run dev:test` opens the application on http://localhost:5175 against the separate project
+`rytta-staging`, whose tables hold only invented data ([ADR 086](decisions/086-tests-live-in-their-own-project.md)).
+It reads `.env.test-database.local`, which Git ignores, over `.env.local`:
+
+```dotenv
+VITE_SUPABASE_URL=https://lynyorwnfpzhvlyjqqxr.supabase.co
+VITE_SUPABASE_PUBLISHABLE_KEY=
+VITE_MEDIA_URL=https://files-test.rytta.app
+VITE_MEDIA_PUBLIC_URL=
+```
+
+The publishable key is under Project Settings, API Keys. Sign in with a [test account](test-accounts.md). Not
+there yet: Google sign-in, pictures, and the server functions of the assistant, notices and connected apps.
+
 ## Optional local backend
 
 Install Docker and the supported [Supabase CLI](https://supabase.com/docs/guides/local-development/cli/getting-started).

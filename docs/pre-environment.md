@@ -3,7 +3,8 @@
 Rytta uses one Supabase project (`ekscdsmniukuxqjixapu`) with separate application schemas:
 production `public` / `private`; development `pre` / `pre_private`. Auth users, providers,
 sessions, project URL/keys and compute are shared. There is no additional paid project.
-This does not bypass Google authentication or create an independent security boundary.
+This does not bypass Google authentication or create an independent security boundary. The separate test
+project is taking its place ([ADR 086](decisions/086-tests-live-in-their-own-project.md)).
 
 ## Local frontend
 

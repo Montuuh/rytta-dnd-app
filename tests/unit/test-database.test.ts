@@ -33,6 +33,7 @@ describe('the test project', () => {
     const migrate = script('migrate.sh')
     const refused = migrate.indexOf("to_regnamespace('pre') is null")
     expect(refused).toBeGreaterThan(-1)
+    expect(refused).toBeLessThan(migrate.indexOf('defaults.sql'))
     expect(refused).toBeLessThan(migrate.indexOf('create schema'))
   })
 

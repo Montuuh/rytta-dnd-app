@@ -246,6 +246,8 @@ private helpers/audit/idempotency targets. Auth remains shared in this project. 
 is an owner-only maintenance schema, absent from exposed Data API schemas. Its one-way
 ETL clones live application structure and data in a stable transaction and retains full
 PRE schema backups on explicit replacement. See ADR 007 and docs/pre-environment.md.
+With the address of the test project (ADR 086) a local server uses that project's own public
+tables; with any other address it uses pre.
 
 ADR 064 (RYT-208) adds the `economy` feature: a DM-only server snapshot (`get_economy_snapshot`, one
 round trip, bounded, with the charter and the acknowledgements) feeds a pure rules engine in the

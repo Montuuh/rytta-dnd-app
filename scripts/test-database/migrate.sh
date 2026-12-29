@@ -16,6 +16,7 @@ quiet "the database answers" sql -c 'select 1'
 [ "$(psql "$db" -XAtq -c "select to_regnamespace('pre') is null and to_regnamespace('pre_private') is null")" = t ] ||
   { echo "FAILED: that database holds PRE, so it is production"; exit 1; }
 
+quiet "the default grants of production" sql -f "$here/defaults.sql"
 quiet "the history of migrations" sql -c 'create schema if not exists supabase_migrations' \
   -c 'create table if not exists supabase_migrations.schema_migrations
         (version text primary key, statements text[], name text)'

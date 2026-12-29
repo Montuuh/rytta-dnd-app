@@ -53,6 +53,19 @@ jobs:
         run: |
           docker run --rm --network host -v "$PWD:/repo:ro" "$POSTGRES" \
             bash /repo/scripts/test-database/migrate.sh "$LOCAL" "$PROJECT"
+      - name: What they make
+        run: |
+          shape() { docker run --rm --network host -e DB -v "$PWD:/repo:ro" "$POSTGRES" \
+            bash -c 'psql "$DB" -Xq -v ON_ERROR_STOP=1 -f /repo/scripts/test-database/shape.sql'; }
+          mkdir -p "$RUNNER_TEMP/shape"
+          DB=$LOCAL shape | tee "$RUNNER_TEMP/shape/replayed.txt" | cut -d'|' -f1 | sort | uniq -c
+      # Names and fingerprints of what is already public in supabase/migrations.
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: shape
+          path: ${{ runner.temp }}/shape/
+          retention-days: 14
+          if-no-files-found: error
       - name: Apply what the test project lacks
         env:
           TEST_DB_URL: ${{ secrets.STAGING_DB_URL }}
@@ -61,16 +74,13 @@ jobs:
             bash -c 'bash /repo/scripts/test-database/migrate.sh "$TEST_DB_URL" "$0"' "$PROJECT"
       - name: Both are the same
         env:
-          TEST_DB_URL: ${{ secrets.STAGING_DB_URL }}
+          DB: ${{ secrets.STAGING_DB_URL }}
         run: |
-          shape() { docker run --rm --network host -e DB -v "$PWD:/repo:ro" "$POSTGRES" \
-            bash -c 'psql "$DB" -Xq -v ON_ERROR_STOP=1 -f /repo/scripts/test-database/shape.sql'; }
-          DB=$LOCAL shape >"$RUNNER_TEMP/replayed.txt"
-          DB=$TEST_DB_URL shape >"$RUNNER_TEMP/hosted.txt"
-          wc -l <"$RUNNER_TEMP/replayed.txt"
-          if ! diff "$RUNNER_TEMP/replayed.txt" "$RUNNER_TEMP/hosted.txt" >"$RUNNER_TEMP/diff.txt"; then
+          docker run --rm --network host -e DB -v "$PWD:/repo:ro" "$POSTGRES" \
+            bash -c 'psql "$DB" -Xq -v ON_ERROR_STOP=1 -f /repo/scripts/test-database/shape.sql' >"$RUNNER_TEMP/hosted.txt"
+          if ! diff "$RUNNER_TEMP/shape/replayed.txt" "$RUNNER_TEMP/hosted.txt" >"$RUNNER_TEMP/diff.txt"; then
             echo "::error::The test project is not what the migrations make"
             sed -E 's/^< /only replayed: /; s/^> /only hosted: /' "$RUNNER_TEMP/diff.txt" | grep '^only' | head -80
             exit 1
           fi
-          echo "SAME: every table, function, policy, grant, job and bucket"
+          echo "SAME: $(wc -l <"$RUNNER_TEMP/hosted.txt") objects"

@@ -2,7 +2,7 @@
 -- with the same migrations give the same lines. Names and fingerprints only, never a row.
 \pset tuples_only on
 \pset format unaligned
-\pset fieldsep ' '
+\pset fieldsep '|'
 set search_path = '';
 with app as (select oid, nspname from pg_catalog.pg_namespace where nspname in ('public', 'private', 'media', 'mcp')),
 roles(who) as (values ('anon'), ('authenticated'), ('service_role'), ('public')),
@@ -48,11 +48,11 @@ objects(kind, name, definition) as (
     from pg_catalog.pg_policies where schemaname in ('public', 'private', 'media', 'mcp', 'storage')
   union all
   select 'live table', schemaname || '.' || tablename, ''
-    from pg_catalog.pg_publication_tables where pubname = 'supabase_realtime'
+    from pg_catalog.pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public'
   union all
   select 'bucket', b.id, concat_ws('|', b.public::text, b.file_size_limit::text, b.allowed_mime_types::text)
     from storage.buckets b
   union all
   select 'job', j.jobname, concat_ws('|', j.schedule, j.command, j.active::text) from cron.job j
 )
-select kind, name, md5(definition) from objects order by 1, 2, 3;
+select kind, name, md5(definition) from objects order by kind collate "C", name collate "C", 3;

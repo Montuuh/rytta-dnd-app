@@ -3,7 +3,7 @@
  * Test accounts for hosted checks. Writes SQL; never connects to Supabase and never prints a
  * password.
  *
- *   node scripts/test-accounts.mjs [labels...] [--seed-pre] [--disposable] [--out file.sql]
+ *   node scripts/test-accounts.mjs [labels...] [--seed-pre | --test-project] [--disposable] [--out file.sql]
  *
  * - Keeps RYTTA_TEST_PASSWORD and RYTTA_TEST_INBOX in .env.local (git-ignored). A missing
  *   password is generated and appended; it is never written to stdout.
@@ -12,6 +12,8 @@
  * - --disposable adds one account labelled disposable-<UTC timestamp> for a deletion check.
  * - --seed-pre adds the PRE test table: a campaign owned by pre-dm with pre-player as a Player,
  *   created through the PRE application functions. Requires the pre-dm and pre-player labels.
+ * - --test-project writes the same accounts and table for the test project (ADR 086), whose tables are
+ *   its own `public`. The SQL stops in a database that holds PRE, which is production.
  * - The SQL only stores a bcrypt hash. It creates confirmed email accounts (Auth is shared by PRE
  *   and production) marked with raw_user_meta_data.rytta_test_account = true, and is idempotent:
  *   an existing account keeps its id and gets the current password hash.
@@ -34,6 +36,10 @@ const args = process.argv.slice(2)
 const flag = (name) => args.includes(name)
 const outIndex = args.indexOf('--out')
 const out = outIndex >= 0 ? args[outIndex + 1] : join(tmpdir(), 'rytta-test-accounts.sql')
+const testProject = flag('--test-project')
+if (testProject && flag('--seed-pre')) fail('choose --seed-pre or --test-project')
+/** Where the test table is written. */
+const schema = testProject ? 'public' : 'pre'
 const labels = args.filter((arg, index) => !arg.startsWith('--') && index !== outIndex + 1)
 if (!labels.length) labels.push('pre-dm', 'pre-player', 'pre-outsider')
 if (flag('--disposable')) {
@@ -112,9 +118,16 @@ begin
 end $$;`
 })
 
-if (flag('--seed-pre')) {
+if (testProject)
+  statements.unshift(`do $$
+begin
+  if to_regnamespace('pre') is not null or to_regnamespace('pre_private') is not null then
+    raise exception 'Refused: this database holds PRE, so it is production'; end if;
+end $$;`)
+
+if (testProject || flag('--seed-pre')) {
   if (!labels.includes('pre-dm') || !labels.includes('pre-player')) {
-    fail('--seed-pre needs the pre-dm and pre-player labels')
+    fail('the test table needs the pre-dm and pre-player labels')
   }
   const dm = quote(emailOf('pre-dm'))
   const player = quote(emailOf('pre-player'))
@@ -125,25 +138,25 @@ declare
   campaign uuid;
   invitation uuid;
 begin
-  select c.id into campaign from pre.campaigns c
+  select c.id into campaign from ${schema}.campaigns c
     where c.owner_id = dm and c.name = ${quote(TEST_TABLE)} limit 1;
   perform set_config('role', 'authenticated', true);
   if campaign is null then
     perform set_config('request.jwt.claim.sub', dm::text, true);
     perform set_config('request.jwt.claims',
       json_build_object('sub', dm, 'role', 'authenticated')::text, true);
-    campaign := pre.create_campaign(${quote(TEST_TABLE)}, 'Hosted checks with test accounts.');
+    campaign := ${schema}.create_campaign(${quote(TEST_TABLE)}, 'Hosted checks with test accounts.');
   end if;
-  if not exists (select 1 from pre.campaign_members m
+  if not exists (select 1 from ${schema}.campaign_members m
       where m.campaign_id = campaign and m.user_id = player) then
     perform set_config('request.jwt.claim.sub', dm::text, true);
     perform set_config('request.jwt.claims',
       json_build_object('sub', dm, 'role', 'authenticated')::text, true);
-    invitation := pre.invite_campaign_member(campaign, ${player});
+    invitation := ${schema}.invite_campaign_member(campaign, ${player});
     perform set_config('request.jwt.claim.sub', player::text, true);
     perform set_config('request.jwt.claims',
       json_build_object('sub', player, 'role', 'authenticated', 'email', ${player})::text, true);
-    perform pre.respond_campaign_invitation(invitation, true);
+    perform ${schema}.respond_campaign_invitation(invitation, true);
   end if;
   perform set_config('role', 'postgres', true);
 end $$;`)

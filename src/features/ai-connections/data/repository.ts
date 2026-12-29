@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { createBatchSigner } from '@/shared/api/batch-sign'
 import { config } from '@/shared/lib/config'
+import { testProject } from '@/shared/lib/database-environment'
 import {
   authorizationSchema,
   campaignAiSettingsSchema,
@@ -231,11 +232,12 @@ export function subscribePending(userId: string, onChange: () => void) {
   }
 }
 
-/** The address members paste in their AI app: mcp.rytta.app in production, the PRE function here. */
+/** The address members paste in their AI app: mcp.rytta.app in production, the project's own function in tests. */
 export async function serverAddress() {
   if (config.VITE_DATA_MODE !== 'supabase') return 'https://mcp.rytta.app'
   const { activeSchema } = await import('@/shared/api/supabase')
-  return activeSchema() === 'pre'
-    ? `${config.VITE_SUPABASE_URL}/functions/v1/mcp-pre`
+  if (activeSchema() === 'pre') return `${config.VITE_SUPABASE_URL}/functions/v1/mcp-pre`
+  return config.VITE_SUPABASE_URL === testProject
+    ? `${testProject}/functions/v1/mcp`
     : 'https://mcp.rytta.app'
 }

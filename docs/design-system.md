@@ -624,7 +624,8 @@ each fog area with its number (sized to the picture), draws the file's doors and
 (RYT-065).
 
 Tools, panels and zoom are strips of keys; what is drawn over a map takes `--tt-*`, the same in every theme;
-the bars over it are `.dark-ground`. The DM editor has a compact head (back, the scene
+the bars over it are `.dark-ground` and take from `tabletop.css` the inks, grounds and signals of a dark
+theme in every theme. The DM editor has a compact head (back, the scene
 name in the serif, the "On the table" seal or the one primary action "Put on the table", "Move the table
 here" and "Open the table screen"), then the option strip, the board and the dock. The tool kit is one
 radio group (glyph, word and the key letter in a corner): a left rail from 62em,

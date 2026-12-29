@@ -4,6 +4,7 @@ import { Button, FileButton, Select, Slider, Switch, Textarea, TextInput } from 
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { CopyArtPrompt } from '@/shared/ui/copy-art-prompt'
+import { focusWhenReady } from '@/shared/ui/focus-when-ready'
 import { useShow } from '@/shared/ui/show-context'
 import {
   ImageUp,
@@ -933,6 +934,15 @@ export function ScenePanel({
   const { t } = useTranslation()
   const action = useTabletopAction(campaignId)
   const [confirm, setConfirm] = useState(false)
+  const danger = useRef<HTMLDivElement>(null)
+  // The question takes the key's place at the panel's foot: the focus brings it into sight, on its way back.
+  const askToDelete = (asking: boolean) => {
+    setConfirm(asking)
+    // On a phone the panel is a dialog, and it stays open.
+    focusWhenReady(() => danger.current?.querySelector<HTMLElement>('button:last-of-type'), {
+      leaving: null,
+    })
+  }
   const save = (fields: SceneFields) =>
     action.mutate({ kind: 'saveScene', sceneId: scene.id, fields, revision: scene.revision })
   const [name, setName] = useState(scene.name)
@@ -1042,7 +1052,7 @@ export function ScenePanel({
           {t('tabletop.error.save')}
         </p>
       )}
-      <div className="tt-danger-zone">
+      <div className="tt-danger-zone" ref={danger}>
         {confirm ? (
           <>
             <p className="tt-note">{t('tabletop.scene.deleteWarning')}</p>
@@ -1059,7 +1069,7 @@ export function ScenePanel({
               >
                 {t('tabletop.scene.confirmDelete')}
               </Button>
-              <Button variant="subtle" onClick={() => setConfirm(false)}>
+              <Button variant="subtle" onClick={() => askToDelete(false)}>
                 {t('tabletop.cancel')}
               </Button>
             </div>
@@ -1069,7 +1079,7 @@ export function ScenePanel({
             color="red"
             variant="subtle"
             leftSection={<Trash2 size={18} aria-hidden="true" />}
-            onClick={() => setConfirm(true)}
+            onClick={() => askToDelete(true)}
           >
             {t('tabletop.scene.delete')}
           </Button>

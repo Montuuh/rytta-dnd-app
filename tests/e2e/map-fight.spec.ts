@@ -491,6 +491,57 @@ test('choosing several says so and ends from its own key, and a locked door open
   await expect.poll(() => map.items.find((i) => i.kind === 'door')!.data.state).toBe('closed')
 })
 
+test('at 150% text the keys of the table and of the card are whole', async ({ page }) => {
+  const { scene } = await table(page)
+  await open(page, scene.id)
+  await page.locator('.map-order-face', { hasText: 'Ogro' }).click()
+  await expect(page.locator('.map-card')).toBeVisible()
+  await page.evaluate(() => (document.documentElement.style.fontSize = '150%'))
+  for (const strip of await page.locator('.tt-screen-keys, .map-card-keys').all())
+    await expect
+      .poll(() => strip.evaluate((row) => row.scrollWidth - row.clientWidth))
+      .toBeLessThanOrEqual(1)
+})
+
+test('in a light theme the ring of a button over the map is the gold of the others', async ({
+  page,
+}) => {
+  await page.addInitScript(() => localStorage.setItem('rytta-theme', 'parchment'))
+  const { scene } = await table(page)
+  await open(page, scene.id)
+  await page.keyboard.press('Tab')
+  for (const one of [
+    page.locator('.map-order-face').first(),
+    page.getByRole('button', { name: 'Siguiente turno' }),
+    page.locator('.tt-viewport'),
+  ]) {
+    await one.focus()
+    await expect(one).toHaveCSS('outline-color', 'rgb(246, 196, 120)')
+  }
+})
+
+test('the question before deleting a scene comes into sight, and No gives the focus back', async ({
+  page,
+}, info) => {
+  const { scene } = await table(page, 'none')
+  await open(page, scene.id)
+  await page.getByRole('button', { name: 'Preparar' }).click()
+  // On a phone the panel is a dialog, which must not hold the focus where it was put.
+  if (phone(info)) {
+    await page.getByRole('button', { name: 'Más herramientas' }).click()
+    await page.getByRole('menuitem', { name: 'Escena' }).click()
+  } else await page.getByRole('button', { name: 'Escena', exact: true }).click()
+  const erase = page.getByRole('button', { name: 'Borrar la escena' })
+  await erase.click()
+  await expect(page.getByRole('button', { name: 'Cancelar' })).toBeFocused()
+  await expect(page.getByRole('button', { name: /^Borrarla/ })).toBeInViewport({ ratio: 1 })
+  await page.keyboard.press('Shift+Tab')
+  await expect(page.getByRole('button', { name: /^Borrarla/ })).toBeFocused()
+  await page.keyboard.press('Tab')
+  await page.keyboard.press('Enter')
+  await expect(erase).toBeFocused()
+})
+
 test('whoever acts stays in sight in an order longer than its row', async ({ page }) => {
   const { scene, encounter, combat } = await table(page)
   const fight = combat.encounters.find((e) => e.id === encounter)!

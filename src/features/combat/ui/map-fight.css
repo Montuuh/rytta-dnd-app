@@ -179,6 +179,7 @@ button.map-turn-now {
 }
 
 .map-card {
+  container: map-card / inline-size;
   display: grid;
   gap: 10px;
 }
@@ -232,4 +233,16 @@ button.map-turn-now {
   gap: 5px;
   padding-inline: 8px;
   font-variant-numeric: lining-nums tabular-nums;
+}
+/* With large text the words need the room of their icons. The minus of a hit is part of it. */
+@container map-card (max-width: 15rem) {
+  .map-card-keys > button > svg:not(.lucide-minus) {
+    display: none;
+  }
+}
+@container map-card (max-width: 12rem) {
+  .map-card-keys.key-strip > button {
+    gap: 3px;
+    padding-inline: 2px;
+  }
 }

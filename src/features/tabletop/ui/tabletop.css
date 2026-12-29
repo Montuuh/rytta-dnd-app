@@ -15,12 +15,34 @@
   --tt-sepia: #2b1d10;
   --tt-card: #ecdfc4;
 }
-/* The screens that stay dark take Hearth's materials (`.dark-ground`) and these inks. */
-.tt-table .dark-ground {
+/* What stays dark over a map takes Hearth's materials (`.dark-ground`) and, in every theme, these inks and
+   the grounds and signals that go with them: a light theme's would leave cream letters on cream. */
+.tt-table .dark-ground,
+.tt-editor .dark-ground,
+.tt-float {
   --app-text: var(--tt-cream);
   --app-muted: var(--tt-sand);
   --app-focus: var(--tt-gold);
+  --app-bg: var(--tt-night);
+  --app-surface: #1e1610;
+  --app-raised: #2a1f16;
+  --app-hover: #3a2a1e;
+  --app-border: #4d3828;
+  --danger: #eb7b6e;
+  --danger-soft: rgba(235, 123, 110, 0.14);
+  --success: #82cc85;
+  --success-soft: rgba(130, 204, 133, 0.14);
   --warn: var(--tt-gold);
+  --warn-soft: rgba(246, 196, 120, 0.14);
+  --info: #7ec8e8;
+  --info-soft: rgba(126, 200, 232, 0.14);
+  /* Mantine's come from these at the root, where the theme's own are. */
+  --mantine-color-text: var(--app-text);
+  --mantine-color-dimmed: var(--app-muted);
+  --mantine-color-error: var(--danger);
+  --mantine-color-red-text: var(--danger);
+  /* The ring of its buttons. */
+  --mantine-primary-color-filled: var(--app-focus);
 }
 
 .tt-library {
@@ -77,10 +99,6 @@ html.tt-ed-mode {
 }
 .tt-editor .dark-ground,
 .tt-float {
-  --app-text: var(--tt-cream);
-  --app-muted: var(--tt-sand);
-  --app-focus: var(--tt-gold);
-  --warn: var(--tt-gold);
   color: var(--app-text);
 }
 .tt-float {
@@ -225,6 +243,10 @@ html.tt-ed-mode .top-notices {
   border-radius: 0;
   background: none;
 }
+/* Mantine's cover stands out by a border these keys do not have: with large text the strip would slide. */
+.tt-screen-keys .mantine-Button-root::before {
+  inset: 0;
+}
 .tt-screen-keys .chs-trigger .profile-label,
 .tt-screen-keys .tt-key-long {
   display: none;
@@ -365,8 +387,10 @@ html.tt-ed-mode .top-notices {
     flex-wrap: wrap;
     gap: 6px;
   }
+  /* All the width the modes leave. Its longest word says when they go to a row of their own. */
   .tt-head {
     flex: 1 1 0;
+    max-width: 20rem;
     padding-right: 6px;
   }
   .tt-head-words {
@@ -379,6 +403,11 @@ html.tt-ed-mode .top-notices {
     min-height: 56px;
     padding-inline: 10px;
     font-size: var(--fs-meta);
+  }
+  @media (max-width: 24em) {
+    .tt-mode > button {
+      padding-inline: 6px;
+    }
   }
   .tt-order-plate {
     flex: 1 1 100%;
@@ -727,6 +756,8 @@ html.tt-ed-mode .top-notices {
   vertical-align: 0.1em;
 }
 .tt-viewport {
+  /* The rings over the map are the same in every theme, as the map is. */
+  --app-focus: var(--tt-gold);
   position: absolute;
   inset: 0;
   /* clip, not hidden: focusing an item must never scroll the viewport under its transform. */
@@ -763,6 +794,7 @@ html.tt-ed-mode .top-notices {
   z-index: 4;
   border: 3px solid var(--app-focus);
   border-radius: inherit;
+  box-shadow: inset 0 0 0 2px var(--tt-night);
   pointer-events: none;
 }
 .tt-viewport.is-moving {
@@ -787,9 +819,16 @@ html.tt-ed-mode .top-notices {
 .tt-viewport:not(:focus-visible) .tt-cursor {
   display: none;
 }
-/* Selection outlines stay three screen pixels wide at every zoom. */
-.tt-sel {
+/* Selection outlines stay three screen pixels wide at every zoom, between two dark lines: a ground may be
+   as light as the gold. */
+:is(.tt-sel, .tt-sel-halo) {
+  fill: none;
+  stroke: var(--app-focus);
   stroke-width: calc(0.047px / var(--tt-z, 1));
+}
+.tt-sel-halo {
+  stroke: var(--tt-night);
+  stroke-width: calc(0.094px / var(--tt-z, 1));
 }
 /* Room keys: small parchment plates with a sepia numeral, legible on ink, painted and fog. */
 .tt-room-numbers {
@@ -908,6 +947,8 @@ html.tt-ed-mode .top-notices {
 .tt-pin:focus-visible .tt-pin-disc {
   stroke: var(--app-focus);
   stroke-width: calc(0.047px / var(--tt-z, 1));
+  filter: drop-shadow(0 0 calc(0.03px / var(--tt-z, 1)) var(--tt-night))
+    drop-shadow(0 0 calc(0.03px / var(--tt-z, 1)) var(--tt-night));
 }
 @media (prefers-reduced-motion: no-preference) {
   .tt-door-leaf {
@@ -992,6 +1033,9 @@ button.tt-token:focus-visible {
   inset: calc(-4px / var(--tt-z, 1));
   border-radius: 50%;
   border: calc(3px / var(--tt-z, 1)) dashed var(--app-focus);
+  box-shadow:
+    0 0 0 calc(1.5px / var(--tt-z, 1)) var(--tt-night),
+    inset 0 0 0 calc(1.5px / var(--tt-z, 1)) var(--tt-night);
 }
 /* A hidden token dims its art; its name plate stays readable for the DM. */
 .tt-token.is-hidden > :not(.tt-token-name) {

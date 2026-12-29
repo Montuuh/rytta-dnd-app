@@ -579,12 +579,18 @@ export function AreaDrawing({
           </g>
         )
       })}
-      {selected && (
-        <path d={d} className="tt-sel" fill="none" stroke="var(--app-focus)" strokeWidth={0.08} />
-      )}
+      {selected && chosenRing((className) => <path d={d} className={className} />)}
     </g>
   )
 }
+
+/** The ring of what is chosen: gold over a dark line, so it reads on a light ground and on a dark one. */
+const chosenRing = (draw: (className: string) => ReactNode) => (
+  <>
+    {draw('tt-sel-halo')}
+    {draw('tt-sel')}
+  </>
+)
 
 /** The turned footprint's own proportions: the drawing keeps the prop's size before the turn. */
 const drawnSize = (item: ItemOf<'prop'>): [number, number] =>
@@ -723,19 +729,17 @@ function PropShape({
           strokeDasharray="0.1 0.08"
         />
       )}
-      {selected && (
-        <rect
-          x={-0.04}
-          y={-0.04}
-          width={item.w + 0.08}
-          height={item.h + 0.08}
-          className="tt-sel"
-          fill="none"
-          stroke="var(--app-focus)"
-          strokeWidth={0.06}
-          rx={0.06}
-        />
-      )}
+      {selected &&
+        chosenRing((className) => (
+          <rect
+            x={-0.04}
+            y={-0.04}
+            width={item.w + 0.08}
+            height={item.h + 0.08}
+            className={className}
+            rx={0.06}
+          />
+        ))}
       <rect className="tt-hit" x={0} y={0} width={item.w} height={item.h} fill="transparent" />
     </g>
   )
@@ -967,19 +971,17 @@ function DoorShape({
           S
         </text>
       )}
-      {selected && (
-        <rect
-          x={-half - 0.06}
-          y={-0.26}
-          width={length + 0.12}
-          height={0.52}
-          rx={0.08}
-          className="tt-sel"
-          fill="none"
-          stroke="var(--app-focus)"
-          strokeWidth={0.06}
-        />
-      )}
+      {selected &&
+        chosenRing((className) => (
+          <rect
+            x={-half - 0.06}
+            y={-0.26}
+            width={length + 0.12}
+            height={0.52}
+            rx={0.08}
+            className={className}
+          />
+        ))}
     </g>
   )
 }
@@ -1032,15 +1034,7 @@ function PinShape({
         />
       )}
       {fired && <path d="M -0.3 0.3 L 0.3 -0.3" className="tt-pin-strike" />}
-      {selected && (
-        <circle
-          r={0.52}
-          className="tt-sel"
-          fill="none"
-          stroke="var(--app-focus)"
-          strokeWidth={0.06}
-        />
-      )}
+      {selected && chosenRing((className) => <circle r={0.52} className={className} />)}
     </g>
   )
 }

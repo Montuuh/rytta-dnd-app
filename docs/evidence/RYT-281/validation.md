@@ -63,5 +63,25 @@ Four rounds of an independent review. Round 1: 2 blockers and 10 majors. Round 2
 order scrolled whoever acted out of sight. Round 4: pass, with no blocker or major open. After it one minor was fixed (the rail of tools
 was cut in Preparar in windows under 700 px high) and the branch took in RYT-273 and RYT-276; that final version passed, too.
 
-Minors left: at 150 % text some notices cover a key and "Detalle" is cut on the card; at 667 × 375 the fog and measure strips leave
-about 95 px of map; the mist ends in a straight edge where the map does; the menus carry the roles that Mantine gives them.
+Minors left after it: at 150 % text a notice covers a key for the seconds it lasts (it has its own Undo); at 667 × 375 the fog and
+measure strips leave about 95 px of map; the mist ends in a straight edge where the map does; the menus carry the roles that Mantine
+gives them.
+
+## Minor fixes, 29 December 2026
+
+- In the light themes the plates over the map kept a light theme's grounds and signals under cream letters. Measured in Parchment: the
+  letters of the turn order 1.0 to 1.1 to 1, the name of a face under the pointer 1.4, "Borrar la escena" 2.0, two descriptions of
+  switches 2.2. The plates now set a dark theme's own. A sweep of every text, icon and field of the plates finds nothing under 4.5
+  (3 for icons) in Parchment and Hearth at 1180, 390 and 844 px: the fight, a creature chosen, Preparar and its five panels.
+- In three light themes the focus ring of the buttons over the map was 1.8 to 2.4 to 1, and the board's own ring was brown. They are the
+  gold of the other keys now, in every theme.
+- What is chosen on the map (a token, an object, a door, a note, an area) has the same gold ring in every theme, now between two dark
+  lines. The gold alone gave 1.1 to 1.2 to 1 on the Parchment and Sand grounds, in the dark themes since before.
+- "Borrar la escena" opened its question partly out of sight at 1180 × 820. The focus goes to "Cancelar", which shows both keys, and
+  comes back to the key on cancelling.
+- At 360 px "Campamento base" and "Los subterráneos" sent the modes to a second row. They stay beside the name, which is still read whole;
+  "Circunvalación" does from 375 px.
+- At 150 % text "Detalle" is whole on the card, down to 320 px, and the keys of the table no longer fade as if more waited behind them.
+- Threads: three details its review left open at 150 % text (a card's foot under the keys beside the open column, the notice of
+  Reordenar over two cards, a banner over a name) were looked for with ten factions at five sizes and did not show, so nothing was
+  changed. One stays: leaving Rytta within half a second of the last arrow loses that move, since a page that closes cannot wait for it.

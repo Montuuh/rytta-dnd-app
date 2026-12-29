@@ -32,8 +32,8 @@ describe('the materials on the places that stay dark (RYT-270)', () => {
   })
 })
 
-/** The custom properties of a rule, with those that point at another of the same rule resolved. */
-function propertiesOf(path: string, selector: string) {
+/** The custom properties of a rule, with those that point at another of the same rule, or of `root`, resolved. */
+function propertiesOf(path: string, selector: string, root?: (name: string) => string | undefined) {
   const css = read(path)
   const start = css.indexOf(`\n${selector} {`)
   expect(start, selector).toBeGreaterThan(-1)
@@ -44,7 +44,7 @@ function propertiesOf(path: string, selector: string) {
   return (name: string) => {
     const value = own.get(name)
     const other = /^var\((--[\w-]+)\)$/.exec(value ?? '')?.[1]
-    return other ? own.get(other) : value
+    return other ? (own.get(other) ?? root?.(other)) : value
   }
 }
 
@@ -56,6 +56,19 @@ describe('what a notice says by its colour on the wood', () => {
       expect(own(tone), 'its own').toMatch(/^#[0-9a-f]{6}$/)
       expect(contrast(own(tone)!, own('--wood-ground')!)).toBeGreaterThanOrEqual(4.5)
       expect(own(`${tone}-soft`), 'its tint').toBeDefined()
+    })
+})
+
+// The plates over the DM's map are dark in every theme too: a light theme's grounds left cream letters on
+// cream, and its red could not be read (RYT-281).
+describe('the plates over the map', () => {
+  const map = 'features/tabletop/ui/tabletop.css'
+  const own = propertiesOf(map, '.tt-float', propertiesOf(map, ':root'))
+  const grounds = ['--app-bg', '--app-surface', '--app-raised', '--app-hover']
+  for (const ink of ['--app-text', '--app-muted', '--danger', '--success', '--warn', '--info'])
+    it(`${ink} reads on every ground of theirs`, () => {
+      for (const ground of grounds)
+        expect(contrast(own(ink)!, own(ground)!), ground).toBeGreaterThanOrEqual(4.5)
     })
 })
 

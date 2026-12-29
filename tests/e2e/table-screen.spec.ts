@@ -547,34 +547,36 @@ test('RYT-131 the table screen says what it cannot show', async ({ page }) => {
 
 /** Rows keep to their own space: none overlaps another or the status bar, names stay in two lines. */
 async function expectRowsApart(page: Page) {
-  const problems = await page.evaluate(() => {
-    const list = document.querySelector<HTMLElement>('.tt-order-list')!
-    const listBox = list.getBoundingClientRect()
-    const bar = document.querySelector('.tt-status')!.getBoundingClientRect()
-    const rows = [...list.querySelectorAll<HTMLElement>('.tt-order-row')]
-    const rects = rows.map((row) => row.getBoundingClientRect())
-    const out: string[] = []
-    if (listBox.bottom > bar.top + 1) out.push('the list runs under the status bar')
-    rows.forEach((row, i) => {
-      const rect = rects[i]!
-      const name = row.querySelector<HTMLElement>('.tt-order-name')!
-      const box = name.getBoundingClientRect()
-      const line = parseFloat(getComputedStyle(name).lineHeight)
-      const label = row.textContent?.slice(0, 30)
-      if (box.top < rect.top - 1 || box.bottom > rect.bottom + 1)
-        out.push(`name leaves its row: ${label}`)
-      if (box.height > line * 2 + 2) out.push(`name takes more than two lines: ${label}`)
-      if (name.scrollWidth > name.clientWidth + 1) out.push(`name runs sideways: ${label}`)
-      rects.forEach((other, j) => {
-        if (j <= i) return
-        const across = Math.min(rect.right, other.right) - Math.max(rect.left, other.left)
-        const down = Math.min(rect.bottom, other.bottom) - Math.max(rect.top, other.top)
-        if (across > 1 && down > 1) out.push(`rows overlap: ${label}`)
+  const problems = () =>
+    page.evaluate(() => {
+      const list = document.querySelector<HTMLElement>('.tt-order-list')!
+      const listBox = list.getBoundingClientRect()
+      const bar = document.querySelector('.tt-status')!.getBoundingClientRect()
+      const rows = [...list.querySelectorAll<HTMLElement>('.tt-order-row')]
+      const rects = rows.map((row) => row.getBoundingClientRect())
+      const out: string[] = []
+      if (listBox.bottom > bar.top + 1) out.push('the list runs under the status bar')
+      rows.forEach((row, i) => {
+        const rect = rects[i]!
+        const name = row.querySelector<HTMLElement>('.tt-order-name')!
+        const box = name.getBoundingClientRect()
+        const line = parseFloat(getComputedStyle(name).lineHeight)
+        const label = row.textContent?.slice(0, 30)
+        if (box.top < rect.top - 1 || box.bottom > rect.bottom + 1)
+          out.push(`name leaves its row: ${label}`)
+        if (box.height > line * 2 + 2) out.push(`name takes more than two lines: ${label}`)
+        if (name.scrollWidth > name.clientWidth + 1) out.push(`name runs sideways: ${label}`)
+        rects.forEach((other, j) => {
+          if (j <= i) return
+          const across = Math.min(rect.right, other.right) - Math.max(rect.left, other.left)
+          const down = Math.min(rect.bottom, other.bottom) - Math.max(rect.top, other.top)
+          if (across > 1 && down > 1) out.push(`rows overlap: ${label}`)
+        })
       })
+      return out
     })
-    return out
-  })
-  expect(problems).toEqual([])
+  // A change of text size takes the rows a moment to settle.
+  await expect.poll(problems).toEqual([])
 }
 
 // Verdana is wider than the fonts the app asks for: CI runs on Linux with wider glyphs and a

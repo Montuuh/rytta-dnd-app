@@ -1730,3 +1730,55 @@ test('RYT-284 a wide door has two leaves that meet, and the table gets the place
   for (const leaf of await page.locator('.tt-door-leaf image').all())
     await expect(leaf).toHaveAttribute('href', /tabletop\/doors\/bronze\.webp$/)
 })
+
+test('RYT-284 a locked door shows its padlock with the whole map in view, upright on any wall', async ({
+  page,
+}, info) => {
+  const { server } = await prepare(page)
+  const act = (method: string, body: object) =>
+    server.act(method, {
+      target_campaign: campaignId,
+      request_id: crypto.randomUUID(),
+      ...body,
+    }) as { id: string }
+  const scene = act('save_tabletop_scene', {
+    target_scene: null,
+    fields: {
+      name: 'Fortaleza',
+      map_kind: 'generated',
+      cols: 48,
+      rows: 36,
+      ground: 'stone',
+      fog_enabled: false,
+      recipe: { kind: 'dungeon', theme: 'stone', seed: 7, look: 'painted', version: 4 },
+    },
+  })
+  act('put_tabletop_items', {
+    target_scene: scene.id,
+    items: ['closed', 'locked', 'locked'].map((state, i) => ({
+      kind: 'door',
+      x: 12 + i * 10,
+      y: 18,
+      w: 1,
+      h: 0.25,
+      rotation: i === 2 ? 90 : 0,
+      data: { state },
+    })),
+  })
+  await page.goto(`./campaign/${campaignId}/tabletop/${scene.id}`)
+  await expect(page.locator('.tt-door')).toHaveCount(3)
+  const locks = page.locator('.tt-door-lock')
+  await expect(locks).toHaveCount(2)
+  for (const lock of await locks.all()) {
+    // Taller than wide, whichever way the door stands, and never a speck.
+    await expect.poll(async () => (await lock.boundingBox())!.width).toBeGreaterThan(10)
+    const box = (await lock.boundingBox())!
+    expect(box.height).toBeGreaterThan(box.width)
+  }
+  if (size(info) === 'mobile') await evidence(page, info, 'locked-doors')
+  // The table reads it too, at any size of screen.
+  act('set_tabletop_live', { patch: { scene_id: scene.id, view_x: 24, view_y: 18 } })
+  await page.goto(`./campaign/${campaignId}/tabletop-table`)
+  await expect(locks).toHaveCount(2)
+  await expect.poll(async () => (await locks.first().boundingBox())!.width).toBeGreaterThan(10)
+})

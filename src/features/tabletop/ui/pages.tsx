@@ -348,6 +348,7 @@ function PlayerTabletop({ campaignId }: { campaignId: string }) {
         style={
           {
             transform: `translate(${board.view.x}px, ${board.view.y}px) scale(${board.view.z})`,
+            '--tt-lock-z': board.view.z,
             // Labels keep their size on screen: the phone map multiplies them by the inverse zoom.
             ...(phone && { '--tt-z': board.view.z, '--tt-label-k': scale }),
           } as CSSProperties

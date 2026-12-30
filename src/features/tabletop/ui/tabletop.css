@@ -955,6 +955,10 @@ html.tt-ed-mode .top-notices {
     transition: transform 180ms ease;
   }
 }
+/* A padlock is at least about 12 px across on the screen, however far the map is zoomed out. */
+.tt-door-sign {
+  transform: scale(max(1, calc(1 / var(--tt-lock-z, var(--tt-z, 1)))));
+}
 .tt-door-mark {
   font-family: var(--font-title);
   pointer-events: none;

@@ -8379,6 +8379,7 @@
       "status": "review",
       "dependsOn": ["RYT-283"],
       "sources": [
+        "Owner, 30 December 2026, on the minor faults left by the review: \"Arregla los fallos menores\"",
         "Owner, 29 December 2026: \"revisa como generar arte, recuerda que tu mismo lo puedes hacer. En mi navegador tienes la sesion de gemini, ahí puedes promptear en modo crear imagen y generar el arte.\"",
         "Owner, 28 December 2026, on the audit of the map and the encounters: \"D1: A · D2: A · D3: A · D4: A · D5: A · D6: A · D7: A · D8: B · D9: A · D10: B\"",
         "Owner, 28 December 2026: \"Generar nuevos sprites si no encajan o no tienen cohesion con los mapas y mejorar las puertas (no encajan nada).\""

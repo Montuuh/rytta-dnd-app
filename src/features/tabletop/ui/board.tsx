@@ -757,6 +757,67 @@ function PropShape({
   )
 }
 
+/** A door's sign: upright on any wall, and never too small to read (tabletop.css). */
+function DoorSign({
+  x = 0,
+  turn,
+  secret = false,
+  locked = false,
+}: {
+  x?: number
+  turn: number
+  secret?: boolean
+  locked?: boolean
+}) {
+  const shackle = 'M -0.045 -0.04 V -0.09 A 0.045 0.045 0 0 1 0.045 -0.09 V -0.04'
+  // Secret and locked: the S and its padlock side by side.
+  const apart = secret && locked ? 0.1 : 0
+  return (
+    <g transform={`translate(${x} 0) rotate(${turn})`} pointerEvents="none">
+      <g className="tt-door-sign">
+        {secret && (
+          <text
+            x={-apart}
+            y={0.07}
+            textAnchor="middle"
+            fontSize={0.22}
+            fontWeight={700}
+            fill="var(--app-focus)"
+            stroke="#140f0b"
+            strokeWidth={0.05}
+            paintOrder="stroke"
+            className="tt-door-mark"
+          >
+            S
+          </text>
+        )}
+        {locked && (
+          <g className="tt-door-lock" transform={`translate(${apart} 0)`}>
+            <path d={shackle} fill="none" stroke="#1c130b" strokeWidth={0.07} />
+            <rect
+              x={-0.085}
+              y={-0.05}
+              width={0.17}
+              height={0.145}
+              rx={0.022}
+              fill="#e0b655"
+              stroke="#1c130b"
+              strokeWidth={0.026}
+            />
+            <path d={shackle} fill="none" stroke="#e0b655" strokeWidth={0.03} />
+            <path
+              d="M 0 0.005 V 0.045"
+              stroke="#1c130b"
+              strokeWidth={0.032}
+              strokeLinecap="round"
+            />
+          </g>
+        )}
+      </g>
+    </g>
+  )
+}
+
 /**
  * A door from above, inside the wall it closes (RYT-283): the threshold, two jambs as deep as the wall in
  * its own shade, and the painted leaf of its place (RYT-284; drawn in oak on ink maps, or when the picture
@@ -976,46 +1037,17 @@ function DoorShape({
               </g>
             ))}
             {state === 'locked' && (
-              <g transform={`translate(${hinges.length > 1 ? 0 : -half + jamb + leaf * 0.62} 0)`}>
-                <rect
-                  x={-0.075}
-                  y={-0.055}
-                  width={0.15}
-                  height={0.125}
-                  rx={0.02}
-                  fill="#c9a24a"
-                  stroke={dark}
-                  strokeWidth={0.022}
-                />
-                <path
-                  d="M -0.042 -0.055 V -0.1 A 0.042 0.042 0 0 1 0.042 -0.1 V -0.055"
-                  fill="none"
-                  stroke="#c9a24a"
-                  strokeWidth={0.028}
-                />
-              </g>
+              <DoorSign
+                locked
+                x={hinges.length > 1 ? 0 : -half + jamb + leaf * 0.62}
+                turn={-item.rotation}
+              />
             )}
           </>
         )
       )}
-      {marker && state === 'locked' && (
-        <circle r={0.09} fill="#c9a24a" stroke={dark} strokeWidth={0.022} />
-      )}
-      {secret && (
-        <text
-          x={0}
-          y={0.07}
-          textAnchor="middle"
-          fontSize={0.22}
-          fontWeight={700}
-          fill="var(--app-focus)"
-          stroke="#140f0b"
-          strokeWidth={0.05}
-          paintOrder="stroke"
-          className="tt-door-mark"
-        >
-          S
-        </text>
+      {(secret || (marker && state === 'locked')) && (
+        <DoorSign secret={secret} locked={state === 'locked'} turn={-item.rotation} />
       )}
       {selected &&
         chosenRing((className) => (

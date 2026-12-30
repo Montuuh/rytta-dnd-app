@@ -18,6 +18,7 @@ describe('map art (RYT-068)', () => {
       ...Object.keys(effectArt).map((n) => `tabletop/textures/effects/${n}.webp`),
       ...Object.keys(decalArt).map((n) => `tabletop/decals/${n}.webp`),
       ...doorArt.map((n) => `tabletop/doors/${n}.webp`),
+      ...['warm', 'cold'].map((n) => `tabletop/lights/${n}.webp`),
     ]
     for (const file of listed) expect(shipped.has(file), file).toBe(true)
     const art = [...shipped].filter(
@@ -39,6 +40,18 @@ describe('map art (RYT-068)', () => {
         for (const url of urls)
           expect(shipped.has(url.replace(/^.*?tabletop\//, 'tabletop/')), url).toBe(true)
       }
+  })
+
+  it('hangs a warm or a blue torch picture on the walls of built rooms only', () => {
+    const lights = (kind: (typeof mapKinds)[number], theme: string) =>
+      artUrls({ options: { kind, theme: theme as never } })
+        .filter((url) => url.includes('/lights/'))
+        .map((url) => url.replace(/^.*lights\//, ''))
+    expect(lights('dungeon', 'stone')).toEqual(['warm.webp'])
+    expect(lights('dungeon', 'ice')).toEqual(['cold.webp'])
+    expect(lights('crypt', 'crypt')).toEqual(['warm.webp', 'cold.webp'])
+    expect(lights('cave', 'rock')).toEqual([])
+    expect(lights('tavern', 'oak')).toEqual([])
   })
 
   it('keeps the damage types of spell areas painted', () => {

@@ -59,6 +59,7 @@ OUT = ROOT / "public/tabletop/props"
 TEXTURES = ROOT / "public/tabletop/textures"
 DECALS = ROOT / "public/tabletop/decals"
 DOORS = ROOT / "public/tabletop/doors"
+LIGHTS = ROOT / "public/tabletop/lights"
 LIST = ROOT / "src/features/tabletop/ui/prop-pictures.ts"
 ART_LIST = ROOT / "src/features/tabletop/ui/map-art.ts"
 
@@ -79,8 +80,16 @@ DOOR_PAD, DOOR_HEIGHT = 0.08, 0.6  # margin at each end and height of its pictur
 # The sheets draw the leaves a ninth as deep as they are long; in a wall band they read at a sixth.
 DOOR_DEPTH = {"barricade": 1.0, "iron": 2.1}
 DOOR_DEPTH_ELSE = 1.6
-# Iron hangs over ash and obsidian, as dark as itself: its picture is lifted to worn, warm metal.
-DOOR_LIGHT = {"iron": (1.95, 1.75, 1.6)}
+# Iron hangs over ash and obsidian, as dark as itself: its picture is lifted to worn metal. The sheet's
+# iron leans to red, which the lift would turn pink: most of its own hue goes first.
+DOOR_LIGHT = {"iron": (1.84, 1.77, 1.68)}
+DOOR_GREY = 0.85
+# The lights the painter hangs on the walls of a generated map: the torch pictures without their halo
+# (the painter lights the floor itself), as (sheet, position in it).
+WALL_LIGHTS = {"warm": ("props/torch-1.png", 0), "cold": ("props/torch-1.png", 3)}
+WALL_LIGHT = 96  # pixels across
+# Lines drawn on the floor in chalk or brass: a dark edge keeps them on snow and pale marble.
+RIM = {"magic-circle": (0.018, 0.6)}  # blur in squares, opacity
 DECAL = 160  # pixels of a decal cell (a decal is at most one square)
 WEBP = dict(format="WEBP", method=6)
 
@@ -369,6 +378,13 @@ def compose(body: Image.Image, w: int, h: int, item: dict, pad: float) -> Image.
         shade = shade.filter(ImageFilter.GaussianBlur(SHADOW_BLUR * PX / 2))
         shade = shade.point(lambda v: round(v * SHADOW_OPACITY * depth))
         canvas.alpha_composite(Image.merge("RGBA", (*(Image.new("L", size),) * 3, shade)))
+    if item.get("rim"):
+        blur, dark = item["rim"]
+        rim = Image.new("L", size)
+        rim.paste(body.getchannel("A"), at)
+        rim = rim.filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.GaussianBlur(blur * PX))
+        rim = rim.point(lambda v: round(v * dark))
+        canvas.alpha_composite(Image.merge("RGBA", (*(Image.new("L", size),) * 3, rim)))
     canvas.alpha_composite(body, at)
     return canvas
 
@@ -394,9 +410,18 @@ def options(prop: str, extra: dict) -> dict:
         "halo": spec["halo"],
         "spin": spec["spin"],
         "shadow": 0.3 if prop in FLAT else 1,
+        "rim": RIM.get(prop),
         "sizes": [[spec["w"], spec["h"]]],
         **extra,
     }
+
+
+def wall_lights(sheet: str, crops: list) -> None:
+    for name, (file, at) in WALL_LIGHTS.items():
+        if file == sheet and crops[at] is not None:
+            LIGHTS.mkdir(parents=True, exist_ok=True)
+            pic = crops[at]
+            resize(pic, WALL_LIGHT, pic.height * WALL_LIGHT / pic.width).save(LIGHTS / f"{name}.webp", quality=88, **WEBP)
 
 
 def import_props(rows: list, inspect: bool, only: set[str] | None = None) -> list[str]:
@@ -418,6 +443,8 @@ def import_props(rows: list, inspect: bool, only: set[str] | None = None) -> lis
             continue
         crops = ([None] * len(entries) if image is None
                  else locate(image, [{"prop": prop, "at": at} for prop, at, _ in entries], row.file))
+        if not inspect:
+            wall_lights(row.file, crops)
         for (prop, _, extra), pic in zip(entries, crops):
             if extra.get("skip"):
                 continue
@@ -535,7 +562,9 @@ def import_doors(rows: list, inspect: bool) -> list[str]:
         body = resize(pic, DOOR, pic.height * DOOR / pic.width * DOOR_DEPTH.get(name, DOOR_DEPTH_ELSE))
         if name in DOOR_LIGHT:
             *rgb, a = body.split()
-            rgb = [c.point(lambda v, k=k: min(255, round(v * k))) for c, k in zip(rgb, DOOR_LIGHT[name])]
+            grey = Image.merge("RGB", rgb).convert("L")
+            rgb = [Image.blend(c, grey, DOOR_GREY).point(lambda v, k=k: min(255, round(v * k)))
+                   for c, k in zip(rgb, DOOR_LIGHT[name])]
             body = Image.merge("RGBA", (*rgb, a))
         at = (round(DOOR * DOOR_PAD), (size[1] - body.height) // 2)
         shade = Image.new("L", size)

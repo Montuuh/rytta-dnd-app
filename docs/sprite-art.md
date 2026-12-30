@@ -56,6 +56,8 @@ git (`art/sprites/source/*/` is ignored); the shipped WebPs and the catalogue ar
 - **Doors:** the board draws a map's doors with the painted leaf of its theme (`doorLeafOf` in
   `src/features/tabletop/ui/materials.ts`, `public/tabletop/doors`). A leaf lies flat with its hinge at the
   left; the board turns the same picture to open it.
+- **Wall lights:** the painter hangs `public/tabletop/lights` (the lit and the blue torch of `props/torch-1.png`,
+  without their halo) on the walls of dungeons and crypts, and tints the blue one to the light of the theme.
 - **Provenance:** ChatGPT writes a C2PA manifest into each downloaded PNG (software agent ChatGPT,
   `gpt-image`, trained algorithmic media). The sources under `art/sprites/source/` keep it; the WebPs
   Rytta ships are edited derivatives without metadata. Every imported sheet is in the
@@ -221,8 +223,8 @@ PNG names Gemini and the SHA-256 of its download.
 
 ## Credits
 
-The pictures under `public/tabletop/props/`, `public/tabletop/doors/`, `public/tabletop/textures/` and
-`public/tabletop/decals/` were made by the Rytta author with ChatGPT image generation (OpenAI,
+The pictures under `public/tabletop/props/`, `public/tabletop/doors/`, `public/tabletop/lights/`,
+`public/tabletop/textures/` and `public/tabletop/decals/` were made by the Rytta author with ChatGPT image generation (OpenAI,
 `gpt-image`) and, for the sheets of RYT-284, with Google Gemini, from the prompts of this guide and of the catalogue, and edited by
 `scripts/sprites/import_sheets.py`. Under OpenAI's Terms of Use the output
 belongs to the author; Google's Terms of Service claim no ownership of what Gemini generates.

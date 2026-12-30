@@ -47,7 +47,6 @@ the board, and `docs/security.md` says what goes out.
 
 ## Left
 
-- The torches the generator paints into the walls are drawn in code, not these pictures.
 - Not tried on a real tablet, phone or television, nor on the hosted web.
 
 ## Interface review
@@ -55,6 +54,27 @@ Two rounds, passed on 29 December 2026 (source `1d5a0acc8e5b8aa01426261dfcc1dcb4
 
 - Round 1 asked for changes: the iron doors were lost on the lava floors, and the generator's preview had no doors when their
   picture failed. Both fixed, with the jambs, the wide doors and the depth of the doors in the browser fixture.
-- Left as minor: a closed and a locked door look the same on a phone with the whole map in view; pale circles are faint on snow;
-  the lighter iron has a slight rose tint.
+- Left as minor, and fixed the next day (below): a closed and a locked door look the same on a phone with the whole map in view;
+  pale circles are faint on snow; the lighter iron has a slight rose tint.
 - Not reviewed: English, 150 % text, the opening animation, real devices.
+
+## Small faults, 30 December 2026
+
+- A locked door carries its padlock at about 12 px or more on every map (DM, Players, table and projection), however far it is
+  zoomed out, and upright on any wall. Uploaded maps show the same padlock instead of a dot, and the S of a
+  secret door keeps the same least size, beside the padlock when it is also locked.
+- The torches on the walls of generated dungeons and crypts are the painted ones, with their coals in the colour of the light (warm,
+  blue, green, violet). If the picture does not load they are drawn as before. They
+  leave the places an object covers. Maps already created keep the picture they have.
+- The iron doors are grey: the red of the sheet goes before it is lightened.
+- Magic circles have a thin dark edge that keeps chalk and brass on snow and pale marble.
+- No new picture was asked for: the same sheets (`props/torch-1`, `props/door-1`, `effects/magic-circles`) were cut again. Only the iron
+  door and the four circles changed; the two wall lights are new files.
+
+Checks on the final version: the browser tests of the tabletop, the fight on the map, the table screen, the phone map, the encounter
+builder and the materials, 295 passed; two new tests (the padlock's size on the map and the table, and torches that no object covers).
+
+Interface review, two more rounds, passed on 30 December 2026 (source
+`b79975d8e5516cf0a0983bf412fcba96c0ae23a3faa406584d8b22005a95cc71`). The first found the padlock tiny outside the phones, the S over
+the padlock and covered torches; all fixed. Left: two secret and locked doors in neighbouring squares overlap their signs on a phone
+until the map is zoomed in. Not reviewed: English, 150 % text, the light theme, real devices.

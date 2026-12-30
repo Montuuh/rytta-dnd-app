@@ -515,6 +515,11 @@ export const doorJambOf = (map: { kind?: string | null; theme?: string | null })
       ]
     : '#8d8578'
 
+export type WallLight = 'warm' | 'cold'
+/** The picture a light of that colour is drawn with. */
+export const wallLightOf = (rgb: RGB): WallLight =>
+  rgb[0] >= rgb[1] && rgb[1] > rgb[2] ? 'warm' : 'cold'
+
 const base = () => `${import.meta.env.BASE_URL}tabletop/`
 const thumb = (kind: 'floors' | 'walls', name: string) =>
   `${base()}textures/thumbs/${kind}/${name}.webp`
@@ -546,6 +551,8 @@ export const wallUrl = (name: WallArt) => `${base()}textures/walls/${name}.webp`
 export const effectUrl = (name: EffectArt) => `${base()}textures/effects/${name}.webp`
 export const decalUrl = (name: DecalArt) => `${base()}decals/${name}.webp`
 export const doorUrl = (name: DoorArt) => `${base()}doors/${name}.webp`
+/** The torch hung on the walls: glowing coals, or the blue ones a cold light is tinted from. */
+export const wallLightUrl = (name: WallLight) => `${base()}lights/${name}.webp`
 export const treeUrl = (variant: number) => `${base()}props/tree-${variant}-2x2.webp`
 
 /** The floors a set of materials uses, the main one first. */
@@ -571,6 +578,10 @@ export function artUrls(map: Themed): string[] {
     wallUrl(m.wall),
     ...new Set(m.decals.map((d) => decalUrl(d.art))),
     ...new Set(trees.map(treeUrl)),
+    // Only built rooms underground have torches on their walls.
+    ...(['dungeon', 'crypt'].includes(map.options.kind)
+      ? new Set([m.light, ...(m.sconce ? [m.sconce] : [])].map((c) => wallLightUrl(wallLightOf(c))))
+      : []),
   ]
 }
 

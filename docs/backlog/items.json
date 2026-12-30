@@ -8402,7 +8402,7 @@
       "title": "A release takes less: the browser tests on twelve machines, and the same code is tested once",
       "priority": "P2",
       "owner": "reviewer",
-      "status": "review",
+      "status": "done",
       "dependsOn": [],
       "sources": [
         "The owner on 29 December 2026: \"cuando acabes, sigue con el siguiente punto débil\", the fifth of the list of 27 December (a release is slow).",
@@ -8420,7 +8420,7 @@
         "node scripts/quality-result.mjs on past merges, a failed round and a commit never pushed",
         "a full round on GitHub, timed"
       ],
-      "evidence": ["docs/evidence/RYT-285/validation.md"]
+      "evidence": ["docs/evidence/RYT-285/validation.md", "docs/evidence/releases/2026-12-31.md"]
     },
     {
       "id": "RYT-286",

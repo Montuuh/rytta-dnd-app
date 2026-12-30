@@ -1,0 +1,248 @@
+/* RYT-281: the fight over the DM's map. Always on a dark plate (`.dark-ground`): the map does not change
+   with the theme. */
+
+.map-order {
+  /* Its faces measure their place from here, to bring whoever acts into sight. */
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  margin: 0;
+  padding: 6px 8px;
+  overflow: auto hidden;
+  list-style: none;
+  scrollbar-width: none;
+}
+.map-order::-webkit-scrollbar {
+  display: none;
+}
+.map-order > li {
+  flex: none;
+}
+.map-order-face {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  gap: 4px;
+  width: 60px;
+  min-height: 72px;
+  align-content: end;
+  padding: 4px 2px;
+  border: 0;
+  border-radius: var(--r-2);
+  background: none;
+  color: var(--app-muted);
+  font: inherit;
+  cursor: pointer;
+}
+.map-order-face:hover {
+  background: var(--app-hover);
+}
+.map-order-face[aria-pressed='true'] {
+  background: var(--sunk-body);
+  box-shadow: var(--sunk-shadow);
+}
+.map-order-face[aria-current='true'] {
+  width: 72px;
+  color: var(--app-focus);
+}
+.map-order-face:focus-visible {
+  outline-offset: -3px;
+}
+.map-order-face .health-tube {
+  width: 40px;
+}
+.map-order-name {
+  display: flex;
+  gap: 0.25em;
+  max-width: 100%;
+  font-size: var(--fs-tag);
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.map-order-word {
+  overflow: hidden;
+  min-width: 0;
+  text-overflow: ellipsis;
+}
+.map-order-face[data-down] > :not(.map-order-name),
+.map-order-face[data-hidden] > .combat-token {
+  opacity: 0.5;
+}
+.map-order-hidden {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+}
+
+.map-turn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px;
+}
+.map-turn-back,
+.map-turn-now {
+  border: 0;
+  border-radius: var(--r-2);
+  background: none;
+  color: var(--app-text);
+  font: inherit;
+  text-align: left;
+}
+.map-turn-back {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  min-height: 48px;
+  cursor: pointer;
+}
+.map-turn-back[aria-disabled='true'] {
+  color: var(--off-edge);
+  cursor: default;
+}
+.map-turn-now {
+  display: grid;
+  flex: 1 1 auto;
+  align-content: center;
+  min-width: 0;
+  min-height: 48px;
+  padding: 0 10px;
+}
+button.map-turn-now {
+  cursor: pointer;
+}
+:is(.map-turn-back, button.map-turn-now):hover:not([aria-disabled='true'], :disabled) {
+  background: var(--app-hover);
+}
+.map-turn-round {
+  overflow: hidden;
+  color: var(--app-muted);
+  font-size: var(--fs-meta);
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.map-turn-name {
+  overflow: hidden;
+  max-width: 16rem;
+  font-family: var(--font-title);
+  font-size: var(--fs-h3);
+  font-weight: 600;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.map-turn .mantine-Button-root {
+  flex: none;
+  min-height: 48px;
+}
+.map-turn-short {
+  display: none;
+}
+/* On a phone, or beside the cheat sheet on a small tablet (the map says which: `.is-phone`). */
+.is-phone {
+  .map-turn-long,
+  .map-turn-then {
+    display: none;
+  }
+  .map-turn-short {
+    display: inline;
+  }
+  .map-turn-name {
+    font-size: var(--fs-body);
+  }
+  .map-turn-next {
+    margin-left: auto;
+    padding-inline: 14px;
+  }
+  /* With large letters the key goes under the name; before the fight, always. */
+  .map-turn {
+    flex-wrap: wrap;
+  }
+  .map-turn-now {
+    min-width: 5.25rem;
+  }
+  .map-turn.is-before {
+    .map-turn-now {
+      flex-basis: 100%;
+    }
+    .mantine-Button-root {
+      flex: 1 1 auto;
+      min-width: 0;
+      padding-inline: 10px;
+    }
+  }
+}
+
+.map-card {
+  container: map-card / inline-size;
+  display: grid;
+  gap: 10px;
+}
+.map-card-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: -4px -8px -6px 0;
+}
+.map-card-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  font-family: var(--font-title);
+  font-size: var(--fs-h3);
+  font-weight: 600;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.map-card-name:focus {
+  outline: none;
+}
+.map-card-ac {
+  flex: none;
+  color: var(--app-muted);
+  font-size: var(--fs-meta);
+}
+/* Hits already tapped that the health above does not show yet. */
+.map-card-owed {
+  flex: none;
+  color: var(--wax-ink);
+  font-weight: 700;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.map-card-close {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: var(--r-2);
+  background: none;
+  color: var(--app-text);
+  cursor: pointer;
+}
+.map-card-close:hover {
+  background: var(--app-hover);
+}
+.map-card-keys.key-strip > button {
+  gap: 5px;
+  padding-inline: 8px;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+/* With large text the words need the room of their icons. The minus of a hit is part of it. */
+@container map-card (max-width: 15rem) {
+  .map-card-keys > button > svg:not(.lucide-minus) {
+    display: none;
+  }
+}
+@container map-card (max-width: 12rem) {
+  .map-card-keys.key-strip > button {
+    gap: 3px;
+    padding-inline: 2px;
+  }
+}

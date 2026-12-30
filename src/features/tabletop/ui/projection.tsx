@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { Button, Group, Modal as MantineModal, Stack, Text } from '@mantine/core'
 import { useQuery } from '@tanstack/react-query'
 import { ExternalLink, Monitor, Ruler, TriangleAlert } from 'lucide-react'
@@ -264,7 +264,12 @@ function ProjectionMap({
       <div className={`tt-projection-map-frame${calibration?.flip ? ' is-flipped' : ''}`}>
         <div
           className="tt-table-world"
-          style={{ transform: `translate(${x}px, ${y}px) scale(${square / U})` }}
+          style={
+            {
+              transform: `translate(${x}px, ${y}px) scale(${square / U})`,
+              '--tt-lock-z': square / U,
+            } as CSSProperties
+          }
         >
           <Board scene={scene} items={view.items} mode="table" combatants={combatants} />
         </div>

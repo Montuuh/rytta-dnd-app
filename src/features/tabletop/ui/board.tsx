@@ -14,14 +14,22 @@ import { useTranslation } from 'react-i18next'
 import { EyeOff, Lock } from 'lucide-react'
 import { useAuth } from '@/features/auth'
 import { creatureArtUrl } from '@/features/bestiary'
-import { Token, type Combatant } from '@/features/combat'
+import { CombatantTube, healthBand, Token, type Combatant, type HpBand } from '@/features/combat'
 import { useCampaign } from '@/features/campaigns'
 import { useClassEmblemOf } from '@/features/characters'
 import { useCampaignPortraits } from '@/features/inventory'
 import { mediaQuery } from '../api'
+import { combatantOf } from './combatant-of'
 import { cellMaskPath } from '../domain/visibility'
-import { hasTokenBelow, splitTrailingNumber } from '../domain/token-name'
-import { areaCells, areaPath, circlePath, stillHidden, stillRevealed } from '../domain/geometry'
+import { hasTokenBelow, plateMeetsAnother, splitTrailingNumber } from '../domain/token-name'
+import {
+  areaCells,
+  areaPath,
+  circlePath,
+  doorSits,
+  stillHidden,
+  stillRevealed,
+} from '../domain/geometry'
 import {
   isPassage,
   roomNumbers,
@@ -29,12 +37,15 @@ import {
   type FogOp,
   type Item,
   type ItemOf,
+  type Miniatures,
   type Scene,
 } from '../domain/model'
 import { InkFilter, PropDrawing } from './prop-art'
 import { decodePictures, drawnSprite, picturesReady, propSprite, variantOf } from './sprites'
 import { effectArt, type EffectArt } from './map-art'
-import { effectUrl } from './materials'
+import { DoorLeaf } from './door-leaf'
+import { doorJambOf, doorLeafOf, doorUrl, effectUrl } from './materials'
+import { mistSquares, mistTile } from './mist'
 import {
   damageColors,
   groundColors,
@@ -43,6 +54,7 @@ import {
   tokenColorValues,
   U,
 } from './palette'
+import { conditionGlyphs } from '@/shared/ui/glyphs/conditions'
 import { SkullGlyph } from '@/shared/ui/glyphs/drawings/skull'
 
 export type BoardMode = 'dm' | 'table' | 'player'
@@ -51,19 +63,23 @@ export interface TokenLink {
   combatant: Combatant
 }
 
-export interface DragOverride {
-  id: string
-  x: number
-  y: number
-}
+/** Where items being dragged stand until they are dropped, by id. */
+export type DragOverride = ReadonlyMap<string, { x: number; y: number }>
 
 interface BoardProps {
   scene: Scene
   items: readonly Item[]
   mode: BoardMode
-  /** Combatants by id, from the combat projection (active turn, health, art). */
+  /**
+   * Combatants by id, from the combat projection (active turn, health, art). The DM's map also finds a
+   * character's combatant under `character:<id>`, for tokens placed before the fight.
+   */
   combatants?: ReadonlyMap<string, Combatant>
-  selectedId?: string | null
+  selectedIds?: ReadonlySet<string>
+  /** RYT-281: while the DM plays, furniture is ground: nothing on it asks to be dragged. */
+  fixedProps?: boolean
+  /** RYT-281: which tokens stand on the table as miniatures (the table draws only their base). */
+  minis?: Miniatures
   drag?: DragOverride | null
   /** Overlays above everything (measure, ping, previews, the table frame), in squares. */
   overlay?: ReactNode
@@ -106,14 +122,23 @@ export const Board = memo(function Board(props: BoardProps) {
             i.kind !== 'event' &&
             !(i.kind === 'door' && i.data.secret),
         )
-  const items = shown.map((item) =>
-    props.drag && item.id === props.drag.id ? { ...item, x: props.drag.x, y: props.drag.y } : item,
-  )
+  const items = shown.map((item) => {
+    const at = props.drag?.get(item.id)
+    return at ? { ...item, ...at } : item
+  })
+  const chosen = (item: Item) => props.selectedIds?.has(item.id) ?? false
   const below = [
     ...items.filter((i) => i.kind === 'area' || i.kind === 'prop'),
     ...items.filter((i) => i.kind === 'door'),
   ]
-  const art = usePropArt(painted, props.items)
+  // RYT-284: every door of a painted map is the leaf of its place; Players get the theme in `setting`.
+  const made = scene.recipe ?? scene.setting
+  const place = {
+    kind: scene.map_kind === 'generated' ? made?.kind : null,
+    theme: made?.theme as string | null | undefined,
+  }
+  const leaf = painted && !marker ? doorUrl(doorLeafOf({ ...place, ground: scene.ground })) : null
+  const art = usePropArt(painted, props.items, leaf)
   // Pictures of props without a line drawing are printed in ink on ink maps (RYT-068).
   const ink = `ink${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
   const tokens = items.filter((i): i is ItemOf<'token'> => i.kind === 'token')
@@ -123,6 +148,7 @@ export const Board = memo(function Board(props: BoardProps) {
       className="tt-world"
       style={{ width, height }}
       data-mode={mode}
+      data-fixed={props.fixedProps || undefined}
       onFocus={
         props.onItemFocus
           ? (event) => {
@@ -155,7 +181,7 @@ export const Board = memo(function Board(props: BoardProps) {
               item={item}
               scene={scene}
               mode={mode}
-              selected={props.selectedId === item.id}
+              selected={chosen(item)}
               onPointerDown={props.onItemPointerDown}
               onKeyDown={props.onItemKeyDown}
               onActivate={props.onItemActivate}
@@ -168,7 +194,7 @@ export const Board = memo(function Board(props: BoardProps) {
               painted={painted}
               ink={painted ? undefined : ink}
               shown={art}
-              selected={props.selectedId === item.id}
+              selected={chosen(item)}
               onPointerDown={props.onItemPointerDown}
               onKeyDown={props.onItemKeyDown}
               onActivate={props.onItemActivate}
@@ -179,8 +205,12 @@ export const Board = memo(function Board(props: BoardProps) {
               item={item}
               mode={mode}
               painted={painted}
+              leafUrl={leaf}
+              jambs={doorJambOf(place)}
+              shown={art}
               marker={marker}
-              selected={props.selectedId === item.id}
+              sits={mode === 'dm' ? doorSits(scene, item) : (item.data.sits ?? 0)}
+              selected={chosen(item)}
               onPointerDown={props.onItemPointerDown}
               onKeyDown={props.onItemKeyDown}
               onActivate={props.onItemActivate}
@@ -205,12 +235,13 @@ export const Board = memo(function Board(props: BoardProps) {
           key={item.id}
           item={item}
           mode={mode}
-          combatant={item.combatant_id ? props.combatants?.get(item.combatant_id) : undefined}
+          combatant={combatantOf(item, props.combatants)}
+          mini={mode === 'table' ? (props.minis ?? 'none') : 'none'}
           portrait={item.character_id ? (portraits.get(item.character_id) ?? null) : null}
-          selected={props.selectedId === item.id}
-          dragging={props.drag?.id === item.id}
+          selected={chosen(item)}
+          dragging={props.drag?.has(item.id) ?? false}
           phone={props.phone}
-          crowded={props.phone ? hasTokenBelow(item, tokens) : false}
+          crowded={props.phone ? hasTokenBelow(item, tokens) : plateMeetsAnother(item, tokens)}
           onPointerDown={props.onItemPointerDown}
           onKeyDown={props.onItemKeyDown}
           onActivate={props.onItemActivate}
@@ -268,7 +299,7 @@ export const Board = memo(function Board(props: BoardProps) {
           <PinShape
             key={item.id}
             item={item as ItemOf<'note'> | ItemOf<'event'>}
-            selected={props.selectedId === item.id}
+            selected={chosen(item)}
             onPointerDown={props.onItemPointerDown}
             onKeyDown={props.onItemKeyDown}
             onActivate={props.onItemActivate}
@@ -559,12 +590,18 @@ export function AreaDrawing({
           </g>
         )
       })}
-      {selected && (
-        <path d={d} className="tt-sel" fill="none" stroke="var(--app-focus)" strokeWidth={0.08} />
-      )}
+      {selected && chosenRing((className) => <path d={d} className={className} />)}
     </g>
   )
 }
+
+/** The ring of what is chosen: gold over a dark line, so it reads on a light ground and on a dark one. */
+const chosenRing = (draw: (className: string) => ReactNode) => (
+  <>
+    {draw('tt-sel-halo')}
+    {draw('tt-sel')}
+  </>
+)
 
 /** The turned footprint's own proportions: the drawing keeps the prop's size before the turn. */
 const drawnSize = (item: ItemOf<'prop'>): [number, number] =>
@@ -575,9 +612,10 @@ const drawnSize = (item: ItemOf<'prop'>): [number, number] =>
  * first load the props appear together (up to 1.5 s) instead of one by one; afterwards new pictures
  * simply load.
  */
-function usePropArt(painted: boolean, items: readonly Item[]) {
+function usePropArt(painted: boolean, items: readonly Item[], leaf: string | null) {
   const urls = useMemo(() => {
     const set = new Set<string>()
+    if (leaf && items.some((item) => item.kind === 'door')) set.add(leaf)
     for (const item of items) {
       if (item.kind !== 'prop' || (!painted && hasDrawing(item.data.prop))) continue
       const [w, h] = drawnSize(item)
@@ -585,7 +623,7 @@ function usePropArt(painted: boolean, items: readonly Item[]) {
       if (sprite?.picture) set.add(sprite.url)
     }
     return [...set]
-  }, [painted, items])
+  }, [painted, items, leaf])
   const [shown, setShown] = useState(() => picturesReady(urls))
   useEffect(() => {
     if (shown) return
@@ -703,29 +741,97 @@ function PropShape({
           strokeDasharray="0.1 0.08"
         />
       )}
-      {selected && (
-        <rect
-          x={-0.04}
-          y={-0.04}
-          width={item.w + 0.08}
-          height={item.h + 0.08}
-          className="tt-sel"
-          fill="none"
-          stroke="var(--app-focus)"
-          strokeWidth={0.06}
-          rx={0.06}
-        />
-      )}
+      {selected &&
+        chosenRing((className) => (
+          <rect
+            x={-0.04}
+            y={-0.04}
+            width={item.w + 0.08}
+            height={item.h + 0.08}
+            className={className}
+            rx={0.06}
+          />
+        ))}
       <rect className="tt-hit" x={0} y={0} width={item.w} height={item.h} fill="transparent" />
     </g>
   )
 }
 
+/** A door's sign: upright on any wall, and never too small to read (tabletop.css). */
+function DoorSign({
+  x = 0,
+  turn,
+  secret = false,
+  locked = false,
+}: {
+  x?: number
+  turn: number
+  secret?: boolean
+  locked?: boolean
+}) {
+  const shackle = 'M -0.045 -0.04 V -0.09 A 0.045 0.045 0 0 1 0.045 -0.09 V -0.04'
+  // Secret and locked: the S and its padlock side by side.
+  const apart = secret && locked ? 0.1 : 0
+  return (
+    <g transform={`translate(${x} 0) rotate(${turn})`} pointerEvents="none">
+      <g className="tt-door-sign">
+        {secret && (
+          <text
+            x={-apart}
+            y={0.07}
+            textAnchor="middle"
+            fontSize={0.22}
+            fontWeight={700}
+            fill="var(--app-focus)"
+            stroke="#140f0b"
+            strokeWidth={0.05}
+            paintOrder="stroke"
+            className="tt-door-mark"
+          >
+            S
+          </text>
+        )}
+        {locked && (
+          <g className="tt-door-lock" transform={`translate(${apart} 0)`}>
+            <path d={shackle} fill="none" stroke="#1c130b" strokeWidth={0.07} />
+            <rect
+              x={-0.085}
+              y={-0.05}
+              width={0.17}
+              height={0.145}
+              rx={0.022}
+              fill="#e0b655"
+              stroke="#1c130b"
+              strokeWidth={0.026}
+            />
+            <path d={shackle} fill="none" stroke="#e0b655" strokeWidth={0.03} />
+            <path
+              d="M 0 0.005 V 0.045"
+              stroke="#1c130b"
+              strokeWidth={0.032}
+              strokeLinecap="round"
+            />
+          </g>
+        )}
+      </g>
+    </g>
+  )
+}
+
+/**
+ * A door from above, inside the wall it closes (RYT-283): the threshold, two jambs as deep as the wall in
+ * its own shade, and the painted leaf of its place (RYT-284; drawn in oak on ink maps, or when the picture
+ * fails). Open, the leaf stands into the room, never over the passage.
+ */
 function DoorShape({
   item,
   mode,
   painted,
+  leafUrl,
+  jambs,
+  shown,
   marker,
+  sits,
   selected,
   onPointerDown,
   onKeyDown,
@@ -734,13 +840,21 @@ function DoorShape({
   item: ItemOf<'door'>
   mode: BoardMode
   painted: boolean
+  /** The painted leaf, or null where doors are drawn. */
+  leafUrl: string | null
+  /** The colour of its jambs. */
+  jambs: string
+  shown: boolean
   marker: boolean
+  /** How far into the wall it stands (domain/geometry.ts). */
+  sits: number
   selected: boolean
   onPointerDown?: BoardProps['onItemPointerDown']
   onKeyDown?: BoardProps['onItemKeyDown']
   onActivate?: BoardProps['onItemActivate']
 }) {
   const { t } = useTranslation()
+  const [failed, setFailed] = useState<string | null>(null)
   const length = item.w
   const state = item.data.state
   const secret = mode === 'dm' && item.data.secret
@@ -751,11 +865,74 @@ function DoorShape({
   })
   // Marked doors (uploaded maps) are the DM's handles only; the table sees the picture's door.
   if (marker && mode !== 'dm') return null
-  const thick = painted && !marker
+  const upright = item.rotation % 180 !== 0
+  // A quarter turn carries the drawing's own "down" to the left: the wall is on the other side then.
+  const deep = (upright ? -sits : sits) * (item.rotation >= 180 ? -1 : 1)
+  // The leaf opens away from the wall: up in the drawing unless the wall is there.
+  const swing = deep < 0 ? 1 : -1
+  const half = length / 2
+  const jamb = 0.09
+  // From a square and a half on, a door has two leaves that meet in the middle.
+  const hinges = length >= 1.5 ? [-1, 1] : [-1]
+  const leaf = (length - jamb * 2) / hinges.length
+  const thin = painted ? 0.2 : 0.16
+  const wood = painted ? '#754e2e' : '#a06c3c'
+  const dark = '#1c130b'
+  /** The oak leaf along x from its hinge, seen from above. */
+  const oak = (
+    <>
+      {painted && (
+        <rect
+          x={0}
+          y={-thin / 2 + 0.05}
+          width={leaf}
+          height={thin}
+          rx={0.02}
+          fill="#000"
+          opacity={0.35}
+        />
+      )}
+      <rect
+        x={0}
+        y={-thin / 2}
+        width={leaf}
+        height={thin}
+        rx={0.02}
+        fill={wood}
+        stroke={dark}
+        strokeWidth={0.03}
+      />
+      {/* The edge that catches the light, the joints of the planks and two iron straps. */}
+      <path
+        d={`M 0.03 ${-thin / 2 + 0.035} H ${leaf - 0.03}`}
+        stroke="#fff"
+        strokeOpacity={painted ? 0.16 : 0.28}
+        strokeWidth={0.025}
+      />
+      <path
+        d={`M 0.03 ${-thin / 6} H ${leaf - 0.03} M 0.03 ${thin / 5} H ${leaf - 0.03}`}
+        stroke={dark}
+        strokeOpacity={0.55}
+        strokeWidth={0.014}
+      />
+      {[0.17, 0.83].map((k) => (
+        <rect
+          key={k}
+          x={leaf * k - 0.03}
+          y={-thin / 2 - 0.012}
+          width={0.06}
+          height={thin + 0.024}
+          fill={painted ? '#35322f' : dark}
+          stroke={dark}
+          strokeWidth={0.012}
+        />
+      ))}
+    </>
+  )
   return (
     <g
       className={`tt-door is-${state} ${secret ? 'is-secret' : ''}`}
-      transform={`translate(${item.x} ${item.y}) rotate(${item.rotation})`}
+      transform={`translate(${item.x} ${item.y}) rotate(${item.rotation}) translate(0 ${deep})`}
       data-item={item.id}
       role={interactive ? 'button' : undefined}
       tabIndex={interactive ? -1 : undefined}
@@ -766,10 +943,10 @@ function DoorShape({
     >
       <rect
         className="tt-hit"
-        x={-length / 2}
+        x={-half}
         y={-0.35}
         style={{
-          x: `min(${-length / 2}px, calc(-0.344px / var(--tt-z, 1)))`,
+          x: `min(${-half}px, calc(-0.344px / var(--tt-z, 1)))`,
           y: `min(-0.35px, calc(-0.344px / var(--tt-z, 1)))`,
           width: `max(${length}px, calc(0.688px / var(--tt-z, 1)))`,
           height: `max(0.7px, calc(0.688px / var(--tt-z, 1)))`,
@@ -778,21 +955,35 @@ function DoorShape({
         height={0.7}
         fill="transparent"
       />
-      {thick && !secret && (
-        // Stone jambs as deep as the wall frame the doorway on painted maps.
-        <g className="tt-door-jambs">
+      {!marker && !secret && painted && (
+        <g className="tt-door-frame">
+          {/* The threshold: the floor in the shade of the wall it goes through. */}
+          <rect x={-half} y={-0.18} width={length} height={0.36} fill="#0d0a08" opacity={0.42} />
           {[-1, 1].map((side) => (
-            <rect
-              key={side}
-              x={side * (length / 2) - 0.1}
-              y={-0.31}
-              width={0.2}
-              height={0.62}
-              rx={0.02}
-              fill="#a99f90"
-              stroke="#1d1915"
-              strokeWidth={0.035}
-            />
+            // The wall's own stone shows through: a jamb is its cut end, not another material.
+            <g key={side}>
+              <rect
+                x={side < 0 ? -half - 0.03 : half - jamb}
+                y={-0.19}
+                width={jamb + 0.03}
+                height={0.38}
+                fill={jambs}
+              />
+              {/* Lit a little, so a dark wall's jambs still stand out of the threshold. */}
+              <rect
+                x={side < 0 ? -half - 0.03 : half - jamb}
+                y={-0.19}
+                width={jamb + 0.03}
+                height={0.38}
+                fill="#fff"
+                opacity={0.14}
+              />
+              <path
+                d={`M ${side * (half - jamb)} -0.19 V 0.19`}
+                stroke={dark}
+                strokeWidth={0.035}
+              />
+            </g>
           ))}
         </g>
       )}
@@ -800,7 +991,7 @@ function DoorShape({
         // The DM's handle on an uploaded door: a dashed outline over the picture's own door.
         <rect
           className="tt-door-marker"
-          x={-length / 2}
+          x={-half}
           y={-0.16}
           width={length}
           height={0.32}
@@ -811,105 +1002,64 @@ function DoorShape({
           strokeDasharray="0.12 0.08"
         />
       )}
-      {state === 'open' ? (
-        <g className="tt-door-leaf is-open">
-          <rect
-            x={-length / 2}
-            y={-0.07}
-            width={0.12}
-            height={0.14}
-            fill="#7a4e2a"
-            stroke="#2b1d10"
-            strokeWidth={0.03}
-          />
-          <rect
-            x={-length / 2}
-            y={-length * 0.86}
-            width={0.12}
-            height={length * 0.86}
-            fill="#b07a45"
-            stroke="#2b1d10"
-            strokeWidth={0.03}
-          />
-        </g>
-      ) : (
-        <g className="tt-door-leaf">
-          {!marker && (
-            <rect
-              x={-length / 2 + 0.04}
-              y={thick ? -0.19 : -0.11}
-              width={length - 0.08}
-              height={thick ? 0.38 : 0.22}
-              rx={0.03}
-              fill={secret ? 'none' : '#a06c3c'}
-              stroke="#2b1d10"
-              strokeWidth={0.04}
-              strokeDasharray={secret ? '0.1 0.07' : undefined}
-            />
-          )}
-          {!secret && !marker && (
-            <path
-              // Planks along the leaf; on painted maps two iron bands across it.
-              d={
-                thick
-                  ? `M ${-length / 2 + 0.08} -0.06 H ${length / 2 - 0.08} M ${-length / 2 + 0.08} 0.06 H ${length / 2 - 0.08} M ${-length / 2 + 0.3} -0.19 V 0.19 M ${length / 2 - 0.3} -0.19 V 0.19`
-                  : `M ${-length / 2 + 0.3} -0.11 V 0.11 M ${length / 2 - 0.3} -0.11 V 0.11`
-              }
-              stroke="#2b1d10"
-              strokeWidth={thick ? 0.03 : 0.02}
-            />
-          )}
-          {state === 'locked' && (
-            <g transform="translate(0 0)">
-              <rect
-                x={-0.09}
-                y={-0.06}
-                width={0.18}
-                height={0.14}
-                rx={0.02}
-                fill="#d9b24a"
-                stroke="#2b1d10"
-                strokeWidth={0.025}
-              />
-              <path
-                d="M -0.05 -0.06 V -0.12 A 0.05 0.05 0 0 1 0.05 -0.12 V -0.06"
-                fill="none"
-                stroke="#2b1d10"
-                strokeWidth={0.025}
-              />
-            </g>
-          )}
-        </g>
-      )}
-      {secret && (
-        <text
-          x={0}
-          y={0.07}
-          textAnchor="middle"
-          fontSize={0.22}
-          fontWeight={700}
-          fill="var(--app-focus)"
-          stroke="#140f0b"
-          strokeWidth={0.05}
-          paintOrder="stroke"
-          className="tt-door-mark"
-        >
-          S
-        </text>
-      )}
-      {selected && (
+      {secret ? (
         <rect
-          x={-length / 2 - 0.06}
-          y={-0.24}
-          width={length + 0.12}
-          height={0.48}
-          rx={0.08}
-          className="tt-sel"
+          x={-half + 0.04}
+          y={-0.17}
+          width={length - 0.08}
+          height={0.34}
+          rx={0.03}
           fill="none"
-          stroke="var(--app-focus)"
-          strokeWidth={0.06}
+          stroke="var(--tt-gold)"
+          strokeWidth={0.04}
+          strokeDasharray="0.1 0.07"
         />
+      ) : (
+        (!marker || state === 'open') && (
+          <>
+            {hinges.map((side) => (
+              <g key={side} transform={`translate(${side * (half - jamb)} 0) scale(${-side} 1)`}>
+                <g
+                  className="tt-door-leaf"
+                  transform={`rotate(${state === 'open' ? swing * 82 : 0})`}
+                >
+                  {leafUrl && leafUrl !== failed ? (
+                    <DoorLeaf
+                      url={leafUrl}
+                      length={leaf}
+                      shown={shown}
+                      onError={() => setFailed(leafUrl)}
+                    />
+                  ) : (
+                    oak
+                  )}
+                </g>
+              </g>
+            ))}
+            {state === 'locked' && (
+              <DoorSign
+                locked
+                x={hinges.length > 1 ? 0 : -half + jamb + leaf * 0.62}
+                turn={-item.rotation}
+              />
+            )}
+          </>
+        )
       )}
+      {(secret || (marker && state === 'locked')) && (
+        <DoorSign secret={secret} locked={state === 'locked'} turn={-item.rotation} />
+      )}
+      {selected &&
+        chosenRing((className) => (
+          <rect
+            x={-half - 0.06}
+            y={-0.26}
+            width={length + 0.12}
+            height={0.52}
+            rx={0.08}
+            className={className}
+          />
+        ))}
     </g>
   )
 }
@@ -962,15 +1112,7 @@ function PinShape({
         />
       )}
       {fired && <path d="M -0.3 0.3 L 0.3 -0.3" className="tt-pin-strike" />}
-      {selected && (
-        <circle
-          r={0.52}
-          className="tt-sel"
-          fill="none"
-          stroke="var(--app-focus)"
-          strokeWidth={0.06}
-        />
-      )}
+      {selected && chosenRing((className) => <circle r={0.52} className={className} />)}
     </g>
   )
 }
@@ -1001,6 +1143,7 @@ function MapToken({
   dragging,
   phone,
   crowded,
+  mini,
   onPointerDown,
   onKeyDown,
   onActivate,
@@ -1013,6 +1156,7 @@ function MapToken({
   dragging: boolean
   phone?: boolean
   crowded: boolean
+  mini: Miniatures
   onPointerDown?: BoardProps['onItemPointerDown']
   onKeyDown?: BoardProps['onItemKeyDown']
   onActivate?: BoardProps['onItemActivate']
@@ -1028,7 +1172,14 @@ function MapToken({
   const showArt = Boolean(srd) && !(mode !== 'dm' && combatant?.public_name)
   const packPath = usePackImagePath('creature', srd)
   const defeated = combatant?.defeated || combatant?.hp_band === 'down'
+  /** What tells it from the others of its kind; the phone map keeps it whole in the plate. */
+  const number = phone ? '' : splitTrailingNumber(name).tail.trim()
   const active = combatant?.is_active ?? false
+  const ours = combatant ? combatant.side !== 'enemy' && !srd : Boolean(item.character_id)
+  const isMini = mini === 'all' || (mini === 'party' && ours)
+  // The DM reads exact health as a tube; the table and the phones, the state they read in the fight.
+  const band = combatant && !defeated ? healthBand(combatant) : null
+  const conditions = combatant?.conditions ?? []
   const style = {
     left: item.x * U,
     top: item.y * U,
@@ -1042,13 +1193,17 @@ function MapToken({
     combatant?.hp_band && combatant.hp_band !== 'unknown' && !defeated
       ? t(`combat.hp.${combatant.hp_band}`)
       : '',
+    ...conditions.map((key) => t(`srd.condition.${key}`)),
     mode === 'dm' && item.hidden ? t('tabletop.token.hidden') : '',
   ]
     .filter(Boolean)
     .join(', ')
   const body = (
     <>
-      {side ? (
+      {mode !== 'dm' && band && <BandRing band={band} />}
+      {isMini ? (
+        <span className="tt-mini-base" data-side={side ?? undefined} aria-hidden="true" />
+      ) : side ? (
         <Token
           name={name}
           side={side}
@@ -1078,10 +1233,28 @@ function MapToken({
           {initials(name)}
         </span>
       )}
+      {mode === 'dm' && combatant && !defeated && (
+        <span className="tt-token-hp">
+          <CombatantTube combatant={combatant} size="row" />
+        </span>
+      )}
+      {conditions.length > 0 && !defeated && (
+        <span className="tt-token-states" aria-hidden="true">
+          {conditions.slice(0, 3).map((key) => {
+            const Glyph = conditionGlyphs[key]
+            return <Glyph key={key} size={16} />
+          })}
+        </span>
+      )}
       {defeated && <SkullGlyph className="tt-token-mark" aria-hidden="true" />}
       {mode === 'dm' && item.hidden && <EyeOff className="tt-token-hidden" aria-hidden="true" />}
       {mode === 'dm' && item.locked && <Lock className="tt-token-lock" aria-hidden="true" />}
       <TokenName name={name} split={phone === true} />
+      {number && (
+        <span className="tt-token-number" aria-hidden="true">
+          {number}
+        </span>
+      )}
     </>
   )
   const className = [
@@ -1090,6 +1263,8 @@ function MapToken({
     defeated ? 'is-defeated' : '',
     selected ? 'is-selected' : '',
     dragging ? 'is-dragging' : '',
+    isMini ? 'is-mini' : '',
+    number ? 'has-number' : '',
     mode === 'dm' && item.hidden ? 'is-hidden' : '',
   ].join(' ')
   if (mode !== 'dm')
@@ -1109,6 +1284,7 @@ function MapToken({
       className={className}
       style={style}
       data-item={item.id}
+      data-crowded={crowded || undefined}
       tabIndex={-1}
       aria-label={status ? `${name}, ${status}` : name}
       aria-pressed={selected}
@@ -1118,6 +1294,34 @@ function MapToken({
     >
       {body}
     </button>
+  )
+}
+
+/** How much of the ring each state keeps, so it is told without its colour. */
+const bandShare: Partial<Record<HpBand, number>> = {
+  unhurt: 1,
+  wounded: 0.75,
+  bloodied: 0.5,
+  critical: 0.25,
+}
+
+/** RYT-283: the state a creature is in, as a ring around its token that empties with it. */
+function BandRing({ band }: { band: HpBand }) {
+  const share = bandShare[band]
+  if (!share) return null
+  const round = 2 * Math.PI * 46
+  return (
+    <svg className="tt-band" data-band={band} viewBox="0 0 100 100" aria-hidden="true">
+      <circle cx={50} cy={50} r={46} className="tt-band-bed" />
+      <circle
+        cx={50}
+        cy={50}
+        r={46}
+        className="tt-band-left"
+        strokeDasharray={`${round * share} ${round}`}
+        transform="rotate(-90 50 50)"
+      />
+    </svg>
   )
 }
 
@@ -1184,6 +1388,8 @@ export function FogLayer({
   opaque: boolean
 }) {
   const id = useId().replace(/:/g, '')
+  // The DM reads the map through a plain veil; the mist is for the table and the phones.
+  const mist = opaque ? mistTile() : null
   return (
     <svg
       className={`tt-fog ${opaque ? 'is-opaque' : ''}`}
@@ -1195,7 +1401,7 @@ export function FogLayer({
       <defs>
         {opaque && (
           <filter id={`${id}-soft`} x="-5%" y="-5%" width="110%" height="110%">
-            <feGaussianBlur stdDeviation={0.15} />
+            <feGaussianBlur stdDeviation={0.18} />
           </filter>
         )}
         <mask
@@ -1242,29 +1448,31 @@ export function FogLayer({
             <path d={cellMaskPath(revealed, scene.cols, scene.rows)} fill="black" />
           </g>
         </mask>
-        <pattern
-          id={`${id}-hatch`}
-          width={0.5}
-          height={0.5}
-          patternUnits="userSpaceOnUse"
-          patternTransform="rotate(45)"
-        >
-          <rect width={0.5} height={0.5} fill="#0d0a07" fillOpacity={0.3} />
-          <rect width={0.14} height={0.5} fill="#0d0a07" fillOpacity={0.55} />
-        </pattern>
-        <pattern id={`${id}-fibre`} width={1} height={1} patternUnits="userSpaceOnUse">
-          <rect width={1} height={1} fill="#0d0a07" />
-          <path
-            d="M 0.1 0.2 L 0.4 0.25 M 0.6 0.7 L 0.9 0.62 M 0.2 0.8 L 0.32 0.95"
-            stroke="#1d1712"
-            strokeWidth={0.03}
-          />
-        </pattern>
+        {mist && (
+          <pattern
+            id={`${id}-mist`}
+            width={mistSquares}
+            height={mistSquares}
+            patternUnits="userSpaceOnUse"
+          >
+            <image
+              href={mist}
+              width={mistSquares}
+              height={mistSquares}
+              preserveAspectRatio="none"
+            />
+          </pattern>
+        )}
       </defs>
+      {/* Under the mist, always the night: what is covered stays covered if the picture is not there. */}
+      {opaque && (
+        <rect width={scene.cols} height={scene.rows} fill="#0f0e10" mask={`url(#${id}-mask)`} />
+      )}
       <rect
         width={scene.cols}
         height={scene.rows}
-        fill={opaque ? `url(#${id}-fibre)` : `url(#${id}-hatch)`}
+        className={opaque ? undefined : 'tt-veil'}
+        fill={mist ? `url(#${id}-mist)` : '#0f0e10'}
         mask={`url(#${id}-mask)`}
       />
     </svg>

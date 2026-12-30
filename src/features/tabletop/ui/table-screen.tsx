@@ -353,11 +353,16 @@ export function TableScreen({ campaignId }: { campaignId: string }) {
         </div>
       ) : (
         // Keyed by scene: a new scene fades in instead of cutting (reduced motion: no fade).
-        <div className="tt-table-world" key={scene.id} style={{ transform: worldTransform }}>
+        <div
+          className="tt-table-world"
+          key={scene.id}
+          style={{ transform: worldTransform, '--tt-lock-z': z } as CSSProperties}
+        >
           <Board
             scene={scene}
             items={view.items}
             mode="table"
+            minis={calibration?.minis}
             combatants={combatants}
             overlay={
               <>

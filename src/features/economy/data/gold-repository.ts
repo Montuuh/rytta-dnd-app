@@ -50,16 +50,15 @@ const fail = (error: { message: string }): never => {
 
 export type GoldPayload = Record<string, unknown>
 
-/** Gives gold (`award_gold`) or charges it (`charge_gold`): one batch, idempotent per request id. */
-export async function moveGold(
+/** Charges gold: one batch, idempotent per request id. */
+export async function chargeGold(
   campaignId: string,
-  direction: 'give' | 'charge',
   payload: GoldPayload,
   requestId: string,
 ): Promise<GoldResult> {
   const { data, error } = await (
     await client()
-  ).rpc(direction === 'give' ? 'award_gold' : 'charge_gold', {
+  ).rpc('charge_gold', {
     target_campaign: z.uuid().parse(campaignId),
     payload: payload as never,
     request_id: z.uuid().parse(requestId),

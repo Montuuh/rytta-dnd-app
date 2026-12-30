@@ -3,7 +3,7 @@ import AxeBuilder from '@axe-core/playwright'
 import { campaignId, identityFixture } from './fixtures/identity.ts'
 import { capture, expectNamesHoldText, expectTouchTargets, limitMatrix } from './fixtures/audit.ts'
 import { andyId, celiaId, chronicleServer, elenorId, gobtaId } from './fixtures/chronicles.ts'
-import { kindIds, mapServer, ownerStory, threadIds } from './fixtures/chronicles-map.ts'
+import { factionsOf, kindIds, mapServer, ownerStory, threadIds } from './fixtures/chronicles-map.ts'
 
 // RYT-214 / RYT-215: Hilos, the map of threads. The map fills the page with a floating toolbar,
 // a shared episode stepper, quiet lines that take colour and words when a person is touched,
@@ -42,7 +42,7 @@ const undoWhole = (page: Page) =>
     )
   })
 
-// `faded` leaves out the people the map dims on purpose while something else is open.
+// `faded` leaves out the people and banners the map dims on purpose while something else is open.
 async function audit(page: Page, scope = '#main-content', faded = false) {
   await settle(page)
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
@@ -55,7 +55,7 @@ async function audit(page: Page, scope = '#main-content', faded = false) {
   const builder = new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
     .include(scope)
-  if (faded) builder.exclude('.thr-person[data-dimmed]')
+  if (faded) builder.exclude('.thr-person[data-dimmed], .thr-faction[data-dimmed]')
   const axe = await builder.analyze()
   expect(axe.violations).toEqual([])
 }
@@ -91,8 +91,11 @@ async function open(
     ...(options.dm ? dm : player),
     ...(options.campaign ? { campaignName: options.campaign } : {}),
   })
-  await chronicleServer({ dm: options.dm, album: true }).install(page)
   const map = mapServer(options)
+  // Worked out once for a story, before anyone moves on it.
+  let groups: ReturnType<typeof factionsOf> | null = null
+  const factions = () => (groups ??= factionsOf(map.data, options.dm))
+  await chronicleServer({ dm: options.dm, album: true, factions }).install(page)
   // A larger story: the same map with its people and zones spread `spread` times further apart.
   const spread = options.spread
   if (spread) {
@@ -138,7 +141,13 @@ async function open(
       route.fulfill({
         status: 200,
         contentType: 'application/json',
-        body: JSON.stringify({ dm: true, revision: 1, episodes: [], people: story.people }),
+        body: JSON.stringify({
+          dm: true,
+          revision: 1,
+          episodes: [],
+          people: [...story.people, ...factions().people],
+          memberships: factions().memberships,
+        }),
       }),
     )
   }
@@ -154,10 +163,11 @@ async function open(
       people: (plot.people as string[]).filter((id) => !off.has(id)),
     }))
   }
+  factions()
   await map.install(page)
   await page.goto(`${threads}${options.query ?? ''}`)
   await expect(page.locator('.thr-board')).toBeVisible()
-  return map
+  return Object.assign(map, { regroup: () => ((groups = null), factions()) })
 }
 
 // H1 D: a phone that fits the whole map sees its zones as cards; a tap goes into one.
@@ -302,22 +312,20 @@ const failure = (page: Page) =>
 const keyboardOnBoard = (page: Page) =>
   page.evaluate(() => !!document.activeElement?.closest('.thr-board'))
 
-async function rearrange(page: Page, info: { project: { name: string } }) {
-  if (phone(info.project.name)) {
-    // R5 A: the phone keeps Rearrange in More tools, as one row.
-    await page.getByRole('button', { name: 'Más herramientas' }).click()
-    await page
-      .getByRole('dialog', { name: 'Más herramientas' })
-      .getByRole('button', { name: 'Reordenar', exact: true })
-      .click()
-  } else {
-    // O3 A: no menu, one action.
-    await page.getByRole('button', { name: 'Reordenar', exact: true }).click()
-    await expect(page.getByRole('menuitem')).toHaveCount(0)
-  }
+async function rearrange(page: Page) {
+  // R5 A, RYT-274 H8 A: Rearrange waits in More tools, as one row.
+  await page.getByRole('button', { name: 'Más herramientas' }).click()
+  await page
+    .getByRole('dialog', { name: 'Más herramientas' })
+    .getByRole('button', { name: 'Reordenar', exact: true })
+    .click()
+  // O3 A: no menu, one action.
+  await expect(page.getByRole('menuitem')).toHaveCount(0)
 }
 const spots = (map: Awaited<ReturnType<typeof open>>) =>
   Object.fromEntries(map.data.positions.map((p) => [p.person_id, [p.x, p.y]]))
+
+const eryndorId = '7a000000-0000-4000-8000-000000000100'
 
 // Four more places around Eryndor, so the ring has a side to each, and one only the DM knows.
 function moreZones(map: Awaited<ReturnType<typeof open>>) {
@@ -347,6 +355,7 @@ function moreZones(map: Awaited<ReturnType<typeof open>>) {
       dm_only: true,
     },
   )
+  map.regroup()
 }
 
 test('RYT-214 Rearrange is one button, one arrangement; Undo and Redo go by its id', async ({
@@ -355,15 +364,13 @@ test('RYT-214 Rearrange is one button, one arrangement; Undo and Redo go by its 
   // O4 B: a Player can rearrange too.
   const map = await open(page, { query: '?focus=all' })
   const start = spots(map)
-  await rearrange(page, info)
+  await rearrange(page)
   await expect.poll(() => writes(map, 'arrange_chronicle_map').length).toBe(1)
   expect(writes(map, 'move_chronicle_people')).toHaveLength(0)
-  const sent = writes(map, 'arrange_chronicle_map')[0]!.body.payload as {
-    people: { person_id: string }[]
-    zones: { carry: string }[]
-  }
-  expect(sent.people.length).toBeGreaterThan(0)
-  expect(sent.zones.every((z) => z.carry === 'scale')).toBe(true)
+  const sent = writes(map, 'arrange_chronicle_map')[0]!.body.payload as Record<string, unknown[]>
+  expect(sent.people!.length).toBeGreaterThan(0)
+  // RYT-274, F4 A: the places drawn before are neither shown nor written.
+  expect(sent.zones).toBeUndefined()
   await expect(page.getByText('Mapa reordenado.')).toBeVisible()
   const arranged = spots(map)
   expect(arranged).not.toEqual(start)
@@ -422,15 +429,15 @@ test('RYT-214 Rearrange is one button, one arrangement; Undo and Redo go by its 
 
 test('RYT-214 Rearranging a map that is already in order moves nothing and offers no Undo', async ({
   page,
-}, info) => {
+}) => {
   const map = await open(page, { query: '?focus=all' })
-  await rearrange(page, info)
+  await rearrange(page)
   await expect.poll(() => writes(map, 'arrange_chronicle_map').length).toBe(1)
   const done = spots(map)
   // Close the first notice, then ask again.
   await page.getByRole('button', { name: 'Cerrar' }).first().click()
   await expect(page.getByText('Mapa reordenado.')).toBeHidden()
-  await rearrange(page, info)
+  await rearrange(page)
   await expect.poll(() => writes(map, 'arrange_chronicle_map').length).toBe(2)
   await expect(page.getByText('Mapa reordenado.')).toBeHidden()
   await expect(failure(page)).toHaveCount(0)
@@ -456,7 +463,7 @@ test('RYT-215 a phone after Rearrange or Fit shows zone cards or legible names',
       })
       .toBe(true)
   }
-  await rearrange(page, info)
+  await rearrange(page)
   await page.keyboard.press('Escape')
   await readable()
   await page.getByRole('button', { name: 'Encuadrar el mapa' }).click()
@@ -466,7 +473,6 @@ test('RYT-215 a phone after Rearrange or Fit shows zone cards or legible names',
 for (const [name, options] of [
   ['a Player', {}],
   ['the DM', { dm: true }],
-  ['one person', { dm: true, query: `?focus=${andyId}` }],
   ['the owner’s story', { dm: true, story: true }],
   ['a story with people off the map', { dm: true, story: true, offMap: 3 }],
 ] as const)
@@ -476,7 +482,7 @@ for (const [name, options] of [
     const dock = page.locator('.thr-legend-dock')
     // The words stay in the name; the key shows its icon and its count.
     await expect(dock.getByRole('button', { name: 'Tipos de hilo' })).toBeVisible()
-    await expect(dock.getByRole('button', { name: /^Tramas abiertas/ })).toHaveText(/\d$/)
+    await expect(dock.getByRole('button', { name: /^Cabos sueltos/ })).toHaveText(/\d$/)
     for (const key of await dock.getByRole('button').all()) {
       const box = (await key.boundingBox())!
       expect(box.width).toBeGreaterThanOrEqual(44)
@@ -523,17 +529,19 @@ for (const dm of [false, true])
     moreZones(map)
     await page.reload()
     await expect(page.locator('.thr-board')).toBeVisible()
-    await rearrange(page, info)
+    await rearrange(page)
     // The ring is checked alone; how it stands with a notice is checked elsewhere.
     await page
       .locator('.mantine-Notifications-root')
       .getByRole('button', { name: 'Cerrar' })
       .click()
     await page.getByRole('button', { name: 'Encuadrar el mapa' }).click()
-    const ring = page.getByRole('list', { name: 'Zonas del mapa' })
+    const ring = page.getByRole('list', { name: 'Facciones del mapa' })
     await expect(ring).toBeVisible()
     const cards = ring.getByRole('button')
-    await expect(cards).toHaveCount(dm ? 6 : 5)
+    // F2 A: and one for whoever is in none.
+    await expect(cards).toHaveCount(dm ? 7 : 6)
+    await expect(ring.locator('.thr-zone-card-name', { hasText: 'Sin facción' })).toHaveCount(1)
     await expect(ring.locator('.thr-zone-card-name', { hasText: 'Cripta' })).toHaveCount(dm ? 1 : 0)
     await settle(page)
     // Every card in the map's frame, none over another. With a wider face (Linux's DejaVu) the
@@ -633,7 +641,7 @@ test('RYT-214 the keyboard survives the last Undo, and the notice clears Fit at 
   const map = await open(page, { query: '?focus=all' })
   if (phone(info.project.name))
     await page.evaluate(() => (document.documentElement.style.fontSize = '150%'))
-  await rearrange(page, info)
+  await rearrange(page)
   await expect.poll(() => writes(map, 'arrange_chronicle_map').length).toBe(1)
   const notice = page.getByText('Mapa reordenado.')
   await expect(notice).toBeVisible()
@@ -678,20 +686,25 @@ test('RYT-214 the keyboard survives the last Undo, and the notice clears Fit at 
     await expect.poll(() => writes(map, 'undo_chronicle_arrangement').length).toBe(1)
     return
   }
-  const undo = page.getByRole('toolbar', { name: 'Herramientas del mapa' }).getByRole('button', {
-    name: /^Deshacer/,
-  })
+  await page.getByRole('button', { name: 'Más herramientas' }).click()
+  const more = page.getByRole('dialog', { name: 'Más herramientas' })
+  const undo = more.getByRole('button', { name: /^Deshacer/ })
   await undo.focus()
   await page.keyboard.press('Enter')
   await expect.poll(() => writes(map, 'undo_chronicle_arrangement').length).toBe(1)
   await expect(undo).toBeDisabled()
+  // The keyboard goes to the button beside it, and back to More tools as they close.
+  await expect(more.getByRole('button', { name: /^Rehacer/ })).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(more).toBeHidden()
   // Undone from the toolbar, the Rearrange notice has nothing left to offer.
   await expect(notice).toBeHidden()
   await expect.poll(() => keyboardOnBoard(page)).toBe(true)
-  // And Redo by the keyboard still works from there.
+  // And Redo by the keyboard works from the map.
+  await page.locator('.react-flow__node[tabindex="0"]:not(.thr-zone-node)').first().focus()
   await page.keyboard.press('Control+Shift+Z')
   await expect.poll(() => writes(map, 'undo_chronicle_arrangement').length).toBe(2)
-  // "Undone" and "Redone" take each other's place: never two notices over the controls.
+  // One notice at a time over the controls.
   await expect(page.getByText('Rehecho: Reordenar')).toBeVisible()
   await expect(page.locator('.mantine-Notification-root')).toHaveCount(1)
 })
@@ -724,7 +737,7 @@ test('RYT-215 on the phone the keyboard passes the ring and reaches the notice�
 }, info) => {
   test.skip(!phone(info.project.name), 'The ring of zones is the phone’s far view.')
   const map = await open(page, { query: '?focus=all' })
-  await rearrange(page, info)
+  await rearrange(page)
   await expect.poll(() => writes(map, 'arrange_chronicle_map').length).toBe(1)
   await expect(page.getByText('Mapa reordenado.')).toBeVisible()
   await page.getByRole('button', { name: 'Encuadrar el mapa' }).focus()
@@ -763,9 +776,9 @@ const focusUnderNotice = (page: Page) =>
 // A refused Rearrange says so at the foot, like the map's other notices, clear of its controls.
 test('RYT-214 a refused Rearrange reports at the foot and leaves the controls in reach', async ({
   page,
-}, info) => {
+}) => {
   await open(page, { stale: true, query: '?focus=all' })
-  await rearrange(page, info)
+  await rearrange(page)
   await expect(failure(page)).toBeVisible()
   await expect(page.getByText('Mapa reordenado.')).toHaveCount(0)
   await expect(
@@ -796,9 +809,9 @@ test('RYT-214 with the plots column open the notice clears the controls and the 
   if (info.project.name.endsWith('desktop'))
     await page.setViewportSize({ width: 1280, height: 800 })
   const map = await open(page, { query: '?focus=all' })
-  await page.getByRole('button', { name: 'Tramas abiertas (1)' }).click()
+  await page.getByRole('button', { name: 'Cabos sueltos (1)' }).click()
   await expect(page.locator('.thr-frame')).toHaveAttribute('data-plots', 'true')
-  await rearrange(page, info)
+  await rearrange(page)
   await expect.poll(() => writes(map, 'arrange_chronicle_map').length).toBe(1)
   await expect(page.getByText('Mapa reordenado.')).toBeVisible()
   // At 100 %, and at 150 % where a laptop is too short for it above the controls.
@@ -837,7 +850,7 @@ test('RYT-214 with the plots column open the notice clears the controls and the 
     expect(bar.y + bar.height).toBeLessThanOrEqual(dock.y)
   }
   // Escape on the column's button closes the notice, and only it.
-  await page.getByRole('button', { name: 'Tramas abiertas (1)' }).focus()
+  await page.getByRole('button', { name: 'Cabos sueltos (1)' }).focus()
   await page.keyboard.press('Escape')
   await expect(page.getByText('Mapa reordenado.')).toBeHidden()
   await expect(page.locator('.thr-frame')).toHaveAttribute('data-plots', 'true')
@@ -857,7 +870,7 @@ test('RYT-214 the plots column, a panel and the fitted map start below the toolb
     const b = (await target.boundingBox())!
     return b.y >= a.y + a.height
   }
-  const plots = page.getByRole('button', { name: /^Tramas abiertas/ })
+  const plots = page.getByRole('button', { name: /^Cabos sueltos/ })
   for (const size of ['', '150%']) {
     await page.evaluate((size) => (document.documentElement.style.fontSize = size), size)
     await page.getByRole('button', { name: 'Encuadrar el mapa' }).click()
@@ -884,7 +897,7 @@ test('RYT-214 closing a plot picked from the column keeps the keyboard on the ma
 }, info) => {
   test.skip(phone(info.project.name), 'The plots column is the tablet and desktop view.')
   await open(page, { query: '?focus=all' })
-  await page.getByRole('button', { name: 'Tramas abiertas (1)' }).click()
+  await page.getByRole('button', { name: 'Cabos sueltos (1)' }).click()
   await page.getByRole('button', { name: /Who sank the Gull\?/ }).focus()
   await page.keyboard.press('Enter')
   await expect(page).toHaveURL(/open=plot/)
@@ -914,23 +927,15 @@ const overlap = async (one: Locator, other: Locator) => {
 }
 
 // R21: what floats over a wide map keeps clear of the plots column and of an open side panel.
-test('RYT-214 the notice, the banner and Fit keep clear of the plots column and a panel', async ({
+test('RYT-214 the notice and Fit keep clear of the plots column and a panel', async ({
   page,
 }, info) => {
   test.skip(info.project.name !== 'identity-desktop', 'The column and a panel side by side.')
   await page.setViewportSize({ width: 1180, height: 820 })
-  const plots = page.getByRole('button', { name: /^Tramas abiertas/ })
+  const plots = page.getByRole('button', { name: /^Cabos sueltos/ })
   const column = page.locator('.thr-plots-col')
-  // The focus banner beside the column, at both text sizes.
-  const map = await open(page, { query: `?focus=${celiaId}` })
+  const map = await open(page, { query: '?focus=all' })
   await plots.click()
-  for (const size of ['', '150%']) {
-    await page.evaluate((size) => (document.documentElement.style.fontSize = size), size)
-    await expect.poll(() => overlap(page.locator('.thr-banner'), column)).toBe(false)
-  }
-  await page.evaluate(() => (document.documentElement.style.fontSize = ''))
-  await page.getByRole('button', { name: 'Ver a todos' }).first().click()
-  await expect(page).not.toHaveURL(/focus=/)
   // Fit beside the open column leaves every zone clear of it and of the zoom buttons beside it.
   for (const size of ['', '150%']) {
     await page.evaluate((size) => (document.documentElement.style.fontSize = size), size)
@@ -946,7 +951,7 @@ test('RYT-214 the notice, the banner and Fit keep clear of the plots column and 
   }
   await page.evaluate(() => (document.documentElement.style.fontSize = ''))
   // The Rearrange notice, then a plot opened from the column: the notice is never over the panel.
-  await rearrange(page, info)
+  await rearrange(page)
   await expect.poll(() => writes(map, 'arrange_chronicle_map').length).toBe(1)
   await column.locator('.thr-plot-row').first().click()
   const panel = page.locator('.thr-panel')
@@ -1016,7 +1021,7 @@ test('RYT-214 a narrow map shows the plots column or a panel, never both', async
   if (info.project.name.endsWith('desktop'))
     await page.setViewportSize({ width: 1000, height: 800 })
   await open(page, { query: '?focus=all' })
-  const plots = page.getByRole('button', { name: /^Tramas abiertas/ })
+  const plots = page.getByRole('button', { name: /^Cabos sueltos/ })
   const panel = page.locator('.thr-panel')
   // A person opened on the map closes the column.
   await plots.click()
@@ -1073,17 +1078,19 @@ test('RYT-214 the notice stays below the toolbar, and a draft is kept from the p
   if (desktop) await page.setViewportSize({ width: 1000, height: 800 })
   const map = await open(page, { dm: true, query: '?focus=all' })
   const bar = page.getByRole('toolbar', { name: 'Herramientas del mapa' })
-  const plots = page.getByRole('button', { name: /^Tramas abiertas/ })
+  const plots = page.getByRole('button', { name: /^Cabos sueltos/ })
   // Something being added keeps its words when the plots button is pressed below 1100px.
   await page.getByRole('button', { name: 'Añadir', exact: true }).click()
-  await page.getByRole('menuitem', { name: 'Trama abierta' }).click()
+  await page.getByRole('menuitem', { name: 'Cabo suelto' }).click()
   const words = page.locator('.thr-panel').getByRole('textbox').first()
   await words.fill('Texto nuevo sin guardar')
   await plots.click()
   await expect(words).toHaveValue('Texto nuevo sin guardar')
   await expect(words).toBeFocused()
   await expect(
-    page.getByRole('status').filter({ hasText: 'Crea o cancela esto para abrir las tramas.' }),
+    page
+      .getByRole('status')
+      .filter({ hasText: 'Crea o cancela esto para abrir los cabos sueltos.' }),
   ).toBeVisible()
   await expect(page.locator('.thr-plots-col')).toHaveCount(0)
   // R24-N4: a window made wide enough takes the request back, and the plots open beside the draft.
@@ -1100,7 +1107,7 @@ test('RYT-214 the notice stays below the toolbar, and a draft is kept from the p
   // The kinds open at 150 %, then Rearrange: the notice stays below the toolbar.
   await page.evaluate(() => (document.documentElement.style.fontSize = '150%'))
   await page.getByRole('button', { name: 'Tipos de hilo' }).click()
-  await rearrange(page, info)
+  await rearrange(page)
   await expect.poll(() => writes(map, 'arrange_chronicle_map').length).toBe(1)
   await expect(page.getByText('Mapa reordenado.')).toBeVisible()
   await expect
@@ -1144,7 +1151,7 @@ test('RYT-214 Fit beside the column or a panel never cuts the map at the frame',
     // A panel open, then Fit.
     await expect(page.locator('.thr-panel')).toBeVisible()
   } else {
-    await page.getByRole('button', { name: /^Tramas abiertas/ }).click()
+    await page.getByRole('button', { name: /^Cabos sueltos/ }).click()
     await expect(page.locator('.thr-plots-col')).toBeVisible()
   }
   await page.getByRole('button', { name: 'Encuadrar el mapa' }).click()
@@ -1169,7 +1176,7 @@ test('RYT-214 after Rearrange every zone card shows its people', async ({ page }
     'The far view is checked on the tablet; the phone has no zoom out.',
   )
   const map = await open(page, { query: '?focus=all' })
-  await page.getByRole('button', { name: 'Reordenar' }).click()
+  await rearrange(page)
   await expect.poll(() => writes(map, 'arrange_chronicle_map').length).toBe(1)
   const frame = page.locator('.thr-frame')
   await expect(async () => {
@@ -1188,7 +1195,7 @@ test('RYT-214 after Rearrange every zone card shows its people', async ({ page }
 test('RYT-214 zone cards laid close together step apart', async ({ page }, info) => {
   test.skip(phone(info.project.name), 'The phone shows its zones on a ring.')
   const map = await open(page, { dm: true, query: '?focus=all', grid: true })
-  await page.getByRole('button', { name: 'Reordenar' }).click()
+  await rearrange(page)
   await expect.poll(() => writes(map, 'arrange_chronicle_map').length).toBe(1)
   const frame = page.locator('.thr-frame')
   // R27-S2: zones laid close together keep their cards apart, at larger text too, after Fit.
@@ -1265,7 +1272,7 @@ test('RYT-214 after Rearrange on a laptop the notice and the tools leave the map
       )
     }),
   ).toBeGreaterThanOrEqual(120)
-  await page.getByRole('button', { name: 'Reordenar' }).click()
+  await rearrange(page)
   await expect.poll(() => writes(map, 'arrange_chronicle_map').length).toBe(1)
   const notice = page.locator('.mantine-Notification-root')
   await expect(notice).toBeVisible()
@@ -1350,10 +1357,10 @@ for (const [width, height, column, device, size, still, tight = false, campaign 
     const map = await open(page, { dm: true, query: '?focus=all', story: true, campaign })
     await page.evaluate((to) => (document.documentElement.style.fontSize = to), size)
     if (column) {
-      await page.getByRole('button', { name: /^Tramas abiertas/ }).click()
+      await page.getByRole('button', { name: /^Cabos sueltos/ }).click()
       await expect(page.locator('.thr-plots-col')).toBeVisible()
     }
-    await page.getByRole('button', { name: 'Reordenar' }).click()
+    await rearrange(page)
     await expect.poll(() => writes(map, 'arrange_chronicle_map').length).toBe(1)
     const notice = page.locator('.mantine-Notification-root')
     await expect(notice).toBeVisible()
@@ -1450,9 +1457,9 @@ test('RYT-214 the Rearrange notice answers a press as soon as it shows', async (
   await page.setViewportSize({ width: 1180, height: 820 })
   const map = await open(page, { dm: true, query: '?focus=all', story: true })
   await page.evaluate(() => (document.documentElement.style.fontSize = '150%'))
-  await page.getByRole('button', { name: /^Tramas abiertas/ }).click()
+  await page.getByRole('button', { name: /^Cabos sueltos/ }).click()
   await expect(page.locator('.thr-plots-col')).toBeVisible()
-  await page.getByRole('button', { name: 'Reordenar' }).click()
+  await rearrange(page)
   await expect.poll(() => writes(map, 'arrange_chronicle_map').length).toBe(1)
   const notices = page.locator('.mantine-Notifications-root[data-position="bottom-center"]')
   // The first frame it is seen at all.
@@ -1479,7 +1486,7 @@ test('RYT-214 the focus ring of the notice Undo is not clipped', async ({ page }
   test.skip(!info.project.name.endsWith('desktop'), 'A laptop window.')
   await page.setViewportSize({ width: 1180, height: 820 })
   const map = await open(page, { dm: true, query: '?focus=all', story: true })
-  await page.getByRole('button', { name: 'Reordenar' }).click()
+  await rearrange(page)
   await expect.poll(() => writes(map, 'arrange_chronicle_map').length).toBe(1)
   const undo = page
     .locator('.mantine-Notification-root')
@@ -1539,10 +1546,10 @@ for (const [width, height, column, press] of [
     const map = await open(page, { dm: true, query: '?focus=all', story: true })
     await page.evaluate(() => (document.documentElement.style.fontSize = '150%'))
     if (column) {
-      await page.getByRole('button', { name: /^Tramas abiertas/ }).click()
+      await page.getByRole('button', { name: /^Cabos sueltos/ }).click()
       await expect(page.locator('.thr-plots-col')).toBeVisible()
     }
-    await page.getByRole('button', { name: 'Reordenar' }).click()
+    await rearrange(page)
     await expect.poll(() => writes(map, 'arrange_chronicle_map').length).toBe(1)
     const notice = page.locator('.mantine-Notification-root')
     await expect(notice).toBeVisible()
@@ -1572,7 +1579,7 @@ for (const [width, height, column, press] of [
 test('RYT-214 on a tablet the folded kinds open inside the map', async ({ page }, info) => {
   test.skip(!info.project.name.endsWith('tablet'), 'The tablet strip.')
   await open(page, { query: '?focus=all' })
-  const plots = page.getByRole('button', { name: /^Tramas abiertas/ })
+  const plots = page.getByRole('button', { name: /^Cabos sueltos/ })
   await plots.click()
   await expect(page.locator('.thr-plots-col')).toBeVisible()
   for (const size of ['100%', '150%']) {
@@ -1604,7 +1611,7 @@ test('RYT-214 on a tablet the folded kinds open inside the map', async ({ page }
             )
           })
         const toggle = [...document.querySelectorAll<HTMLElement>('.thr-dock-button')].find((one) =>
-          one.textContent?.includes('Tramas abiertas'),
+          one.textContent?.includes('Cabos sueltos'),
         )!
         const box = toggle.getBoundingClientRect()
         const reach = toggle.contains(
@@ -1627,7 +1634,7 @@ test('RYT-214 the folded kinds and plots buttons beside the column', async ({ pa
   if (info.project.name.endsWith('desktop'))
     await page.setViewportSize({ width: 1000, height: 800 })
   await open(page, { query: '?focus=all' })
-  const plots = page.getByRole('button', { name: /^Tramas abiertas/ })
+  const plots = page.getByRole('button', { name: /^Cabos sueltos/ })
   await plots.click()
   await expect(page.locator('.thr-plots-col')).toBeVisible()
   const kinds = page.getByRole('button', { name: 'Tipos de hilo' })
@@ -1670,7 +1677,7 @@ test('RYT-214 the folded kinds and plots buttons beside the column', async ({ pa
   await expect(plots).toBeFocused()
 })
 
-test('RYT-214 dragging a zone carries its people and notes, with one Undo', async ({
+test('RYT-214 a faction carried by its banner takes its people and notes, with one Undo', async ({
   page,
 }, info) => {
   test.skip(
@@ -1679,8 +1686,12 @@ test('RYT-214 dragging a zone carries its people and notes, with one Undo', asyn
   )
   const map = await open(page, { query: '?focus=all' })
   await expect(node(page, 'Celia')).toBeVisible()
-  // The fit at opening glides for a moment; hold the zone only once the view stands still.
-  const label = page.locator('.thr-zone-label', { hasText: 'Eryndor' })
+  const mates = map
+    .regroup()
+    .memberships.filter((m) => m.faction_id === eryndorId)
+    .map((m) => m.person_id)
+  // The fit at opening glides for a moment; hold the banner only once the view stands still.
+  const label = page.locator('.thr-faction-name', { hasText: 'Eryndor' })
   let last = ''
   await expect
     .poll(async () => {
@@ -1697,7 +1708,7 @@ test('RYT-214 dragging a zone carries its people and notes, with one Undo', asyn
   await page.mouse.move(x, y)
   await page.mouse.down()
   await page.mouse.move(x + 60, y + 40, { steps: 6 })
-  // Live: Celia moves while the zone is held.
+  // Live: Celia moves while the banner is held.
   await expect
     .poll(async () => (await node(page, 'Celia').boundingBox())!.x - before.x)
     .toBeGreaterThan(30)
@@ -1706,14 +1717,17 @@ test('RYT-214 dragging a zone carries its people and notes, with one Undo', asyn
   await expect.poll(() => writes(map, 'arrange_chronicle_map').length).toBe(1)
   const payload = writes(map, 'arrange_chronicle_map')[0]!.body.payload as Record<
     string,
-    { carry?: string }[] | undefined
+    { person_id?: string }[] | undefined
   >
-  expect(payload.zones).toEqual([expect.objectContaining({ carry: 'shift' })])
-  expect(payload.people ?? []).toHaveLength(0)
+  expect(payload.zones).toBeUndefined()
+  // The note on Celia is hers: the server moves it with her.
+  expect(payload.stickies ?? []).toHaveLength(0)
+  expect(mates).toContain(celiaId)
+  expect(new Set(payload.people?.map((p) => p.person_id))).toEqual(new Set(mates))
   expect(writes(map, 'move_chronicle_people')).toHaveLength(0)
   const after = (await node(page, 'Celia').boundingBox())!
   expect(after.x - before.x).toBeGreaterThan(60)
-  await node(page, 'Celia').focus()
+  await page.locator('.react-flow__node[tabindex="0"]').first().focus()
   await page.keyboard.press('Control+z')
   await expect.poll(() => writes(map, 'undo_chronicle_arrangement').length).toBe(1)
 })
@@ -1838,11 +1852,10 @@ test('RYT-214 the keyboard keeps each person of a long off-map row in sight', as
 test('RYT-214 the legend filters and edits a kind; the DM sees DM-only people', async ({
   page,
 }, info) => {
-  // The map draws only what is in view: the phone opens on Gobta.
   const wide = !phone(info.project.name)
   const map = await open(page, {
     dm: true,
-    query: `${wide ? '?focus=all' : `?focus=${gobtaId}`}&open=person%3A${gobtaId}`,
+    query: `?focus=all&open=person%3A${gobtaId}`,
   })
   await expect(node(page, 'Gobta')).toBeVisible()
   await expect(label(page, 'Owes her a life')).toBeVisible()
@@ -1883,19 +1896,18 @@ test('RYT-214 the list view lists every person with their threads', async ({ pag
     await page.keyboard.press('Escape')
   } else await page.getByText('Lista', { exact: true }).click()
   const list = page.getByRole('region', { name: 'Hilos por persona' })
-  // H5 A: grouped by zone; each person folded to their number of threads.
-  await expect(list.getByRole('heading', { name: 'Eryndor' })).toBeVisible()
-  await expect(list.getByRole('heading', { name: 'Celia' })).toBeVisible()
+  // H6 A: by faction, the first one open with each relation read at once.
+  const everyone = list.getByRole('button', { name: /^Eryndor \d+ personas?$/ })
+  await expect(everyone).toHaveAttribute('aria-expanded', 'true')
+  await expect(list.getByRole('heading', { name: 'Celia', exact: true })).toBeVisible()
   const celia = list
     .getByRole('listitem')
-    .filter({ has: page.getByRole('heading', { name: 'Celia' }) })
-  const fold = celia.getByRole('button', { name: /hilos?$/ })
-  await expect(fold).toHaveAttribute('aria-expanded', 'false')
-  await fold.click()
+    .filter({ has: page.getByRole('heading', { name: 'Celia', exact: true }) })
   const row = celia.getByRole('button', { name: /^Celia Wants her crown Elenor/ })
   await expect(row).toBeVisible()
-  // The open plots follow the people.
-  await expect(list.getByRole('heading', { name: 'Tramas abiertas' })).toBeVisible()
+  // The loose ends follow the people, folded until they are asked for.
+  await expect(list.getByRole('button', { name: /Who sank the Gull\?/ })).toBeHidden()
+  await list.getByRole('button', { name: /^Cabos sueltos/ }).click()
   await expect(list.getByRole('button', { name: /Who sank the Gull\?/ })).toBeVisible()
   await row.focus()
   await page.keyboard.press('Enter')
@@ -1919,30 +1931,19 @@ test('RYT-214 a refused write reloads the map and says so', async ({ page }) => 
   await expect(page.getByRole('alert').or(page.getByRole('status')).first()).toBeVisible()
 })
 
-test('RYT-215 the phone shows one person when asked and a long press offers the actions', async ({
-  page,
-}, info) => {
+test('RYT-215 on the phone a long press offers the actions', async ({ page }, info) => {
   test.skip(!phone(info.project.name), 'Phone layout')
-  await open(page, { query: `?focus=${celiaId}` })
-  await expect(page.getByText('Solo Celia y sus hilos')).toBeVisible()
-  await expect(node(page, 'Vera Sinhierro')).toHaveCount(0)
-  const mark = node(page, 'Celia').locator('.thr-person-mark')
-  const box = (await mark.boundingBox())!
-  const at = { clientX: box.x + box.width / 2, clientY: box.y + box.height / 2 }
-  await mark.dispatchEvent('pointerdown', { pointerType: 'touch', isPrimary: true, ...at })
-  await page.waitForTimeout(650)
-  await mark.dispatchEvent('pointerup', { pointerType: 'touch', isPrimary: true, ...at })
+  await open(page, { query: '?focus=all' })
+  await closeIn(page)
+  const { mark, at, touch } = await longPress(page, 'Celia')
+  await mark.dispatchEvent('pointerup', { ...touch, ...at })
   const menu = page.getByRole('menu', { name: 'Acciones de Celia' })
   await expect(menu.getByRole('menuitem')).toHaveCount(5)
   await menu.getByRole('menuitem', { name: 'Editar' }).click()
   const sheet = page.getByRole('article', { name: 'Celia' })
   await expect(sheet).toBeVisible()
-  await audit(page)
+  await audit(page, '#main-content', true)
   await capture(page, info.outputPath('chronicles-map-phone-sheet.png'))
-  await page.keyboard.press('Escape')
-  await page.getByRole('button', { name: 'Ver a todos' }).first().click()
-  await expect(page).not.toHaveURL(/focus=/)
-  await expect(node(page, 'R0B3R')).toBeVisible()
 })
 
 async function longPress(page: Page, name: string) {
@@ -1974,7 +1975,8 @@ async function slideTo(page: Page, type: string, x: number, y: number) {
 
 test('RYT-215 a long press and one slide draw a thread', async ({ page }, info) => {
   test.skip(!phone(info.project.name), 'Phone layout')
-  const map = await open(page, { query: `?focus=${celiaId}` })
+  const map = await open(page, { query: '?focus=all' })
+  await closeIn(page)
   await longPress(page, 'Celia')
   const item = (await page.getByRole('menuitem', { name: 'Hilo', exact: true }).boundingBox())!
   await slideTo(page, 'pointermove', item.x + item.width / 2, item.y + item.height / 2)
@@ -1988,14 +1990,14 @@ test('RYT-215 a long press and one slide draw a thread', async ({ page }, info) 
     .toMatchObject({ payload: { from_person: celiaId, to_person: elenorId } })
 })
 
-test('RYT-215 picking a partner can reach people the focused map hides', async ({ page }, info) => {
+test('RYT-215 picking a partner can reach people out of sight', async ({ page }, info) => {
   test.skip(!phone(info.project.name), 'Phone layout')
-  const map = await open(page, { query: `?focus=${celiaId}` })
+  const map = await open(page, { query: '?focus=all' })
+  await closeIn(page)
   const { mark, at, touch } = await longPress(page, 'Celia')
   await mark.dispatchEvent('pointerup', { ...touch, ...at })
   await page.getByRole('menuitem', { name: 'Hilo', exact: true }).click()
-  // The pick replaces the focus notice, and its search lists everyone.
-  await expect(page.getByText('Solo Celia y sus hilos')).toBeHidden()
+  // Its search lists everyone.
   await page.getByRole('combobox', { name: 'Buscar persona' }).click()
   await page.getByRole('option', { name: 'Vera Sinhierro' }).click()
   await expect
@@ -2011,9 +2013,20 @@ test('Hilos round ten: zones read as cards far away; the plots list rings who is
   await open(page, { query: '?focus=all' })
   const wide = !phone(info.project.name)
   if (!wide) {
-    // R5 A: stepper, search, More tools and Add in one row.
-    const bar = (await page.getByRole('toolbar', { name: 'Herramientas del mapa' }).boundingBox())!
-    expect(bar.height).toBeLessThan(64)
+    // R5 A: stepper, search, More tools and Add in one row; under it, what the episode brought.
+    const bar = page.getByRole('toolbar', { name: 'Herramientas del mapa' })
+    const rows = await bar
+      .locator('.chr-stepper, .mantine-ActionIcon-root:not(.chr-stepper *), .thr-news')
+      .evaluateAll((all) => [
+        ...new Set(
+          all.map((x) => {
+            const box = x.getBoundingClientRect()
+            return Math.round((box.top + box.height / 2) / 10)
+          }),
+        ),
+      ])
+    expect(rows).toHaveLength(2)
+    expect((await bar.locator('.thr-news').boundingBox())!.height).toBeLessThan(64)
     await page.getByRole('button', { name: 'Más herramientas' }).click()
     const more = page.getByRole('dialog', { name: 'Más herramientas' })
     await expect(more.getByRole('checkbox', { name: 'Notas' })).toBeChecked()
@@ -2049,7 +2062,7 @@ test('Hilos round ten: zones read as cards far away; the plots list rings who is
   }
   // H2 A: plots live in a list; picking one draws it and rings its people.
   await expect(page.locator('.thr-plot-node')).toHaveCount(0)
-  await page.getByRole('button', { name: 'Tramas abiertas (1)' }).click()
+  await page.getByRole('button', { name: 'Cabos sueltos (1)' }).click()
   await page.getByRole('button', { name: /Who sank the Gull\?/ }).click()
   await expect(page).toHaveURL(/open=plot/)
   const card = page.locator('.thr-plot-node', { hasText: 'Who sank the Gull?' })
@@ -2108,7 +2121,7 @@ test('RYT-214 Fit keeps the zones clear of the column and the controls', async (
   // R25-S1: someone waits off the map, in the row at its foot, which Fit keeps clear too.
   await expect(page.locator('.thr-row')).toBeVisible()
   const fit = page.getByRole('button', { name: 'Encuadrar el mapa' })
-  const plots = page.getByRole('button', { name: /^Tramas abiertas/ })
+  const plots = page.getByRole('button', { name: /^Cabos sueltos/ })
   // The fit waits for the map to measure, then glides: steady once the view holds for 0.8 s.
   const steady = async () => {
     const seen: string[] = []
@@ -2168,7 +2181,7 @@ test('RYT-214 Fit keeps the zones clear of the column and the controls', async (
       // R26-S1: beside the column the kinds and the plots buttons fold to icons, names kept,
       // as wide as the zoom buttons above them.
       const zoomIn = (await page.getByRole('button', { name: 'Acercar' }).boundingBox())!.width
-      for (const name of ['Tipos de hilo', /^Tramas abiertas/])
+      for (const name of ['Tipos de hilo', /^Cabos sueltos/])
         expect(
           Math.abs((await page.getByRole('button', { name }).boundingBox())!.width - zoomIn),
         ).toBeLessThan(2)

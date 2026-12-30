@@ -112,7 +112,11 @@ Owner checklist for the first deployment:
 GitHub Pages was the previous host. Since 2026-11-18 Cloudflare is the only production site: the
 Quality workflow no longer has a `deploy` job, the Supabase Site URL points at the Cloudflare
 origin, and the old address is no longer updated. The workflow keeps `checks` on every push and pull
-request and runs the four `e2e` shards on pull requests and manual dispatch. Cloudflare builds
+request, and the twelve `e2e` shards and the `safari` job on pull requests and manual dispatch. On main
+the `tested` job compares the merge with the pull request it brought (`scripts/quality-result.mjs`): when
+the code is the same and its last round passed, the browser tests are not repeated; in any other case,
+an urgent merge without its round included, they run. A release asks the same script instead of
+running the suite again on a computer. Cloudflare builds
 main as soon as it is pushed and does not wait for the workflow, so changes reach main only
 through a pull request whose checks and browser tests passed. Work collects on the integration branch
 `next` in large commits, with one open pull request to main that runs the full checks on every
@@ -218,6 +222,20 @@ platform injects, through four RPCs granted to `service_role` only.
   with Node's own verifier, and the sender against a false database and a false service. Only a real
   push service tells whether it accepts the signature and the payload; that is the first check after
   the deployment, on a desktop browser against PRE.
+
+## Mail about new failures: the `failure-mail` and `failure-mail-pre` functions
+
+RYT-276 (ADR 084) writes to the super admins when something fails that had not failed before. Both functions share
+`supabase/functions/_shared/failure-mail/` and are guarded like the notice sender: no gateway check, and the wake token in
+`x-rytta-push` compared by the first RPC. `failure-mail` serves `public`; `failure-mail-pre` serves `pre`, where nothing is
+sent unless `pre_private.failure_settings.mail_on` is set for a probe.
+
+- Order: the two migrations `20270308*`, then the functions, then the web. The released web does not know any of it.
+- The one secret set by hand is `BREVO_API_KEY` (Supabase, Edge Functions, Secrets): an API key of the Brevo account that
+  already sends Rytta's mail as `no-reply@rytta.app`. Without it the function answers 503 and claims nothing.
+- To stop the mail: `update private.failure_settings set mail_on = false`. To stop the reports: revoke execute on
+  `public.report_failure(jsonb)` from `anon` and `authenticated`; the web goes on without a word.
+- Reading a trace: copy the report from Administración and run `node scripts/failures/trace.mjs report.txt`.
 
 ## Migration first: the sheet's concentration marker
 

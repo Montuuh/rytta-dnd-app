@@ -28,7 +28,6 @@ import {
   type ChapterStepDraft,
   type ClosedEpisode,
 } from '@/features/chronicles'
-import { LootDrawer, catalogueQuery } from '@/features/inventory'
 import {
   CloseNextDate,
   CloseNextLine,
@@ -42,6 +41,7 @@ import {
 } from '@/features/next-session'
 import { focusWhenReady } from '@/shared/ui/focus-when-ready'
 import { footRoom } from '@/shared/ui/foot-room'
+import { useLootTools } from '@/shared/ui/loot-context'
 import { Modal } from '@/shared/ui/overlays'
 import { PageHead } from '@/shared/ui/page-head'
 import { usePromiseTools } from '@/shared/ui/promise-context'
@@ -504,11 +504,11 @@ function CloseSession({
     const kept = copy?.next
     return kept && kept.draft.day >= dayIn(Date.now(), kept.draft.zone) ? kept : null
   })
-  const [giving, setGiving] = useState(false)
-  const [delivered, setDelivered] = useState(false)
+  const loot = useLootTools()
+  const [deliveries] = useState(loot?.delivered ?? 0)
+  const delivered = (loot?.delivered ?? 0) > deliveries
   const heading = useRef<HTMLHeadingElement>(null)
   const list = useQuery({ ...encountersQuery(state.user!.id, campaign.id), enabled: step === 0 })
-  const catalogue = useQuery({ ...catalogueQuery(state.user!.id, campaign.id), enabled: giving })
   // In the same frame, so the keyboard is never on nothing while a step replaces another.
   useLayoutEffect(() => {
     heading.current?.focus()
@@ -697,26 +697,10 @@ function CloseSession({
                   minRows={2}
                 />
               )}
-              <Button variant="light" w="fit-content" onClick={() => setGiving(true)}>
+              <Button variant="light" w="fit-content" onClick={() => loot?.open()}>
                 {t('session.distribute')}
               </Button>
               {delivered && <Text role="status">{t('session.delivered')}</Text>}
-              {giving && (
-                <QueryFeedback
-                  pending={catalogue.isPending}
-                  error={catalogue.isError}
-                  cause={catalogue.error}
-                  retry={() => void catalogue.refetch()}
-                />
-              )}
-              {giving && catalogue.data && (
-                <LootDrawer
-                  campaignId={campaign.id}
-                  items={catalogue.data.filter((item) => !item.archived)}
-                  onClose={() => setGiving(false)}
-                  onDelivered={() => setDelivered(true)}
-                />
-              )}
             </>
           )}
           {step === 2 && (

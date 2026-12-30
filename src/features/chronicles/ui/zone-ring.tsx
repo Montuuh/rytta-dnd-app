@@ -7,9 +7,11 @@ import {
   type KeyboardEventHandler,
 } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { Zone } from '../domain/threads'
+import type { Area as Zone } from '../domain/faction-map'
 import { ringLine, zoneRing } from '../domain/zone-ring'
 import { noticesRoot, watchNotices } from './feedback'
+import { emptyCount, type ZoneCount } from './thread-context'
+import { zoneCountWords } from './thread-words'
 import { ZoneCounts } from './zone-counts'
 
 type Point = { x: number; y: number }
@@ -32,6 +34,7 @@ export function ZoneRing({
   zones,
   party,
   counts,
+  found,
   bundles,
   origin,
   onPick,
@@ -40,7 +43,9 @@ export function ZoneRing({
 }: {
   zones: Zone[]
   party: string | null
-  counts: ReadonlyMap<string, { people: number; plots: number }>
+  counts: ReadonlyMap<string, ZoneCount>
+  /** The zones that hold whom the search finds; null when there is no search. */
+  found: ReadonlySet<string> | null
   bundles: { from: string; to: string; count: number }[]
   /** Where a zone's centre is on screen now, in px from the ring's top left. */
   origin: (zone: Zone) => Point | null
@@ -55,6 +60,34 @@ export function ZoneRing({
   const [room, setRoom] = useState({ width: 0, height: 0, dock: gap, reserve: gap })
   const [heights, setHeights] = useState<ReadonlyMap<string, number>>(new Map())
   const [entered, setEntered] = useState(false)
+  // The search's own box hangs over the top of the map: the ring starts below it.
+  const searching = found !== null
+  const [covered, setCovered] = useState(0)
+  useLayoutEffect(() => {
+    const measure = () => {
+      const frame = root.current?.parentElement?.getBoundingClientRect()
+      const box = searching
+        ? document.querySelector('.thr-phone-search')?.getBoundingClientRect()
+        : undefined
+      setCovered(frame && box ? Math.max(0, Math.round(box.bottom - frame.top)) : 0)
+    }
+    measure()
+    if (!searching) return
+    // The box opens and closes while its words stay: the focus moves each time, and it has
+    // settled a moment later.
+    let later = 0
+    const settle = () => {
+      window.clearTimeout(later)
+      later = window.setTimeout(measure, 250)
+    }
+    document.addEventListener('focusin', settle)
+    document.addEventListener('focusout', settle)
+    return () => {
+      window.clearTimeout(later)
+      document.removeEventListener('focusin', settle)
+      document.removeEventListener('focusout', settle)
+    }
+  }, [searching])
   // Where each card starts from, read once when the ring opens.
   const [from] = useState(() => new Map(zones.map((zone) => [zone.id, origin(zone)])))
 
@@ -106,7 +139,7 @@ export function ZoneRing({
   const card = Math.min(168, Math.max(120, (room.width - 3 * gap) / 2))
   const inset = room.dock - gap
   const ring = useMemo(() => {
-    const base = { width: room.width, top: gap, card, heights, fallback, gap }
+    const base = { width: room.width, top: covered + gap, card, heights, fallback, gap }
     const fits = (bottom: number) => {
       const laid = zoneRing(zones, party, { ...base, height: room.height, bottom })
       return laid.height <= room.height + 1 ? laid : null
@@ -117,7 +150,7 @@ export function ZoneRing({
       ...zoneRing(zones, party, { ...base, height: room.height - inset, bottom: gap }),
       scrolls: true,
     }
-  }, [card, heights, inset, party, room, zones])
+  }, [card, covered, heights, inset, party, room, zones])
   const scrolls = ring.scrolls
   const shown = scrolls ? room.height - inset : room.height
 
@@ -162,6 +195,18 @@ export function ZoneRing({
     centred.current = true
     node.scrollTop = Math.max(0, partyAt.y - shown / 2)
   }, [measured, partyAt, shown, scrolls])
+
+  // While searching, a ring that scrolls brings the first card found below the search's box.
+  const firstFound = found
+    ? zones
+        .filter((zone) => found.has(zone.id) && ring.spots.has(zone.id))
+        .map((zone) => ring.spots.get(zone.id)!.y - (heights.get(zone.id) ?? fallback) / 2)
+        .sort((a, b) => a - b)[0]
+    : undefined
+  useLayoutEffect(() => {
+    if (!scrolls || firstFound === undefined) return
+    root.current?.scrollTo({ top: Math.max(0, firstFound - covered - gap) })
+  }, [covered, firstFound, scrolls])
 
   // A ring that scrolls takes the touches over the map: a two-finger pinch still zooms it.
   const zoom = useRef(onZoom)
@@ -270,7 +315,7 @@ export function ZoneRing({
             const at = ring.spots.get(zone.id)
             if (!at) return null
             const start = from.get(zone.id)
-            const count = counts.get(zone.id) ?? { people: 0, plots: 0 }
+            const count = counts.get(zone.id) ?? emptyCount
             const style = {
               '--thr-zone': zone.colour,
               left: at.x,
@@ -288,15 +333,11 @@ export function ZoneRing({
                   className="thr-ring-card"
                   data-zone={zone.id}
                   data-party={zone.id === party || undefined}
+                  data-dimmed={(found !== null && !found.has(zone.id)) || undefined}
                   style={style}
                   aria-label={[
                     zone.name,
-                    [
-                      t('threads.zone.people', { count: count.people }),
-                      count.plots > 0 ? t('threads.zone.plots', { count: count.plots }) : null,
-                    ]
-                      .filter(Boolean)
-                      .join(', '),
+                    zoneCountWords(t, count).join(', '),
                     zone.id === party ? t('threads.ring.party') : null,
                     shares(zone.id) ? t('threads.ring.shares', { zones: shares(zone.id) }) : null,
                   ]
@@ -305,7 +346,7 @@ export function ZoneRing({
                   onClick={() => onPick(zone)}
                 >
                   <span className="thr-zone-card-name user-copy">{zone.name}</span>
-                  <ZoneCounts people={count.people} plots={count.plots} />
+                  <ZoneCounts count={count} />
                 </button>
               </li>
             )

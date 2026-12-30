@@ -19,12 +19,23 @@ import './app/controls.css'
 import './app/styles.css'
 import { App } from './app/app'
 import { registerOfflineShell } from './shared/lib/offline-shell'
-import { legacyHashAddress } from './shared/lib/app-path'
+import { legacyHashAddress, routeOf } from './shared/lib/app-path'
+import { config } from './shared/lib/config'
+import { followFailures } from './shared/lib/failures'
+import { sendFailure } from './shared/api/failure-reports'
 
 // RYT-186: old `#/` addresses (invitations, bookmarks, the previous host) open the same route;
 // the bare subpath base gets its trailing slash.
 const legacy = legacyHashAddress(window.location.href, import.meta.env.BASE_URL)
 if (legacy) window.history.replaceState(window.history.state, '', legacy)
+
+// RYT-276: from here on, what breaks on this device is told.
+if (config.VITE_DATA_MODE === 'supabase')
+  followFailures({
+    send: sendFailure,
+    route: () =>
+      routeOf(window.location.pathname, window.location.origin, import.meta.env.BASE_URL) ?? '/',
+  })
 
 // The saved language's catalogue is one lazy chunk: render only once it is in, so no key shows
 // raw. When it cannot be fetched a fixed bilingual screen offers a retry instead.

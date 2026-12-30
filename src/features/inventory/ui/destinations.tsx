@@ -1,4 +1,4 @@
-import { useId, type ReactNode } from 'react'
+import { useId, type ReactNode, type Ref } from 'react'
 import { Button, UnstyledButton } from '@mantine/core'
 import { Check } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -17,7 +17,7 @@ import './destinations.css'
 const face = 52
 
 /** The group's sack: where what is for everybody goes. */
-function Sack() {
+export function Sack() {
   const painting = usePicture(itemPaintingUrl('sack'), artUrl('items/thumbs/gear'))
   return (
     <span className="dest-art dest-sack" aria-hidden="true">
@@ -106,12 +106,18 @@ export function Destinations({
   people,
   value,
   label,
+  withStash = true,
+  facesRef,
   onChange,
 }: {
   campaignId: string
   people: readonly LootPerson[]
   value: readonly string[]
   label: string
+  /** Without it the sack is not one of them: what is handed out comes from there. */
+  withStash?: boolean
+  /** The row of faces, for a place where it slides. */
+  facesRef?: Ref<HTMLDivElement>
   onChange: (next: string[]) => void
 }) {
   const { t } = useTranslation()
@@ -119,14 +125,16 @@ export function Destinations({
   const gone = value.filter((id) => !people.some((person) => person.id === id))
   return (
     <div className="dest-row" role="group" aria-label={label}>
-      <div className="dest-first">
-        <UnstyledButton
-          className="dest"
-          aria-pressed={value.length === 0}
-          onClick={() => value.length > 0 && onChange([])}
-        >
-          <Inside art={<Sack />} name={t('loot.toStash')} chosen={value.length === 0} />
-        </UnstyledButton>
+      <div className="dest-first" hidden={!withStash && people.length < 4}>
+        {withStash && (
+          <UnstyledButton
+            className="dest"
+            aria-pressed={value.length === 0}
+            onClick={() => value.length > 0 && onChange([])}
+          >
+            <Inside art={<Sack />} name={t('loot.toStash')} chosen={value.length === 0} />
+          </UnstyledButton>
+        )}
         {people.length > 3 && (
           <UnstyledButton
             className="quiet-link dest-all"
@@ -138,7 +146,7 @@ export function Destinations({
         )}
       </div>
       <span className="dest-rule" aria-hidden="true" />
-      <div className="dest-faces">
+      <div className="dest-faces" ref={facesRef}>
         {people.map((person) => (
           <UnstyledButton
             key={person.id}

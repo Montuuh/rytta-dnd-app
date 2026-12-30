@@ -12,9 +12,10 @@ export const densities = ['sparse', 'normal', 'dense'] as const
 export type Density = (typeof densities)[number]
 /**
  * v2 lays out new maps for old seeds; v3 (RYT-068) adds themes and furnishes rooms with the new
- * props. Stored scenes keep their painted map.
+ * props; v4 (RYT-283) fills the space between rooms, turns some of them into an L or cuts their corners,
+ * and dresses what furniture leaves bare. Stored scenes keep their painted map.
  */
-export const generatorVersion = 3
+export const generatorVersion = 4
 
 /**
  * RYT-068: what a place is built of. The first theme of each kind is its default. A theme changes

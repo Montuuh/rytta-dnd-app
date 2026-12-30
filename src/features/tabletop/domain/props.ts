@@ -118,3 +118,29 @@ export const propLibrary: readonly PropDefinition[] = [
 ]
 
 export const propById = new Map(propLibrary.map((p) => [p.id, p]))
+
+/** Things a creature stands on or walks over; every other object takes its squares. */
+const flat = new Set([
+  'rug',
+  'web',
+  'bones',
+  'coins',
+  'mushrooms',
+  'flowers',
+  'dune-grass',
+  'reeds',
+  'lily-pads',
+  'mushroom-ring',
+  'magic-circle',
+  'pressure-plate',
+  'trapdoor',
+  'stairs',
+  'bridge',
+  'torch',
+  'banner',
+  'chains',
+  'lever',
+  'rubble',
+  'bedroll',
+])
+export const isFlat = (prop: string) => flat.has(prop)

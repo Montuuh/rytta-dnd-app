@@ -287,15 +287,16 @@ test('the DM: party, bestiary art, glossary, combat, tabletop map and table view
       screen: { diagonal_in: 32, px_w: 1920, px_h: 1080, base_mm: 25.4, fine: 1, flip: false },
     },
   })
+  // RYT-281: with a scene on the table the section opens its map; the list has its own address.
   await page.goto(`./campaign/${campaignId}/tabletop`)
+  await expect(page.getByRole('heading', { level: 1, name: 'Puente de Vado' })).toBeVisible({
+    timeout: 20_000,
+  })
+  await expect(page.locator('.tt-token', { hasText: 'Centinela' })).toBeVisible()
+  await page.goto(`./campaign/${campaignId}/tabletop?scenes`)
   await expect(page.getByRole('heading', { level: 1, name: 'Mesa' })).toBeVisible({
     timeout: 20_000,
   })
-  await page
-    .getByRole('button', { name: /Puente de Vado/ })
-    .first()
-    .click({ timeout: 5_000 })
-    .catch(() => undefined)
 
   await page.goto(`./campaign/${campaignId}/tabletop-table`)
   const start = page.getByRole('dialog', { name: 'Pantalla de mesa' })

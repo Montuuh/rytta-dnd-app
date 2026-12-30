@@ -3,7 +3,6 @@ import {
   BaseEdge,
   EdgeLabelRenderer,
   Handle,
-  NodeResizer,
   Position,
   useInternalNode,
   useViewport,
@@ -16,10 +15,10 @@ import { ActionIcon } from '@mantine/core'
 import { Flag, FoldVertical, LogIn, LogOut, Lock, UnfoldVertical } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { statusAt, type Person } from '../domain/chronicle'
-import type { MemberState } from '../domain/faction-map'
-import { milestoneAt, type Plot, type Sticky, type Thread, type Zone } from '../domain/threads'
+import type { Area, MemberState } from '../domain/faction-map'
+import { milestoneAt, type Plot, type Sticky, type Thread } from '../domain/threads'
 import { Monogram } from './monogram'
-import { monogramSize, useMapView } from './thread-context'
+import { monogramSize, useMapView, emptyCount } from './thread-context'
 import { KindMark } from './thread-look'
 import { dashes, motiveText } from './thread-words'
 import { keepShortWords } from './fit-view'
@@ -33,12 +32,10 @@ export type FactionNode = Node<
   { faction: Person; colour: string; count: number; folded: boolean; faces: Person[] },
   'faction'
 >
-/** The frame around a faction's members when no zone carries its name. */
-export type FrameNode = Node<{ colour: string }, 'frame'>
 export type StickyNode = Node<{ sticky: Sticky }, 'sticky'>
-export type ZoneNode = Node<{ zone: Zone }, 'zone'>
+export type ZoneNode = Node<{ zone: Area }, 'zone'>
 export type PlotNode = Node<{ plot: Plot }, 'plot'>
-export type MapNode = PersonNode | StickyNode | ZoneNode | PlotNode | FactionNode | FrameNode
+export type MapNode = PersonNode | StickyNode | ZoneNode | PlotNode | FactionNode
 /** `merged`: a folded faction's threads of one kind with one other end, drawn as this one. */
 export type ThreadEdge = Edge<
   { thread: Thread; lane: number; lanes: number; merged?: number; other?: string },
@@ -153,7 +150,8 @@ export function PersonNodeView({ data, selected }: NodeProps<PersonNode>) {
             {factText(t, now)}
           </span>
         )}
-        {away && (
+        {/* The door by the mark says it too: with a status there is room for one line. */}
+        {away && !(now && now.status !== 'alive') && (
           <span className="thr-person-away">
             {away.state === 'left'
               ? t('threads.faction.left', { episode: away.until })
@@ -262,13 +260,6 @@ function inkOn(colour: string) {
   return light > 0.18 ? '#1d140c' : '#fbf6ec'
 }
 
-/** The line around a faction's members, in the faction's colour, when no zone carries its name. */
-export function FrameNodeView({ data }: NodeProps<FrameNode>) {
-  return (
-    <div className="thr-faction-frame" style={{ '--thr-faction': data.colour } as CSSProperties} />
-  )
-}
-
 export function StickyNodeView({ data }: NodeProps<StickyNode>) {
   const { t } = useTranslation()
   const view = useMapView()
@@ -302,34 +293,29 @@ export function StickyNodeView({ data }: NodeProps<StickyNode>) {
 }
 
 /**
- * A zone: a dashed field with its name. Far away (H1 D) it becomes the place's card, with how many
- * people and plots it holds, and a tap zooms into it. The party's zone carries their band.
+ * RYT-274, F1 A: the frame around a faction's people. Its banner names it up close; far away (H1 D)
+ * it becomes the faction's card, with how many people and loose ends it holds, and a tap goes into
+ * it. The party's carries their band.
  */
-export function ZoneNodeView({ data, selected }: NodeProps<ZoneNode>) {
+export function ZoneNodeView({ data }: NodeProps<ZoneNode>) {
   const view = useMapView()
   const { zone } = data
-  const counts = view.zoneCounts.get(zone.id) ?? { people: 0, plots: 0 }
   return (
     <>
-      <NodeResizer
-        isVisible={selected && !view.phone && !view.far}
-        minWidth={80}
-        minHeight={80}
-        color={zone.colour}
-        onResizeEnd={(_, box) => view.resizeZone(zone, box)}
-      />
       <div
         className="thr-zone"
         data-party={view.partyZone === zone.id || undefined}
+        data-nobody={zone.empty || undefined}
+        data-dimmed={
+          (view.far && view.foundZones !== null && !view.foundZones.has(zone.id)) || undefined
+        }
         style={{ '--thr-zone': zone.colour } as CSSProperties}
       >
-        {view.far ? (
+        {view.far && (
           <span className="thr-zone-card">
             <span className="thr-zone-card-name user-copy">{keepShortWords(zone.name)}</span>
-            <ZoneCounts people={counts.people} plots={counts.plots} />
+            <ZoneCounts count={view.zoneCounts.get(zone.id) ?? emptyCount} />
           </span>
-        ) : (
-          <span className="thr-zone-label user-copy">{zone.name}</span>
         )}
         <Handle
           type="target"
@@ -581,9 +567,15 @@ export function ThreadEdgeView({ id, source, target, data, selected }: EdgeProps
  * that cross the middle are the ones that end there.
  */
 export function BundleEdgeView({ id, source, target, data }: EdgeProps<BundleEdge>) {
-  const from = anchorOf(useInternalNode(source))
-  const to = anchorOf(useInternalNode(target))
-  const centre = anchorOf(useInternalNode(data?.around ?? source))
+  // A card may have stepped aside from its frame: its line goes with it.
+  const { cardAt } = useMapView()
+  const middle = data?.around ?? source
+  const fromNode = anchorOf(useInternalNode(source))
+  const toNode = anchorOf(useInternalNode(target))
+  const middleNode = anchorOf(useInternalNode(middle))
+  const from = cardAt.get(source) ?? fromNode
+  const to = cardAt.get(target) ?? toNode
+  const centre = cardAt.get(middle) ?? middleNode
   if (!from || !to || !data) return null
   const style = { '--thr-bundle': Math.min(8, 1 + data.count / 2) } as CSSProperties
   if (!data.around || !centre)

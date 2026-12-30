@@ -56,21 +56,23 @@ staging.
 
 ## Costs
 
-| Item                                  | Plan or option             | Cost                   |
-| ------------------------------------- | -------------------------- | ---------------------- |
-| Cloudflare Pages project              | free                       | 0                      |
-| Custom domain `rytta.app`             | bought 2026-11-24, ADR 055 | about 14 USD a year    |
-| Supabase production                   | free plan                  | 0                      |
-| Supabase staging                      | free plan                  | 0                      |
-| CI on the private repository          | 2,000 free minutes a month | 0 within the allowance |
-| Point-in-time recovery, daily backups | paid plans only, not taken | not spent              |
+| Item                                  | Plan or option             | Cost                |
+| ------------------------------------- | -------------------------- | ------------------- |
+| Cloudflare Pages project              | free                       | 0                   |
+| Custom domain `rytta.app`             | bought 2026-11-24, ADR 055 | about 14 USD a year |
+| Supabase production                   | free plan                  | 0                   |
+| Supabase staging                      | free plan                  | 0                   |
+| CI on the public repository           | free standard runners      | 0                   |
+| Point-in-time recovery, daily backups | paid plans only, not taken | not spent           |
 
-## Constraint without a decision: CI minutes
+## CI minutes and time
 
-The private repository has 2,000 free CI minutes a month. A full pipeline run costs about 65 to
-75 minutes: four browser-test shards of 14 to 20 minutes each, plus checks. Browser tests already
-run on pull requests only. Options considered: fewer shards, and running only the affected
-browser tests on pull requests. No decision yet.
+Since 19 November 2026 the repository is public again, and standard runners cost nothing there. What a
+round costs is time: on 28 December the browser tests had grown to 47 minutes on four machines.
+The owner decided on 30 December 2026 (RYT-285) to split them into twelve shards, within the 20 jobs
+the free plan runs at once, and to test the same code once: not again on main after a merge, nor on a
+computer before a release. If the repository goes private again, a round costs about 200 of its 2,000
+free minutes a month, so the split has to be thought over first.
 
 ## Done
 

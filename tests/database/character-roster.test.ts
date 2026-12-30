@@ -1,13 +1,14 @@
-import { PGlite } from '@electric-sql/pglite'
-import { readFileSync, readdirSync } from 'node:fs'
 import { randomUUID } from 'node:crypto'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { etlCommand, withExposureSql } from '../../scripts/lib/pre-etl.mts'
+import { copyPre, migrate, migrated, standIns } from './migrated.ts'
 import { relaxQuotasSql } from './quota-fixture.ts'
 
 // RYT-044: Player character roster, server-enforced limit of 4 and exactly one active character.
 const migration = '20261105120000_character_roster.sql'
-const db = new PGlite()
+const db = await migrated({
+  on: standIns({ users: 'short', publication: false, storage: false }),
+  until: migration,
+})
 const dm = randomUUID(),
   player = randomUUID(),
   peer = randomUUID(),
@@ -96,10 +97,6 @@ async function table(schema = 'public') {
 // Characters linked before the migration (one per Player), used for the data migration check.
 let legacy: { c: string; arin: string; spare: string }
 beforeAll(async () => {
-  await db.exec(`create role anon; create role authenticated; create role service_role; create schema auth;
-    create table auth.users(id uuid primary key, email text, email_confirmed_at timestamptz, raw_user_meta_data jsonb default '{}');
-    create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
-    grant usage on schema auth to authenticated, anon; grant execute on function auth.uid() to authenticated, anon;`)
   for (const [id, email] of [
     [dm, 'dm@example.com'],
     [player, 'player@example.com'],
@@ -111,11 +108,6 @@ beforeAll(async () => {
       id,
       email,
     ])
-  const files = readdirSync('supabase/migrations')
-    .filter((f) => f.endsWith('.sql'))
-    .sort()
-  for (const file of files.filter((f) => f < migration))
-    await db.exec(readFileSync(`supabase/migrations/${file}`, 'utf8'))
   await asUser(dm)
   const c = await pub.campaign('Legacy table')
   const arin = await pub.dmCreate(c, 'Arin')
@@ -126,14 +118,8 @@ beforeAll(async () => {
   legacy = { c, arin, spare }
   await db.exec('reset role')
   // A PRE copied before RYT-044 (with the legacy rows) exercises the guarded PRE mirror.
-  await db.exec(
-    withExposureSql(
-      etlCommand(['--apply']).query,
-      readFileSync('supabase/maintenance/expose-pre.sql', 'utf8'),
-    ),
-  )
-  for (const file of files.filter((f) => f >= migration))
-    await db.exec(readFileSync(`supabase/migrations/${file}`, 'utf8'))
+  await copyPre(db)
+  await migrate(db, migration)
   await db.exec(relaxQuotasSql)
 }, 60000)
 afterAll(() => db.close())

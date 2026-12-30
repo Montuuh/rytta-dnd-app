@@ -86,9 +86,20 @@ export {
   type PackItemIndex,
 } from './domain/pack-items'
 
-export { LootDrawer } from './ui/loot-drawer'
 // RYT-265: who gets the gold of a sale, chosen as a destination is.
 export { PayeeChoice } from './ui/destinations'
+// RYT-273: what the loot cart (features/loot) is made with.
+export { Destinations, Sack } from './ui/destinations'
+export { NoCharacters } from './ui/no-characters'
+export {
+  lootBatchesQuery,
+  lootPeopleQuery,
+  useDeleteLootBatch,
+  useLootDelivery,
+  type SentLoot,
+} from './api'
+export { isLootRequest, type LootGold } from './data/repository'
+export { lootFailures, type LootAllocation, type LootPerson } from './domain/loot-lines'
 export { SquareImageEditor } from './ui/portrait-editor'
 export { ItemSheet } from './ui/item-sheet'
 export { StoreFilters } from './ui/store-filters'

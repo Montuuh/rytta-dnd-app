@@ -444,6 +444,45 @@ export function stashServer() {
       revision += 1
     },
     /** What the DM handed out to the stash, in one request. */
+    /** RYT-273: what a delivery takes out of the stash, all or nothing. Answers a refusal. */
+    handOut(
+      group: string,
+      lines: { character_id: string; lot_id?: string; quantity: number }[],
+      coins: { character_id: string; amount: number }[],
+      now: StashWorld,
+    ): string | null {
+      const taken = lines.filter((line) => line.lot_id)
+      const wanted = new Map<string, number>()
+      for (const { lot_id, quantity } of taken)
+        wanted.set(lot_id!, (wanted.get(lot_id!) ?? 0) + quantity)
+      for (const [id, quantity] of wanted) {
+        const lot = lots.find((entry) => entry.id === id)
+        if (!lot) return 'Item unavailable'
+        if (lot.quantity < quantity) return 'Insufficient quantity'
+      }
+      const sum = round(coins.reduce((all, line) => all + line.amount, 0))
+      if (sum > gold) return 'Insufficient gold'
+      for (const { character_id, lot_id, quantity } of taken) {
+        const lot = lots.find((entry) => entry.id === lot_id)!
+        lot.quantity -= quantity
+        event(now, addStack(now, character_id, lot, quantity), 'trade_in', quantity, group)
+        move({
+          group_id: group,
+          kind: 'took',
+          character_id,
+          by_dm: dmName,
+          lot_id: lot.id,
+          quantity,
+        })
+      }
+      for (const { character_id, amount } of coins) {
+        gold = round(gold - amount)
+        now.characters.find((c) => c.id === character_id)!.character_resources.gold += amount
+        move({ group_id: group, kind: 'gold_out', character_id, by_dm: dmName, gold: -amount })
+      }
+      if (taken.length || coins.length) revision += 1
+      return null
+    },
     loot(group: string, lines: { definition_id: string; quantity: number }[], coins: number) {
       if (lines.length === 0 && coins <= 0) return
       for (const { definition_id, quantity } of lines) {
@@ -468,6 +507,8 @@ export function stashServer() {
       revision += 1
     },
     gold: () => gold,
+    /** The last call's, to act as whoever made it. */
+    world: () => world,
     units: () => lots.reduce((sum, lot) => sum + lot.quantity, 0),
     setDmName(name: string | null) {
       dmName = name

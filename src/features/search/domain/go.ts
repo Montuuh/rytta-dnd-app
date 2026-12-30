@@ -28,7 +28,6 @@ import { SackGlyph } from '@/shared/ui/glyphs/drawings/sack'
 /** The actions a DM repeats: the panel that runs each one and the `?do=` it consumes once. */
 const actions = [
   { id: 'invite', label: 'members.invite', icon: UserPlus, place: 'members', run: 'invite' },
-  { id: 'loot', label: 'loot.open', icon: GiftGlyph, place: 'items', run: 'loot' },
   { id: 'newCreature', label: 'bestiary.new', icon: Plus, place: 'bestiary', run: 'new' },
   { id: 'newItem', label: 'catalogue.create', icon: Plus, place: 'items', run: 'new' },
 ] as const satisfies readonly {
@@ -41,13 +40,15 @@ const actions = [
 
 const places: readonly DmPlace[] = ['home', ...dmPanels]
 type ModuleEntry = (typeof campaignModules)[number]
-type ActionId = (typeof actions)[number]['id'] | 'reward' | 'show' | 'setLevel' | 'viewPlayer'
+type ActionId =
+  (typeof actions)[number]['id'] | 'loot' | 'reward' | 'show' | 'setLevel' | 'viewPlayer'
 
 /** The names of the places and actions, and the words that find them without being shown. */
 export type GoKey =
   | 'dm.home'
   | (typeof dmPanelLabels)[DmPanel]
   | (typeof actions)[number]['label']
+  | 'loot.open'
   | 'switcher.reward'
   | 'showing.show'
   | 'switcher.setLevel'
@@ -140,7 +141,7 @@ export function goDocs(input: GoInput): SearchEntryOf<'go'>[] {
       },
     ),
   )
-  const [invite, loot, ...creations] = actions.map(({ id, label, icon, place, run }) =>
+  const [invite, ...creations] = actions.map(({ id, label, icon, place, run }) =>
     doc(`action-${id}`, label, `switcher.kw.${id}`, {
       to: dmPlaceHref(campaignId, place, run),
       icon,
@@ -152,6 +153,12 @@ export function goDocs(input: GoInput): SearchEntryOf<'go'>[] {
     asked.set('do', run)
     return `${input.pathname}?${asked.toString()}`
   }
+  // RYT-273: the cart opens over whatever screen the DM is on.
+  const loot = doc('action-loot', 'loot.open', 'switcher.kw.loot', {
+    to: here('loot'),
+    icon: GiftGlyph,
+    place: 'action',
+  })
   const reward = doc('action-reward', 'switcher.reward', 'switcher.kw.reward', {
     to: here('reward'),
     icon: CoinsGlyph,
@@ -184,7 +191,7 @@ export function goDocs(input: GoInput): SearchEntryOf<'go'>[] {
     typed: true,
   })
   return [
-    ...[...panels, invite!, loot!, reward, show, ...creations, setLevel, viewPlayer],
+    ...[...panels, invite!, loot, reward, show, ...creations, setLevel, viewPlayer],
     ...(input.cheatSheet ? [cheatSheet] : []),
     ...[...screens, nextSession('/next-session')],
   ]

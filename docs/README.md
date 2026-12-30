@@ -238,3 +238,6 @@ and [RYT-005 verification](evidence/RYT-005/validation.md).
 98. [ADR 083: materials of the interface](decisions/083-materials-of-the-interface.md): metal, leather, wax,
     hollow and page in fourteen themes, titles in Literata, silhouettes for the things of the game, and a
     check that refuses literal measures and colours (RYT-270).
+99. [ADR 084: what fails on a person's device is told](decisions/084-what-fails-on-a-device-is-told.md):
+    where a failure is noticed, how it differs from a refusal, what never leaves the device, and a mail
+    that names nobody (RYT-276).

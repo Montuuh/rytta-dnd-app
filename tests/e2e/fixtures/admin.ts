@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test'
 import { campaignId } from './identity.ts'
 import { aiAdminState, answerAi, type AiFixtureOptions } from './admin-ai.ts'
+import { failuresState, type FailuresFixture } from './admin-failures.ts'
 
 // RYT-153 SDK contract fixture: the admin RPCs for a super admin. Authorization, expiry and
 // auditing are verified against PostgreSQL in tests/database/super-admin.test.ts.
@@ -8,10 +9,17 @@ type Json = Record<string, unknown>
 export const ironwoodId = '20000000-0000-4000-8000-0000000000a1'
 
 export function adminServer(
-  options: { access?: string[]; favourites?: string[]; extra?: number; ai?: AiFixtureOptions } = {},
+  options: {
+    access?: string[]
+    favourites?: string[]
+    extra?: number
+    ai?: AiFixtureOptions
+    failures?: FailuresFixture
+  } = {},
 ) {
   const calls: { method: string; body: Json }[] = []
   const ai = aiAdminState(options.ai)
+  const failures = failuresState(options.failures)
   const expires = new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString()
   const access = new Set(options.access ?? [])
   const favourites = new Set(options.favourites ?? [])
@@ -169,6 +177,8 @@ export function adminServer(
                 : null,
             )
         }
+        const failure = failures.answer(method, body)
+        if (failure) return respond(failure.data, failure.status)
         const answer = answerAi(ai, method, body)
         if (answer !== undefined) return respond(answer)
         return respond({ message: 'Unhandled admin route' }, 500)

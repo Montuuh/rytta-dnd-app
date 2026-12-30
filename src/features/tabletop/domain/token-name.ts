@@ -24,3 +24,16 @@ export function hasTokenBelow(token: Placed, others: readonly Placed[]) {
       other.y < token.y + token.h + 0.75,
   )
 }
+
+/**
+ * Whether the plate under this token would touch a neighbour's: beside it, or right above another one. A
+ * creature with a number then says only the number; whoever acts or is chosen still says the whole name.
+ */
+export function plateMeetsAnother(token: Placed, others: readonly Placed[]) {
+  if (hasTokenBelow(token, others)) return true
+  const [cx, bottom] = [token.x + token.w / 2, token.y + token.h]
+  return others.some((other) => {
+    if (other === token || Math.abs(other.y + other.h - bottom) >= 1) return false
+    return Math.abs(other.x + other.w / 2 - cx) < 2.25
+  })
+}

@@ -1,12 +1,16 @@
 import { createContext, useContext } from 'react'
 import type { Chronicle, Person } from '../domain/chronicle'
 import type { InheritedThread } from '../domain/factions'
-import type { Point, ThreadKind, ThreadMap, Zone } from '../domain/threads'
+import type { Point, ThreadKind, ThreadMap } from '../domain/threads'
 
-export type PanelKind = 'person' | 'thread' | 'kind' | 'sticky' | 'zone' | 'plot'
+export type PanelKind = 'person' | 'thread' | 'kind' | 'sticky' | 'plot'
 export type PanelTarget = { kind: PanelKind; id: string }
 export type Layers = { notes: boolean; milestones: boolean; zones: boolean }
 export const allLayers: Layers = { notes: true, milestones: true, zones: true }
+
+/** What a zone holds at an episode; while a part of its news is asked for, only that (people null). */
+export type ZoneCount = { people: number | null; plots: number; threads?: number }
+export const emptyCount: ZoneCount = { people: 0, plots: 0 }
 
 /** What every node and edge of the map reads: the data at the chosen episode and the map's verbs. */
 export type MapView = {
@@ -35,16 +39,19 @@ export type MapView = {
   /** The zone the party stands in, outlined as their band. */
   partyZone: string | null
   /** How many people and plots each zone holds at this episode. */
-  zoneCounts: Map<string, { people: number; plots: number }>
-  /** Zooms into a zone from far away. */
-  enterZone: (zone: Zone) => void
+  zoneCounts: Map<string, ZoneCount>
+  /** Far away: the zones that hold whom the search finds; null when there is no search. */
+  foundZones: Set<string> | null
+  /** Far away: where each card stands once stepped apart, in map units. */
+  cardAt: ReadonlyMap<string, Point>
   open: (target: PanelTarget) => void
   pick: (personId: string) => void
   radial: (personId: string, at: Point, pointerId?: number) => void
-  resizeZone: (zone: Zone, box: { x: number; y: number; width: number; height: number }) => void
   /** RYT-239: the factions this reader keeps folded, and folding or unfolding one. */
   folded: Set<string>
   toggleFold: (factionId: string) => void
+  /** Each faction's colour on the map, by its id. */
+  factionColours: Map<string, string>
   /** RYT-240: every thread a member receives through a faction (ADR 068 decision 3). */
   inherited: InheritedThread[]
 }

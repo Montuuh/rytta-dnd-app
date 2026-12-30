@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import type { RiverLevel, Snapshot } from './snapshot'
 
-/** RYT-211: the gold journal, Give gold, Charge gold and promised rewards (DM only). */
+/** RYT-211: the gold journal, Charge gold and promised rewards (DM only). */
 
 export const reasonLimit = 200
 export const maxGold = 100_000_000
@@ -125,7 +125,7 @@ export type GoldRow = {
   id: string
   name: string
   before: number
-  /** Positive for a gift, negative for a charge. */
+  /** Negative: what is paid. */
   delta: number
   after: number
 }
@@ -134,7 +134,6 @@ export type GoldIssue =
   'nobody' | 'total' | 'amount' | 'reason' | 'tooSmall' | 'insufficient' | 'tooMany' | 'tooLarge'
 
 export type GoldDraft = {
-  direction: 'give' | 'charge'
   split: 'even' | 'each'
   total: number | null
   each: Record<string, number | null>
@@ -148,7 +147,6 @@ export type GoldDraft = {
  */
 export function planGold(draft: GoldDraft, people: readonly Person[]) {
   const chosen = people.filter((person) => draft.selected.includes(person.id))
-  const sign = draft.direction === 'give' ? 1 : -1
   let amounts = new Map<string, number>()
   if (draft.split === 'even') {
     amounts = splitEvenly(draft.total ?? 0, chosen)
@@ -159,7 +157,7 @@ export function planGold(draft: GoldDraft, people: readonly Person[]) {
     }
   }
   const rows: GoldRow[] = chosen.map((person) => {
-    const delta = sign * (amounts.get(person.id) ?? 0)
+    const delta = 0 - (amounts.get(person.id) ?? 0)
     return {
       id: person.id,
       name: person.name,
@@ -170,7 +168,7 @@ export function planGold(draft: GoldDraft, people: readonly Person[]) {
   })
   const paid = rows.filter((row) => row.delta !== 0)
   const total = roundGold(paid.reduce((sum, row) => sum + Math.abs(row.delta), 0))
-  const short = draft.direction === 'charge' ? paid.filter((row) => row.after < 0) : []
+  const short = paid.filter((row) => row.after < 0)
   let issue: GoldIssue | null = null
   if (chosen.length === 0) issue = 'nobody'
   else if (draft.split === 'even' && (draft.total ?? 0) <= 0) issue = 'total'
@@ -183,32 +181,21 @@ export function planGold(draft: GoldDraft, people: readonly Person[]) {
   return { rows, paid, total, short, issue }
 }
 
-/** The payload the RPCs take, from a draft the plan accepted. */
+/** The payload the RPC takes, from a draft the plan accepted. */
 export function goldPayload(
   draft: GoldDraft,
   rows: readonly GoldRow[],
-  refs: { questId?: string | null; encounterId?: string | null; promiseId?: string | null },
+  refs: { questId?: string | null; encounterId?: string | null },
 ) {
   const reason = draft.reason.trim()
   const extra = {
     ...(refs.questId ? { quest_id: refs.questId } : {}),
     ...(refs.encounterId ? { encounter_id: refs.encounterId } : {}),
-    ...(refs.promiseId ? { promise_id: refs.promiseId } : {}),
   }
-  if (draft.direction === 'give' && draft.split === 'even')
-    return {
-      split: 'even' as const,
-      total: roundGold(draft.total ?? 0),
-      characters: rows.map((row) => row.id),
-      reason,
-      ...extra,
-    }
   const lines = rows
     .filter((row) => row.delta !== 0)
     .map((row) => ({ character_id: row.id, amount: Math.abs(row.delta) }))
-  return draft.direction === 'give'
-    ? { split: 'each' as const, lines, reason, ...extra }
-    : { lines, reason, ...extra }
+  return { lines, reason, ...extra }
 }
 
 /** A promise the DM owes: still open while its quest is completed (what rule C6 counts). */

@@ -553,13 +553,14 @@ test('RYT-029 RYT-255: the campaign index is the DM home, Inicio current, with n
   // From 1200 px the side list of panels is the one home of Bestiario, the storeroom and the
   // settings (RYT-255): the landing does not draw them a second time.
   const wide = page.viewportSize()!.width >= 1200
-  for (const name of ['Abrir la mesa', 'Repartir botín', 'Diario de sesión'])
+  for (const name of ['Abrir la mesa', 'Diario de sesión'])
     await expect(table.getByRole('link', { name, exact: true })).toBeVisible()
   for (const name of ['Bestiario', 'Almacén de objetos'])
     await expect(table.getByRole('link', { name, exact: true })).toHaveCount(wide ? 0 : 1)
-  await expect(table.getByRole('link', { name: 'Repartir botín' })).toHaveAttribute(
-    'href',
-    /members\?panel=items&do=loot$/,
+  // RYT-273: the cart opens over this page.
+  await expect(table.getByRole('button', { name: 'Repartir botín', exact: true })).toHaveAttribute(
+    'aria-haspopup',
+    'dialog',
   )
   await expect(table.getByRole('button', { name: 'Ensayar en solitario' })).toBeVisible()
   if (!wide) {
@@ -1072,10 +1073,11 @@ test('home uses a compact settings menu and accessible theme icons', async ({ pa
   const campaignsItem = page.getByRole('menuitem', { name: 'Mis campañas', exact: true })
   const settings = page.getByRole('menuitem', { name: 'Ajustes', exact: true })
   await expect(campaignsItem).toBeFocused()
-  // My campaigns, Settings and Sign out; language and theme live in Settings (RYT-033).
-  await expect(page.getByRole('menuitem')).toHaveCount(3)
+  // My campaigns, Settings, telling a problem (RYT-276) and Sign out; language and theme live in
+  // Settings (RYT-033).
+  await expect(page.getByRole('menuitem')).toHaveCount(4)
   const bounds = await page.getByRole('menu').boundingBox()
-  expect(bounds!.height).toBeLessThan(260)
+  expect(bounds!.height).toBeLessThan(306)
   expect(bounds!.width).toBeLessThanOrEqual(260)
   await capture(page, info.outputPath('compact-settings-menu.png'))
   await page.keyboard.press('Escape')
@@ -1325,6 +1327,7 @@ test('RYT-095 a Player leaves from the profile menu inside the campaign', async 
   await expect(page.getByRole('menuitem')).toHaveText([
     'Mis campañas',
     'Ajustes',
+    'Contar un problema',
     'Cerrar sesión',
     'Abandonar campaña',
   ])

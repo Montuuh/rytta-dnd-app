@@ -370,6 +370,8 @@ test('RYT-269 who has no portrait wears their emblem where an initial was drawn'
   // The header of the inventory and the chips of the DM.
   await page.goto(`./campaign/${campaignId}/inventory`)
   const main = page.locator('#main-content')
+  // RYT-273: for the DM the page opens on the stash; Arin is beside it.
+  await main.getByRole('button', { name: 'Arin', exact: true }).click()
   await expect(main.locator('.inventory-head img[src*="/classes/bard"]')).toHaveCount(1)
   await expect(main.locator('.inventory-roster-key img[src*="/classes/thumbs/bard"]')).toHaveCount(
     3,

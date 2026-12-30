@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { apart, clearOf, keepShortWords, type Box } from './fit-view'
+import { apart, pack, clearOf, keepShortWords, type Box } from './fit-view'
 
 const box = (left: number, top: number, width: number, height: number): Box => ({
   left,
@@ -37,6 +37,14 @@ describe('apart', () => {
     expect(shift[0]!.y).toBe(-14)
   })
 
+  it('steps to the sides first where the map is wide and low', () => {
+    const cards = [box(0, 0, 200, 50), box(80, 20, 200, 50)]
+    expect(apart(cards)[0]!.x).toBe(0)
+    const shift = apart(cards, 8, 0.2)
+    expect(shift[0]!.y).toBe(0)
+    expect(shift[1]!.x - shift[0]!.x).toBe(128)
+  })
+
   it('clears a cluster of cards laid close together', () => {
     const cards = [
       box(400, 300, 160, 100),
@@ -45,6 +53,39 @@ describe('apart', () => {
       box(450, 280, 160, 100),
     ]
     expect(clear(moved(cards), 8)).toBe(true)
+  })
+})
+
+describe('pack', () => {
+  const pane = box(0, 0, 1000, 400)
+  const bar = box(0, 0, 1000, 100)
+  const cards = Array.from({ length: 11 }, (_, i) => box(400 + (i % 3) * 60, 20 + i * 30, 180, 50))
+  const still = cards.map(() => ({ x: 0, y: 0 }))
+
+  it('leaves alone what already reads', () => {
+    expect(pack([box(10, 120, 180, 50)], [{ x: 0, y: 0 }], [bar], pane)).toBeNull()
+  })
+
+  it('sets every card in rows clear of the tools and of each other, inside the pane', () => {
+    const dock = box(0, 260, 220, 140)
+    const { shifts: shift, over } = pack(cards, still, [bar, dock], pane)!
+    expect(over).toBe(0)
+    expect(pack(cards, still, [bar, dock], box(0, 0, 420, 400))!.over).toBeGreaterThan(0)
+    const now = cards.map((c, i) => ({
+      left: c.left + shift[i]!.x,
+      top: c.top + shift[i]!.y,
+      right: c.right + shift[i]!.x,
+      bottom: c.bottom + shift[i]!.y,
+    }))
+    const meets = (a: (typeof now)[number], b: (typeof now)[number]) =>
+      a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom
+    for (const [i, a] of now.entries()) {
+      expect(a.left).toBeGreaterThanOrEqual(0)
+      expect(a.right).toBeLessThanOrEqual(1000)
+      expect(a.bottom).toBeLessThanOrEqual(400)
+      expect(meets(a, bar) || meets(a, dock)).toBe(false)
+      for (const b of now.slice(i + 1)) expect(meets(a, b)).toBe(false)
+    }
   })
 })
 

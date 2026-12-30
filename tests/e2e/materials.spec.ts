@@ -327,4 +327,30 @@ test.describe('a phone lying down', () => {
       ),
     ).toBe(true)
   })
+  test('RYT-272 a long word in the name of a map leaves the modes in their row', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 360, height: 740 })
+    await identityFixture(page, { party: true, sheet: 'complete' })
+    const server = tabletopServer()
+    await combatServer().install(page)
+    await server.install(page)
+    const scene = server.act('save_tabletop_scene', {
+      target_campaign: campaignId,
+      target_scene: null,
+      expected_revision: null,
+      request_id: 'scene',
+      fields: { name: 'Campamento base', map_kind: 'blank', ground: 'grass', cols: 20, rows: 14 },
+    }) as { id: string }
+    await page.goto(`${home}/tabletop/${scene.id}`)
+    const title = page.locator('.tt-title')
+    await expect(title).toHaveText('Campamento base')
+    const [head, modes] = [
+      (await page.locator('.tt-head').boundingBox())!,
+      (await page.locator('.tt-mode').boundingBox())!,
+    ]
+    expect(modes.y).toBeLessThan(head.y + head.height)
+    expect(modes.x).toBeGreaterThanOrEqual(head.x + head.width)
+    expect(await title.evaluate((one) => one.scrollHeight <= one.clientHeight + 1)).toBe(true)
+  })
 })

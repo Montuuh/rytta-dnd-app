@@ -1,7 +1,6 @@
 import {
   BundleEdgeView,
   FactionNodeView,
-  FrameNodeView,
   LinkEdgeView,
   PersonNodeView,
   PlotNodeView,
@@ -17,6 +16,5 @@ export const nodeTypes = {
   zone: ZoneNodeView,
   plot: PlotNodeView,
   faction: FactionNodeView,
-  frame: FrameNodeView,
 }
 export const edgeTypes = { thread: ThreadEdgeView, link: LinkEdgeView, bundle: BundleEdgeView }

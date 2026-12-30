@@ -37,6 +37,8 @@ decorative (`alt=""`) unless a caller passes text. An uploaded image always wins
 - One visual language: painterly still lifes and scenes, warm amber light on deep umber, the
   palette of [the design system](design-system.md). Square plates sit on a near-black umber
   ground (`#140F0B`) so they read as framed prints in both themes.
+- Item pictures have nothing behind the object but that ground, with a faint smoky amber glow in the
+  upper left corner. The item prompt the app copies says so (`src/shared/lib/art-prompt.ts`).
 - No text, numerals, logos, borders, people or faces in a picture. Wide scenes keep their lower
   third dark for a title; the hero keeps its upper part calm.
 - Prompts never name an artist, a studio, a product or an existing work, and use no third-party

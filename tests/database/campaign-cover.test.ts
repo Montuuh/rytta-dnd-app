@@ -1,15 +1,14 @@
-import { PGlite } from '@electric-sql/pglite'
 import { randomUUID } from 'node:crypto'
-import { readFileSync, readdirSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { etlCommand, withExposureSql } from '../../scripts/lib/pre-etl.mts'
+import { copyPre, migrate, migrated } from './migrated.ts'
 
 // RYT-262 / RYT-251: the DM changes the cover after creation. The first campaign and its events exist
 // before the migration, so what the wider kind check must keep is checked too.
 const migration = '20270225120000_campaign_cover.sql'
 const covers = ['city', 'coast', 'desert', 'forest', 'frost', 'mountains', 'swamp', 'underdark']
 const kindsBefore = ['party_level', 'dice_settings', 'hit_dice_reset']
-const db = new PGlite()
+const db = await migrated({ until: migration })
 const schemas = ['public', 'pre'] as const
 type Schema = (typeof schemas)[number]
 type Json = Record<string, unknown>
@@ -91,25 +90,6 @@ async function table(s: Schema) {
 let veteran: { c: string; dm: string }
 
 beforeAll(async () => {
-  await db.exec(`create role anon; create role authenticated; create role service_role; create schema auth;
-    create table auth.users(id uuid primary key, email text, email_confirmed_at timestamptz,
-      raw_app_meta_data jsonb default '{}', raw_user_meta_data jsonb default '{}',
-      created_at timestamptz, last_sign_in_at timestamptz);
-    create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
-    grant usage on schema auth to authenticated, anon; grant execute on function auth.uid() to authenticated, anon;
-    create publication supabase_realtime;
-    create schema storage;
-    create table storage.buckets(id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
-    create table storage.objects(id uuid default gen_random_uuid(), bucket_id text, name text, owner uuid, metadata jsonb);
-    alter table storage.objects enable row level security;
-    grant usage on schema storage to authenticated, anon;
-    grant select, insert, delete on storage.objects to authenticated;`)
-  const files = readdirSync('supabase/migrations')
-    .filter((f) => f.endsWith('.sql'))
-    .sort()
-  for (const file of files.filter((f) => f < migration))
-    await db.exec(readFileSync(`supabase/migrations/${file}`, 'utf8'))
-
   const dm = await user('veteran')
   await asUser(dm)
   const c = await scalar("select public.create_campaign('Veteran') result")
@@ -123,14 +103,8 @@ beforeAll(async () => {
   veteran = { c, dm }
 
   // A PRE copied before this file receives the remapped DDL.
-  await db.exec(
-    withExposureSql(
-      etlCommand(['--apply']).query,
-      readFileSync('supabase/maintenance/expose-pre.sql', 'utf8'),
-    ),
-  )
-  for (const file of files.filter((f) => f >= migration))
-    await db.exec(readFileSync(`supabase/migrations/${file}`, 'utf8'))
+  await copyPre(db)
+  await migrate(db, migration)
 }, 240000)
 afterAll(() => db.close())
 

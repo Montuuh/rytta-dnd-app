@@ -1,12 +1,10 @@
-import { PGlite } from '@electric-sql/pglite'
-import { readFileSync, readdirSync } from 'node:fs'
 import { randomUUID } from 'node:crypto'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { etlCommand, withExposureSql } from '../../scripts/lib/pre-etl.mts'
+import { copyPre, migrate, migrated, standIns } from './migrated.ts'
 
 // RYT-114: foreign key indexes, set-based read policies with identical visibility, and retention.
 const migration = '20261123120000_scalability_indexes_policies_retention.sql'
-const db = new PGlite()
+const db = await migrated({ on: standIns({ users: 'short', storage: 'short' }), until: migration })
 const dm = randomUUID(),
   player = randomUUID(),
   peer = randomUUID(),
@@ -317,39 +315,17 @@ let after: Snapshot
 let planBefore: string
 
 beforeAll(async () => {
-  await db.exec(`create role anon; create role authenticated; create role service_role; create schema auth;
-    create table auth.users(id uuid primary key, email text, email_confirmed_at timestamptz, raw_user_meta_data jsonb default '{}');
-    create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
-    grant usage on schema auth to authenticated, anon; grant execute on function auth.uid() to authenticated, anon;
-    create publication supabase_realtime;`)
   for (const [id, email] of Object.entries(emails))
     await db.query('insert into auth.users(id,email,email_confirmed_at) values ($1,$2,now())', [
       id,
       email,
     ])
-  await db.exec(`create schema storage;
-    create table storage.buckets(id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
-    create table storage.objects(id uuid default gen_random_uuid(), bucket_id text, name text);
-    alter table storage.objects enable row level security;
-    grant usage on schema storage to authenticated, anon;
-    grant select, insert, delete on storage.objects to authenticated;`)
-  const files = readdirSync('supabase/migrations')
-    .filter((f) => f.endsWith('.sql'))
-    .sort()
-  for (const file of files.filter((f) => f < migration))
-    await db.exec(readFileSync(`supabase/migrations/${file}`, 'utf8'))
   await seed()
   // A PRE copied before this migration (with the seed) exercises the guarded PRE mirror.
-  await db.exec(
-    withExposureSql(
-      etlCommand(['--apply']).query,
-      readFileSync('supabase/maintenance/expose-pre.sql', 'utf8'),
-    ),
-  )
+  await copyPre(db)
   before = await visibility()
   planBefore = await playerPlan('public')
-  for (const file of files.filter((f) => f >= migration))
-    await db.exec(readFileSync(`supabase/migrations/${file}`, 'utf8'))
+  await migrate(db, migration)
   after = await visibility()
 }, 120000)
 afterAll(() => db.close())

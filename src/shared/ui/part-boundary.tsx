@@ -1,6 +1,7 @@
 import { Component, startTransition, type ReactNode } from 'react'
 import { Button, Loader } from '@mantine/core'
 import { useTranslation } from 'react-i18next'
+import { noteIfMissing } from '@/shared/lib/failures/missing-file'
 import { askForFailedParts, isLoadError, renewFailedParts } from '@/shared/lib/failed-parts'
 import { ArtPlate } from './art'
 import { LoadError } from './load-error'
@@ -45,6 +46,7 @@ export class PartBoundary extends Component<Props, State> {
 
   componentDidCatch(error: unknown) {
     if (!isLoadError(error)) return
+    void noteIfMissing(error, import.meta.env.BASE_URL)
     renewFailedParts()
     // A part made with `React.lazy` answers with the failure it keeps: only the page renews it, and
     // its file has just been fetched again.

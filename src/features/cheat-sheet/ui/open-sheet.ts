@@ -5,7 +5,11 @@ import { sheetStore, type OpenRule } from './store'
 
 export const triggerSelector = '[data-cheat-trigger]'
 export const titleSelector = '[data-cheat-title]'
-const element = (selector: string) => document.querySelector<HTMLElement>(selector)
+/** The one in sight: the map has its own while it hides the page's header (RYT-281). */
+const element = (selector: string) => {
+  const all = [...document.querySelectorAll<HTMLElement>(selector)]
+  return all.find((one) => one.getClientRects().length > 0) ?? all[0] ?? null
+}
 
 /**
  * Where an opening starts; the host knows the fight, where the reader left the sheet and whether it

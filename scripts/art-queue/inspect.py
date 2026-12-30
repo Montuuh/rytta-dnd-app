@@ -22,7 +22,10 @@ ASPECT_TOLERANCE = 0.04
 
 
 def provenance(data: bytes) -> dict | None:
-    """C2PA manifest written by ChatGPT into the PNG (caBX chunk). Returns what it names, or None."""
+    """Where the PNG says it comes from: ChatGPT's C2PA manifest (caBX chunk), or the text chunks that
+    from_download.py writes for a picture downloaded from Gemini. None when it says nothing."""
+    if b"Source\x00Google Gemini" in data and b"Source-SHA256\x00" in data:
+        return {"c2pa": False, "names": ["Google Gemini"]}
     if b"caBX" not in data and b"c2pa" not in data:
         return None
     found = {"c2pa": True}
@@ -62,7 +65,7 @@ def main() -> None:
     result["sha256"] = hashlib.sha256(data).hexdigest()
     result["bytes"] = len(data)
     if not data.startswith(PNG_SIGNATURE):
-        add("file", "fail", "No es un PNG (¿un JPEG o WebP renombrado?). Descarga la imagen con el botón de ChatGPT.")
+        add("file", "fail", "No es un PNG (¿un JPEG o WebP renombrado?). Descarga la de ChatGPT con su botón; la de Gemini pásala por from_download.py.")
     else:
         add("file", "ok", "PNG.")
 
@@ -114,9 +117,10 @@ def main() -> None:
     found = provenance(data)
     result["provenance"] = found
     if found and found.get("names"):
-        add("provenance", "ok", "Manifiesto C2PA de " + ", ".join(found["names"]) + ".")
+        kind = "Manifiesto C2PA de " if found["c2pa"] else "Descarga convertida de "
+        add("provenance", "ok", kind + ", ".join(found["names"]) + ".")
     elif found:
-        add("provenance", "warn", "Hay un manifiesto C2PA, pero no nombra ChatGPT.")
+        add("provenance", "warn", "Hay un manifiesto C2PA, pero no nombra el generador.")
     else:
         add("provenance", "warn", "Sin manifiesto C2PA: ¿una captura o una copia del portapapeles? Mejor con el botón de descarga.")
 

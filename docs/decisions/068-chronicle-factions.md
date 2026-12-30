@@ -57,8 +57,20 @@ P1 B, P2 A, P3 A, P4 A, P5 A, P6 A, P7 A, P8 A, P9 A, P10 A, P11 A.
    thread; a hidden faction hides its threads and memberships from Players, and a Player never
    learns about a hidden membership through an inherited thread.
 
+9. **A faction's frame is the only frame (owner, 28 December 2026, `RYT-274`).** This replaces the
+   frame of decision 5. Zones are no longer drawn, created or written: their rows stay in the database,
+   and one with a faction's name still gives it its colour. Each person stands in one frame, that of
+   the main faction they are in at the episode; without one, the last they left, else the next they
+   join. The frame is worked out from where its people stand, never stored. Dragging a faction by its
+   banner moves its people; Rearrange places factions, and people in none near whoever they know. From
+   afar each faction is a card, small ones too, and people in none are one card that opens them in the
+   list. A map whose frames cross offers to rearrange itself and moves nothing until someone asks.
+
 ## Consequences
 
+- Without zones the server no longer carries what the mover cannot see. When a Player drags or
+  rearranges, people only the DM sees stay where they were; the DM's map then shows the frame
+  stretched and offers to rearrange.
 - The faction text field is no longer written by the app. It stays in the table, filled, for one
   release as a fallback and is dropped by a later migration.
 - MCP chronicle tools (ADR 067) read factions and memberships, create and edit faction entries

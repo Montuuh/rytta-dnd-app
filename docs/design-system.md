@@ -315,7 +315,7 @@ How it works:
 
 Metal marks one action per screen: the one the DM uses at the table. Item
 storeroom (RYT-206): New item, split from a chevron that lists the other ways to create (blank,
-from an existing item, describe with AI, import); Distribute loot sits beside it in leather, and
+from an existing item, describe with AI, import); Hand out loot sits beside it in leather, and
 `···` keeps Import items and Manage catalogue. Members: Invite
 player. Party level: Raise to level N (Set level N under "Another level" is leather). Content:
 Review changes, only while a pack version waits. Dice, Modules and Audit have none. Shops: Add item (New shop in leather). Combat: the fight-flow button (Start, Next turn);
@@ -459,8 +459,8 @@ to {encounter}"; a ruled status line above the bar says what was added, with Und
 the encounter. The dialog stays for another encounter, a new one or other options, under `···`.
 
 Storeroom (RYT-206): the whole panel width; one toolbar (search, a strip for list, table or cards, Sort,
-Filters | Distribute loot, New item, `···`) that takes two rows below a 1120px panel (below a
-700px panel Sort shows its glyph and New item its short label) and on phones keeps Distribute loot docked above the bottom
+Filters | Hand out loot, New item, `···`) that takes two rows below a 1120px panel (below a
+700px panel Sort shows its glyph and New item its short label) and on phones keeps Hand out loot docked above the bottom
 bar; category tabs with counts; Filters holds rarity, price and templates; Sort is not a filter.
 The proposals row shows only while one waits and opens the proposal itself when it is the only
 one. An item opens in a pane beside the items from an 832px panel (↑/↓ move it, Escape closes
@@ -468,9 +468,8 @@ it), otherwise in a side or bottom sheet: its `ItemReadout`, then Give (metal), 
 beside it (one row above the steps on phones and narrow windows), in three steps: names and
 descriptions in both languages with the picture, type and rules, value and delivery; a new
 storeroom item first chooses how to start. Giving is quantity, the characters as a radio list and "Give to
-{character}"; the result is a status line on the list. Loot is one line per item (recipients as faces, an All toggle, quantity per recipient), a searchable alphabetical
-picker, a summary per character and one pinned "Deliver n items" action that says why when it
-cannot act. A proposal offers "Accept and give to {character}" when its draft is valid, "Review
+{character}"; the result is a status line on the list. Handing out several
+things is the loot cart (below). A proposal offers "Accept and give to {character}" when its draft is valid, "Review
 first" and Reject. Status lines keep their region mounted and use the rail line; a quick creature
 or a new item with typed content asks before it is discarded.
 
@@ -625,7 +624,8 @@ each fog area with its number (sized to the picture), draws the file's doors and
 (RYT-065).
 
 Tools, panels and zoom are strips of keys; what is drawn over a map takes `--tt-*`, the same in every theme;
-the bars over it are `.dark-ground`. The DM editor has a compact head (back, the scene
+the bars over it are `.dark-ground` and take from `tabletop.css` the inks, grounds and signals of a dark
+theme in every theme. The DM editor has a compact head (back, the scene
 name in the serif, the "On the table" seal or the one primary action "Put on the table", "Move the table
 here" and "Open the table screen"), then the option strip, the board and the dock. The tool kit is one
 radio group (glyph, word and the key letter in a corner): a left rail from 62em,
@@ -911,7 +911,23 @@ kit supplies `Empty` and `Skeleton`. Ruled lines and tabular figures, not cards.
   Every fold shows a chevron that turns when it opens.
 - **Promise rows**: the row is the edit button and "Pay now", in leather, is its only action. Void lives in the form, in the danger tone. "Promise a reward" is a
   quiet link beside the heading. Settled promises fold under "Settled (n)" with a chevron.
-- **Loot gold line**: "Add gold" and "Remove" move focus to the amount field and back to "Add gold".
+
+## The loot cart (RYT-273, ADR 080)
+
+One drawer over any page of the campaign (`LootHost`, asked for through `LootContext` or `?do=loot`), for things and
+gold, for characters and the stash. "Dar oro" is the same cart, open on the gold.
+
+- **Two halves.** What can be handed out, and the cart. A phone shows one at a time, with a bar at the foot that says
+  what is in the cart and leads to it; from 48em both stand side by side. Each half scrolls by itself: whom it is for
+  and what delivers it never leave.
+- **Whom it is for** is a row of faces that stays marked; it slides and fades at its edge. Nobody marked is the stash.
+  Pressing a thing puts one more for each one marked, and its note says who has it.
+- **By person.** The stash first, then each one with their gold at the end of their line and their things under it.
+  At one unit the "−" key is a bin. What went meanwhile says so on its line, and one key takes it out.
+- **Gold** is an amount each, or a total shared out in whole pieces. While it is being written on a tablet the
+  delivery waits, so there is one metal key at a time. Leaving the view keeps what was written.
+- **Steps.** Escape and Back undo one step. A key that goes away with what it did leaves the keyboard in the cart.
+- **It is kept** on the device. The keys that open it say "Carrito: 3 cosas y 40 po" under their name.
 
 ## Living market (RYT-212, ADR 064)
 

@@ -1,8 +1,7 @@
-import { PGlite } from '@electric-sql/pglite'
 import { generateKeyPairSync, randomBytes, randomUUID } from 'node:crypto'
-import { readFileSync, readdirSync } from 'node:fs'
-import { etlCommand, withExposureSql } from '../../scripts/lib/pre-etl.mts'
+import { readFileSync } from 'node:fs'
 import type { Claimed, Settlement, VapidKeys } from '../../supabase/functions/_shared/push/types.ts'
+import { migrated, standIns } from './migrated.ts'
 import { relaxQuotasSql } from './quota-fixture.ts'
 
 // RYT-264: what the three notice suites share. auth.sessions, schema net and schema vault are stand-ins:
@@ -48,8 +47,24 @@ export const endpoint = () =>
 export const p256dh = () => Buffer.concat([Buffer.from([4]), randomBytes(64)]).toString('base64url')
 export const authKey = () => randomBytes(16).toString('base64url')
 
+const on = standIns({
+  more: `create table auth.sessions(id uuid primary key, user_id uuid not null references auth.users(id) on delete cascade);
+  create schema net;
+  create table net.calls(id bigint generated always as identity, url text, headers jsonb, body jsonb);
+  create function net.http_post(url text, body jsonb default '{}', params jsonb default '{}',
+    headers jsonb default '{}', timeout_milliseconds integer default 5000) returns bigint language sql as
+    $$ insert into net.calls(url, headers, body) values ($1, $4, $2) returning id $$;
+  create schema vault;
+  create table vault.secrets(id uuid primary key default gen_random_uuid(), name text unique, description text, secret text);
+  create view vault.decrypted_secrets as select id, name, description, secret decrypted_secret from vault.secrets;
+  create function vault.create_secret(new_secret text, new_name text default null, new_description text default '',
+    new_key_id uuid default null) returns uuid language sql as
+    $$ insert into vault.secrets(name, description, secret) values ($2, $3, $1) returning id $$;`,
+})
+
 export async function openNotices() {
-  const db = new PGlite()
+  // PRE is copied before the notices exist, as in the hosted project.
+  const db = await migrated({ on, preBefore: files.notices })
   const keys: Record<Schema, VapidKeys> = { public: keyPair(), pre: keyPair() }
   const emails = new Map<string, string>()
   const sessions = new Map<string, string>()
@@ -86,43 +101,6 @@ export async function openNotices() {
     return scalar<T>(sql, args)
   }
 
-  await db.exec(`create role anon; create role authenticated; create role service_role; create schema auth;
-    create table auth.users(id uuid primary key, email text, email_confirmed_at timestamptz,
-      raw_app_meta_data jsonb default '{}', raw_user_meta_data jsonb default '{}',
-      created_at timestamptz, last_sign_in_at timestamptz);
-    create table auth.sessions(id uuid primary key, user_id uuid not null references auth.users(id) on delete cascade);
-    create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
-    grant usage on schema auth to authenticated, anon; grant execute on function auth.uid() to authenticated, anon;
-    create publication supabase_realtime;
-    create schema storage;
-    create table storage.buckets(id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
-    create table storage.objects(id uuid default gen_random_uuid(), bucket_id text, name text, owner uuid, metadata jsonb);
-    alter table storage.objects enable row level security;
-    grant usage on schema storage to authenticated, anon;
-    grant select, insert, delete on storage.objects to authenticated;
-    create schema net;
-    create table net.calls(id bigint generated always as identity, url text, headers jsonb, body jsonb);
-    create function net.http_post(url text, body jsonb default '{}', params jsonb default '{}',
-      headers jsonb default '{}', timeout_milliseconds integer default 5000) returns bigint language sql as
-      $$ insert into net.calls(url, headers, body) values ($1, $4, $2) returning id $$;
-    create schema vault;
-    create table vault.secrets(id uuid primary key default gen_random_uuid(), name text unique, description text, secret text);
-    create view vault.decrypted_secrets as select id, name, description, secret decrypted_secret from vault.secrets;
-    create function vault.create_secret(new_secret text, new_name text default null, new_description text default '',
-      new_key_id uuid default null) returns uuid language sql as
-      $$ insert into vault.secrets(name, description, secret) values ($2, $3, $1) returning id $$;`)
-  const migrations = readdirSync('supabase/migrations')
-    .filter((f) => f.endsWith('.sql'))
-    .sort()
-  // PRE is copied before the notices exist, as in the hosted project.
-  for (const file of migrations.filter((f) => f < files.notices)) await db.exec(sqlOf(file))
-  await db.exec(
-    withExposureSql(
-      etlCommand(['--apply']).query,
-      readFileSync('supabase/maintenance/expose-pre.sql', 'utf8'),
-    ),
-  )
-  for (const file of migrations.filter((f) => f >= files.notices)) await db.exec(sqlOf(file))
   await db.exec(relaxQuotasSql)
   for (const s of schemas)
     applied[s] = await value(

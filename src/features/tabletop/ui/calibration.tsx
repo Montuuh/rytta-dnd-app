@@ -6,6 +6,7 @@ import { MonitorSmartphone } from 'lucide-react'
 import { TileGroup } from '@/features/combat'
 import { usePhone } from '@/shared/ui/use-viewport'
 import { useTabletopAction } from '../api'
+import { miniatures } from '../domain/model'
 import {
   baseSizes,
   defaultCalibration,
@@ -199,6 +200,17 @@ function CalibrationForm({
         />
         <p className="tt-note">{t('tabletop.setup.fineHelp')}</p>
       </div>
+      <TileGroup
+        legend={t('tabletop.setup.minis')}
+        className="tt-tiles-compact"
+        value={c.minis}
+        onChange={(minis) => setC({ ...c, minis })}
+        options={miniatures.map((value) => ({
+          value,
+          content: <span>{t(`tabletop.setup.minis.${value}`)}</span>,
+        }))}
+      />
+      <p className="tt-note">{t('tabletop.setup.minisHelp')}</p>
       <Switch
         label={t('tabletop.setup.flip')}
         description={t('tabletop.setup.flipHelp')}

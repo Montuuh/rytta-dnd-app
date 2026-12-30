@@ -109,7 +109,6 @@ describe.each(schemas)('%s loot for the stash', (s) => {
       db.rpc.loot(s, t.c, [good, { ...line({ stash: true }, t.lamp, 1), revision: 4 }]),
     ).rejects.toThrow('Stale revision')
     for (const gold of [
-      { stash: 5, lines: [{ character_id: t.Bruna, amount: 1 }] },
       { reason: 'nothing' },
       { stash: 0 },
       { stash: -1 },

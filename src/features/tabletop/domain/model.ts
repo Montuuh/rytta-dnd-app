@@ -157,6 +157,8 @@ export const sceneSchema = z.object({
   recipe: recipeSchema.nullable().optional(),
   /** The generated look (ink or painted), for everyone; the recipe stays DM-only. */
   look: z.string().max(20).nullable().optional(),
+  /** RYT-284: a generated map's kind and theme, for everyone, so its doors match the place. */
+  setting: z.object({ kind: z.string(), theme: z.string().nullable() }).nullable().optional(),
 })
 export type Scene = z.infer<typeof sceneSchema>
 
@@ -177,6 +179,8 @@ const doorData = z.object({
   state: z.enum(doorStates),
   secret: z.boolean().optional(),
   rooms: z.array(z.string()).optional(),
+  /** RYT-283, table and Players only: how far into its wall the door is drawn. */
+  sits: num.optional().catch(undefined),
 })
 const eventActions = z.object({
   reveal_room: z.string().optional(),
@@ -237,6 +241,10 @@ export type Item = z.infer<typeof itemSchema>
 export type ItemKind = Item['kind']
 export type ItemOf<K extends ItemKind> = Extract<Item, { kind: K }>
 
+/** RYT-281: which tokens stand on the table as real miniatures. */
+export const miniatures = ['none', 'party', 'all'] as const
+export type Miniatures = (typeof miniatures)[number]
+
 export const screenSchema = z
   .object({
     diagonal_in: num.optional(),
@@ -245,6 +253,7 @@ export const screenSchema = z
     base_mm: num.optional(),
     fine: num.optional(),
     flip: z.boolean().optional(),
+    minis: z.enum(miniatures).optional(),
   })
   .catch({})
 export type ScreenSetup = z.infer<typeof screenSchema>
@@ -364,8 +373,8 @@ export type SceneFields = Partial<{
 
 export type LivePatch = Partial<{
   scene_id: string | null
-  view_x: number
-  view_y: number
+  view_x: number | null
+  view_y: number | null
   card_id: string | null
   ambience: Ambience | null
   track_id: string | null
@@ -380,6 +389,8 @@ export type LivePatch = Partial<{
 
 export type FogChange =
   | { reset: 'hidden' | 'revealed' }
+  /** RYT-281: the whole fog as it was, for the DM's undo. */
+  | { restore: Fog }
   | { mode: 'reveal' | 'hide'; shape: 'rect'; x: number; y: number; w: number; h: number }
   | { mode: 'reveal' | 'hide'; shape: 'circle'; x: number; y: number; r: number }
   | { mode: 'reveal' | 'hide'; shape: 'brush'; r: number; points: [number, number][] }

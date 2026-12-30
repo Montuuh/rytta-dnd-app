@@ -1,9 +1,9 @@
-import { PGlite } from '@electric-sql/pglite'
-import { readFileSync, readdirSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { randomUUID } from 'node:crypto'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { etlCommand, withExposureSql } from '../../scripts/lib/pre-etl.mts'
-const db = new PGlite()
+import { migrated, standIns } from './migrated.ts'
+const db = await migrated({ on: standIns({ users: 'short', publication: false, storage: false }) })
 const dm = randomUUID(),
   player = randomUUID(),
   outsider = randomUUID()
@@ -15,10 +15,6 @@ const asUser = async (id: string) => {
 const scalar = async (sql: string, args: unknown[] = []) =>
   (await db.query<{ id: string }>(sql, args)).rows[0]!.id
 beforeAll(async () => {
-  await db.exec(`create role anon;create role authenticated;create role service_role;create schema auth;
-    create table auth.users(id uuid primary key,email text,email_confirmed_at timestamptz,raw_user_meta_data jsonb default '{}');
-    create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
-    grant usage on schema auth to anon,authenticated;grant execute on function auth.uid() to anon,authenticated;`)
   for (const [id, email] of [
     [dm, 'dm@example.com'],
     [player, 'player@example.com'],
@@ -28,10 +24,6 @@ beforeAll(async () => {
       id,
       email,
     ])
-  for (const file of readdirSync('supabase/migrations')
-    .filter((f) => f.endsWith('.sql'))
-    .sort())
-    await db.exec(readFileSync(`supabase/migrations/${file}`, 'utf8'))
   await asUser(dm)
   campaign = await scalar("select public.create_campaign('Source campaign') id")
   character = await scalar("select public.create_character($1,'Arin') id", [campaign])
@@ -94,7 +86,8 @@ describe('public to pre bulk refresh', () => {
     // RYT-264 adds private.push_settings, push_devices and push_outbox.
     // RYT-265 adds stash_signals and private.stashes, stash_lots and stash_moves.
     // RYT-266 adds show_signals and private.table_shows and table_show_people.
-    expect(report.rows[0]!.result.tables).toHaveLength(145)
+    // RYT-276 adds private.failure_settings, failures and failure_reports.
+    expect(report.rows[0]!.result.tables).toHaveLength(148)
     expect((await db.query("select to_regnamespace('pre') ns")).rows).toEqual([{ ns: null }])
     await db.exec('commit')
   })
@@ -330,6 +323,10 @@ describe('public to pre bulk refresh', () => {
         'private.table_shows',
         'private.table_show_people',
         'public.show_signals',
+        // RYT-276: nor what failed on the devices of production, nor its gate of the mail.
+        'private.failure_settings',
+        'private.failures',
+        'private.failure_reports',
       ].sort(),
     )
     for (const [schema, table] of joinTables)

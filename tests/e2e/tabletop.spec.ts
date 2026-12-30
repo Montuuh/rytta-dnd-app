@@ -171,6 +171,9 @@ test('RYT-055 the DM sets up the table, generates a dungeon and works the map', 
   await expectTouchTargets(setup, 'button:visible, label.bst-tile')
   await setup.getByRole('button', { name: 'Guardar la mesa' }).click()
   await expect(page.getByText(/47 × 26 casillas\./)).toBeVisible()
+  // Escape is for the window that is left, once focus is back in it.
+  await expect(setup).toHaveCount(0)
+  await expect(projection.locator(':focus')).toHaveCount(1)
   await page.keyboard.press('Escape')
   await expect(projectionButton).toBeFocused()
   expect(server.live.screen).toMatchObject({
@@ -268,7 +271,7 @@ test('RYT-055 the DM sets up the table, generates a dungeon and works the map', 
     kind: 'dungeon',
     theme: 'dwarven',
     look: 'painted',
-    version: 3,
+    version: 4,
   })
   expect((scene.rooms as unknown[]).length).toBeGreaterThan(3)
   // Rooms carry only their id and squares; passages are reveal areas of their own.
@@ -291,6 +294,13 @@ test('RYT-055 the DM sets up the table, generates a dungeon and works the map', 
   expect(pictures.length).toBeGreaterThan(0)
   for (const href of pictures) expect((await page.request.get(href)).status(), href).toBe(200)
   await expect(board.locator('image.tt-prop-art[data-shown="false"]')).toHaveCount(0)
+  // RYT-284: its doors are the painted leaf of a dwarf hold, one picture for all of them.
+  const leaves = await board
+    .locator('.tt-door-leaf image')
+    .evaluateAll((nodes) => [...new Set(nodes.map((n) => n.getAttribute('href')!))])
+  expect(leaves).toHaveLength(1)
+  expect(leaves[0]).toMatch(/tabletop\/doors\/stone\.webp$/)
+  expect((await page.request.get(leaves[0]!)).status()).toBe(200)
   await evidence(page, info, 'editor')
   // Room keys never sit under a DM note (they look for a free corner).
   const boxes = async (selector: string) =>
@@ -338,7 +348,8 @@ test('RYT-055 the DM sets up the table, generates a dungeon and works the map', 
   const world = await settledBox(board.locator('.tt-world'))
   const square = world.width / 47
   const sx = Math.max(box.x + 20, world.x + square * 2.5)
-  const sy = Math.max(box.y + 20, world.y + square * 2.5)
+  // Clear of the plates that float over the top of the map.
+  const sy = world.y + square * 13.5
   await page.mouse.move(sx, sy)
   await page.mouse.down()
   await page.mouse.move(sx + square * 3, sy + square * 1, { steps: 6 })
@@ -350,19 +361,13 @@ test('RYT-055 the DM sets up the table, generates a dungeon and works the map', 
 
   // A free token from the Tokens panel; keyboard moves and hides it.
   await page.keyboard.press('v')
-  if (phone(info)) {
-    await page.getByRole('button', { name: 'Paneles' }).click()
-    await page.getByRole('menuitem', { name: 'Fichas' }).click()
-  } else {
-    // The Tokens panel opens with the editor on wider screens; the tab toggles it.
-    const tab = page.locator('.tt-dock').getByRole('button', { name: 'Fichas', exact: true })
-    if ((await tab.getAttribute('aria-expanded')) !== 'true') await tab.click()
-  }
-  const panel = phone(info)
-    ? page.getByRole('dialog', { name: 'Fichas' })
-    : page.getByRole('region', { name: 'Fichas' })
+  const panel = await openPanel(page, info, 'Fichas')
   await panel.getByLabel('Nombre').fill('Caballo')
   await panel.getByRole('button', { name: 'Colocar la ficha' }).click()
+  // RYT-282: the DM says where, with a tap or with the cursor; it lands on free floor of that room.
+  await expect(page.locator('.tt-strip')).toContainText('Caballo: toca la sala donde van.')
+  await expect(board).toBeFocused()
+  await page.keyboard.press('Enter')
   const horse = board.getByRole('button', { name: /^Caballo/ })
   await expect(horse).toBeVisible()
   // On phones the drawer closes after placing; its focus return must settle first.
@@ -400,7 +405,7 @@ test('RYT-055 the DM sets up the table, generates a dungeon and works the map', 
   await page.keyboard.press('Delete')
   await expect.poll(() => server.items.some((i) => i.label === 'Caballo')).toBe(false)
   await expect(board).toBeFocused()
-  await page.getByRole('button', { name: 'Deshacer' }).click()
+  await page.locator('.tt-banner').getByRole('button', { name: 'Deshacer' }).click()
   await expect(board).toBeFocused()
   await expect.poll(() => server.items.some((i) => i.label === 'Caballo')).toBe(true)
   await expect(board.getByRole('button', { name: 'Caballo, oculta' })).toBeVisible()
@@ -421,14 +426,14 @@ test('RYT-055 the DM sets up the table, generates a dungeon and works the map', 
   await expect(board).toBeFocused()
   await expect(board.getByRole('button', { name: /^Puerta abierta/ }).first()).toBeVisible()
   await expect.poll(fogOps).toBeGreaterThan(opsBefore)
-  await expect(page.getByRole('status').filter({ hasText: 'Puerta abierta.' })).toHaveCount(1)
+  await expect(page.locator('.tt-banner')).toContainText('Puerta abierta: sus salas se ven')
   await page.getByRole('button', { name: phone(info) ? 'A la mesa' : 'Poner en la mesa' }).click()
   await expect(page.getByText('En la mesa', { exact: true })).toBeVisible()
   expect(server.live.scene_id).toBe(scene.id)
   await audit(page, 'main', '.tt-world')
   await expectTouchTargets(
     page.locator('.tt-editor'),
-    '.tt-key:visible, .tt-tab:visible, .tt-zoom button',
+    '.tt-key:visible, .tt-tab:visible, .tt-zoom button:visible',
   )
   expect(errors).toEqual([])
 })
@@ -439,7 +444,10 @@ test('RYT-145 the DM checks the public projection and its freshness before launc
   const { server, combat } = await prepare(page)
   const sceneId = seedScene(server)
   combat.seedActive()
+  // RYT-281: with a scene on the table, the section opens its map; the list has its own address.
   await page.goto(`./campaign/${campaignId}/tabletop`)
+  await expect(page.getByRole('heading', { level: 1, name: 'Puente de Vado' })).toBeVisible()
+  await page.getByRole('link', { name: 'Volver a las escenas' }).click()
   await expect(page.getByRole('heading', { name: 'Editar en este dispositivo' })).toBeVisible()
   const projection = page.getByRole('button', { name: 'Abrir pantalla para jugadores' })
   await projection.click()
@@ -473,12 +481,12 @@ test('RYT-145 the DM checks the public projection and its freshness before launc
   await page.evaluate(() => (document.documentElement.style.fontSize = ''))
 
   await page.goto(`./campaign/${campaignId}/tabletop/${sceneId}`)
-  await expect(page.locator('.tt-tool-readout')).toHaveText('Selección')
-  await page.getByRole('radio', { name: 'Medir' }).click()
-  await expect(page.locator('.tt-tool-readout')).toHaveText('Regla')
-  await page.getByRole('radio', { name: 'Medir' }).focus()
+  await expect(page.locator('.tt-viewport')).toHaveClass(/tool-select/)
+  await page.locator('.tt-viewport').focus()
+  await page.keyboard.press('m')
+  await expect(page.locator('.tt-viewport')).toHaveClass(/tool-measure/)
   await page.keyboard.press('f')
-  await expect(page.locator('.tt-tool-readout')).toHaveText('Visibilidad')
+  await expect(page.locator('.tt-viewport')).toHaveClass(/tool-fog/)
 })
 
 test('RYT-075/076 the DM deletes a scene and chooses what the table shows', async ({
@@ -496,7 +504,7 @@ test('RYT-075/076 the DM deletes a scene and chooses what the table shows', asyn
     request_id: 'cavern',
     fields: { name: 'Gran caverna', map_kind: 'blank', ground: 'stone', cols: 60, rows: 40 },
   })
-  await page.goto(`./campaign/${campaignId}/tabletop`)
+  await page.goto(`./campaign/${campaignId}/tabletop?scenes`)
   await expect(page.getByRole('heading', { level: 1, name: 'Mesa' })).toBeVisible({
     timeout: 15_000,
   })
@@ -544,8 +552,8 @@ test('RYT-075/076 the DM deletes a scene and chooses what the table shows', asyn
     .first()
     .click()
   await expect(page.getByRole('heading', { level: 1, name: 'Gran caverna' })).toBeVisible()
-  const label = await page.locator('.tt-frame-label').textContent()
-  const [, fc, fr] = label!.match(/(\d+) × (\d+)/)!.map(Number)
+  // A 32-inch screen at 1920 × 1080 holds 27 × 15 one-inch squares.
+  const [fc, fr] = [27, 15]
   await page.locator('.tt-frame-handle').click()
   await expect(
     page.getByRole('status').filter({ hasText: 'Toca la casilla donde centrar la mesa' }),
@@ -560,7 +568,7 @@ test('RYT-075/076 the DM deletes a scene and chooses what the table shows', asyn
   // Centred on that square, kept inside the map, its edges on whole squares.
   const axis = (c: number, size: number, total: number) =>
     Math.min(Math.max(Math.round(c - size / 2), 0), total - size) + size / 2
-  const expected = [axis(40.5, fc!, 60), axis(28.5, fr!, 40)]
+  const expected = [axis(40.5, fc, 60), axis(28.5, fr, 40)]
   await page.getByRole('button', { name: phone(info) ? 'A la mesa' : 'Poner en la mesa' }).click()
   await expect.poll(() => server.live.scene_id).not.toBeNull()
   expect([server.live.view_x, server.live.view_y]).toEqual(expected)
@@ -879,16 +887,21 @@ async function expectBoardFits(page: Page) {
   expect(fit.zoom).toBeLessThanOrEqual(fit.limit)
 }
 
-async function openPanel(page: Page, info: TestInfo, name: string) {
-  if (phone(info)) {
-    await page.getByRole('button', { name: 'Paneles' }).click()
-    await page.getByRole('menuitem', { name }).click()
-    return page.getByRole('dialog', { name })
+/**
+ * RYT-281: preparing, a wide screen keeps the panels' keys beside the map; playing, and on a phone, they
+ * wait with the other tools under "Más".
+ */
+async function openPanel(page: Page, info: TestInfo, name: string, more = 'Más herramientas') {
+  const tab = page.locator('.tt-dock .tt-tab', { hasText: name })
+  if (await tab.count()) {
+    if ((await tab.getAttribute('aria-expanded')) !== 'true') await tab.click()
+  } else {
+    await page.locator('.tt-kit').getByRole('button', { name: more }).click()
+    await page.getByRole('menuitem', { name, exact: true }).click()
   }
-  // Panel keys are disclosure buttons: aria-expanded, and the sheet is a named region.
-  const tab = page.locator('.tt-dock').getByRole('button', { name, exact: true })
-  if ((await tab.getAttribute('aria-expanded')) !== 'true') await tab.click()
-  return page.getByRole('region', { name })
+  return phone(info)
+    ? page.getByRole('dialog', { name })
+    : page.getByRole('region', { name, exact: true })
 }
 async function closePanel(page: Page, info: TestInfo) {
   if (!phone(info)) return
@@ -1005,11 +1018,7 @@ test('RYT-056–062 story cards, audio, props, areas, fog and events from the ed
   await panel.getByLabel('Buscar objetos').fill('barril')
   await panel.getByRole('button', { name: 'Barril' }).click()
   await closePanel(page, info)
-  if (!phone(info))
-    await expect(page.getByRole('radio', { name: 'Objeto' })).toHaveAttribute(
-      'aria-checked',
-      'true',
-    )
+  await expect(page.locator('.tt-viewport')).toHaveClass(/tool-prop/)
   const [px, py] = await squareAt(page, 20, 1, 10)
   await page.mouse.click(px, py)
   await expect
@@ -1099,11 +1108,12 @@ test('RYT-056–062 story cards, audio, props, areas, fog and events from the ed
     await page.getByRole('button', { name: 'Cerrar', exact: true }).click()
     // Letters work once focus is back in the editor, after the drawer has gone.
     await expect(page.getByRole('dialog')).toHaveCount(0)
-  }
+  } else await inspector.getByRole('button', { name: 'Cerrar la selección' }).click()
   await page.keyboard.press('p')
   await expect(page.locator('.tt-strip')).toContainText('Barril')
   const props = server.items.filter((i) => i.kind === 'prop').length
-  const [bx, by] = await squareAt(page, 20, 15, 9)
+  // A square that no panel covers, at any width.
+  const [bx, by] = await squareAt(page, 20, 6, 9)
   await page.mouse.click(bx, by)
   const alert = page.getByRole('alert').filter({ hasText: 'Ese cambio no se guardó' })
   await expect(alert).toBeVisible()
@@ -1120,17 +1130,14 @@ test('RYT-101 the DM places a party character and grants map actions without an 
   const { server } = await prepare(page, ['party', 'tabletop'])
   const id = seedScene(server)
   await page.goto(`./campaign/${campaignId}/tabletop/${id}`)
-  if (phone(info)) {
-    await page.getByRole('button', { name: 'Paneles' }).click()
-    await page.getByRole('menuitem', { name: 'Fichas' }).click()
-  }
-  if (info.project.name === 'identity-tablet')
-    await page.getByRole('button', { name: 'Fichas', exact: true }).click()
-  const party = page.getByRole('region', { name: 'Personajes del grupo' })
+  await openPanel(page, info, 'Fichas')
+  const party = page.getByRole('region', { name: 'Grupo' })
   await expect(party).toBeVisible()
   if (process.env.RYT_EVIDENCE)
     await page.screenshot({ path: `docs/evidence/RYT-101/party-${size(info)}.png` })
   await party.getByRole('button', { name: 'Colocar Arin' }).click()
+  await expect(page.locator('.tt-viewport')).toBeFocused()
+  await page.keyboard.press('Enter')
   await expect.poll(() => server.items.filter((i) => i.character_id === characterId).length).toBe(1)
   const token = page.locator('.tt-token').filter({ hasText: 'Arin' })
   await token.focus()
@@ -1227,10 +1234,7 @@ for (const [unit, first, second, radiusLabel, step, typed] of [
     expect(number(await radius.inputValue())).toBeCloseTo(initial, 5)
 
     // The sight range is typed in the unit and stored in squares: 35 ft, 10,5 m and 7 squares agree.
-    if (phone(info)) {
-      await page.getByRole('button', { name: 'Paneles', exact: true }).click()
-      await page.getByRole('menuitem', { name: 'Escena', exact: true }).click()
-    } else await page.getByRole('button', { name: 'Escena', exact: true }).click()
+    await openPanel(page, info, 'Escena', 'Más herramientas')
     await page.getByRole('switch', { name: 'Visión del grupo' }).click()
     const vision = page.getByRole('textbox', {
       name: `Alcance de visión (${unit === 'm' ? 'metros' : unit === 'ft' ? 'pies' : 'casillas'})`,
@@ -1340,17 +1344,12 @@ for (const language of ['es', 'en'])
       const id = seedScene(server)
       await page.goto(`./campaign/${campaignId}/tabletop/${id}`)
       await expect(page.locator('.tt-viewport')).toBeVisible()
-      if (phone(info)) {
-        await page
-          .getByRole('button', { name: language === 'es' ? 'Paneles' : 'Panels', exact: true })
-          .click()
-        await page
-          .getByRole('menuitem', { name: language === 'es' ? 'Escena' : 'Scene', exact: true })
-          .click()
-      } else
-        await page
-          .getByRole('button', { name: language === 'es' ? 'Escena' : 'Scene', exact: true })
-          .click()
+      await openPanel(
+        page,
+        info,
+        language === 'es' ? 'Escena' : 'Scene',
+        language === 'es' ? 'Más herramientas' : 'More tools',
+      )
       const vision = page.getByRole('switch', {
         name: language === 'es' ? 'Visión del grupo' : 'Party vision',
       })
@@ -1663,4 +1662,123 @@ test('RYT-266 a card put on the map by an app not yet updated can be taken away'
   await expect.poll(() => server.live.card_id).toBeNull()
   await expect(panel.getByRole('button', { name: 'Quitar de la mesa' })).toHaveCount(0)
   expect(showing.sent('show_to_table')).toEqual([])
+})
+
+test('RYT-284 a door picture that does not load leaves a drawn door, on the map and in the preview', async ({
+  page,
+}, info) => {
+  test.skip(size(info) !== 'tablet', 'one size is enough')
+  const { server } = await prepare(page)
+  await page.route('**/tabletop/doors/*', (route) => route.abort())
+  await page.goto(`./campaign/${campaignId}/tabletop`)
+  await page.getByRole('button', { name: 'Nueva escena' }).click()
+  await page.getByRole('button', { name: /Generar un mapa/ }).click()
+  const generator = page.getByRole('dialog', { name: 'Generar un mapa' })
+  await expect(generator.locator('.tt-preview-frame')).not.toHaveAttribute('data-loading')
+  const drawn = generator.locator('.tt-preview-items > rect')
+  await expect.poll(() => drawn.count()).toBeGreaterThan(0)
+  await expect(generator.locator('image[href*="tabletop/doors/"]')).toHaveCount(0)
+  await generator.getByRole('button', { name: 'Crear la escena' }).click()
+  const board = page.getByRole('application', { name: 'Mapa de Mazmorra' })
+  await expect(board).toBeVisible({ timeout: 20_000 })
+  expect(server.items.some((i) => i.kind === 'door')).toBe(true)
+  await expect(board.locator('.tt-door-leaf rect').first()).toBeAttached()
+  await expect(board.locator('.tt-door-leaf image')).toHaveCount(0)
+})
+
+test('RYT-284 a wide door has two leaves that meet, and the table gets the place of the map', async ({
+  page,
+}, info) => {
+  test.skip(size(info) !== 'desktop', 'one size is enough')
+  const { server } = await prepare(page)
+  const act = (method: string, body: object) =>
+    server.act(method, {
+      target_campaign: campaignId,
+      request_id: crypto.randomUUID(),
+      ...body,
+    }) as { id: string }
+  const scene = act('save_tabletop_scene', {
+    target_scene: null,
+    fields: {
+      name: 'Templo',
+      map_kind: 'generated',
+      cols: 12,
+      rows: 7,
+      ground: 'stone',
+      fog_enabled: false,
+      recipe: { kind: 'dungeon', theme: 'temple', seed: 7, look: 'painted', version: 4 },
+    },
+  })
+  act('put_tabletop_items', {
+    target_scene: scene.id,
+    items: [1, 2].map((w, i) => ({
+      kind: 'door',
+      x: 3 + i * 4,
+      y: 3,
+      w,
+      h: 0.25,
+      rotation: 0,
+      data: { state: 'closed' },
+    })),
+  })
+  act('set_tabletop_live', { patch: { scene_id: scene.id, view_x: 6, view_y: 3 } })
+  await page.goto(`./campaign/${campaignId}/tabletop-table`)
+  const doors = page.locator('.tt-door')
+  await expect(doors).toHaveCount(2)
+  await expect(doors.nth(0).locator('.tt-door-leaf')).toHaveCount(1)
+  await expect(doors.nth(1).locator('.tt-door-leaf')).toHaveCount(2)
+  for (const leaf of await page.locator('.tt-door-leaf image').all())
+    await expect(leaf).toHaveAttribute('href', /tabletop\/doors\/bronze\.webp$/)
+})
+
+test('RYT-284 a locked door shows its padlock with the whole map in view, upright on any wall', async ({
+  page,
+}, info) => {
+  const { server } = await prepare(page)
+  const act = (method: string, body: object) =>
+    server.act(method, {
+      target_campaign: campaignId,
+      request_id: crypto.randomUUID(),
+      ...body,
+    }) as { id: string }
+  const scene = act('save_tabletop_scene', {
+    target_scene: null,
+    fields: {
+      name: 'Fortaleza',
+      map_kind: 'generated',
+      cols: 48,
+      rows: 36,
+      ground: 'stone',
+      fog_enabled: false,
+      recipe: { kind: 'dungeon', theme: 'stone', seed: 7, look: 'painted', version: 4 },
+    },
+  })
+  act('put_tabletop_items', {
+    target_scene: scene.id,
+    items: ['closed', 'locked', 'locked'].map((state, i) => ({
+      kind: 'door',
+      x: 12 + i * 10,
+      y: 18,
+      w: 1,
+      h: 0.25,
+      rotation: i === 2 ? 90 : 0,
+      data: { state },
+    })),
+  })
+  await page.goto(`./campaign/${campaignId}/tabletop/${scene.id}`)
+  await expect(page.locator('.tt-door')).toHaveCount(3)
+  const locks = page.locator('.tt-door-lock')
+  await expect(locks).toHaveCount(2)
+  for (const lock of await locks.all()) {
+    // Taller than wide, whichever way the door stands, and never a speck.
+    await expect.poll(async () => (await lock.boundingBox())!.width).toBeGreaterThan(10)
+    const box = (await lock.boundingBox())!
+    expect(box.height).toBeGreaterThan(box.width)
+  }
+  if (size(info) === 'mobile') await evidence(page, info, 'locked-doors')
+  // The table reads it too, at any size of screen.
+  act('set_tabletop_live', { patch: { scene_id: scene.id, view_x: 24, view_y: 18 } })
+  await page.goto(`./campaign/${campaignId}/tabletop-table`)
+  await expect(locks).toHaveCount(2)
+  await expect.poll(async () => (await locks.first().boundingBox())!.width).toBeGreaterThan(10)
 })

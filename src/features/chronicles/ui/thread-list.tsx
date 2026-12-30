@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from 'react'
+import { useState, type CSSProperties, type ReactNode } from 'react'
 import { Button, Text, Title } from '@mantine/core'
 import { ChevronDown, Link as LinkIcon, Lock } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -12,6 +12,8 @@ import {
   type Thread,
 } from '../domain/threads'
 import { fold } from '../domain/chronicle'
+import { byHome, partyFaction } from '../domain/around'
+import { looseAreaId, type Home, type MemberState } from '../domain/faction-map'
 import type { InheritedThread } from '../domain/factions'
 import { Monogram } from './monogram'
 import { inheritedAt, useMapView } from './thread-context'
@@ -134,24 +136,27 @@ export function InheritedRow({ piece }: { piece: InheritedThread }) {
   )
 }
 
-/** A person in the list: their name opens them, "N hilos" unfolds their threads (H5 A). */
+/** A person in the list: their name opens them, and each of their threads reads on a line (H6 A). */
 function ListPerson({
   person,
   threads,
-  open: startOpen,
+  received,
+  told,
+  at,
   onConnect,
 }: {
   person: Person
   threads: Thread[]
-  open: boolean
+  received: InheritedThread[]
+  /** What reaches them through the faction they stand under, which reads it in full just above. */
+  told: { faction: Person; count: number } | null
+  /** How they stand with the faction they are listed under. */
+  at: MemberState | null
   onConnect: (person: Person) => void
 }) {
   const { t } = useTranslation()
   const view = useMapView()
-  const [open, setOpen] = useState(startOpen)
-  const received = inheritedAt(view, person.id)
   const count = threads.length + received.length
-  const listId = `thr-list-threads-${person.id}`
   return (
     <li className="thr-list-person">
       <div className="thr-list-head">
@@ -165,117 +170,205 @@ function ListPerson({
             {person.dm_only && <Lock size={12} aria-label={t('chronicles.dmOnly')} />}
             {person.name}
           </button>
+          {at && at.state !== 'in' && (
+            <span className="chr-meta thr-list-away">
+              {at.state === 'left'
+                ? t('threads.faction.left', { episode: at.until })
+                : t('threads.faction.later', { episode: at.from })}
+            </span>
+          )}
         </Title>
-        {count > 0 ? (
-          <button
-            type="button"
-            className="thr-list-fold"
-            aria-expanded={open}
-            aria-controls={listId}
-            onClick={() => setOpen((o) => !o)}
-          >
-            {t('threads.kind.uses', { count })}
-            <ChevronDown size={16} aria-hidden="true" />
-          </button>
-        ) : (
-          <Button
-            variant="subtle"
-            size="sm"
-            leftSection={<LinkIcon size={16} aria-hidden="true" />}
-            onClick={() => onConnect(person)}
-          >
-            {t('threads.person.connect')}
-          </Button>
-        )}
+        <Button
+          variant="subtle"
+          size="sm"
+          leftSection={<LinkIcon size={16} aria-hidden="true" />}
+          onClick={() => onConnect(person)}
+        >
+          {t('threads.person.connect')}
+        </Button>
       </div>
-      {open && count > 0 && (
-        <div id={listId} className="thr-list-threads">
-          <ul className="thr-lead-list">
-            {threads.map((thread) => (
-              <li key={thread.id}>
-                <ThreadRow thread={thread} self={person.id} />
-              </li>
-            ))}
-            {received.map((piece) => (
-              <li key={piece.key}>
-                <InheritedRow piece={piece} />
-              </li>
-            ))}
-          </ul>
-          <Button
-            variant="subtle"
-            size="sm"
-            leftSection={<LinkIcon size={16} aria-hidden="true" />}
-            onClick={() => onConnect(person)}
-          >
-            {t('threads.person.connect')}
-          </Button>
-        </div>
+      {(count > 0 || told) && (
+        <ul className="thr-lead-list thr-list-threads">
+          {threads.map((thread) => (
+            <li key={thread.id}>
+              <ThreadRow thread={thread} self={person.id} />
+            </li>
+          ))}
+          {received.map((piece) => (
+            <li key={piece.key}>
+              <InheritedRow piece={piece} />
+            </li>
+          ))}
+          {told && (
+            <li>
+              <button
+                type="button"
+                className="thr-list-by user-copy"
+                onClick={() => view.open({ kind: 'person', id: told.faction.id })}
+              >
+                {t('threads.list.byFaction', { count: told.count, name: told.faction.name })}
+              </button>
+            </li>
+          )}
+        </ul>
       )}
     </li>
   )
 }
 
+/** A part of the list: its heading folds it, with how much it holds. */
+function ListPart({
+  id,
+  title,
+  count,
+  colour,
+  open,
+  onToggle,
+  children,
+}: {
+  id: string
+  title: string
+  count: string
+  colour?: string
+  open: boolean
+  onToggle: () => void
+  children: ReactNode
+}) {
+  return (
+    <section
+      className="thr-list-part"
+      style={colour ? ({ '--thr-zone': colour } as CSSProperties) : undefined}
+    >
+      <Title order={3} className="thr-list-part-name">
+        <button
+          type="button"
+          className="thr-list-fold"
+          aria-expanded={open}
+          aria-controls={`thr-part-${id}`}
+          onClick={onToggle}
+        >
+          <span className="user-copy">{title}</span> <span className="chr-meta">{count}</span>
+          <ChevronDown size={18} aria-hidden="true" />
+        </button>
+      </Title>
+      <div id={`thr-part-${id}`} hidden={!open}>
+        {open && children}
+      </div>
+    </section>
+  )
+}
+
 /**
- * H9 and H5 A: the map as a list, by zone with the party first; each person folded to their
- * number of threads, then the open plots and the notes. The search filters it as it does the map.
- * It is also how the map is edited with a keyboard or a screen reader.
+ * H9: the map as a list. RYT-274, H6 A: by faction, the party open with every relation read at
+ * once and the rest folded to a row each; then the loose ends and the notes. The search and the
+ * episode's news open what they find. It is also how the map is edited with a keyboard or a screen
+ * reader.
  */
 export function ThreadList({
   people,
   plots,
+  party,
+  homes,
+  asked,
   search,
-  zoneOf,
+  only,
   onConnect,
+  onResolve,
 }: {
   people: Person[]
   plots: Plot[]
+  party: ReadonlySet<string>
+  /** The faction whose frame each person stands in, as on the map. */
+  homes: ReadonlyMap<string, Home>
+  /** The part a card of the map asked for: it opens instead of the first. */
+  asked: string | null
   search: string
-  zoneOf: (personId: string) => string | null
+  /** H3 A: only what the episode brought of one kind. */
+  only: { what: 'threads' | 'people' | 'plots'; ids: ReadonlySet<string> } | null
   onConnect: (person: Person) => void
+  onResolve: (plot: Plot) => Promise<void>
 }) {
   const { t } = useTranslation()
   const view = useMapView()
+  const { memberships } = view.chronicle
+  const [toggled, setToggled] = useState<ReadonlyMap<string, boolean>>(new Map())
   const needle = fold(search.trim())
-  const shown = people
-    .filter((person) => !needle || personMatches(person, search))
-    .sort((a, b) => a.name.localeCompare(b.name))
+  const here = new Map(people.map((person) => [person.id, person]))
   const threadsFor = (person: Person) =>
     threadsOf(view.map, person.id, view.episode).filter(
       (thread) =>
         threadMoment(thread, view.episode) !== 'later' &&
-        view.people.has(otherEnd(thread, person.id)),
+        here.has(otherEnd(thread, person.id)) &&
+        (only?.what !== 'threads' || only.ids.has(thread.id)),
     )
-  const zones = view.map.zones
-    .slice()
-    .sort(
-      (a, b) =>
-        Number(b.id === view.partyZone) - Number(a.id === view.partyZone) || a.y - b.y || a.x - b.x,
+  const receivedFor = (person: Person) =>
+    inheritedAt(view, person.id).filter(
+      (piece) => only?.what !== 'threads' || only.ids.has(piece.thread.id),
     )
+  const rowOf = (person: Person, under: Person | null = null) => {
+    const received = receivedFor(person)
+    const repeated = received.filter((piece) => piece.faction_id === under?.id)
+    return {
+      person,
+      threads: threadsFor(person),
+      received: received.filter((piece) => !repeated.includes(piece)),
+      at: homes.get(person.id)?.at ?? null,
+      told: under && repeated.length > 0 ? { faction: under, count: repeated.length } : null,
+    }
+  }
+  const wanted = (person: Person) =>
+    (!needle || personMatches(person, search)) &&
+    (only?.what !== 'people' || only.ids.has(person.id)) &&
+    (only?.what !== 'threads' || threadsFor(person).length + receivedFor(person).length > 0) &&
+    only?.what !== 'plots'
+  const byName = people.slice().sort((a, b) => a.name.localeCompare(b.name))
+  const first = partyFaction(people, memberships, view.episode)?.id ?? null
+  const grouped = byHome(byName, here, homes, first)
+  // A faction whose people have all left still has its own threads to read.
+  const listed = new Set(grouped.map((group) => group.faction?.id))
+  const alone = byName.filter((p) => p.kind === 'faction' && !listed.has(p.id))
+  const loose = grouped.find((group) => group.faction === null)
   const groups = [
-    ...zones.map((zone) => ({
-      id: zone.id,
-      name: zone.name,
-      colour: zone.colour,
-      people: shown.filter((person) => zoneOf(person.id) === zone.id),
-    })),
-    {
-      id: 'none',
-      name: view.map.zones.length > 0 ? t('threads.list.noZone') : t('threads.list.everyone'),
-      colour: null,
-      people: shown.filter((person) => {
-        const zone = zoneOf(person.id)
-        return zone === null || !view.map.zones.some((z) => z.id === zone)
-      }),
-    },
-  ].filter((group) => group.people.length > 0)
-  const plotRows = plots.filter((plot) => !needle || fold(plot.body).includes(needle))
+    ...grouped.filter((group) => group.faction !== null),
+    ...alone.map((faction) => ({ faction, people: [] as Person[] })),
+    ...(loose ? [loose] : []),
+  ]
+    .map(({ faction, people: list }) => {
+      const own = faction && wanted(faction) ? rowOf(faction) : null
+      const rows = list.filter(wanted).map((person) => rowOf(person, own && faction))
+      return {
+        id: faction?.id ?? 'none',
+        name:
+          faction?.name ??
+          (grouped.length > 1 ? t('threads.list.noFaction') : t('threads.list.everyone')),
+        // Whoever left is listed and no longer counts, as on the map.
+        size: rows.filter((row) => row.at?.state !== 'left' && row.at?.state !== 'later').length,
+        // The faction reads first in its own group, to open it and its threads.
+        rows: own ? [own, ...rows] : rows,
+      }
+    })
+    .filter((group) => group.rows.length > 0)
+  const plotRows = plots.filter(
+    (plot) =>
+      (!needle ||
+        [plot.body, ...plot.people.map((id) => view.people.get(id)?.name ?? '')].some((text) =>
+          fold(text).includes(needle),
+        )) &&
+      (!only || (only.what === 'plots' && only.ids.has(plot.id))),
+  )
   const notes = view.map.stickies.filter(
     (sticky) =>
+      !only &&
       (!sticky.person_id || view.people.has(sticky.person_id)) &&
       (!needle || fold(sticky.body).includes(needle)),
   )
   const any = view.map.threads.some((thread) => threadMoment(thread, view.episode) !== 'later')
+  const wantedPart = asked === looseAreaId ? 'none' : null
+  const opening = groups.find((group) => group.id === (wantedPart ?? first))?.id ?? groups[0]?.id
+  // What is asked for shows open. Folding by hand wins, for as long as the same thing is asked.
+  const asking = needle || only ? `${needle}|${only?.what ?? ''}|` : ''
+  const isOpen = (id: string) => toggled.get(asking + id) ?? (asking !== '' || id === opening)
+  const toggle = (id: string) => setToggled((was) => new Map(was).set(asking + id, !isOpen(id)))
   return (
     <div className="thr-list" aria-label={t('threads.list.label')} role="region">
       {!any && <Text c="dimmed">{t('threads.list.empty')}</Text>}
@@ -283,62 +376,47 @@ export function ThreadList({
         <Text c="dimmed">{t('threads.list.none')}</Text>
       )}
       {groups.map((group) => (
-        <section key={group.id} className="thr-list-zone" aria-labelledby={`thr-zone-${group.id}`}>
-          <header
-            className="thr-list-zone-head"
-            style={group.colour ? ({ '--thr-zone': group.colour } as CSSProperties) : {}}
-          >
-            <Title order={3} id={`thr-zone-${group.id}`} className="thr-list-zone-name">
-              {group.colour ? (
-                <button
-                  type="button"
-                  className="thr-list-open user-copy"
-                  onClick={() => view.open({ kind: 'zone', id: group.id })}
-                >
-                  {group.name}
-                </button>
-              ) : (
-                group.name
-              )}
-            </Title>
-            <span className="chr-meta">
-              {t('threads.zone.people', { count: group.people.length })}
-            </span>
-          </header>
+        <ListPart
+          key={group.id}
+          id={group.id}
+          title={group.name}
+          count={t('threads.zone.people', { count: group.size })}
+          colour={view.factionColours.get(group.id)}
+          open={isOpen(group.id)}
+          onToggle={() => toggle(group.id)}
+        >
           <ul className="thr-list-people">
-            {group.people.map((person) => (
-              <ListPerson
-                key={person.id}
-                person={person}
-                threads={threadsFor(person)}
-                open={Boolean(needle)}
-                onConnect={onConnect}
-              />
+            {group.rows.map((row) => (
+              <ListPerson key={row.person.id} {...row} onConnect={onConnect} />
             ))}
           </ul>
-        </section>
+        </ListPart>
       ))}
       {plotRows.length > 0 && (
-        <section className="thr-list-zone" aria-labelledby="thr-list-plots">
-          <header className="thr-list-zone-head">
-            <Title order={3} id="thr-list-plots" className="thr-list-zone-name">
-              {t('threads.layer.plots')}
-            </Title>
-          </header>
+        <ListPart
+          id="plots"
+          title={t('threads.layer.plots')}
+          count={String(plotRows.length)}
+          open={isOpen('plots')}
+          onToggle={() => toggle('plots')}
+        >
           <PlotList
             plots={plotRows}
+            party={party}
             active={null}
             onPick={(plot) => view.open({ kind: 'plot', id: plot.id })}
+            onResolve={onResolve}
           />
-        </section>
+        </ListPart>
       )}
       {notes.length > 0 && (
-        <section className="thr-list-zone" aria-labelledby="thr-list-notes">
-          <header className="thr-list-zone-head">
-            <Title order={3} id="thr-list-notes" className="thr-list-zone-name">
-              {t('threads.layer.notes')}
-            </Title>
-          </header>
+        <ListPart
+          id="notes"
+          title={t('threads.layer.notes')}
+          count={String(notes.length)}
+          open={isOpen('notes')}
+          onToggle={() => toggle('notes')}
+        >
           <ul className="thr-plots">
             {notes.map((sticky) => (
               <li key={sticky.id}>
@@ -360,7 +438,7 @@ export function ThreadList({
               </li>
             ))}
           </ul>
-        </section>
+        </ListPart>
       )}
     </div>
   )

@@ -13,6 +13,8 @@ import {
   floorUrl,
   materialsOf,
   treeUrl,
+  wallLightOf,
+  wallLightUrl,
   wallUrl,
   type MapArt,
   type Materials,
@@ -461,7 +463,46 @@ function rockEdge(p: Painting, area: Path2D) {
   ctx.restore()
 }
 
-/** A torch or a cold sconce on the wall: an iron bracket and its flame. */
+/** How wide a wall light's picture is drawn, in squares; its plate is at the top of the picture. */
+const lightWidth = 0.42
+
+/** The painted torch on the wall, its coals in the light's own colour; false while it has no picture. */
+function wallLight(
+  p: Painting,
+  x: number,
+  y: number,
+  nx: number,
+  ny: number,
+  rgb: readonly [number, number, number],
+) {
+  const { ctx } = p
+  const name = wallLightOf(rgb)
+  const image = p.art.get(wallLightUrl(name))
+  if (!image) return false
+  const { width, height } = image as HTMLImageElement
+  const w = lightWidth
+  const h = (w * height) / width
+  ctx.save()
+  ctx.translate(x, y)
+  // The picture hangs down from its plate: down is away from the wall.
+  ctx.rotate(Math.atan2(ny, nx) - Math.PI / 2)
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.6)'
+  ctx.shadowBlur = 0.1 * p.px
+  ctx.drawImage(image, -w / 2, -0.05, w, h)
+  if (name === 'cold') {
+    // The basket is as wide as the picture and sits at its bottom: its coals take the light's hue.
+    ctx.shadowColor = 'transparent'
+    ctx.globalCompositeOperation = 'color'
+    ctx.fillStyle = `rgb(${rgb.join(', ')})`
+    ctx.beginPath()
+    ctx.arc(0, h - 0.05 - w / 2, w * 0.31, 0, Math.PI * 2)
+    ctx.fill()
+  }
+  ctx.restore()
+  return true
+}
+
+/** The same drawn in code, for a map painted while the picture did not load. */
 function bracket(
   p: Painting,
   x: number,
@@ -648,9 +689,10 @@ function underground(p: Painting) {
     ctx.fillStyle = 'rgba(8, 6, 4, 0.9)'
     ctx.fillRect(lx!, ly!, lw!, lh!)
   }
-  torches.forEach(([x, y, nx, ny], i) =>
-    bracket(p, x, y, nx, ny, m.sconce && hash01(i, 3, seed) < 0.5 ? m.sconce : m.light),
-  )
+  torches.forEach(([x, y, nx, ny], i) => {
+    const rgb = m.sconce && hash01(i, 3, seed) < 0.5 ? m.sconce : m.light
+    if (!wallLight(p, x, y, nx, ny, rgb)) bracket(p, x, y, nx, ny, rgb)
+  })
   return true
 }
 

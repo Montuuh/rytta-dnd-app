@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import queue from '../../../art/queue/requests.json'
-import { artDirection, artPrompt, itemStyle, type ArtKind } from './art-prompt'
+import { artDirection, artPrompt, itemBackground, itemStyle, type ArtKind } from './art-prompt'
 
 const kinds: ArtKind[] = ['character', 'creature', 'item', 'shop', 'card', 'map']
 const noBorrowing = 'Not in the style of any named artist, studio, game or existing work.'
@@ -33,7 +33,7 @@ describe('art prompts (RYT-154)', () => {
       const prompt = artPrompt({ kind, name: 'X' })
       expect(prompt.endsWith(noBorrowing)).toBe(true)
       expect(prompt).toMatch(/No text/)
-      expect(prompt.split('\n')).toHaveLength(3)
+      expect(prompt.split('\n')).toHaveLength(kind === 'item' ? 4 : 3)
       if (kind !== 'item') expect(prompt.endsWith(artDirection)).toBe(true)
     }
   })
@@ -42,6 +42,7 @@ describe('art prompts (RYT-154)', () => {
     expect(artPrompt({ kind: 'item', name: 'Rope', traits: ['gear'] }).split('\n')).toEqual([
       'Create a square (1:1) image, 1024×1024 px. Item icon: "Rope" (gear). Bold simple silhouette that reads clearly at thumbnail size.',
       itemStyle,
+      itemBackground,
       noBorrowing,
     ])
     const batches = queue.batches.filter((batch) => /^(basic-items|srd-magic)-/.test(batch.id))
@@ -67,7 +68,7 @@ describe('art prompts (RYT-154)', () => {
     const line = long.split('\n')[1]!
     expect(line.endsWith('palabra…"')).toBe(true)
     expect(line.length).toBeLessThan(400)
-    expect(artPrompt({ kind: 'item', name: 'Farol', details: '  ' }).split('\n')).toHaveLength(3)
+    expect(artPrompt({ kind: 'item', name: 'Farol', details: '  ' }).split('\n')).toHaveLength(4)
     // A word that ends exactly at the limit is kept whole.
     const exact = artPrompt({ kind: 'item', name: 'Farol', details: `${'a'.repeat(300)} resto` })
     expect(exact.split('\n')[1]!.endsWith(`${'a'.repeat(300)}…"`)).toBe(true)

@@ -336,6 +336,8 @@ export function chronicleServer(
     dm?: boolean
     stale?: boolean
     album?: boolean
+    /** RYT-274: the factions of a story and who is in them. */
+    factions?: () => { people: Json[]; memberships: Json[] }
     uploadFails?: number
     /** RYT-258: another campaign instead of the sample; what is left out is empty. */
     campaign?: {
@@ -672,7 +674,11 @@ export function chronicleServer(
               dm,
               revision: revisions.length,
               episodes,
-              people: people.filter(visible).map(personJson),
+              people: [
+                ...people.filter(visible).map(personJson),
+                ...(options.factions?.().people ?? []),
+              ],
+              ...(options.factions ? { memberships: options.factions().memberships } : {}),
               ...(options.shelf === 'missing' ? {} : { shelf: shelfJson() }),
             })
           if (method === 'open_chronicle_place') {

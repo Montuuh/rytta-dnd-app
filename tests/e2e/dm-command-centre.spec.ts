@@ -1700,11 +1700,12 @@ test.describe('RYT-262 the cover of the campaign', () => {
     await cover(page, otherThan(before)).click()
     const undo = sheet(page).getByRole('button', { name: 'Deshacer' })
     await expect(undo).toBeVisible()
+    // Ready to press before the other DM's change: a reading that arrives with it takes the button away.
+    await undo.focus()
     const stored = fixture.campaignRows().find((row) => row.id === campaignId) as {
       cover?: string | null
     }
     stored.cover = 'swamp'
-    await undo.focus()
     await page.keyboard.press('Enter')
     await expect(sheet(page).getByRole('status')).toHaveText(
       'La portada ya había cambiado a Pantano.',

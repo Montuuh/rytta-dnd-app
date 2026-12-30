@@ -108,7 +108,12 @@ type Fx = {
   visible: boolean
 }
 type Encounter = {
-  plan?: { sceneId: string | null; reward: string; attendanceSet: boolean }
+  plan?: {
+    sceneId: string | null
+    reward: string
+    attendanceSet: boolean
+    scenes?: { id: string; name: string }[]
+  }
   id: string
   name: string
   status: 'draft' | 'initiative' | 'active' | 'ended'
@@ -409,7 +414,10 @@ export function combatServer() {
         reward: '',
         attendanceSet: false,
         ...e.plan,
-        scenes: [{ id: 'eb000000-0000-4000-8000-000000000001', name: 'Atalaya' }],
+        scenes: [
+          { id: 'eb000000-0000-4000-8000-000000000001', name: 'Atalaya' },
+          ...(e.plan?.scenes ?? []),
+        ],
       }
     }
     if (method === 'list_encounters')

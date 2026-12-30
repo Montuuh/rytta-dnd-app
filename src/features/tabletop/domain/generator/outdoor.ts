@@ -147,9 +147,9 @@ export function cave(options: GeneratorOptions): GeneratedMap {
   const mark = (x: number, y: number) => {
     if (inner(x, y)) open[y * cols + x] = 1
   }
-  const count = clamp(Math.round(((cols * rows) / 170) * factor), 3, 9)
+  const count = clamp(Math.round(((cols * rows) / 150) * factor), 3, 12)
   const minD = Math.sqrt((cols * rows) / count) * 0.72
-  const rBase = clamp(minD * 0.33, 2.2, 6)
+  const rBase = clamp(minD * 0.44, 2.6, 7)
   const centres: { x: number; y: number }[] = []
   for (let tries = 0; tries < 600 && centres.length < count; tries++) {
     const x = random.int(3, cols - 4)
@@ -348,7 +348,21 @@ export function cave(options: GeneratorOptions): GeneratedMap {
     ice: ['crystal-cluster'],
     volcanic: ['rubble'],
   }
-  p.scatter(random, Math.round((floorCount / 42) * factor), walls[theme] ?? walls.rock!, nearWall)
+  // Close along the walls and thinner towards the middle, where a fight needs its room (RYT-283).
+  p.scatter(random, Math.round((floorCount / 17) * factor), walls[theme] ?? walls.rock!, nearWall)
+  const litter: Record<string, string[]> = {
+    rock: ['bones', 'mushrooms', 'rubble'],
+    damp: ['mushrooms', 'mushrooms', 'bones'],
+    crystal: ['rubble', 'bones'],
+    ice: ['bones', 'rubble'],
+    volcanic: ['rubble', 'bones'],
+  }
+  p.scatter(
+    random,
+    Math.round((floorCount / 70) * factor),
+    litter[theme] ?? litter.rock!,
+    (x, y) => grid.get(x, y) === T.floor && wall[y * cols + x]! >= 2,
+  )
   p.scatter(
     random,
     Math.round((floorCount / 160) * factor) + 1,
@@ -560,13 +574,14 @@ export function forest(options: GeneratorOptions): GeneratedMap {
     }
     lines.push({ kind: 'water', width: 2.2, points: water })
     const wet = stroke(grid, water, 1.1, T.water, (t) => t === T.path)
-    const crossing = [...wet].find((c) => grid.tiles[c] === T.path)
-    if (crossing !== undefined) {
-      const cx = crossing % cols
-      const cy = (crossing - cx) / cols
-      const bx = clamp(along ? cx - 1 : cx, 0, cols - 2)
-      const by = clamp(along ? cy : cy - 1, 0, rows - 2)
-      props.place('bridge', bx, by, 2, 2, along ? 0 : 90, () => true)
+    const crossing = [...wet].filter((c) => grid.tiles[c] === T.path)
+    if (crossing.length) {
+      // Over the middle of the crossing and a square longer than the water: it rests on both banks.
+      const middle = (of: (c: number) => number) =>
+        crossing.reduce((sum, c) => sum + of(c) + 0.5, 0) / crossing.length
+      const bx = clamp(Math.round(middle((c) => c % cols) - 1.5), 0, cols - 3)
+      const by = clamp(Math.round(middle((c) => Math.floor(c / cols)) - 1.5), 0, rows - 3)
+      props.place('bridge', bx, by, 3, 3, along ? 90 : 0, () => true)
     }
   }
   // Ponds belong to their place.

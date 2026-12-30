@@ -2,10 +2,10 @@ import { Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from '
 import { Button } from '@mantine/core'
 import { HandCoins } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { useNavigate, useSearchParams } from 'react-router'
-import { dmPlaceHref } from '@/features/campaigns'
+import { useSearchParams } from 'react-router'
 import { RewardSheet } from '@/features/economy'
 import { formatGp } from '@/shared/lib/money'
+import { useLootTools } from '@/shared/ui/loot-context'
 import { usePromiseTools } from '@/shared/ui/promise-context'
 import { RewardContext, type RewardSource } from '@/shared/ui/reward-context'
 import { PartBoundary } from '@/shared/ui/part-boundary'
@@ -37,7 +37,7 @@ export function RewardHost({
 function RewardLayer({ campaignId, children }: { campaignId: string | null; children: ReactNode }) {
   const { t, i18n } = useTranslation()
   const gold = usePromiseTools()
-  const navigate = useNavigate()
+  const loot = useLootTools()
   const [params, setParams] = useSearchParams()
   const [source, setSource] = useState<RewardSource | null>(null)
   const asked = campaignId !== null && params.get('do') === 'reward'
@@ -120,11 +120,7 @@ function RewardLayer({ campaignId, children }: { campaignId: string | null; chil
                     )
                   : undefined
               }
-              onOpenLoot={() =>
-                void afterOverlayEntriesSettle().then(() =>
-                  navigate(dmPlaceHref(campaignId, 'items', 'loot')),
-                )
-              }
+              onOpenLoot={() => void afterOverlayEntriesSettle().then(() => loot?.open())}
             />
           </Suspense>
         </PartBoundary>

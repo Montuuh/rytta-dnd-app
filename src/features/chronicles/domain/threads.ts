@@ -158,7 +158,7 @@ export const movedSchema = z.array(
   z.union([positionSchema, z.object({ person_id: z.uuid(), removed: z.literal(true) })]),
 )
 
-export const threadLimits = { kindName: 40, motive: 140, sticky: 280, zoneName: 60, plot: 200 }
+export const threadLimits = { kindName: 40, motive: 140, sticky: 280, plot: 200 }
 /** The answer of an arrangement or its undo: its id and every element it touched that the caller sees. */
 export const arrangedSchema = z.object({
   /** Null when nothing moved: there is nothing to undo. */
@@ -192,23 +192,13 @@ export type StickyDraft = Pick<
   Sticky,
   'person_id' | 'thread_id' | 'x' | 'y' | 'colour' | 'body' | 'folded' | 'dm_only'
 > & { picture_id: string | null }
-export type ZoneDraft = Pick<Zone, 'name' | 'colour' | 'x' | 'y' | 'width' | 'height'>
 export type PlotDraft = Pick<
   Plot,
   'body' | 'people' | 'from_episode' | 'closed_episode' | 'x' | 'y' | 'dm_only'
 >
-/** What an arrangement writes: explicit elements; a zone's `carry` moves what stands inside it. */
+/** What an arrangement writes; a note on someone goes where they go. */
 export type ArrangePayload = {
   people?: { person_id: string; x: number; y: number; revision: number | null }[]
-  zones?: {
-    id: string
-    x: number
-    y: number
-    width: number
-    height: number
-    revision: number
-    carry: 'shift' | 'scale' | 'none'
-  }[]
   plots?: { id: string; x: number; y: number; revision: number }[]
   stickies?: { id: string; x: number; y: number; revision: number }[]
 }
@@ -244,14 +234,6 @@ export const stickyDraft = (sticky: Sticky): StickyDraft => ({
   picture_id: sticky.picture?.id ?? null,
   folded: sticky.folded,
   dm_only: sticky.dm_only,
-})
-export const zoneDraft = (zone: Zone): ZoneDraft => ({
-  name: zone.name,
-  colour: zone.colour,
-  x: zone.x,
-  y: zone.y,
-  width: zone.width,
-  height: zone.height,
 })
 export const plotDraft = (plot: Plot): PlotDraft => ({
   body: plot.body,
@@ -338,24 +320,6 @@ export const inZone = (zone: Pick<Zone, 'x' | 'y' | 'width' | 'height'>, point: 
   point.y <= zone.y + zone.height
 
 /**
- * The zone a point falls in: the smallest that holds it, so a zone drawn inside another wins;
- * equal areas go to the lower id, so the choice is the same wherever it is made.
- */
-export function zoneAt<Z extends Pick<Zone, 'x' | 'y' | 'width' | 'height'> & { id?: string }>(
-  zones: Z[],
-  point: Point,
-) {
-  let best: Z | null = null
-  for (const zone of zones)
-    if (inZone(zone, point)) {
-      const area = zone.width * zone.height
-      const held = best ? best.width * best.height : Infinity
-      if (area < held || (area === held && (zone.id ?? '') < (best?.id ?? ''))) best = zone
-    }
-  return best
-}
-
-/**
  * H1 D, far away: the threads between two zones drawn as one line per pair, with how many there
  * are. Threads inside a zone, or with an end outside every zone, are left out.
  */
@@ -377,23 +341,17 @@ export function zoneBundles(
   return [...pairs.values()]
 }
 
-/** The zone a plot belongs to: where most of its people stand, else where its card was left. */
-export function plotZone(
-  plot: Pick<Plot, 'people' | 'x' | 'y'>,
-  zoneOf: (personId: string) => string | null,
-  zones: Pick<Zone, 'id' | 'x' | 'y' | 'width' | 'height'>[],
-) {
+/** The frame a loose end belongs to: where most of its people stand. */
+export function plotArea(plot: Pick<Plot, 'people'>, areaOf: (personId: string) => string | null) {
   const counts = new Map<string, number>()
   for (const id of plot.people) {
-    const zone = zoneOf(id)
-    if (zone) counts.set(zone, (counts.get(zone) ?? 0) + 1)
+    const area = areaOf(id)
+    if (area) counts.set(area, (counts.get(area) ?? 0) + 1)
   }
   let best: string | null = null
-  for (const [zone, count] of counts) if (!best || count > counts.get(best)!) best = zone
-  return best ?? zoneAt(zones, plot)?.id ?? null
+  for (const [area, count] of counts) if (!best || count > counts.get(best)!) best = area
+  return best
 }
-
-/** The plots open at an episode first, newest first; closed ones after them (H2 A). */
 export function plotsAt(plots: Plot[], episode: number) {
   const closed = (plot: Plot) => plot.closed_episode !== null && plot.closed_episode <= episode
   return plots
@@ -439,34 +397,6 @@ export function freeSpotNear(center: Point, taken: Point[], gap = grid.column) {
       if (free(spot)) return spot
     }
   return { x: tenth(center.x + gap), y: tenth(center.y) }
-}
-
-/**
- * A free spot inside a zone: the first slot, reading left to right and top to bottom, that no
- * placed person uses; a zone that is full gets the nearest free spot to its middle.
- */
-export function freeSpotIn(
-  zone: Pick<Zone, 'x' | 'y' | 'width' | 'height'>,
-  taken: Point[],
-  gap = grid.column,
-) {
-  const free = (p: Point) =>
-    taken.every((t) => Math.abs(t.x - p.x) > gap * 0.6 || Math.abs(t.y - p.y) > gap * 0.5)
-  // Below the zone's name, with room for a mark and its label; a node is 132px wide.
-  const top = 48
-  const side = 16
-  const nodeWidth = 132
-  const nodeHeight = 100
-  for (let y = zone.y + top; y + nodeHeight <= zone.y + zone.height; y += grid.row * 0.85)
-    for (let x = zone.x + side; x + nodeWidth <= zone.x + zone.width; x += gap) {
-      const spot = { x: tenth(x), y: tenth(y) }
-      if (free(spot)) return spot
-    }
-  return freeSpotNear(
-    { x: zone.x + zone.width / 2 - nodeWidth / 2, y: zone.y + zone.height / 2 },
-    taken,
-    gap,
-  )
 }
 
 /**

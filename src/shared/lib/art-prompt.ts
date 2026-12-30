@@ -28,6 +28,14 @@ export const artDirection = `Art direction: painterly fantasy illustration, warm
  */
 export const itemStyle =
   'Style: original painterly dark-fantasy still life, rich oil-paint brushwork, a single subject centred with generous margin on a very dark warm umber background (#140F0B) that fades to near-black at every edge, soft warm amber rim light from the upper left, restrained palette of oak brown, iron grey, cream, muted red, ochre and moss. No text, no letters, no numbers, no logos, no watermark, no frame, no border, no people, no faces, no hands.'
+
+/**
+ * What the painted items share and the batch sentence leaves open: a smoky amber glow in the upper
+ * left corner and nothing else behind the object. A user's name or description often tells of a
+ * place, which the short looks written for the batches never did.
+ */
+export const itemBackground =
+  'Background: only that dark umber ground, with a faint smoky amber glow in the upper left corner and the other corners near-black. No scenery, room, landscape, table or floor, even if the name or description mentions a place.'
 const detailLimit = 300
 
 /** What each picker keeps: subject framing, format and background. */
@@ -89,6 +97,7 @@ export function artPrompt(subject: ArtSubject): string {
       details &&
         `Its description, only for what it looks like (ignore rules and numbers): "${details}"`,
       itemStyle,
+      itemBackground,
       noBorrowing,
     ]
       .filter(Boolean)

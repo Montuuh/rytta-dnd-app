@@ -23,9 +23,30 @@ type Item = Json & {
 
 const now = () => new Date().toISOString()
 
+/** How far into its wall a door stands, as private.tabletop_door_sits says it (RYT-283). */
+function sits(scene: Scene, door: Json) {
+  const rooms = scene.rooms as { id: string; rects: number[][] }[]
+  if (scene.map_kind !== 'generated' || !rooms.length) return 0
+  const [x, y] = [door.x as number, door.y as number]
+  const flat = ((door.rotation as number | undefined) ?? 0) % 180 === 0
+  const at = (d: number) => {
+    const [px, py] = flat ? [x, y + d] : [x + d, y]
+    return rooms.find((r) =>
+      r.rects.some(([a, b, w, h]) => px >= a! && px < a! + w! && py >= b! && py < b! + h!),
+    )?.id
+  }
+  const passage = (id: string) => id.startsWith('pass-')
+  const [before, after] = [at(-0.5), at(0.5)]
+  if (!before !== !after) return (rooms.some((r) => passage(r.id)) ? 0.17 : 0.5) * (after ? -1 : 1)
+  if (before && after && passage(before) !== passage(after)) return passage(after) ? 0.17 : -0.17
+  return 0
+}
+
 export function tabletopServer(
   options: {
     visibleCombatant?: (id: string) => boolean
+    /** RYT-280: the fight of the same table, where hidden is one state with the map. */
+    combatants?: () => { id: string; hidden?: boolean }[]
     /** RYT-113: character id to the alias the live encounter shows it under. */
     aliases?: Record<string, string>
     /** RYT-131: the DM has not opened the map module, so Players are refused the projection. */
@@ -69,11 +90,13 @@ export function tabletopServer(
   }
   const sceneJson = (s: Scene, full: boolean) => {
     const look = (s.recipe as { look?: string } | null | undefined)?.look ?? null
-    if (full) return { ...s, look }
+    const { kind, theme } = (s.recipe ?? {}) as { kind?: string; theme?: string }
+    const setting = s.map_kind === 'generated' && kind ? { kind, theme: theme ?? null } : null
+    if (full) return { ...s, look, setting }
     const { rooms: _r, recipe: _c, ...rest } = s
     void _r
     void _c
-    return { ...rest, look }
+    return { ...rest, look, setting }
   }
   function view(actor: string, sceneId: string | null, asTable: boolean) {
     const dm = actor === dmId
@@ -82,6 +105,9 @@ export function tabletopServer(
     const scene = scenes.find((s) => s.id === wanted) ?? null
     if (full && sceneId && !scene) return { error: 'Scene unavailable' }
     const list = scene ? items.filter((i) => i.scene_id === scene.id) : []
+    // What the fight hid or showed by itself since the last read.
+    for (const fighter of options.combatants?.() ?? [])
+      for (const i of list) if (i.combatant_id === fighter.id) i.hidden = Boolean(fighter.hidden)
     const visible = full
       ? list.map(itemJson)
       : list
@@ -114,7 +140,10 @@ export function tabletopServer(
               void _srd
               return { ...rest, label: alias, character_id: null, data }
             }
-            return { ...rest, data: i.kind === 'door' ? { state: i.data.state } : i.data }
+            return {
+              ...rest,
+              data: i.kind === 'door' ? { state: i.data.state, sits: sits(scene!, i) } : i.data,
+            }
           })
     const card = live.card_id ? (cards.find((c) => c.id === live.card_id) ?? null) : null
     const track = live.track_id ? (tracks.find((t) => t.id === live.track_id) ?? null) : null
@@ -135,6 +164,7 @@ export function tabletopServer(
   function put(scene: Scene, entry: Json) {
     const id = (entry.id as string) || randomUUID()
     let item = items.find((i) => i.id === id)
+    const made = !item
     if (!item) {
       item = {
         id,
@@ -171,6 +201,11 @@ export function tabletopServer(
       'secret',
     ])
       if (key in entry) (item as Json)[key] = entry[key]
+    const fighter = options.combatants?.().find((c) => c.id === item.combatant_id)
+    if (fighter) {
+      if ('hidden' in entry && !(made && fighter.hidden)) fighter.hidden = item.hidden
+      item.hidden = Boolean(fighter.hidden)
+    }
     return itemJson(item)
   }
   function handle(actor: string, method: string, body: Json): unknown {
@@ -311,6 +346,7 @@ export function tabletopServer(
         if (!scene) return { error: 'Scene unavailable' }
         const op = body.op as Json
         if ('reset' in op) scene.fog = { base: op.reset as string, ops: [] }
+        else if ('restore' in op) scene.fog = structuredClone(op.restore) as Scene['fog']
         else if (op.shape === 'room') {
           const room = scene.rooms.find((r) => r.id === op.room)
           if (!room) return { error: 'Invalid request' }
@@ -402,6 +438,8 @@ export function tabletopServer(
               (other.kind === 'token' || other.kind === 'prop')
             ) {
               other.hidden = false
+              const fighter = options.combatants?.().find((c) => c.id === other.combatant_id)
+              if (fighter) fighter.hidden = false
               shown++
             }
         // RYT-266: the app of today shows the card by itself; one not updated leaves it here.

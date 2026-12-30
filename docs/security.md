@@ -9,7 +9,7 @@ have empty search_path and use auth.uid(), never caller-supplied identity.
 
 ## Current policy contract
 
-- Anonymous: no application reads/writes or campaign bootstrap.
+- Anonymous: no application reads or campaign bootstrap; its one write is a failure report (RYT-276).
 - Outsider: no rows from another campaign.
 - Player: campaign metadata, own membership, own characters/resources; no direct writes.
 - DM: own campaign's membership and characters/resources; may edit name/description and
@@ -136,7 +136,8 @@ commit any gold change without a newer revision and its journal row. `award_gold
 `charge_gold`, `undo_gold`, `list_gold_movements` and the reward promise RPCs are DM-only
 security definer functions with the campaign lock and request-id replay; both tables have no
 client grants. `undo_gold` reverses award, charge and loot batches once. Undoing a loot batch
-reverses its gold only, never its items, and skips characters deleted since. Account deletion
+reverses its gold only, never its items, and skips characters deleted since. Since RYT-273 it also takes
+back what the stash got of the batch, and refuses one that took gold out of the stash. Account deletion
 clears the actor and author columns; the export lists the account's movements without balances.
 Each receipt entry identifies its inventory event. The per-campaign batch quota defaults to 100.
 A campaign DM can free a slot through the idempotent `delete_loot_batch` RPC without changing stock.
@@ -1160,6 +1161,20 @@ browser role has any privilege. `public.stash_signals` holds a revision per camp
   does. Only the news, the card and the notice wait. Waiting is presentation, not a secret: the policies of
   `inventory_items` and `character_resources` let them read their satchel and their purse as always.
 
+The loot cart (`20270305120000`, RYT-273):
+
+- `distribute_loot` also takes out of the stash: `{character_id, lot_id, quantity}` and gold's `from_stash`. The DM
+  alone calls it, for characters of their campaign, absent ones too. It goes first in the transaction, so a cart
+  never lends itself its own new gold. An OAuth token may not ask for either, nor for an undo that takes gold out
+  of the stash (`Forbidden`); an undo approved in the application names that gold in its preview.
+- Gold may be for characters and for the stash at once. `quest_id`, `encounter_id` and `promise_id` are checked
+  against the campaign and go with new gold only.
+- `undo_gold` takes the stash's part back with the rest or refuses whole (`Insufficient gold`). It refuses a batch
+  that took gold out of the stash (`Invalid state`), also after its characters were deleted.
+- The cart waits in `localStorage` under `rytta.loot.<account>.<campaign>`: ids, amounts, the reason and the text
+  of the notice; never a secret or a private note. Signing out clears it and says so before. A delivery without
+  an answer is kept with it, at most twenty days, since the server forgets request ids after thirty.
+
 What the table hears (`20270302140000`):
 
 - `stash_left` is one row of `private.player_news` for each active Player and batch, but not for who did it or
@@ -1279,3 +1294,64 @@ to 40 pins (kind, reference and the name it had). RLS is on, without policies, a
 
 Denial tests: `tests/database/cheat-sheet.test.ts` and `cheat-sheet-account.test.ts`, public and PRE. PGlite holds one
 connection: two writes at the same instant are not shown there.
+
+## What fails on a person's device (RYT-276, ADR 084)
+
+What is stored: `private.failures`, one row for each different failure, and `private.failure_reports`, one for each time it
+happened or for each problem somebody tells: the account, the campaign, the hour, the build, the device and browser from
+closed lists, the technical error and what the person wrote about it. RLS is on, without policies, and no role has any
+privilege on them, `service_role` included.
+
+| Caller                        | `report_failure`                     | `admin_*_failure(s)` | `failure_mail_*` |
+| ----------------------------- | ------------------------------------ | -------------------- | ---------------- |
+| Anon                          | Without account or campaign, 60/hour | No execution         | No execution     |
+| Any account                   | As itself, 40/day                    | `Forbidden`          | No execution     |
+| DM, about their own table     | As any account                       | `Forbidden`          | No execution     |
+| Super admin                   | As any account                       | All                  | No execution     |
+| OAuth token                   | `Forbidden`                          | `Forbidden`          | No execution     |
+| `service_role` with the token | No execution                         | No execution         | Claim and settle |
+
+- **Who it happened to is `auth.uid()`.** A report says of whom it is (`by`) only so that one that waited on the device is
+  never written under another account: when they differ it is not taken. The campaign stays only when the account belongs
+  to it.
+- **Nothing can be read back**: the answer is whether it was taken. Knowing the id of a report lets its own account add
+  words to it once, and nobody else.
+- **Junk cannot fill the disk.** The newest 1000 of everybody signed out, 300 of each account and 500 of each failure stay,
+  by the server's clock. Of the five mails a day, one is for failures that nobody signed in has had and two for those of one
+  account alone: it takes several accounts to use them up, and the panel shows every failure all the same.
+- **What must not be in it.** An engine prints in its messages what it was working on. So no message is sent: the device
+  recognises the known ones and writes its own words for them, with names that are of the code
+  (`src/shared/lib/failures/describe.ts`); of any other it says the kind and the file. A frame of the trace stays only when
+  it is in a file of the program, and a table code, a query or the browser's own line never leave. The server refuses what is
+  not of its shape and takes out addresses and ids again (`private.failure_clean`). The details and hint of a database
+  error, which print rows, are never read, and its message only for errors of the schema. Free text is only what the
+  person writes on purpose. All of it is shown as text.
+- **The mail** goes to the super admins through Brevo with the kind, the screen, the device and the hour, all from closed
+  lists. No name, campaign or word of anybody. The function logs two counts.
+- `delete_my_account` deletes the caller's reports, words included; the export has them; `prune_stale_rows` deletes them
+  after 90 days. The PRE refresh copies the tables as schema only.
+
+Denial tests: `tests/database/failure-reports.test.ts`, public and PRE; what leaves the device,
+`src/shared/lib/failures/*.test.ts`; the mail, `tests/functions/failure-mail.test.ts`.
+
+## The map and the fight agree (RYT-280, RYT-281)
+
+Migration `20270309120000_map_and_fight_together.sql`. No new function can be called from outside, and the signatures and
+grants of `get_tabletop`, `change_tabletop_fog` and `set_tabletop_live` stay as they were.
+
+- **A creature's token under the DM's fog is not sent.** Before, the fog was only drawn over a token whose name and
+  place had already reached every phone. `private.tabletop_uncovered_tokens` lets a token out once the middle of one of its
+  squares is uncovered. The caller's own character always goes out. Scenes with vision or lighting were already
+  filtered. Doors, props and areas under the fog do go out, without DM notes, and a creature that the fight does not
+  hide is in the turn order wherever it stands: hiding it is what keeps it secret.
+- **One hidden state.** `tabletop_items.hidden` and `encounter_combatants.hidden` follow each other through triggers,
+  whoever writes: the map, the fight, an event or a connected assistant. When a token is given a creature the hidden
+  side wins, a move that does not touch the switch changes nothing, and an ended fight keeps its summary. Players need
+  a creature shown on both sides, so the backfill hides tokens and shows nothing. Hiding the token of a character
+  hides the character in the fight, too.
+- `restore` in `change_tabletop_fog` goes through the checks of any other fog change: the DM of the campaign only,
+  and the same limits on the shapes.
+- `sits` of a door says how deep in the wall it stands. The picture of the map already shows it.
+- `setting` of a scene (RYT-284, `20270310120000_map_setting.sql`) gives Players and the table the kind and theme of a
+  generated map, for its doors. Only the generator's own words go out; the seed, the secrets switch, the rooms and
+  anything else in the recipe stay with the DM.

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ComponentType } from 'react'
+import { Suspense, useEffect, useMemo, useState, type ComponentType } from 'react'
 import { Alert, Button, Group, Paper, SegmentedControl, Stack, Text } from '@mantine/core'
 import { useQuery } from '@tanstack/react-query'
 import { ArrowLeft, ListOrdered, SlidersHorizontal } from 'lucide-react'
@@ -7,6 +7,7 @@ import { Link, Navigate, useParams, useSearchParams } from 'react-router'
 import { useAuth } from '@/features/auth'
 import { EmptyPage } from '@/shared/ui/empty-page'
 import { PageHead } from '@/shared/ui/page-head'
+import { PartBoundary } from '@/shared/ui/part-boundary'
 import {
   QueryFeedback,
   showsData,
@@ -167,11 +168,23 @@ function NotFound() {
 
 /** `short` is what its button shows where there is no room for its whole name. */
 type ProjectionAction = ComponentType<{ campaignId: string; short?: string }>
+/** RYT-282: the map of the fight; it goes to the table each time `started` moves. */
+type EncounterMapPart = ComponentType<{
+  campaignId: string
+  encounterId: string
+  started: number
+}>
 
-export function CombatEncounterPage({ projection }: { projection: ProjectionAction }) {
+export function CombatEncounterPage({
+  projection,
+  map,
+}: {
+  projection: ProjectionAction
+  map: EncounterMapPart
+}) {
   const { dm, enabled } = useCombatViewer()
   if (!dm && !enabled) return <HiddenCombat />
-  return dm ? <DmEncounter projection={projection} /> : <PlayerEncounter />
+  return dm ? <DmEncounter projection={projection} map={map} /> : <PlayerEncounter />
 }
 
 /** A Player opening one encounter (a live link or a past fight) gets its table view. */
@@ -213,7 +226,7 @@ function PlayerEncounter() {
 type DmView = 'table' | 'console'
 
 /** The DM opens the table view; the console is one switch away. */
-function DmEncounter({ projection }: { projection: ProjectionAction }) {
+function DmEncounter({ projection, map }: { projection: ProjectionAction; map: EncounterMapPart }) {
   const { encounterId } = useParams()
   const { campaignId } = useCombatViewer()
   const { query, data } = useCombatState(encounterId ?? null)
@@ -236,6 +249,7 @@ function DmEncounter({ projection }: { projection: ProjectionAction }) {
       encounterId={encounterId!}
       status={data.encounter.status}
       projection={projection}
+      map={map}
     />
   )
 }
@@ -249,10 +263,12 @@ function DmViews({
   encounterId,
   status,
   projection: Projection,
+  map: EncounterMap,
 }: {
   encounterId: string
   status: EncounterStatus
   projection: ProjectionAction
+  map: EncounterMapPart
 }) {
   const { t } = useTranslation()
   const { campaignId } = useCombatViewer()
@@ -266,6 +282,7 @@ function DmViews({
         : 'table',
   )
   const view: DmView = status === 'draft' ? 'console' : chosen
+  const [started, setStarted] = useState(0)
   const [opened, setOpened] = useState<ReadonlySet<DmView>>(() => new Set([view]))
   if (!opened.has(view)) setOpened(new Set([...opened, view]))
   const connected = useCombatRealtime(campaignId, true)
@@ -323,6 +340,13 @@ function DmViews({
           />
         )}
       </div>
+      {status !== 'ended' && (
+        <PartBoundary fallback={null}>
+          <Suspense fallback={null}>
+            <EncounterMap campaignId={campaignId} encounterId={encounterId} started={started} />
+          </Suspense>
+        </PartBoundary>
+      )}
       <div hidden={view !== 'table'}>
         {opened.has('table') &&
           (table.data?.encounter ? (
@@ -350,6 +374,7 @@ function DmViews({
             stale={full.stale}
             connected={connected}
             retry={full.retry}
+            onStarted={() => setStarted((n) => n + 1)}
           />
         )}
       </div>

@@ -82,12 +82,15 @@ function DmConsoleBody({
   stale,
   connected,
   retry,
+  onStarted,
 }: {
   campaignId: string
   state: CombatState
   stale: boolean
   connected: boolean
   retry: () => void
+  /** RYT-282: the DM started this fight here, so its map comes along. */
+  onStarted?: () => void
 }) {
   const { t } = useTranslation()
   const wide = usePageAtLeast(62)
@@ -220,6 +223,9 @@ function DmConsoleBody({
   const canApplyAmount = amount?.targets.every((target) =>
     combatants.some((c) => c.id === target.id && c.can_act),
   )
+  const begin = async (next: 'initiative' | 'active') => {
+    if (await run({ kind: 'status', encounterId: encounter.id, status: next })) onStarted?.()
+  }
   const closeEnd = () => {
     setConfirm(null)
     restoreFocus()
@@ -636,9 +642,7 @@ function DmConsoleBody({
             <Button
               leftSection={<DiceGlyph size={18} aria-hidden="true" />}
               disabled={pending || combatants.length === 0}
-              onClick={() =>
-                void run({ kind: 'status', encounterId: encounter.id, status: 'initiative' })
-              }
+              onClick={() => void begin('initiative')}
             >
               {t('combat.flow.askInitiative')}
             </Button>
@@ -646,9 +650,7 @@ function DmConsoleBody({
               variant="default"
               leftSection={<Play size={16} aria-hidden="true" />}
               disabled={pending || combatants.length === 0}
-              onClick={() =>
-                void run({ kind: 'status', encounterId: encounter.id, status: 'active' })
-              }
+              onClick={() => void begin('active')}
             >
               {t('combat.flow.startNow')}
             </Button>

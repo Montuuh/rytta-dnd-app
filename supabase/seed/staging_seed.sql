@@ -654,6 +654,9 @@ begin
     jsonb_build_object('id', '00000000-5eed-4000-8002-00000000000c', 'kind', 'event', 'x', 13, 'y', 7,
       'secret', jsonb_build_object('text', 'Opening the door reveals the chapel.',
         'actions', '{"reveal_room": "chapel", "sound": "gong"}'::jsonb))), gen_random_uuid());
+  -- The party stands in the cellar and sees it; what stands under the fog reaches nobody (RYT-280).
+  perform public.change_tabletop_fog(c_salt, scene_cellar,
+    '{"mode": "reveal", "shape": "room", "room": "cellar"}'::jsonb, gen_random_uuid());
   result := public.save_tabletop_scene(c_salt, null, jsonb_build_object('name', 'Mile Nine Crossing',
     'ground', 'grass', 'cols', 30, 'rows', 20, 'grid_visible', false, 'fog_enabled', false), null, gen_random_uuid());
   scene_crossing := (result ->> 'id')::uuid;

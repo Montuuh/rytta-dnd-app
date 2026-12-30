@@ -1,12 +1,11 @@
-import { PGlite } from '@electric-sql/pglite'
-import { readFileSync, readdirSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { randomUUID } from 'node:crypto'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { etlCommand, withExposureSql } from '../../scripts/lib/pre-etl.mts'
+import { afterAll, describe, expect, it } from 'vitest'
+import { following, migrate, migrated, standIns } from './migrated.ts'
 
 // RYT-134: the concentration marker in the sheet play state, written with the slots in one call.
 const migration = '20261203120000_sheet_concentration.sql'
-const db = new PGlite()
+const db = await migrated({ on: standIns({ users: 'short' }), preBefore: migration })
 type Json = Record<string, unknown>
 type Entry = {
   kind: string
@@ -174,33 +173,6 @@ async function table(schema: Schema) {
   return { s, c, other, dm, player, peer, outsider, otherDm, arin, bea }
 }
 
-beforeAll(async () => {
-  await db.exec(`create role anon; create role authenticated; create role service_role; create schema auth;
-    create table auth.users(id uuid primary key, email text, email_confirmed_at timestamptz, raw_user_meta_data jsonb default '{}');
-    create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
-    grant usage on schema auth to authenticated, anon; grant execute on function auth.uid() to authenticated, anon;
-    create publication supabase_realtime;
-    create schema storage;
-    create table storage.buckets(id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
-    create table storage.objects(id uuid default gen_random_uuid(), bucket_id text, name text, owner uuid, metadata jsonb);
-    alter table storage.objects enable row level security;
-    grant usage on schema storage to authenticated, anon;
-    grant select, insert, delete on storage.objects to authenticated;`)
-  const files = readdirSync('supabase/migrations')
-    .filter((f) => f.endsWith('.sql'))
-    .sort()
-  for (const file of files.filter((f) => f < migration))
-    await db.exec(readFileSync(`supabase/migrations/${file}`, 'utf8'))
-  // A PRE copied before this file receives the remapped DDL.
-  await db.exec(
-    withExposureSql(
-      etlCommand(['--apply']).query,
-      readFileSync('supabase/maintenance/expose-pre.sql', 'utf8'),
-    ),
-  )
-  for (const file of files.filter((f) => f >= migration))
-    await db.exec(readFileSync(`supabase/migrations/${file}`, 'utf8'))
-}, 120000)
 afterAll(() => db.close())
 
 describe('the concentration marker', () => {
@@ -791,24 +763,13 @@ describe('grants and the PRE mirror', () => {
 
   it('names what is missing when it cannot update PRE', async () => {
     // A database without PRE: production changes and a notice lists the missing PRE objects.
-    const bare = new PGlite()
+    const bare = await migrated({ on: standIns({ users: 'short' }), until: migration })
     const notices: string[] = []
     try {
-      await bare.exec(`create role anon; create role authenticated; create role service_role; create schema auth;
-        create table auth.users(id uuid primary key, email text, email_confirmed_at timestamptz, raw_user_meta_data jsonb default '{}');
-        create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
-        create publication supabase_realtime; create schema storage;
-        create table storage.buckets(id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
-        create table storage.objects(id uuid default gen_random_uuid(), bucket_id text, name text, owner uuid, metadata jsonb);`)
-      const files = readdirSync('supabase/migrations')
-        .filter((f) => f.endsWith('.sql'))
-        .sort()
-      for (const file of files)
-        await bare.exec(readFileSync(`supabase/migrations/${file}`, 'utf8'), {
-          onNotice: (n) => {
-            if (file === migration) notices.push(n.message ?? '')
-          },
-        })
+      await bare.exec(readFileSync(`supabase/migrations/${migration}`, 'utf8'), {
+        onNotice: (n) => notices.push(n.message ?? ''),
+      })
+      await migrate(bare, following(migration))
       expect(notices).toHaveLength(1)
       expect(notices[0]).toMatch(/^20261203120000: PRE not updated, missing /)
       expect(notices[0]).toContain('pre.character_vitals')

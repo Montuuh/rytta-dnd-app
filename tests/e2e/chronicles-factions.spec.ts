@@ -11,6 +11,7 @@ import { kindIds, mapServer, ownerStory } from './fixtures/chronicles-map.ts'
 const threads = `./campaign/${campaignId}/chronicles/threads`
 const pid = (id: string) => `70000000-0000-4000-8000-${id.padStart(12, '0')}`
 const partyId = '7a000000-0000-4000-8000-000000000001'
+const crewId = '7a000000-0000-4000-8000-000000000002'
 const at = '2026-12-17T21:00:00Z'
 const stamp = { updated_at: at, updated_by: null, revision: 1 }
 const ids = {
@@ -40,7 +41,17 @@ const spans: [string, number, number | null][] = [
 
 async function open(
   page: Page,
-  options: { language?: string; theme?: string; copies?: boolean; path?: string } = {},
+  options: {
+    language?: string
+    theme?: string
+    copies?: boolean
+    crew?: boolean
+    /** The episode the crew is joined at. */
+    crewFrom?: number
+    /** Three loose ends: one of the party's, one of the world's, one with nobody. */
+    plots?: boolean
+    path?: string
+  } = {},
 ) {
   await page.addInitScript(
     ({ language, theme }) => {
@@ -103,7 +114,21 @@ async function open(
   Object.assign(map.data, {
     zones: story.zones,
     positions: story.positions,
-    plots: [],
+    plots: options.plots
+      ? (
+          [
+            ['Falta pagar la posada', [ids.vakkrak, ids.evran]],
+            ['Quién manda en la corte', [ids.evran]],
+            ['Quién escribió la carta', []],
+          ] as const
+        ).map(([body, who], i) => ({
+          ...map.data.plots[0]!,
+          id: `7f000000-0000-4000-8000-00000000000${i + 1}`,
+          body,
+          people: [...who],
+          from_episode: 9,
+        }))
+      : [],
     stickies: [],
     threads: [
       ...kept,
@@ -140,6 +165,20 @@ async function open(
     dm_only: false,
     ...stamp,
   }))
+  // Two people of another zone in a faction that has no zone of its own.
+  if (options.crew) {
+    people.push({ ...people.at(-1)!, id: crewId, name: 'La corte' })
+    memberships.push(
+      ...[ids.evran, pid('75b2')].map((person_id, i) => ({
+        ...memberships[0]!,
+        id: `7c000000-0000-4000-8000-0000000000f${i}`,
+        person_id,
+        faction_id: crewId,
+        from_episode: options.crewFrom ?? 1,
+        until_episode: null,
+      })),
+    )
+  }
   const episodes = Array.from({ length: 10 }, (_, i) => ({
     id: `7d000000-0000-4000-8000-0000000000${String(i + 10)}`,
     number: i + 1,
@@ -279,10 +318,11 @@ test('RYT-239 folding the party leaves one node, merges its threads and is kept 
   await expect(person(page, 'Leovigildo')).toBeVisible()
   await capture(page, info.outputPath('factions-folded-es.png'))
   await page.reload()
-  await page
+  const card = page
     .locator('.thr-zone-card, .thr-ring-card')
     .filter({ has: page.locator('.thr-zone-card-name', { hasText: 'El grupo' }) })
-    .click()
+  await expect(card.or(banner(page))).toBeVisible()
+  if (await card.isVisible()) await card.click()
   await expect(banner(page).locator('.thr-faction')).toHaveAttribute('data-folded', 'true')
   await expect(page.getByRole('button', { name: 'Plegar El grupo' })).toHaveAttribute(
     'aria-pressed',
@@ -404,9 +444,16 @@ test('RYT-240 the phone list counts and lists the threads by El grupo', async ({
   await page.getByRole('button', { name: 'Más herramientas' }).click()
   await page.locator('.mantine-SegmentedControl-label', { hasText: 'Lista' }).click()
   await page.keyboard.press('Escape')
-  const row = page.locator('.thr-list-person', { hasText: 'Vakkrak' })
-  await row.locator('.thr-list-fold').click()
-  await expect(row.getByRole('button', { name: 'por El grupo' })).toHaveCount(3)
+  // H6 A: the party opens first; the faction reads its threads, and each member counts them.
+  const first = page.locator('.thr-list-part').first()
+  await expect(first.locator('.thr-list-fold')).toHaveAttribute('aria-expanded', 'true')
+  const faction = first.locator('.thr-list-person').first()
+  await expect(faction.getByRole('heading', { name: 'El grupo' })).toBeVisible()
+  await expect(faction.locator('.thr-lead-row')).toHaveCount(3)
+  const row = page
+    .locator('.thr-list-person')
+    .filter({ has: page.getByRole('heading', { name: 'Vakkrak' }) })
+  await expect(row.getByRole('button', { name: 'y 3 por El grupo' })).toBeVisible()
   await capture(page, info.outputPath('inherited-list-es.png'))
 })
 
@@ -486,16 +533,553 @@ for (const [width, height] of [
     const map = await box('.thr-frame')
     expect(map.height).toBeGreaterThanOrEqual(360)
     expect(map.y).toBeGreaterThanOrEqual(told.y + told.height)
-    expect(bar.y >= told.y + told.height || bar.y + bar.height <= told.y).toBe(true)
+    expect(bar.y).toBeGreaterThanOrEqual(told.y + told.height)
     // The toolbar is over the map or in a row of its own, never across the map's edge.
-    expect(bar.y >= map.y || bar.y + bar.height <= told.y).toBe(true)
-    // Once put away, the map takes the row the notice leaves.
+    expect(bar.y >= map.y || bar.y + bar.height <= map.y).toBe(true)
+    // Once put away, the map moves up by the row the notice leaves.
     await notice.getByRole('button', { name: 'Ahora no' }).click()
     await expect(notice).toBeHidden()
-    await expect.poll(async () => (await box('.thr-frame')).y).toBeLessThanOrEqual(told.y + 1)
+    await expect
+      .poll(async () => (await box('.thr-frame')).y)
+      .toBeLessThanOrEqual(map.y - told.height)
     expect((await box('.thr-frame')).height).toBeGreaterThanOrEqual(360)
   })
 }
+
+test('RYT-240 putting the notice away keeps the keyboard on the tools, and the list shows it in the same place', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1366, height: 768 })
+  await open(page, { copies: true })
+  const notice = page.locator('.thr-convert-notice')
+  const inMap = (await notice.boundingBox())!
+  const view = page.locator('.thr-toolbar .mantine-SegmentedControl-root')
+  const pressed = (await view.boundingBox())!
+  await page.locator('.thr-toolbar').getByText('Lista', { exact: true }).click()
+  await expect(page.locator('.thr-list-layout')).toBeVisible()
+  const inList = (await notice.boundingBox())!
+  expect(Math.abs(inList.y - inMap.y)).toBeLessThanOrEqual(1)
+  // The switch stays under the finger, give or take the map's own margin.
+  expect(Math.abs((await view.boundingBox())!.x - pressed.x)).toBeLessThanOrEqual(12)
+  // Layers and Rearrange change nothing in a list.
+  await page.getByRole('button', { name: 'Más herramientas' }).click()
+  const more = page.getByRole('dialog', { name: 'Más herramientas' })
+  await expect(more.getByRole('button', { name: /^Deshacer/ })).toBeVisible()
+  await expect(more.getByRole('button', { name: 'Reordenar' })).toHaveCount(0)
+  await expect(more.getByRole('checkbox')).toHaveCount(0)
+  await page.keyboard.press('Escape')
+  await notice.getByRole('button', { name: 'Ahora no' }).focus()
+  await page.keyboard.press('Enter')
+  await expect(notice).toBeHidden()
+  await expect(page.locator('.thr-toolbar button:not(:disabled)').first()).toBeFocused()
+})
+
+test('RYT-239 far away no banner covers the zone cards, and the search shows which zone holds them', async ({
+  page,
+}, info) => {
+  await page.setViewportSize({ width: 1366, height: 768 })
+  await open(page, { crew: true, path: `${threads}?focus=all` })
+  const cards = page.locator('.thr-zone-card')
+  await expect(cards.first()).toBeVisible()
+  await expect(page.locator('.react-flow__node-faction:visible')).toHaveCount(0)
+  // The threads of the party count between zones, though they end at its banner.
+  await page.getByRole('searchbox').fill('evran')
+  await expect(page.locator('.thr-zone:not([data-dimmed]) .thr-zone-card')).toHaveCount(1)
+  await capture(page, info.outputPath('far-search.png'))
+  // Up close the faction without a zone has its banner.
+  await page.getByRole('searchbox').press('Enter')
+  await expect(page.locator('.react-flow__node-faction[aria-label^="La corte,"]')).toBeVisible()
+})
+
+test('RYT-239 on the phone the ring shows the zone the search finds, clear of the search box', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await open(page)
+  await page.locator('.thr-frame').getByRole('button', { name: 'Encuadrar' }).click()
+  await expect(page.locator('.thr-ring-card').first()).toBeVisible()
+  await page
+    .locator('.thr-toolbar')
+    .getByRole('button', { name: /Buscar/ })
+    .click()
+  await page.locator('.thr-phone-search input').fill('evran')
+  const found = page.locator('.thr-ring-card:not([data-dimmed])')
+  await expect(found).toHaveCount(1)
+  await expect
+    .poll(async () => {
+      const box = (await page.locator('.thr-phone-search').boundingBox())!
+      return (await found.boundingBox())!.y - (box.y + box.height)
+    })
+    .toBeGreaterThanOrEqual(0)
+})
+
+test('RYT-240 on a tablet a name typed in the search reads beside its count, in the map and the list', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 820, height: 1180 })
+  await open(page, { path: `${threads}?focus=all` })
+  const field = page.locator('.thr-toolbar .thr-search input')
+  const room = () =>
+    field.evaluate((input: HTMLInputElement) => {
+      const style = getComputedStyle(input)
+      const ink = document.createElement('canvas').getContext('2d')!
+      ink.font = style.font
+      return (
+        input.clientWidth -
+        parseFloat(style.paddingLeft) -
+        parseFloat(style.paddingRight) -
+        ink.measureText(input.value).width
+      )
+    })
+  await field.fill('vakkrak')
+  await expect(page.locator('.thr-search-count')).toBeVisible()
+  expect(await room()).toBeGreaterThanOrEqual(0)
+  await page.locator('.thr-toolbar').getByText('Lista', { exact: true }).click()
+  await expect(page.locator('.thr-list-layout')).toBeVisible()
+  expect(await room()).toBeGreaterThanOrEqual(0)
+})
+
+// RYT-274, H1 A: one person in the middle, everyone tied to them around, by kind.
+const around = (page: Page) =>
+  page.getByRole('region', { name: /./ }).and(page.locator('.thr-around'))
+const onBoard = (page: Page) =>
+  page.evaluate(() => !!document.activeElement?.closest('.thr-frame, .thr-list, .thr-plots-groups'))
+const tie = (page: Page, name: string) =>
+  page.locator('.thr-tie').filter({ has: page.locator('.thr-tie-name', { hasText: name }) })
+
+for (const [language, theme] of [
+  ['es', 'default'],
+  ['en', 'parchment'],
+] as const)
+  test(`RYT-274 around one person stands everyone tied to them, with why (${language}, ${theme})`, async ({
+    page,
+  }, info) => {
+    const es = language === 'es'
+    await open(page, { language, theme, path: `${threads}?focus=${ids.vakkrak}` })
+    await expect(around(page).getByRole('heading', { level: 2, name: 'Vakkrak' })).toBeVisible()
+    // What comes through the faction is there too, and says so.
+    for (const name of ['Evran', 'Gobta', 'Conga'])
+      await expect(tie(page, name)).toContainText(es ? 'por El grupo' : 'by El grupo')
+    await expect(tie(page, 'Evran')).toContainText('Nos paga')
+    // Words are read at the page's own size, whatever the map's zoom was.
+    const size = await tie(page, 'Evran')
+      .locator('.thr-tie-name')
+      .evaluate((el) => parseFloat(getComputedStyle(el).fontSize))
+    expect(size).toBeGreaterThanOrEqual(15)
+    // On a wide page a line reaches each of them; down a phone each row carries its own.
+    const wide = !info.project.name.endsWith('mobile')
+    const rows = await page.locator('.thr-tie').count()
+    await expect(page.locator('.thr-around-lines g')).toHaveCount(rows)
+    if (wide) await expect(page.locator('.thr-around-lines')).toBeVisible()
+    else await expect(tie(page, 'Evran').locator('.thr-tie-mark')).toBeVisible()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+    await expectTouchTargets(page, '.thr-around button:visible')
+    const axe = await new AxeBuilder({ page })
+      .include('#main-content')
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
+      .analyze()
+    expect(axe.violations).toEqual([])
+    await capture(page, info.outputPath(`around-${language}-${theme}.png`))
+    // A tap puts someone else in the middle, and the keyboard goes with them.
+    await tie(page, 'Evran').locator('.thr-tie-who').focus()
+    await page.keyboard.press('Enter')
+    const name = around(page).getByRole('heading', { level: 2, name: 'Evran' })
+    await expect(name).toBeFocused()
+    await expect(page).toHaveURL(new RegExp(`focus=${ids.evran}`))
+    // The faction he pays, in the middle, lists its members.
+    await tie(page, 'El grupo').locator('.thr-tie-who').click()
+    await expect(
+      around(page).getByRole('heading', { name: es ? 'Miembros' : 'Members' }),
+    ).toBeVisible()
+    await expect(tie(page, 'Vakkrak')).toBeVisible()
+    await page.getByRole('button', { name: es ? 'Ver a todos' : 'Show everyone' }).click()
+    await expect(page).not.toHaveURL(/focus=/)
+    await expect(page.locator('.thr-frame')).toBeVisible()
+    // The keyboard comes back with the map.
+    await expect.poll(() => onBoard(page)).toBe(true)
+  })
+
+test('RYT-274 around one person, a thread opens beside them to be edited, and none covers a word', async ({
+  page,
+}, info) => {
+  test.skip(!info.project.name.endsWith('tablet'), 'A wide page')
+  await page.setViewportSize({ width: 1366, height: 768 })
+  await open(page, { path: `${threads}?focus=${ids.vakkrak}` })
+  await expect(page.locator('.thr-around-lines g').first()).toBeAttached()
+  // Every line ends at its own person's mark.
+  const gaps = await page.evaluate(() => {
+    const root = document.querySelector('.thr-around-room')!.getBoundingClientRect()
+    const marks = [...document.querySelectorAll('.thr-tie .chr-mono')].map((x) =>
+      x.getBoundingClientRect(),
+    )
+    return [
+      ...document.querySelectorAll<SVGPathElement>('.thr-around-lines g > path:first-child'),
+    ].map((path) => {
+      const end = path.getPointAtLength(path.getTotalLength())
+      return Math.min(
+        ...marks.map((m) =>
+          Math.hypot(
+            m.left + m.width / 2 - root.left - end.x,
+            m.top + m.height / 2 - root.top - end.y,
+          ),
+        ),
+      )
+    })
+  })
+  for (const gap of gaps) expect(gap).toBeLessThan(45)
+  const pencil = tie(page, 'Evran').getByRole('button', { name: /^Editar Evran/ })
+  await pencil.focus()
+  await page.keyboard.press('Enter')
+  await expect(page.locator('.thr-side')).toBeFocused()
+  await expect(page).toHaveURL(/open=thread/)
+  await page.keyboard.press('Escape')
+  await expect(pencil).toBeFocused()
+})
+
+test('RYT-274 the line of what the episode brought leaves only that in sight', async ({
+  page,
+}, info) => {
+  await open(page)
+  // Nothing begins at the last episode: no line. At the fifth, Evran and Conga reach the party.
+  await expect(page.locator('.thr-news')).toHaveCount(0)
+  for (let i = 0; i < 5; i++) await back(page).click()
+  const news = page.getByRole('group', { name: 'Nuevo en el 5' })
+  await expect(news).toBeVisible()
+  const threadsKey = news.getByRole('button', { name: '2 hilos' })
+  await threadsKey.click()
+  await expect(threadsKey).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.locator('.thr-person[data-dimmed]').first()).toBeAttached()
+  await capture(page, info.outputPath('news-es.png'))
+  await threadsKey.click()
+  await expect(page.locator('.thr-person[data-dimmed]')).toHaveCount(0)
+  // Far away, only the lines and the counts of what it brought, on the zones that have it.
+  await page.getByRole('button', { name: 'Encuadrar el mapa' }).click()
+  await expect(page.locator('.thr-frame')).toHaveAttribute('data-far', /.*/)
+  const lines = page.locator('.thr-bundle, .thr-ring-line')
+  await expect(lines.first()).toBeAttached()
+  const all = await lines.count()
+  const counts = page.locator('.thr-zone-card-counts, .thr-ring-card .thr-zone-card-counts')
+  await expect(counts.getByText(/personas?$/).first()).toBeVisible()
+  await threadsKey.click()
+  await expect(counts.getByText(/personas?$/)).toHaveCount(0)
+  expect(await lines.count()).toBeLessThanOrEqual(all)
+  await expect(
+    page
+      .locator('.thr-zone-card-counts')
+      .getByText(/hilos?$/)
+      .first(),
+  ).toBeVisible()
+  // A search asks for something else: the part is released, in the map as in the list.
+  if (!info.project.name.endsWith('mobile')) {
+    await page.getByRole('searchbox', { name: 'Buscar a alguien en el mapa' }).fill('vakkrak')
+    await expect(threadsKey).toHaveAttribute('aria-pressed', 'false')
+    await page.getByRole('searchbox', { name: 'Buscar a alguien en el mapa' }).fill('')
+  } else await threadsKey.click()
+  // Another episode starts with everything in sight.
+  await threadsKey.click()
+  await back(page).click()
+  await expect(page.locator('.thr-person[data-dimmed]')).toHaveCount(0)
+})
+
+test('RYT-274 loose ends stand by whom they touch, are searched and settled with Undo', async ({
+  page,
+}, info) => {
+  const map = await open(page, { plots: true })
+  await page.getByRole('button', { name: 'Cabos sueltos (3)' }).click()
+  const list = page.locator('.thr-plots-groups')
+  await expect(list.getByRole('heading')).toHaveText(['Del grupo1', 'Del mundo1', 'Sin nadie1'])
+  const mine = list.getByRole('listitem').filter({ hasText: 'Falta pagar la posada' })
+  await expect(mine).toContainText('Vakkrak')
+  await expectTouchTargets(page, '.thr-plots-groups button:visible')
+  await capture(page, info.outputPath('loose-ends-es.png'))
+  // The search reads the words and the names.
+  const search = list.getByRole('searchbox', { name: 'Buscar en los cabos sueltos' })
+  await search.fill('vakkrak')
+  await expect(list.getByRole('listitem')).toHaveCount(1)
+  await search.fill('')
+  await mine.getByRole('button', { name: 'Resuelto' }).focus()
+  await page.keyboard.press('Enter')
+  await expect
+    .poll(() => map.calls.find((c) => c.method === 'save_chronicle_plot')?.body)
+    .toMatchObject({ payload: { closed_episode: 10 } })
+  await expect(list.getByRole('heading', { name: /^Resueltos/ })).toBeVisible()
+  // The keyboard goes to the next one still open.
+  await expect(list.getByRole('button', { name: 'Resuelto' }).first()).toBeFocused()
+  await page
+    .locator('.mantine-Notifications-root')
+    .getByRole('button', { name: 'Deshacer', exact: true })
+    .click()
+  await expect(list.getByRole('heading', { name: /^Resueltos/ })).toHaveCount(0)
+  // The keyboard goes back to its row.
+  await expect.poll(() => onBoard(page)).toBe(true)
+})
+
+test('RYT-274 the map comes back as it was left, from a person and from the list', async ({
+  page,
+}, info) => {
+  await open(page)
+  const view = () =>
+    page
+      .locator('.react-flow__viewport')
+      .evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).toFloat32Array().join())
+  await page.waitForTimeout(500)
+  const was = await view()
+  const same = () => expect.poll(view).toBe(was)
+  await page.getByRole('button', { name: 'Centrarse en El grupo' }).click()
+  await page.getByRole('button', { name: 'Ver a todos' }).click()
+  await same()
+  await page.getByRole('button', { name: 'Centrarse en El grupo' }).click()
+  await expect(page.locator('.thr-around-name')).toBeFocused()
+  await page.goBack()
+  await same()
+  await expect.poll(() => onBoard(page)).toBe(true)
+  if (info.project.name.endsWith('mobile')) return
+  await page.locator('.thr-toolbar').getByText('Lista', { exact: true }).click()
+  await expect(page.locator('.thr-list')).toBeVisible()
+  await page.locator('.thr-toolbar').getByText('Mapa', { exact: true }).click()
+  await same()
+})
+
+test('RYT-274 names in the list never break inside a word at 150% text', async ({ page }) => {
+  await open(page, { path: `${threads}?focus=all` })
+  if ((page.viewportSize()?.width ?? 0) < 768) {
+    await page.getByRole('button', { name: 'Más herramientas' }).click()
+    await page.getByRole('dialog').getByText('Lista', { exact: true }).click()
+    await page.keyboard.press('Escape')
+  } else await page.locator('.thr-toolbar').getByText('Lista', { exact: true }).click()
+  await page.evaluate(() => (document.documentElement.style.fontSize = '150%'))
+  for (const part of await page.locator('.thr-list-fold[aria-expanded="false"]').all())
+    await part.click()
+  const broken = await page.locator('.thr-list-open').evaluateAll((names) =>
+    names.flatMap((name) => {
+      const text = [...name.childNodes].find((node) => node.nodeType === 3)
+      if (!text) return []
+      return [...text.textContent!.matchAll(/[^\s-]+/g)].flatMap((word) => {
+        const range = document.createRange()
+        range.setStart(text, word.index)
+        range.setEnd(text, word.index + word[0].length)
+        return new Set([...range.getClientRects()].map((box) => Math.round(box.top))).size > 1
+          ? [word[0]]
+          : []
+      })
+    }),
+  )
+  expect(broken).toEqual([])
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+})
+
+test('RYT-274 a map placed by something else offers to rearrange by faction, with Undo', async ({
+  page,
+}) => {
+  const map = await open(page, { crew: true })
+  const notice = page.locator('.thr-convert-notice')
+  await expect(notice).toHaveText(/Las facciones se cruzan en el mapa/)
+  await notice.getByRole('button', { name: 'Reordenar' }).click()
+  await expect
+    .poll(() => map.calls.filter((c) => c.method === 'arrange_chronicle_map').length)
+    .toBe(1)
+  // Nobody stands in a frame that is not theirs any more.
+  await expect(notice).toHaveCount(0)
+  const sent = map.calls.find((c) => c.method === 'arrange_chronicle_map')!.body
+  expect((sent.payload as Record<string, unknown>).zones).toBeUndefined()
+  await page
+    .locator('.mantine-Notifications-root')
+    .getByRole('button', { name: 'Deshacer', exact: true })
+    .click()
+  await expect(notice).toBeVisible()
+  // Put away, it stays away.
+  await notice.getByRole('button', { name: 'Ahora no' }).click()
+  await expect(notice).toHaveCount(0)
+  await page.reload()
+  await expect(page.locator('.thr-frame')).toBeVisible()
+  await expect(notice).toHaveCount(0)
+})
+
+test('RYT-274 each frame goes around its own people, and from afar whoever has none is one card', async ({
+  page,
+}, info) => {
+  await open(page, { crew: true })
+  await page.locator('.thr-convert-notice').getByRole('button', { name: 'Reordenar' }).click()
+  await expect(page.locator('.thr-convert-notice')).toHaveCount(0)
+  await page.locator('.mantine-Notifications-root').getByRole('button', { name: 'Cerrar' }).click()
+  await page.getByRole('button', { name: 'Encuadrar el mapa' }).click()
+  const card = (name: string) =>
+    page
+      .locator(
+        info.project.name.endsWith('mobile')
+          ? '.thr-ring-card'
+          : '.react-flow__node-zone .thr-zone-card',
+      )
+      .filter({ has: page.locator('.thr-zone-card-name', { hasText: name }) })
+  for (const name of ['El grupo', 'La corte', 'Sin facción']) await expect(card(name)).toBeVisible()
+  await expect(card('La corte')).toContainText('2 personas')
+  await capture(page, info.outputPath('factions-far-es.png'))
+  // Going into one, its people stand inside its frame.
+  await card('La corte').click()
+  await expect(page.locator('.thr-frame')).not.toHaveAttribute('data-far', /.*/)
+  await expect(person(page, 'Evran')).toBeVisible()
+  const inside = await person(page, 'Evran').evaluate((node) => {
+    const mark = node.querySelector('.thr-person-mark')!.getBoundingClientRect()
+    return [...document.querySelectorAll('.react-flow__node-zone .thr-zone')].filter((frame) => {
+      const box = frame.getBoundingClientRect()
+      return (
+        box.left < mark.left &&
+        mark.right < box.right &&
+        box.top < mark.top &&
+        mark.bottom < box.bottom
+      )
+    }).length
+  })
+  expect(inside).toBe(1)
+  // Nobody's card reads in the list, where it opens.
+  await page.getByRole('button', { name: 'Encuadrar el mapa' }).click()
+  await card('Sin facción').click()
+  const part = page.getByRole('button', { name: /^Sin facción \d+ personas$/ })
+  await expect(part).toHaveAttribute('aria-expanded', 'true')
+  // In sight, with the keyboard on it.
+  await expect(part).toBeFocused()
+  await expect(part).toBeInViewport({ ratio: 1 })
+})
+
+test('RYT-274 with the notice of repeated threads put away, the offer to rearrange takes its place', async ({
+  page,
+}) => {
+  await open(page, { crew: true, copies: true })
+  const notice = page.locator('.thr-convert-notice')
+  await expect(notice).toHaveCount(1)
+  await expect(notice).toContainText('se repiten')
+  await notice.getByRole('button', { name: 'Ahora no' }).click()
+  await expect(notice).toContainText('Las facciones se cruzan en el mapa')
+})
+
+test('RYT-274 a faction picked with the keyboard takes its people along, in one step', async ({
+  page,
+}, info) => {
+  test.skip(info.project.name.endsWith('mobile'), 'A keyboard')
+  const map = await open(page)
+  const flag = banner(page)
+  await expect(flag).toBeVisible()
+  // Arrows walk from node to node until the banner has the keyboard.
+  await page.locator('.react-flow__node[tabindex="0"]').first().focus()
+  const there = () => flag.evaluate((node) => node === document.activeElement)
+  for (const key of ['ArrowUp', 'ArrowLeft', 'ArrowUp', 'ArrowRight', 'ArrowUp', 'ArrowDown'])
+    for (let i = 0; i < 6 && !(await there()); i++) {
+      await page.keyboard.press(key)
+      await page.waitForTimeout(60)
+    }
+  expect(await there()).toBe(true)
+  await page.keyboard.press('Space')
+  await expect(flag).toHaveClass(/selected/)
+  const start = (() => {
+    const spot = map.data.positions.find((p) => p.person_id === ids.vakkrak)!
+    return [Math.round(Number(spot.x)), Math.round(Number(spot.y))].join()
+  })()
+  const before = (await person(page, 'Vakkrak').boundingBox())!
+  for (let i = 0; i < 3; i++) await page.keyboard.press('Shift+ArrowDown')
+  await expect
+    .poll(async () => (await person(page, 'Vakkrak').boundingBox())!.y - before.y)
+    .toBeGreaterThan(5)
+  await expect
+    .poll(() => map.calls.filter((c) => c.method === 'arrange_chronicle_map').length)
+    .toBeGreaterThan(0)
+  const sent = map.calls.find((c) => c.method === 'arrange_chronicle_map')!.body.payload as {
+    people: { person_id: string }[]
+  }
+  expect(sent.people.map((p) => p.person_id)).toContain(ids.vakkrak)
+  // Presses that follow each other are one move.
+  const moves = () => map.calls.filter((c) => c.method === 'arrange_chronicle_map').length
+  await page.waitForTimeout(700)
+  expect(moves()).toBe(1)
+  // A second move, and Undo takes back both, one after the other.
+  const at = () => {
+    const spot = map.data.positions.find((p) => p.person_id === ids.vakkrak)!
+    return [Math.round(Number(spot.x)), Math.round(Number(spot.y))].join()
+  }
+  const once = at()
+  await page.keyboard.press('Shift+ArrowRight')
+  await expect.poll(moves).toBe(2)
+  const twice = at()
+  expect(twice).not.toBe(once)
+  await page.keyboard.press('Control+z')
+  await expect.poll(at).toBe(once)
+  await page.waitForTimeout(300)
+  await page.keyboard.press('Control+z')
+  await expect.poll(at).toBe(start)
+  await page.waitForTimeout(300)
+  await page.keyboard.press('Control+Shift+z')
+  await expect.poll(at).toBe(once)
+  // Anything else pressed straight after an arrow saves the move first.
+  const saved = moves()
+  await flag.focus()
+  await expect(flag).toHaveClass(/selected/)
+  await page.keyboard.press('Shift+ArrowLeft')
+  await page.keyboard.press('Escape')
+  await expect.poll(moves).toBe(saved + 1)
+  expect(at()).not.toBe(once)
+})
+
+test('RYT-274 rearranged at an early episode, the frames stay apart in the later ones', async ({
+  page,
+}) => {
+  await open(page, { crew: true, crewFrom: 8 })
+  for (let i = 0; i < 5; i++) await back(page).click()
+  await page.getByRole('button', { name: 'Más herramientas' }).click()
+  await page
+    .getByRole('dialog', { name: 'Más herramientas' })
+    .getByRole('button', { name: 'Reordenar', exact: true })
+    .click()
+  await expect(page.getByText('Mapa reordenado.')).toBeVisible()
+  for (let i = 0; i < 5; i++) {
+    await page.getByRole('button', { name: 'Episodio siguiente' }).click()
+    await expect(page.locator('.thr-convert-notice')).toHaveCount(0)
+  }
+})
+
+test('RYT-274 Add offers a faction where it offered a zone', async ({ page }) => {
+  await open(page)
+  await page.locator('.thr-add').click()
+  await expect(page.getByRole('menuitem', { name: 'Zona' })).toHaveCount(0)
+  await page.getByRole('menuitem', { name: 'Facción', exact: true }).click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.getByRole('radio', { name: 'Facción' })).toBeChecked()
+  // It lands clear of every frame.
+  const map = page.waitForRequest(/move_chronicle_people/)
+  const frames = await page.locator('.react-flow__node-zone').evaluateAll((all) =>
+    all.map((node) => {
+      const at = new DOMMatrix(getComputedStyle(node).transform)
+      const box = node as HTMLElement
+      return { x: at.e, y: at.f, width: box.offsetWidth, height: box.offsetHeight }
+    }),
+  )
+  expect(frames.length).toBeGreaterThan(0)
+  await dialog.getByRole('textbox', { name: 'Nombre' }).fill('Los del faro')
+  await dialog.getByRole('button', { name: /^Crear|^Añadir/ }).click()
+  const sent = (await map).postDataJSON() as { payload: { x: number; y: number }[] }
+  const at = sent.payload[0]!
+  for (const box of frames)
+    expect(
+      at.x < box.x + box.width &&
+        box.x < at.x + 264 &&
+        at.y < box.y + box.height &&
+        box.y < at.y + 150,
+    ).toBe(false)
+})
+
+test('RYT-274 one tap from the map stands the party, or one’s own character', async ({ page }) => {
+  await open(page)
+  await page.getByRole('button', { name: 'Centrarse en El grupo' }).click()
+  await expect(around(page).getByRole('heading', { level: 2, name: 'El grupo' })).toBeVisible()
+  await expect(page.locator('.thr-around-name')).toBeFocused()
+  // Around them, the way to them has nothing to offer.
+  await expect(page.getByRole('button', { name: 'Centrarse en El grupo' })).toHaveCount(0)
+  // Back goes by the people visited, then to the map.
+  await tie(page, 'Vakkrak').locator('.thr-tie-who').click()
+  await expect(around(page).getByRole('heading', { level: 2, name: 'Vakkrak' })).toBeVisible()
+  await page.goBack()
+  await expect(around(page).getByRole('heading', { level: 2, name: 'El grupo' })).toBeVisible()
+  await page.goBack()
+  await expect(page.locator('.thr-frame')).toBeVisible()
+})
 
 test('RYT-240 Reparto lists factions apart and groups people by faction at the episode', async ({
   page,
@@ -615,9 +1199,10 @@ test('RYT-240 on the phone map, Escape in the member dialog keeps the faction sh
   await page.getByRole('button', { name: 'Más herramientas' }).click()
   await page.locator('.mantine-SegmentedControl-label', { hasText: 'Lista' }).click()
   await page.keyboard.press('Escape')
-  const row = page.locator('.thr-list-person', { hasText: 'Vakkrak' })
-  await row.locator('.thr-list-fold').click()
-  await row.getByRole('button', { name: 'por El grupo' }).first().click()
+  const row = page
+    .locator('.thr-list-person')
+    .filter({ has: page.getByRole('heading', { name: 'Vakkrak' }) })
+  await row.getByRole('button', { name: 'y 3 por El grupo' }).click()
   const card = page.getByRole('article', { name: 'El grupo' })
   await expect(card).toBeVisible()
   const add = card.getByRole('button', { name: 'Añadir miembro' })
@@ -646,7 +1231,7 @@ test('RYT-240 on the phone map view, Escape in the member dialog keeps the facti
 }, info) => {
   test.skip(!info.project.name.endsWith('mobile'), 'The phone sheet')
   await open(page, { path: `${threads}?focus=${ids.vakkrak}` })
-  await person(page, 'Vakkrak').click()
+  await page.locator('.thr-around-name').getByRole('button', { name: 'Vakkrak' }).click()
   const vakkrak = page.getByRole('article', { name: 'Vakkrak' })
   await expect(vakkrak).toBeVisible()
   await vakkrak.getByRole('button', { name: 'por El grupo' }).first().click()

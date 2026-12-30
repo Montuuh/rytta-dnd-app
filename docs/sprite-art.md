@@ -1,7 +1,7 @@
 # Generated sprite art for painted maps
 
 RYT-066. Rytta's painted props were drawn in code (`src/features/tabletop/ui/sprites.ts`, RYT-064). The
-author now paints them with ChatGPT image generation, by hand: Rytta cuts each picture, fits it to its
+art is now painted with image generation (ChatGPT, and Gemini since RYT-284): Rytta cuts each picture, fits it to its
 squares and keeps the drawn sprite as the fallback. The ink look keeps its line art and prints props
 that only have a picture in sepia. RYT-068 imported all 211 pictures of the [catalogue](#catalogue):
 91 props (439 pictures), 50 floors, 16 walls, 20 decal sheets and 17 effects
@@ -32,7 +32,8 @@ Priority 1 is what generated maps use today, 2 adds variety (floors, walls, effe
 that Rytta adds to its library and generators when they are imported. Within a priority the rows are
 interleaved so floors and walls arrive early enough to try them on maps.
 
-`python scripts/sprites/import_sheets.py` imports every picture saved at its path and marks it
+The queue's import cuts only the approved sheets (`--only=<file>,<file>`) and leaves every other picture as
+it is. `python scripts/sprites/import_sheets.py` alone imports every picture saved at its path and marks it
 imported in the catalogue (`--props` or `--art` for one half, `--inspect` to only report). Props on a
 sheet are found by the layout's position (a 2 × 2 grid, a row of 4 or 3); shapes painted close
 together are counted again unjoined, or cut by their share of the sheet. A sheet that came without
@@ -44,15 +45,19 @@ git (`art/sprites/source/*/` is ignored); the shipped WebPs and the catalogue ar
 
 ## Rules
 
-- **Who generates:** the author, by hand in the ChatGPT app. ChatGPT Plus does not include the API,
-  which is billed separately, and OpenAI's terms forbid scripting the ChatGPT website. Nothing here
-  automates ChatGPT.
+- **Who generates:** the pictures are painted in the author's own ChatGPT or Gemini account
+  ([image queue](art-queue.md)). No image API is used, and nothing in this repository drives either website.
 - **Licence:** OpenAI's Terms of Use give the user ownership of the output, commercial use included.
   Purely generated pictures may not be protected by copyright, so others could reuse them. That is
   acceptable for props.
 - **No borrowed style:** prompts never name an artist, studio, asset pack or product (Forgotten
   Adventures, Czepeku, Dungeon Alchemist, D&D Sync…). Never upload third-party art as a reference;
   only sheets made for Rytta.
+- **Doors:** the board draws a map's doors with the painted leaf of its theme (`doorLeafOf` in
+  `src/features/tabletop/ui/materials.ts`, `public/tabletop/doors`). A leaf lies flat with its hinge at the
+  left; the board turns the same picture to open it.
+- **Wall lights:** the painter hangs `public/tabletop/lights` (the lit and the blue torch of `props/torch-1.png`,
+  without their halo) on the walls of dungeons and crypts, and tints the blue one to the light of the theme.
 - **Provenance:** ChatGPT writes a C2PA manifest into each downloaded PNG (software agent ChatGPT,
   `gpt-image`, trained algorithmic media). The sources under `art/sprites/source/` keep it; the WebPs
   Rytta ships are edited derivatives without metadata. Every imported sheet is in the
@@ -211,9 +216,15 @@ manifest in each source keeps its date and model. The pictures of RYT-068 were s
 between 2026-11-06 and 2026-11-08 (ChatGPT, `gpt-image`). The 35 sheets of the 2026-11-08 audit and the
 four last sheets replaced or completed them on 2026-11-08.
 
+RYT-284, 2026-12-29, Google Gemini (Nano Banana 3), `art/queue/requests.json` IMG-744 to IMG-753: two sheets
+of door leaves, and new sheets of braziers, wall torches, levers, idols, thrones, archery targets, tents and
+magic circles. They replace the sheets drawn from the front or too small, and the neon circles. Each source
+PNG names Gemini and the SHA-256 of its download.
+
 ## Credits
 
-The pictures under `public/tabletop/props/`, `public/tabletop/textures/` and
-`public/tabletop/decals/` were made by the Rytta author with ChatGPT image generation (OpenAI,
-`gpt-image`), from the prompts of this guide and of the catalogue, and edited by
-`scripts/sprites/import_sheets.py`. Under OpenAI's Terms of Use the output belongs to the author.
+The pictures under `public/tabletop/props/`, `public/tabletop/doors/`, `public/tabletop/lights/`,
+`public/tabletop/textures/` and `public/tabletop/decals/` were made by the Rytta author with ChatGPT image generation (OpenAI,
+`gpt-image`) and, for the sheets of RYT-284, with Google Gemini, from the prompts of this guide and of the catalogue, and edited by
+`scripts/sprites/import_sheets.py`. Under OpenAI's Terms of Use the output
+belongs to the author; Google's Terms of Service claim no ownership of what Gemini generates.

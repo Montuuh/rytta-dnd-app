@@ -42,8 +42,10 @@ export function LiveAuthProvider({ children }: PropsWithChildren) {
   useEffect(() => {
     setWeightUnitOwner(userId)
     setDistanceUnitOwner(userId)
-    identityChanged(userId)
     followPushDevice(userId)
   }, [userId])
+  // RYT-276: until the session is known nobody is signed in or out, and nothing is said to be of nobody.
+  const known = state.status !== 'loading' || userId !== null
+  useEffect(() => identityChanged(known ? userId : undefined), [known, userId])
   return <AuthContext.Provider value={{ state, controller }}>{children}</AuthContext.Provider>
 }

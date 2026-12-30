@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { queryOptions, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '@/features/auth'
+import { combatScope } from '@/features/combat'
 import {
   changeTabletop,
   loadLibrary,
@@ -144,9 +145,15 @@ export function useTabletopAction(campaignId: string) {
     onError: (_error, _action, context) => {
       for (const [key, view] of context?.previous ?? []) cache.setQueryData(key, view)
     },
-    onSettled: async () => {
+    onSettled: async (_result, _error, action) => {
       if (!current() || !userId) return
       await cache.invalidateQueries({ queryKey: tabletopScope(userId, campaignId) })
+      // RYT-280: hidden is one state for the map and the fight.
+      if (
+        action.kind === 'fireEvent' ||
+        (action.kind === 'putItems' && action.items.some((item) => 'hidden' in item))
+      )
+        await cache.invalidateQueries({ queryKey: combatScope(userId, campaignId) })
     },
   })
 }

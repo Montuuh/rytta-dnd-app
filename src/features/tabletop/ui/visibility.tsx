@@ -72,6 +72,7 @@ export function LightFields({
 }) {
   const { t } = useTranslation()
   const { dial, unitName } = useDistanceDial()
+  const { format } = useDistanceFormat()
   const radius = lightRadius(item)
   const save = (data: Record<string, unknown>) =>
     onPatch({ id: item.id, data: { ...item.data, ...data } })
@@ -96,7 +97,11 @@ export function LightFields({
           {mapEffects.map((effect) => (
             <Checkbox
               key={effect}
-              label={t(`tabletop.visibility.${effect}`)}
+              label={
+                effect === 'reveal'
+                  ? t('tabletop.visibility.reveal', { distance: format(revealFeet) })
+                  : t(`tabletop.visibility.${effect}`)
+              }
               checked={item.data.map_actions?.includes(effect) ?? false}
               onChange={(e) =>
                 save({

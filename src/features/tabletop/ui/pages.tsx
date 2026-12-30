@@ -4,7 +4,7 @@ import { Button, Drawer, Switch } from '@mantine/core'
 import { useMediaQuery } from '@mantine/hooks'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { Navigate, useParams } from 'react-router'
+import { Navigate, useParams, useSearchParams } from 'react-router'
 import { LocateFixed, Maximize, Minus, Plus } from 'lucide-react'
 import { useAuth } from '@/features/auth'
 import { useCampaign, useIsRealDm } from '@/features/campaigns'
@@ -18,7 +18,7 @@ import {
 import { PageHead } from '@/shared/ui/page-head'
 import { Drawer as BackDrawer } from '@/shared/ui/overlays'
 import { useBackToClose } from '@/shared/ui/use-back-to-close'
-import { tabletopQuery, useTabletopRealtime } from '../api'
+import { scenesQuery, tabletopQuery, useTabletopRealtime } from '../api'
 import { cellCenter, clamp, measurePath, type Point } from '../domain/geometry'
 import { tabletopPollMs } from '../domain/model'
 import {
@@ -64,9 +64,32 @@ function HiddenTabletop() {
 /** /tabletop: the DM's scene library, or the Player's read-only view of the scene on the table. */
 export function TabletopPage() {
   const campaign = useCampaign()
-  if (campaign.role === 'dm') return <TabletopLibrary campaignId={campaign.id} />
+  if (campaign.role === 'dm') return <DmTabletop campaignId={campaign.id} />
   if (!(campaign.player_modules ?? []).includes('tabletop')) return <HiddenTabletop />
   return <PlayerTabletop campaignId={campaign.id} />
+}
+
+/**
+ * RYT-281: with a scene on the table the DM comes for that map, not for the list: it opens, as it was left.
+ * `?scenes` asks for the list (the way back from a map). Without an answer, the list says so itself.
+ */
+function DmTabletop({ campaignId }: { campaignId: string }) {
+  const { state } = useAuth()
+  const [params] = useSearchParams()
+  const [asked] = useState(() => params.has('scenes'))
+  const scenes = useQuery({ ...scenesQuery(state.user!.id, campaignId), enabled: !asked })
+  // Decided once, on arrival: a scene put on the table from the list leaves the DM where they are.
+  const [settled, setSettled] = useState(asked)
+  const live = scenes.data?.live.scene_id
+  if (!settled && (scenes.isError || (scenes.data && !live))) setSettled(true)
+  if (settled) return <TabletopLibrary campaignId={campaignId} />
+  if (live) return <Navigate to={live} relative="path" replace />
+  return <TabletopLoading />
+}
+
+function TabletopLoading() {
+  const { t } = useTranslation()
+  return <p className="tt-state">{t('tabletop.loading')}</p>
 }
 
 /** /tabletop/:sceneId: the DM editor. Players go back to the table view. */
@@ -325,6 +348,7 @@ function PlayerTabletop({ campaignId }: { campaignId: string }) {
         style={
           {
             transform: `translate(${board.view.x}px, ${board.view.y}px) scale(${board.view.z})`,
+            '--tt-lock-z': board.view.z,
             // Labels keep their size on screen: the phone map multiplies them by the inverse zoom.
             ...(phone && { '--tt-z': board.view.z, '--tt-label-k': scale }),
           } as CSSProperties

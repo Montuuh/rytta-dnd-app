@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 import {
   orbitLayout,
   partyZoneId,
-  zoneForArrange,
   type Box,
   type OrbitInput,
   type OrbitPerson,
@@ -321,24 +320,5 @@ describe('partyZoneId', () => {
     ).toBe('y')
     expect(partyZoneId(none, [])).toBeNull()
     expect(partyZoneId([], [])).toBeNull()
-  })
-})
-
-describe('zoneForArrange', () => {
-  const zones = [
-    { id: 'big', name: 'Orvannis', x: 0, y: 0, width: 1000, height: 1000 },
-    { id: 'small', name: 'El Puerto', x: 100, y: 100, width: 200, height: 200 },
-  ]
-  it('prefers the zone the mark stands in, the smallest one', () => {
-    expect(zoneForArrange({ x: 150, y: 150 }, 'Orvannis', zones)).toBe('small')
-    expect(zoneForArrange({ x: 800, y: 800 }, 'El puerto', zones)).toBe('big')
-  })
-  it('falls back to the place name, accents and case ignored', () => {
-    expect(zoneForArrange({ x: 5000, y: 5000 }, ' ORVÁNNIS ', zones)).toBe('big')
-    expect(zoneForArrange(null, 'el puerto', zones)).toBe('small')
-  })
-  it('is null when nothing matches', () => {
-    expect(zoneForArrange(null, '', zones)).toBeNull()
-    expect(zoneForArrange(null, 'Nowhere', zones)).toBeNull()
   })
 })

@@ -42,11 +42,14 @@ export function RunnerError({
   error,
   trigger = null,
   onClose,
+  outside,
 }: {
   error: CombatErrorCode | null
   /** The control that started the failed action. */
   trigger?: HTMLElement | null
   onClose: () => void
+  /** How the screen says it when no dialog is open; by default it floats over the page. */
+  outside?: ReactNode
 }) {
   const { t } = useTranslation()
   // Resolved once per error: the dialog that was open when the write failed.
@@ -70,6 +73,7 @@ export function RunnerError({
         <div className={`combat-inline-error${sticky ? ' is-sticky' : ''}`}>{alert}</div>
       </Portal>
     )
+  if (outside !== undefined) return outside
   return (
     <Portal>
       <FloatingError onClose={onClose}>{alert}</FloatingError>

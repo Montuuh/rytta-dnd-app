@@ -22,6 +22,7 @@ import {
   type RoomRole,
   type RoomUse,
 } from './core'
+import { isFlat } from '../props'
 
 // RYT-063 dungeon and crypt. Rooms by size (a few large, mostly ordinary, some small), packed
 // close; a spanning tree of passages plus loops that join distant parts (map-doctrine.md, "loops");
@@ -39,8 +40,18 @@ interface Room {
   w: number
   h: number
   shape: Shape
+  /** RYT-283: a corner the room does not have (an L): never half a side, so its walls keep their middle. */
+  notch?: Notch
+  /** The four corner squares are rock (a large room with cut corners). */
+  clipped?: boolean
   theme: Theme
   role?: RoomRole
+}
+interface Notch {
+  east: boolean
+  south: boolean
+  w: number
+  h: number
 }
 /** 0 north, 1 east, 2 south, 3 west: the room wall a doorway opens in. */
 type Side = 0 | 1 | 2 | 3
@@ -100,6 +111,14 @@ interface Doorway {
 
 const inRoom = (r: Room, i: number, j: number) => {
   if (i < r.x || j < r.y || i >= r.x + r.w || j >= r.y + r.h) return false
+  if (r.clipped && (i === r.x || i === r.x + r.w - 1) && (j === r.y || j === r.y + r.h - 1))
+    return false
+  if (r.notch) {
+    const { east, south, w, h } = r.notch
+    const across = east ? i >= r.x + r.w - w : i < r.x + w
+    const down = south ? j >= r.y + r.h - h : j < r.y + h
+    if (across && down) return false
+  }
   if (r.shape !== 'round') return true
   const cx = r.x + r.w / 2
   const cy = r.y + r.h / 2
@@ -114,10 +133,10 @@ function placeRooms(options: GeneratorOptions, random: Rng, crypt: boolean, wide
   const { cols, rows } = options
   const factor = densityFactor[options.density]
   const area = cols * rows
-  const target = clamp(Math.round((area / (crypt ? 78 : 96)) * factor), 4, 34)
+  const target = clamp(Math.round((area / (crypt ? 66 : 74)) * factor), 4, 38)
   const maxW = Math.max(3, Math.min(11, Math.floor(cols / 3)))
   const maxH = Math.max(3, Math.min(9, Math.floor(rows / 3)))
-  const big = target >= 6 ? (area >= 1400 ? 2 : 1) : 0
+  const big = target >= 6 ? (area >= 1000 ? 2 : 1) : 0
   const small = Math.round(target * (crypt ? 0.35 : 0.25))
   const wishes: { w: number; h: number; shape: Shape }[] = []
   const round = (w: number, h: number) => {
@@ -146,15 +165,33 @@ function placeRooms(options: GeneratorOptions, random: Rng, crypt: boolean, wide
       h: random.int(3, Math.min(4, maxH)),
       shape: 'rect',
     })
+  /** Some rooms are an L and some large ones have cut corners: not every wall is a plain rectangle. */
+  const corners = (wish: {
+    w: number
+    h: number
+    shape: Shape
+  }): Pick<Room, 'notch' | 'clipped'> => {
+    if (wide || wish.shape === 'round' || Math.min(wish.w, wish.h) < 5) return {}
+    if (wish.shape === 'hall') return random.chance(0.35) ? { clipped: true } : {}
+    if (!random.chance(crypt ? 0.18 : 0.38)) return {}
+    return {
+      notch: {
+        east: random.chance(0.5),
+        south: random.chance(0.5),
+        w: random.int(2, Math.floor((wish.w - 1) / 2)),
+        h: random.int(2, Math.floor((wish.h - 1) / 2)),
+      },
+    }
+  }
   for (const gap of wide ? [4, 3] : [3, 2]) {
     const rooms: Room[] = []
-    for (const first of wishes) {
+    const add = (first: (typeof wishes)[number], tries: number) => {
       let best: { x: number; y: number } | null = null
       let bestScore = Infinity
       // A wish that does not fit shrinks a little before it is dropped.
       let wish = first
-      for (let c = 0; c < 150; c++) {
-        if (c === 100 && !best && wish.shape !== 'round' && wish.w > 3)
+      for (let c = 0; c < tries; c++) {
+        if (c === Math.floor(tries * 0.66) && !best && wish.shape !== 'round' && wish.w > 3)
           wish = { ...wish, w: Math.max(3, wish.w - 2), h: Math.max(3, wish.h - 1) }
         const hiX = cols - wish.w - 2
         const hiY = rows - wish.h - 2
@@ -181,17 +218,73 @@ function placeRooms(options: GeneratorOptions, random: Rng, crypt: boolean, wide
           best = { x, y }
         }
       }
-      if (best)
-        rooms.push({
-          id: '',
-          index: 0,
-          ...best,
-          w: wish.w,
-          h: wish.h,
-          shape: wish.shape,
-          theme: 'plain',
-        })
+      if (!best) return false
+      rooms.push({
+        id: '',
+        index: 0,
+        ...best,
+        w: wish.w,
+        h: wish.h,
+        shape: wish.shape,
+        theme: 'plain',
+      })
+      return true
     }
+    for (const first of wishes) {
+      if (!add(first, 150)) continue
+    }
+    // What the wish list left empty takes ordinary and small rooms while they fit: rock is there to part
+    // them, not to fill the table (RYT-283).
+    const share = { sparse: 0.28, normal: 0.46, dense: 0.54 }[options.density]
+    const built = () => rooms.reduce((sum, r) => sum + r.w * r.h, 0)
+    for (let n = 0; n < 60 && rooms.length < 40 && built() < area * share; n++) {
+      const large = n < 30
+      add(
+        {
+          w: random.int(large ? 4 : 3, Math.min(large ? 7 : 4, maxW)),
+          h: random.int(large ? 4 : 3, Math.min(large ? 6 : 4, maxH)),
+          shape: 'rect',
+        },
+        90,
+      )
+    }
+    // Then rooms grow into the rock between them, a square at a time and never past the room a passage
+    // needs, until the table is as full as was asked.
+    const sides: Side[] = [0, 1, 2, 3]
+    for (let n = 0, idle = 0; idle < rooms.length * 6 && built() < area * share && n < 900; n++) {
+      const r = random.pick(rooms)
+      const side = random.pick(sides)
+      const along = side === 0 || side === 2
+      const limit = r.shape === 'hall' ? (along ? maxH + 1 : maxW + 2) : along ? 8 : 9
+      const next = {
+        x: r.x - (side === 3 ? 1 : 0),
+        y: r.y - (side === 0 ? 1 : 0),
+        w: r.w + (along ? 0 : 1),
+        h: r.h + (along ? 1 : 0),
+      }
+      const clear =
+        r.shape !== 'round' &&
+        (along ? next.h : next.w) <= limit &&
+        next.x >= 2 &&
+        next.y >= 2 &&
+        next.x + next.w <= cols - 2 &&
+        next.y + next.h <= rows - 2 &&
+        rooms.every(
+          (o) =>
+            o === r ||
+            Math.max(
+              Math.max(o.x - (next.x + next.w), next.x - (o.x + o.w)),
+              Math.max(o.y - (next.y + next.h), next.y - (o.y + o.h)),
+            ) >= gap,
+        )
+      if (!clear) {
+        idle++
+        continue
+      }
+      idle = 0
+      Object.assign(r, next)
+    }
+    for (const r of rooms) Object.assign(r, corners(r))
     if (rooms.length >= 3 || gap === (wide ? 3 : 2)) {
       // Reading order gives stable, friendly numbers on the DM's map.
       rooms.sort((a, b) => a.y - b.y || a.x - b.x)
@@ -324,6 +417,9 @@ function carve(options: GeneratorOptions, rooms: Room[], k: 1 | 2): Layout {
           if (o !== undefined && o >= 0 && o !== r.index) return
         }
       }
+      // The square inside the doorway is the room's own (an L has no floor behind part of its sides).
+      const [ix, iy] = inward[side]
+      if (cells.some(([x, y]) => !inRoom(r, x + ix, y + iy))) return
       const doorCells = cells.map(([x, y]) => y * cols + x)
       const crowded = doorCells.some((c) =>
         used[r.index]!.some((u) => {
@@ -977,6 +1073,119 @@ function furnishRoom(
   }
 }
 
+/** What finishes a room once its furniture is in: against its walls, and lying on its floor. */
+const dressing: Partial<Record<Theme, { wall: string[]; floor: string[] }>> = {
+  store: { wall: ['crate', 'barrel', 'sack', 'crate', 'urn'], floor: ['web', 'rubble'] },
+  library: { wall: ['bookshelf', 'desk', 'candles', 'chest'], floor: ['rug'] },
+  study: { wall: ['bookshelf', 'chest', 'candles', 'urn'], floor: ['rug'] },
+  barracks: { wall: ['weapon-rack', 'chest', 'crate', 'barrel'], floor: ['bedroll', 'rug'] },
+  armory: { wall: ['weapon-rack', 'armor-stand', 'crate', 'chest'], floor: ['chains'] },
+  forge: { wall: ['firewood', 'barrel', 'weapon-rack', 'crate'], floor: ['rubble', 'coins'] },
+  kitchen: { wall: ['sack', 'barrel', 'firewood', 'crate', 'urn'], floor: ['bones'] },
+  prison: { wall: ['chains', 'cage', 'crate'], floor: ['bones', 'web', 'rubble'] },
+  training: { wall: ['weapon-rack', 'armor-stand', 'barrel', 'crate'], floor: ['rug'] },
+  shrine: { wall: ['candles', 'urn', 'statue', 'banner'], floor: ['rug', 'flowers'] },
+  tomb: { wall: ['urn', 'candles', 'skull-pile'], floor: ['bones', 'web', 'rubble'] },
+  ossuary: { wall: ['skull-pile', 'urn'], floor: ['bones', 'web'] },
+  ruin: { wall: ['rubble', 'skull-pile', 'crate'], floor: ['web', 'mushrooms', 'bones'] },
+  plain: { wall: ['crate', 'barrel', 'torch', 'urn'], floor: ['rubble', 'web', 'bones'] },
+}
+const cornerCells: readonly (readonly [number, number])[] = [
+  [0, 0],
+  [1, 0],
+  [0, 1],
+  [1, 1],
+]
+
+/**
+ * RYT-283: a room is furnished until about a fifth of its floor is taken (docs/map-doctrine.md: always
+ * less than a third), from the walls inwards. Nothing closes a way: every free square stays reachable from
+ * every doorway, and the middle of the room stays clear to fight in.
+ */
+function dress(room: Room, grid: Grid, f: Furnisher, random: Rng, factor: number) {
+  const cells: [number, number][] = []
+  for (let x = room.x; x < room.x + room.w; x++)
+    for (let y = room.y; y < room.y + room.h; y++) if (inRoom(room, x, y)) cells.push([x, y])
+  const key = (x: number, y: number) => `${x}:${y}`
+  const mine = new Set(cells.map(([x, y]) => key(x, y)))
+  const solid = new Set<string>()
+  let taken = 0
+  for (const p of f.props) {
+    if (isFlat(p.prop)) continue
+    for (let x = Math.floor(p.x); x < Math.ceil(p.x + p.w); x++)
+      for (let y = Math.floor(p.y); y < Math.ceil(p.y + p.h); y++)
+        if (mine.has(key(x, y)) && !solid.has(key(x, y))) {
+          solid.add(key(x, y))
+          taken++
+        }
+  }
+  /** Whether the free floor stays in one piece with one more square taken. */
+  const open = (extra: string) => {
+    const start = cells.find(([x, y]) => !solid.has(key(x, y)) && key(x, y) !== extra)
+    if (!start) return false
+    const seen = new Set([key(...start)])
+    const queue = [start]
+    for (let i = 0; i < queue.length; i++)
+      for (const [dx, dy] of N8) {
+        if (dx && dy) continue
+        const [nx, ny] = [queue[i]![0] + dx, queue[i]![1] + dy]
+        const k = key(nx, ny)
+        if (!mine.has(k) || solid.has(k) || k === extra || seen.has(k)) continue
+        seen.add(k)
+        queue.push([nx, ny])
+      }
+    return seen.size === cells.length - solid.size - 1
+  }
+  const use =
+    room.role === 'goal' || room.role === 'treasure' ? 'shrine' : room.role ? 'plain' : room.theme
+  const pool = dressing[use] ?? dressing.plain!
+  // The wall behind a square, where it has exactly one side to lean on (a corner takes either).
+  const wallOf = (x: number, y: number): Side | null => {
+    const walls = ([0, 1, 2, 3] as Side[]).filter((side) => {
+      const [dx, dy] = inward[side]
+      return !walkable(grid.get(x - dx, y - dy))
+    })
+    return walls.length ? random.pick(walls) : null
+  }
+  const edge = cells.filter(([x, y]) => f.free(x, y) && wallOf(x, y) !== null)
+  const want = Math.round(cells.length * (room.shape === 'hall' ? 0.17 : 0.22) * factor)
+  for (let tries = 0; taken < want && edge.length && tries < 60; tries++) {
+    const [[x, y]] = edge.splice(random.int(0, edge.length - 1), 1) as [[number, number]]
+    if (!f.free(x, y) || !open(key(x, y))) continue
+    const side = wallOf(x, y)!
+    const prop = random.pick(pool.wall)
+    if (prop === 'desk') continue
+    if (!f.place(prop, x, y, 1, 1, wallRotation[side])) continue
+    solid.add(key(x, y))
+    taken++
+    // Things of a store come in twos and threes, not one by one along the wall.
+    if (['crate', 'barrel', 'sack', 'urn'].includes(prop) && random.chance(0.6)) {
+      const [dx, dy] = random.pick(cornerCells.slice(1, 3))
+      const [bx, by] = [x + dx, y + dy]
+      if (
+        mine.has(key(bx, by)) &&
+        f.free(bx, by) &&
+        wallOf(bx, by) !== null &&
+        open(key(bx, by)) &&
+        f.place(prop === 'crate' ? 'barrel' : 'crate', bx, by, 1, 1, 0)
+      ) {
+        solid.add(key(bx, by))
+        taken++
+      }
+    }
+  }
+  // A mark or two on the floor itself: it can be walked over, so it may lie anywhere.
+  const marks = Math.min(3, Math.round((cells.length / 22) * factor))
+  for (let n = 0, tries = 0; n < marks && tries < 12; tries++) {
+    const [x, y] = random.pick(cells)
+    const prop = random.pick(pool.floor)
+    if (prop === 'rug' || prop === 'bedroll' || prop === 'chains') continue
+    // Webs hang in corners; the rest lies where it fell.
+    if (prop === 'web' && wallOf(x, y) === null) continue
+    if (f.place(prop, x, y, 1, 1, random.int(0, 3) * 90)) n++
+  }
+}
+
 /** Burial niches: one-square alcoves off straight passages (catacombs). */
 function niches(layout: Layout, f: Furnisher, factor: number, random: Rng) {
   const { grid, passage } = layout
@@ -1056,6 +1265,13 @@ function roomsAndPassages(options: GeneratorOptions, crypt: boolean): GeneratedM
     }
   }
   if (goal && crypt) goal.theme = 'lord'
+  // A crypt has its dead: one room at least, the largest without a part of its own, keeps their tombs.
+  if (crypt && !rooms.some((r) => !r.role && r.theme === 'tomb' && r.shape !== 'round')) {
+    const [largest] = rooms
+      .filter((r) => !r.role && r.shape !== 'round')
+      .sort((a, b) => b.w * b.h - a.w * a.h)
+    if (largest) largest.theme = 'tomb'
+  }
   const grid = layout.grid
   const f = new Furnisher(grid, random)
   // Keep the squares inside every doorway clear.
@@ -1075,6 +1291,17 @@ function roomsAndPassages(options: GeneratorOptions, crypt: boolean): GeneratedM
     }
   if (crypt) niches(layout, f, factor, random)
   for (const room of rooms) furnishRoom(room, layout, f, factor, crypt, theme, goalStyle)
+  // Two tombs at least: where the furniture found no place for them, the first free one is theirs.
+  if (crypt) {
+    const tombs = () => f.props.filter((p) => p.prop === 'sarcophagus').length
+    for (const room of [...rooms].sort((a, b) => b.w * b.h - a.w * a.h))
+      for (let x = room.x + 1; x < room.x + room.w - 1 && tombs() < 2; x++)
+        if (inRoom(room, x, room.y) && inRoom(room, x, room.y + 1))
+          f.place('sarcophagus', x, room.y, 1, 2, 0)
+  }
+  // Its own stream: what dresses a room never moves its furniture.
+  const finish = subRng(options.seed, 23)
+  for (const room of rooms) if (room.shape !== 'round') dress(room, layout.grid, f, finish, factor)
 
   // Doors: arches, plain doors, the goal locked, loops and the hidden treasure secret.
   const doors: GeneratedDoor[] = []
@@ -1204,7 +1431,8 @@ function nave(options: GeneratorOptions): GeneratedMap {
   while (y < rows - 5 && maxW >= 3) {
     const h = random.int(3, Math.min(6, rows - 3 - y))
     if (h < 3) break
-    const w = random.int(3, Math.min(8, maxW))
+    // Chambers take most of the way to the edge: rock parts them, it does not fill the table (RYT-283).
+    const w = random.int(Math.min(Math.max(3, maxW - 4), 8), Math.min(10, maxW))
     const x = hall.x - 2 - w
     if (x < 1) break
     n++
@@ -1273,6 +1501,10 @@ function nave(options: GeneratorOptions): GeneratedMap {
     grid.set(ex, ey, T.corridor)
     passage[ey * cols + ex] = way
   }
+  const finish = subRng(options.seed, 23)
+  chambers.forEach((chamber, index) =>
+    dress({ ...chamber, index, shape: 'rect', theme: 'tomb' }, grid, f, finish, factor),
+  )
   for (const chamber of chambers) {
     rooms.push({ id: chamber.id, rects: [[chamber.x, chamber.y, chamber.w, chamber.h]] })
     for (let k = 0; k < Math.round(factor * 0.6 + random.next()); k++) {

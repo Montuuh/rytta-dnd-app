@@ -27,7 +27,8 @@ import {
   type MapTheme,
 } from '../domain/generator'
 import { isPassage } from '../domain/model'
-import { loadMapArt, sampleOf, type MapArt } from './materials'
+import { DoorLeaf } from './door-leaf'
+import { doorLeafOf, doorUrl, loadMapArt, sampleOf, type MapArt } from './materials'
 import { canvasBlob, paintMap, squarePixels } from './painter'
 import { hasDrawing } from './palette'
 import { InkFilter, PropDrawing } from './prop-art'
@@ -73,6 +74,8 @@ export function GeneratorDialog({
   const theme = themes[kind] ?? mapThemes[kind][0]
   // Painted by default: walls of dressed stone, lit torches and painted props (RYT-064).
   const [look, setLook] = useState<MapLook>('painted')
+  /** A door picture that did not load: the preview draws its doors, as the board does. */
+  const [noLeaf, setNoLeaf] = useState<string | null>(null)
   const [density, setDensity] = useState<Density>('normal')
   const [secret, setSecret] = useState(true)
   const [wide, setWide] = useState(false)
@@ -254,6 +257,7 @@ export function GeneratorDialog({
       setPhase(null)
     }
   }
+  const leafUrl = doorUrl(doorLeafOf(map.options))
   const secrets = map.doors.filter((d) => d.secret).length
   const locked = map.doors.filter((d) => d.locked).length
   const passages = map.rooms.filter((r) => isPassage(r.id)).length
@@ -393,20 +397,33 @@ export function GeneratorDialog({
                 </g>
               )
             })}
-            {map.doors.map((d, i) => (
-              <rect
-                key={`d${i}`}
-                x={d.rotation === 90 ? d.x - 0.11 : d.x - 0.46}
-                y={d.rotation === 90 ? d.y - 0.46 : d.y - 0.11}
-                width={d.rotation === 90 ? 0.22 : 0.92}
-                height={d.rotation === 90 ? 0.92 : 0.22}
-                rx={0.04}
-                fill={d.secret ? 'none' : d.locked ? '#6b4526' : '#b07a45'}
-                stroke={d.secret || d.locked ? '#f6c478' : '#2b1d10'}
-                strokeWidth={0.05}
-                strokeDasharray={d.secret ? '0.12 0.08' : undefined}
-              />
-            ))}
+            {map.doors.map((d, i) =>
+              map.options.look === 'painted' && !d.secret && noLeaf !== leafUrl ? (
+                <g key={`d${i}`} transform={`translate(${d.x} ${d.y}) rotate(${d.rotation})`}>
+                  <g transform="translate(-0.46 0)">
+                    <DoorLeaf
+                      url={leafUrl}
+                      length={0.92}
+                      shown
+                      onError={() => setNoLeaf(leafUrl)}
+                    />
+                  </g>
+                </g>
+              ) : (
+                <rect
+                  key={`d${i}`}
+                  x={d.rotation === 90 ? d.x - 0.11 : d.x - 0.46}
+                  y={d.rotation === 90 ? d.y - 0.46 : d.y - 0.11}
+                  width={d.rotation === 90 ? 0.22 : 0.92}
+                  height={d.rotation === 90 ? 0.92 : 0.22}
+                  rx={0.04}
+                  fill={d.secret ? 'none' : d.locked ? '#6b4526' : '#b07a45'}
+                  stroke={d.secret || d.locked ? '#f6c478' : '#2b1d10'}
+                  strokeWidth={0.05}
+                  strokeDasharray={d.secret ? '0.12 0.08' : undefined}
+                />
+              ),
+            )}
             {map.doors
               .filter((d) => d.locked)
               .map((d, i) => (

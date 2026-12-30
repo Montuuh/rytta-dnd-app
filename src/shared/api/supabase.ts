@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js'
 import { databaseSchema } from '@/shared/lib/database-environment'
+import { tellingFetch } from './telling-fetch'
 import type { AppSupabaseClient, Database } from './database.types'
 
 let client: AppSupabaseClient | undefined
@@ -11,6 +12,7 @@ export function getSupabase(url: string, publishableKey: string) {
         hostname: window.location.hostname,
       }),
     },
+    global: { fetch: tellingFetch },
     auth: {
       flowType: 'pkce',
       persistSession: true,

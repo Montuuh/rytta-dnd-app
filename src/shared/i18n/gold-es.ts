@@ -2,28 +2,22 @@
 // prometidas. Las cantidades llegan formateadas con su unidad por `economy.gp` ("50 po").
 export const goldEs = {
   'gold.give.title': 'Dar oro',
-  'gold.give.action_one': 'Dar {{amount}} a {{count}} personaje',
-  'gold.give.action_other': 'Dar {{amount}} a {{count}} personajes',
   'gold.charge.title': 'Cobrar oro',
   'gold.charge.action_one': 'Cobrar {{amount}} a {{count}} personaje',
   'gold.charge.action_other': 'Cobrar {{amount}} a {{count}} personajes',
   'gold.journal.title': 'Diario de oro',
 
   'gold.split.label': 'Cómo repartirlo',
-  'gold.split.even': 'Lo mismo a cada uno',
   'gold.split.evenCharge': 'Lo mismo de cada uno',
   'gold.split.each': 'Una cantidad cada uno',
-  'gold.total.give': 'Total a repartir (po)',
   'gold.total.charge': 'Total a cobrar (po)',
   'gold.total.hint': 'Los céntimos que no se dividen van a los primeros personajes por nombre.',
-  'gold.who.give': 'Quién lo recibe',
   'gold.who.charge': 'Quién paga',
   'gold.eachFor': 'Oro para {{name}} (po)',
   'gold.purse.after': '{{delta}} → {{after}} po',
   'gold.missing': 'Le faltan {{missing}}',
 
   'gold.reason.label': 'Por qué',
-  'gold.reason.giveHint': '«Misión del Rey Rata», «Venta de las gemas».',
   'gold.reason.chargeHint': '«Resurrección en el templo», «Soborno al guardia».',
   'gold.reason.goldLabel': 'Motivo del cambio de oro (opcional)',
   'gold.reason.optionalLabel': 'Motivo (opcional)',
@@ -64,7 +58,6 @@ export const goldEs = {
   'gold.error.stale': 'La promesa cambió en otra sesión. Ciérrala y ábrela de nuevo.',
   'gold.error.unavailable': 'No se cambió nada. Revisa la conexión e inténtalo de nuevo.',
 
-  'gold.done.give': 'Diste {{amount}} a {{names}}: {{reason}}',
   'gold.done.charge': 'Cobraste {{amount}} a {{names}}: {{reason}}',
   'gold.undo': 'Deshacer',
   'gold.undone.plain': 'Deshecho: las bolsas están como estaban.',
@@ -142,16 +135,8 @@ export const goldEs = {
   'gold.kind.stash': 'Alijo',
   'gold.kindPlural.stash': 'movimientos del alijo',
 
-  'gold.loot.add': 'Añadir oro',
-  'gold.loot.title': 'Oro',
-  'gold.loot.amount': 'Cuánto oro (po)',
-  'gold.loot.who': 'Quién recibe el oro',
   'gold.loot.reason': 'Por qué (opcional)',
-  'gold.loot.remove': 'Quitar el oro',
   'gold.loot.reasonStash': 'Lo verá el grupo',
-  'gold.loot.needsAmount': 'Escribe cuánto oro, o quítalo.',
-  'gold.loot.deliverGold': 'Entregar {{amount}} a cada uno',
-  'gold.loot.deliverOne': 'Entregar {{amount}}',
   'gold.reward.give': 'Dar {{value}}',
 
   'promises.title': 'Recompensas prometidas',

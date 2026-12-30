@@ -25,7 +25,7 @@ import { paintingSource, useShow, type ShowSource } from '@/shared/ui/show-conte
 import { usePhone } from '@/shared/ui/use-viewport'
 import { itemImageQuery, lootPeopleQuery, useLootDelivery } from '../api'
 import type { ItemDefinition } from '../domain/item'
-import { allocationsOf, lootFailures, mostUnits, newLine } from '../domain/loot-lines'
+import { lootFailures, mostUnits } from '../domain/loot-lines'
 import { OneDestination, toStash } from './destinations'
 import { ItemReadout } from './item-readout'
 import { NoCharacters } from './no-characters'
@@ -138,8 +138,10 @@ export function ItemSheet({
 
   const give = async () => {
     if (!receiver || !target) return
-    const line = newLine(item.id, quantity ?? 1, character ? [character.id] : [])
-    const allocations = allocationsOf([line], () => item.revision)
+    const units = { definition_id: item.id, quantity: quantity ?? 1, revision: item.revision }
+    const allocations = [
+      character ? { character_id: character.id, ...units } : { stash: true as const, ...units },
+    ]
     const screen = { quantity: quantity ?? 1, target, receiver }
     if (!(await delivery.send({ allocations, name: null }, screen))) return
     if (onScreen.current) ignoreSecondTap()

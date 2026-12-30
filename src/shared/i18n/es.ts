@@ -57,7 +57,9 @@ import { newsEs } from './news-es'
 import { searchEs } from './search-es'
 import { nextSessionEs } from './next-session-es'
 import { noticesEs } from './notices-es'
+import { cartEs } from './cart-es'
 import { stashEs } from './stash-es'
+import { failuresEs } from './failures-es'
 import { showingEs } from './showing-es'
 import { cheatEs } from './cheat-es'
 import { cheatPartyEs } from './cheat-party-es'
@@ -76,6 +78,8 @@ export const es = {
   ...nextSessionEs,
   ...noticesEs,
   ...stashEs,
+  ...cartEs,
+  ...failuresEs,
   ...showingEs,
   ...cheatEs,
   ...cheatPartyEs,
@@ -186,7 +190,6 @@ export const es = {
   'error.signIn': 'Necesitas iniciar sesión. Las pantallas de acceso están previstas en RYT-001.',
   'error.campaigns':
     'No se pudieron cargar las campañas. Comprueba tu conexión y los permisos de acceso.',
-  'error.title': 'No se pudo abrir la aplicación',
   'error.help': 'Recarga la página. Si sigue fallando, vuelve al inicio e inténtalo de nuevo.',
   'error.home': 'Ir al inicio',
   'error.reload': 'Recargar',

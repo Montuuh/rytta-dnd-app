@@ -54,7 +54,8 @@ import { CheatSheetBridge } from '@/features/cheat-sheet'
 // RYT-256: the header's bell brings the news with the app, so its layer has no load of its own to fail.
 import { HubNewsMark, NewsLayer } from '@/features/news'
 // RYT-265: the stash is a view of the inventory; the slot is light and its view loads when opened.
-import { stashSlot } from '@/features/stash'
+import { StashLine, stashSlot } from '@/features/stash'
+import { LootCart } from './loot-host'
 
 // RYT-034: campaign pages render inside the trade layer (invitation popup, window, dock).
 const TradeLayer = lazyPart(() =>
@@ -127,6 +128,9 @@ const TableProjectionButton = (props: { campaignId: string; short?: string }) =>
     <LazyProjectionButton {...props} />
   </PartBoundary>
 )
+const LazyEncounterMap = lazyPart(() =>
+  import('@/features/tabletop').then((module) => ({ default: module.EncounterMap })),
+)
 const TabletopScenePage = lazyPart(() =>
   import('@/features/tabletop').then((module) => ({ default: module.TabletopScenePage })),
 )
@@ -168,6 +172,15 @@ function ItemsRedirect() {
       relative="path"
       replace
     />
+  )
+}
+
+/** RYT-273 (A1): the group's stash after its characters, for the DM. */
+function PartyStash() {
+  return (
+    <PartBoundary look="line">
+      <StashLine campaignId={useCampaign().id} />
+    </PartBoundary>
   )
 }
 
@@ -317,6 +330,19 @@ function OpenFromNotice() {
 /** RYT-160: the title of an offline section of a kept campaign, as its document title. */
 const shellTitle = (pathname: string) => documentTitleKey({ pathname, live: true, signedIn: true })
 
+/** RYT-276: a failure names its screen as the screen names itself. */
+function AdminRoute() {
+  const { t } = useTranslation()
+  return (
+    <AdminPage
+      placeTitle={(place) => {
+        const key = shellTitle(place)
+        return key && t(key)
+      }}
+    />
+  )
+}
+
 export function AppRouter() {
   const { state } = useAuth()
   const live = config.VITE_DATA_MODE === 'supabase'
@@ -399,6 +425,7 @@ export function AppRouter() {
                                     element={
                                       <>
                                         <CheatSheetBridge />
+                                        <LootCart />
                                         <SearchLayer />
                                       </>
                                     }
@@ -413,6 +440,7 @@ export function AppRouter() {
                                               <PlayerAiStrip />
                                               <CharacterParty
                                                 lead={<NextSessionLead last={<LastTime />} />}
+                                                stash={<PartyStash />}
                                               />
                                             </>
                                           }
@@ -447,6 +475,7 @@ export function AppRouter() {
                                           element={
                                             <CombatEncounterPage
                                               projection={TableProjectionButton}
+                                              map={LazyEncounterMap}
                                             />
                                           }
                                         />
@@ -493,7 +522,7 @@ export function AppRouter() {
                   {/* RYT-093: the content library, for editor accounts (the database decides). */}
                   {live && (
                     <>
-                      <Route path="admin" element={<AdminPage />} />
+                      <Route path="admin" element={<AdminRoute />} />
                       <Route path="library" element={<LibraryPage />} />
                       <Route path="library/:packId" element={<LibraryPage />} />
                       <Route path="library/:packId/:kind" element={<LibraryPage />} />

@@ -1,11 +1,10 @@
-import { fold } from './chronicle'
-import { tenth, zoneAt, type Point } from './threads'
+import { tenth, type Point } from './threads'
 
 export type Box = { x: number; y: number; width: number; height: number }
 
 export type OrbitPerson = {
   id: string
-  /** The zone the person belongs to (see zoneForArrange), or null. */
+  /** The zone the person belongs to (their faction's frame), or null. */
   zone: string | null
   /** Played by someone at the table (person.played_by not blank). */
   party: boolean
@@ -36,13 +35,14 @@ export type OrbitResult = {
 /** A person's slot: room for a label of two lines under the mark, brick-offset on odd rows. */
 const slotWidth = 212
 const slotHeight = 128
-/** Room left and right of the people in a zone (labels run 39 px past a node). */
-const padX = 64
-/** Room above the first row for the zone's name (the label hangs 16 px below the top edge). */
-const padTop = 72
-/** Room under the last row, after the mark and its two-line label. */
-const padBottom = 24
-const labelHeight = 44
+/**
+ * Room around the people of a frame: at the sides (labels run 39 px past a node), above the first
+ * row for its banner, and under the last row after the mark and its two-line label.
+ */
+export const framePad = { x: 64, top: 72, bottom: 24, label: 44 }
+const { x: padX, top: padTop, bottom: padBottom, label: labelHeight } = framePad
+/** What a banner and its fold button reach above a frame. */
+const bannerReach = 56
 const labelWidth = 210
 /** Free space kept between two zones. */
 const zoneGap = 72
@@ -62,28 +62,6 @@ const footprint = (at: Point, mark: number, nodeWidth: number): Box => ({
   width: labelWidth,
   height: mark + labelHeight,
 })
-
-/**
- * A person's zone for arranging: the zone their mark stands in, else the zone whose name matches
- * their `place` (accents and case ignored), else null. Repairs maps where everyone was pushed out
- * of their zones.
- */
-export function zoneForArrange(
-  mark: Point | null,
-  place: string,
-  zones: (Box & { id: string; name: string })[],
-): string | null {
-  if (mark) {
-    const inside = zoneAt(zones, mark)
-    if (inside) return inside.id
-  }
-  const wanted = fold(place.trim())
-  if (!wanted) return null
-  const named = zones
-    .filter((zone) => fold(zone.name.trim()) === wanted)
-    .sort((a, b) => compare(a.id, b.id))
-  return named[0]?.id ?? null
-}
 
 /**
  * The party zone: the one holding most party members, ties broken by most threads (the thread
@@ -475,7 +453,11 @@ function placeLoners(
     const mark = people.find((person) => person.id === id)?.mark ?? 0
     return at ? { x: at.x + nodeWidth / 2, y: at.y + mark / 2 } : null
   }
-  const obstacles: Box[] = [...boxes.values()]
+  const obstacles: Box[] = [...boxes.values()].map((box) => ({
+    ...box,
+    y: box.y - bannerReach,
+    height: box.height + bannerReach,
+  }))
   const rowOnes: typeof loners = []
   for (const person of loners) {
     let sx = 0

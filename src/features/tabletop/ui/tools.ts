@@ -49,8 +49,8 @@ export const toolIcons: Record<Tool, LucideIcon> = {
   ping: LocateFixed,
 }
 
-/** Tools the phone tray shows first; the rest sit under "More". */
-export const phoneTools: Tool[] = ['select', 'measure', 'area', 'fog', 'door']
+/** The tools of playing: on the rail or the phone's tray; the rest sit under "More". */
+export const mainTools: Tool[] = ['select', 'measure', 'area', 'fog', 'door']
 
 export interface AreaSettings {
   shape: AreaShape

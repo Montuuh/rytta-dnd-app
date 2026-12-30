@@ -105,9 +105,10 @@ No code, text or art was copied: the table is a list of behaviours. Labels and v
    (length and width) and emanation (from a token). Rytta's grid convention, not an SRD rule: a
    square is in the area when its centre is. The tool lists the tokens caught; a lasting area
    stays on the map until removed. Shape names link to the glossary.
-8. **Fog (RYT-059)**: off, or every square hidden; reveal or hide with a brush, a box or a room;
-   reveal or hide all. The DM sees through it; the table and phones do not. Fog is a table
-   convenience, not a secret: hidden content uses the hidden flag.
+8. **Fog (RYT-059, RYT-280)**: off, or every square hidden; reveal or hide with a brush, a box or a room;
+   reveal or hide all. The DM sees through a plain veil; the table and phones see a dark mist. A
+   creature under the fog is not sent to them at all: its token goes out once the middle of one of its
+   squares is uncovered. A Player's own character always shows.
 9. **Doors (RYT-059)**: on the edge between squares; closed, open or locked; a secret door is
    DM-only until discovered. Opening a door can reveal the room behind it.
 10. **Notes and events (RYT-060)**: notes are private pins with a title and text. Events are pins
@@ -156,14 +157,22 @@ modules (the glossary pattern); the DM always reads.
 /tabletop-table              The table screen, without app chrome (route outside the layout)
 ```
 
-**Editor.** The board fills the page under a compact header (scene name, "On the table" state or
-"Put on the table", the live table link). A tool rail (select, measure, area, fog, door, note,
-event, prop, ping) sits on the left on tablets and at the bottom on phones; the active tool's
-options appear in a strip above the board. Panels open as a side sheet on tablets and a bottom
-drawer on phones: Tokens, Props, Story, Audio, Scene (grid, map, fog). The table frame (the
-rectangle the table shows) is drawn on the board and can be dragged. Two fingers pan and zoom in
-every tool; one finger acts with the tool. Keyboard: tool letters, arrows move the selection one
-square, Delete removes, H hides, Escape returns to select and closes menus.
+**Editor (RYT-281, [ADR 085](decisions/085-the-fight-is-run-on-the-map.md)).** The map is the whole
+page; its controls float over it. Two modes: _Jugar_ keeps the six tools of a session (select, measure,
+area, fog, door, and the rest behind "Más"); _Preparar_ shows them all with their panels. With a fight on
+the map the turn order stands at the top and the turn bar at the bottom; tapping a token opens its card,
+with damage, healing, conditions and hiding. Undo is one key for moves, doors, fog, hits and conditions. Several tokens
+move together (box, or Shift and tap); a long press or the right button opens the menu of a thing. Panels:
+Tokens, Props, Story, Audio, Scene. The frame of what the table shows can be dragged. Two fingers pan and
+zoom in every tool. Below 40em of room (a phone, or a portrait tablet beside the cheat sheet) the tools
+are one key and the panels are drawers. `/tabletop` opens the map on the table; `?scenes` asks for the list.
+
+**Encounter with its map (RYT-282).** An encounter names its scene. Starting it puts that scene on the
+table and its creatures on the free floor of the room chosen for each side, in one step that Undo takes back.
+
+**Miniatures (RYT-283).** The table setup says who stands on it as a real miniature: nobody, the party
+(the default) or everybody. Those tokens are a ring on their square, coloured by side and with the
+health band that Players already see in Combat, so the figure stands inside it.
 
 **Table screen.** The map at the calibrated scale, centred on the table frame, with a thin status
 corner (scene name, round and turn when a fight runs, connection state). A first-run card asks for

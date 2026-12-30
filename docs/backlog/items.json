@@ -3843,7 +3843,7 @@
         "20 November 2026: with the repository public again, the two daily backup artifacts were downloadable by anyone and were deleted; the backup workflow is disabled until the dump is encrypted before upload.",
         "20 November 2026: the owner added the repository secret STAGING_DB_URL for the restore rehearsal, and a separate Google OAuth web client named Rytta staging was created in the Google Auth Platform project with the staging Supabase callback as its only redirect URI. Enabling the Google provider in the staging project with that client is the owner's step; JavaScript origins wait for the staging site.",
         "Progress 2026-11-22: live header check and a signed-out browser run without CSP violations recorded (criterion 5, signed-in screens not covered); the backup workflow now encrypts with age before upload and refuses plain files (criterion 7 code), waiting for the owner key and variable. See docs/evidence/RYT-116/staging-bootstrap.md.",
-        "Progress 2026-12-27: the owner asked for the backups. The workflow was rewritten, a rehearsal and the first kept copy ran, each restored in an empty database with the same rows, functions, policies and grants, and the owner's key opens it (docs/evidence/RYT-116/backups.md). With the owner's read-only key the uploaded files are in the copy too, each checked by its size. Left: the daily run from main and a restore into a real Supabase project."
+        "Progress 2026-12-27: the owner asked for the backups. The workflow was rewritten, a rehearsal and the first kept copy ran, each restored in an empty database with the same rows, functions, policies and grants, and the owner's key opens it (docs/evidence/RYT-116/backups.md). With the owner's read-only key the uploaded files are in the copy too, each checked by its size. On main since 2026-12-28 (docs/evidence/releases/2026-12-28.md); the first run by the clock, that night, was restored too. Left: a restore into a real Supabase project."
       ],
       "scope": "Owner decisions and plan choices, recorded as an ADR that supersedes ADR 007 when taken: a separate staging Supabase project seeded with synthetic data only and its own OAuth client and redirect URLs; a migration history that replays from zero and matches the hosted history; migrations promoted from CI to staging on merge and to production behind a manual approval with environment-scoped secrets; the pre and pre_private schemas, their backups, realtime publication entries, storage prefixes and localhost redirect URLs removed from the production project; the static site served from a host that sends a Content-Security-Policy, frame-ancestors, nosniff, Referrer-Policy and immutable asset caching; scheduled backups with a rehearsed restore. Non-goals: creating paid services or projects without the owner's explicit decision, destructive migrations before the staging project is verified, autonomous release.",
       "acceptance": [
@@ -8183,6 +8183,267 @@
       ],
       "validation": ["npm run check", "whole browser suite", "UI review"],
       "evidence": ["docs/evidence/RYT-272/validation.md"]
+    },
+    {
+      "id": "RYT-273",
+      "title": "One cart for what the DM hands out, and the stash in the DM's sight",
+      "priority": "P1",
+      "owner": "fullstack",
+      "status": "review",
+      "dependsOn": ["RYT-211", "RYT-265"],
+      "sources": [
+        "The owner on 28 December 2026: handing out loot should be a cart of things and whom they are for, the same for gold, and the DM should reach the group's stash better.",
+        "docs/evidence/RYT-273/design.md: the owner's answers of 28 December 2026."
+      ],
+      "scope": "The eight decisions of the design record: the cart of things and gold for characters and the stash, kept on the device; giving gold with it; handing out what the stash has; the stash in Grupo and first in Inventario for the DM. Non-goals: a cart shared between devices, a shelf of the stash in the DM's home, undoing a delivery with things, what Players see of the stash.",
+      "acceptance": [
+        "Things and an amount of gold each, for several characters and the stash, go out in one delivery, repeated without effect, all or nothing.",
+        "What the stash has goes out in the same cart with its own name, picture, notes and origin, never more than there is, also when somebody takes from it meanwhile.",
+        "Each Player gets one notice of what they were given, wherever it came from.",
+        "Giving gold keeps the amount, the reason, the quest and the promise it settles, and Deshacer takes back all of it, the part of the stash too.",
+        "The cart survives closing, reloading and an answer that never came; signing out forgets it, with a warning.",
+        "Only the DM hands out; denial tests for anon, outsider, player and cross-campaign DM.",
+        "The DM sees the stash and its gold in Grupo, and first in Inventario; Players see it as before.",
+        "390px and 820px, both schemes and languages, 150% text, keyboard, focus and axe clean; UI review passes."
+      ],
+      "validation": [
+        "npm run check",
+        "PGlite denial tests",
+        "e2e at 820 and 390",
+        "security review",
+        "UI review"
+      ],
+      "evidence": ["docs/evidence/RYT-273/validation.md"]
+    },
+    {
+      "id": "RYT-274",
+      "title": "Threads easier to read: one person with everyone around them, loose ends by whom they touch, what each episode brought, and factions instead of places",
+      "priority": "P2",
+      "owner": "frontend",
+      "status": "review",
+      "dependsOn": ["RYT-240"],
+      "sources": [
+        "Owner, 28 December 2026: \"Quiero tambien que te copies la campaña astyr en PRE, y hagas la auditoría de los hilos, que sea usable, util, y facil de usar y entender.\"",
+        "Options page \"Auditoría de Hilos\" answered 28 December 2026: H1 A to H8 A, with a comment on H4: \"Las facciones mandan en vez de los lugares. Valorar quitar agrupación y cuadro por lugar, y sustituirlo por facciones\".",
+        "Options page \"Hilos por facciones\" (F1 to F5) answered 28 December 2026: \"Las recomendadas\"."
+      ],
+      "scope": "docs/chronicles-design.md section 13. First part: H1, H2, H3, H5, H6 (by faction), H7 and H8. Second part (F1 to F5, ADR 068 decision 9): the map's frames, far cards, phone ring and Rearrange by faction instead of by zone. Non-goals: the data model, deleting stored zones.",
+      "acceptance": [
+        "Around one person every relation reads at the page's own text size, with its reason and the faction it comes through, on a laptop, a tablet and a phone.",
+        "A loose end is settled from its row at the episode being read, and its Undo takes back that one.",
+        "An episode that brings something says how many threads, people and loose ends, and each part leaves only that in sight.",
+        "The list opens on the party with each relation on a line, and every other faction is one row.",
+        "The map stands people by faction, with no frame by place, and each person stands in one frame.",
+        "390px, 820px and a laptop, both schemes and languages, 150% text, keyboard, reduced motion and axe clean; UI review passes."
+      ],
+      "validation": ["npm run check", "chronicles browser specs", "UI review"],
+      "evidence": ["docs/evidence/RYT-274/validation.md"]
+    },
+    {
+      "id": "RYT-276",
+      "title": "What fails on a person's device reaches the owner: reports by themselves, a place to tell a problem, a page to read them and a mail",
+      "priority": "P1",
+      "owner": "frontend",
+      "status": "review",
+      "dependsOn": ["RYT-153", "RYT-264"],
+      "sources": [
+        "The owner on 28 December 2026: \"sigue con el siguiente punto débil\", the third of the list of 27 December (nobody learns of a failure unless a Player tells it).",
+        "Launch audit of 17 November 2026, operations gap 4 (docs/evidence/launch-audit/audit-scale-env.md): the error boundary's place for reports was empty.",
+        "docs/evidence/RYT-276/design.md: the owner's answers F1 to F7 of 28 December 2026."
+      ],
+      "scope": "Failures of the application in production and PRE: screens that break, code and data errors, answers of the server that are not a refusal, files that are missing; a sheet to tell a problem; a tab for super admins; a mail about each new failure; the privacy policy. Non-goals: an outside service, usage analytics, what breaks before the application starts, failures of the MCP server and of the media Worker.",
+      "acceptance": [
+        "A screen that breaks sends its report by itself, says so, and takes what the person was doing; without a connection the report waits on the device and leaves later.",
+        "A refusal of the game, a lost connection and a tab older than the last version are not reported; a server error, data that is not understood and an error of the code are.",
+        "Nothing that somebody writes in the game, an email, a table code or an id leaves in a report, except what the person writes about the problem on purpose.",
+        "Anybody signed in tells a problem from the profile menu.",
+        "A super admin sees each failure once, with how many times, to whom and where, copies its report and marks it as resolved; it opens again when it happens on a newer build. Nobody else reads anything.",
+        "A number on the super admin's profile says how many are open, and a mail that names nobody tells of a new one, five a day at most.",
+        "Deleting an account deletes its reports, the export has them, and all go after 90 days.",
+        "390px and 820px, both schemes and languages, 150% text, keyboard and axe clean; UI review passes."
+      ],
+      "validation": [
+        "npm run check",
+        "browser suite",
+        "denial tests in public and PRE",
+        "security review",
+        "UI review",
+        "a failure caused on purpose in PRE read in Administración"
+      ],
+      "evidence": ["docs/evidence/RYT-276/design.md", "docs/evidence/RYT-276/validation.md"]
+    },
+    {
+      "id": "RYT-280",
+      "title": "The map and the fight agree: what the fog covers is not sent, and a creature has one hidden state",
+      "priority": "P1",
+      "owner": "fullstack",
+      "status": "review",
+      "dependsOn": ["RYT-059"],
+      "sources": [
+        "Owner, 28 December 2026, on the audit of the map and the encounters: \"D1: A · D2: A · D3: A · D4: A · D5: A · D6: A · D7: A · D8: B · D9: A · D10: B\""
+      ],
+      "scope": "Defects F1 to F10 of the audit of 28 December 2026: names under the fog, two hidden switches, tokens under panels, a table link that did not open, and the rest of its list.",
+      "acceptance": [
+        "A token under the fog is in no answer that a Player or the table reads.",
+        "Hiding or showing a creature on the map or in the fight changes both.",
+        "The setup and the fog can be put back as they were."
+      ],
+      "validation": [
+        "npm run check",
+        "PGlite denial tests",
+        "npm run test:e2e",
+        "Captures at 390 px, tablet and desktop",
+        "UI review",
+        "Security review"
+      ],
+      "evidence": ["docs/evidence/RYT-281/validation.md"]
+    },
+    {
+      "id": "RYT-281",
+      "title": "The map as the whole page, with the fight on it and one undo",
+      "priority": "P1",
+      "owner": "fullstack",
+      "status": "review",
+      "dependsOn": ["RYT-280"],
+      "sources": [
+        "Owner, 28 December 2026, on the audit of the map and the encounters: \"D1: A · D2: A · D3: A · D4: A · D5: A · D6: A · D7: A · D8: B · D9: A · D10: B\""
+      ],
+      "scope": "Decisions 1, 2 and 7: floating controls, play and prepare modes, turn order, combat card on a token, groups, context menu and undo. ADR 085.",
+      "acceptance": [
+        "On a phone, a tablet and a desktop the map fills the window and nothing floats over the token being used.",
+        "A DM runs a whole turn without leaving the map: damage, condition, next turn.",
+        "A move, a door, a fog change, a hit and a condition each go back in one step."
+      ],
+      "validation": [
+        "npm run check",
+        "PGlite denial tests",
+        "npm run test:e2e",
+        "Captures at 390 px, tablet and desktop",
+        "UI review"
+      ],
+      "evidence": ["docs/evidence/RYT-281/validation.md"]
+    },
+    {
+      "id": "RYT-282",
+      "title": "An encounter brings its map: it starts on the table with every side in its room",
+      "priority": "P1",
+      "owner": "fullstack",
+      "status": "review",
+      "dependsOn": ["RYT-281"],
+      "sources": [
+        "Owner, 28 December 2026, on the audit of the map and the encounters: \"D1: A · D2: A · D3: A · D4: A · D5: A · D6: A · D7: A · D8: B · D9: A · D10: B\""
+      ],
+      "scope": "Decisions 3 and 4: the scene of an encounter, starting it on the table, placing each side by room over free floor.",
+      "acceptance": [
+        "Starting an encounter with a map puts it on the table with the tokens placed, and Undo takes that back.",
+        "No token is placed in rock, on furniture that blocks or on another token."
+      ],
+      "validation": [
+        "npm run check",
+        "PGlite denial tests",
+        "npm run test:e2e",
+        "Captures at 390 px, tablet and desktop",
+        "UI review"
+      ],
+      "evidence": ["docs/evidence/RYT-281/validation.md"]
+    },
+    {
+      "id": "RYT-283",
+      "title": "Maps that look good on the table: mist, rings for miniatures, doors in the wall and fuller dungeons",
+      "priority": "P1",
+      "owner": "fullstack",
+      "status": "review",
+      "dependsOn": ["RYT-281"],
+      "sources": [
+        "Owner, 28 December 2026, on the audit of the map and the encounters: \"D1: A · D2: A · D3: A · D4: A · D5: A · D6: A · D7: A · D8: B · D9: A · D10: B\""
+      ],
+      "scope": "Decisions 5, 6, 8 and 9: dark mist, health rings, a setup for real miniatures, doors drawn inside the wall and generator version 4.",
+      "acceptance": [
+        "The table shows a ring where a miniature stands, with the state Players already see.",
+        "Dungeons and crypts have about two fifths of floor and no more than a quarter of it furnished."
+      ],
+      "validation": [
+        "npm run check",
+        "PGlite denial tests",
+        "npm run test:e2e",
+        "Captures at 390 px, tablet and desktop",
+        "UI review"
+      ],
+      "evidence": ["docs/evidence/RYT-281/validation.md"]
+    },
+    {
+      "id": "RYT-284",
+      "title": "Painted doors and top-down replacements for the map objects that do not match",
+      "priority": "P2",
+      "owner": "fullstack",
+      "status": "review",
+      "dependsOn": ["RYT-283"],
+      "sources": [
+        "Owner, 30 December 2026, on the minor faults left by the review: \"Arregla los fallos menores\"",
+        "Owner, 29 December 2026: \"revisa como generar arte, recuerda que tu mismo lo puedes hacer. En mi navegador tienes la sesion de gemini, ahí puedes promptear en modo crear imagen y generar el arte.\"",
+        "Owner, 28 December 2026, on the audit of the map and the encounters: \"D1: A · D2: A · D3: A · D4: A · D5: A · D6: A · D7: A · D8: B · D9: A · D10: B\"",
+        "Owner, 28 December 2026: \"Generar nuevos sprites si no encajan o no tienen cohesion con los mapas y mejorar las puertas (no encajan nada).\""
+      ],
+      "scope": "Ten sheets in the image queue (IMG-744 to IMG-753): two of door leaves, seven of objects drawn from the front or too small, and magic circles without neon. Painted in Gemini on 29 December 2026, reviewed and imported; the board draws each door with the painted leaf of its theme, and get_tabletop sends the kind and theme of a generated map (setting) so the table and Players see the same door.",
+      "acceptance": [
+        "Every door on a generated map uses a painted leaf of its theme, closed and open.",
+        "No object of the library shows its front."
+      ],
+      "validation": [
+        "node scripts/art-queue/queue.mjs check",
+        "npm run check",
+        "Captures of a dungeon, a crypt and a tavern on the table",
+        "UI review"
+      ],
+      "evidence": ["docs/evidence/RYT-284/validation.md"]
+    },
+    {
+      "id": "RYT-285",
+      "title": "A release takes less: the browser tests on twelve machines, and the same code is tested once",
+      "priority": "P2",
+      "owner": "reviewer",
+      "status": "review",
+      "dependsOn": [],
+      "sources": [
+        "The owner on 29 December 2026: \"cuando acabes, sigue con el siguiente punto débil\", the fifth of the list of 27 December (a release is slow).",
+        "Owner, 30 December 2026, on the three changes proposed with their measurements: \"Aplícalo\"."
+      ],
+      "scope": "The Quality workflow and the steps of a release. Browser tests on twelve machines instead of four; the tests of Safari's engine, which ran only on the owner's computer, in a job of their own; none of them again on main or before a release when the pull request passed them on the same code. Non-goals: leaving out or shortening any test, and the unit tests that build the database from nothing 94 times.",
+      "acceptance": [
+        "A round on GitHub runs every test it ran before, and the ones of Safari's engine, in less than 25 minutes.",
+        "A merge whose code is the one the pull request passed does not repeat the browser tests on main; any other push to main runs them.",
+        "A release asks GitHub for the result of the same code instead of running the suite again."
+      ],
+      "validation": [
+        "npm run check",
+        "tests/unit/quality-result.test.ts",
+        "node scripts/quality-result.mjs on past merges, a failed round and a commit never pushed",
+        "a full round on GitHub, timed"
+      ],
+      "evidence": ["docs/evidence/RYT-285/validation.md"]
+    },
+    {
+      "id": "RYT-286",
+      "title": "The check before each push takes less: each test database is prepared once",
+      "priority": "P2",
+      "owner": "reviewer",
+      "status": "review",
+      "dependsOn": ["RYT-285"],
+      "sources": [
+        "Owner, 30 December 2026, asked whether to shorten the check their computer runs on every push: \"Acórtala\"."
+      ],
+      "scope": "npm run check. The suites of tests/database get their database from one helper that keeps what a sequence of migrations leaves and uses it again while no file of that sequence changes; the types are checked once instead of twice. Non-goals: leaving out or shortening any test, and the browser tests.",
+      "acceptance": [
+        "Every suite ends with the same schema, permissions and rows as before, and every test still runs.",
+        "A changed migration, a changed copy to PRE or another version of PGlite never uses a database kept before the change.",
+        "The check takes clearly less on the same computer, measured before and after."
+      ],
+      "validation": [
+        "npm run check",
+        "a fingerprint of the 116 databases of the suites with the code before and after",
+        "all the suites on databases prepared almost a week before"
+      ],
+      "evidence": ["docs/evidence/RYT-286/validation.md"]
     }
   ]
 }

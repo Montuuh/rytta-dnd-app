@@ -15,6 +15,7 @@ import {
   LayoutGrid,
   LogOut,
   Menu as MenuIcon,
+  MessageCircle,
   Settings,
   ShieldCheck,
   UserRound,
@@ -50,7 +51,8 @@ import '@/shared/ui/rows.css'
 import { RecoveryDialog, UsernameDialog, useAuth, useSignOut, useUsername } from '@/features/auth'
 import { RestBanner, RestProvider } from '@/features/rest'
 import { useContentEditor } from '@/features/content-library'
-import { AdminBanner, useAdminStatus } from '@/features/admin'
+import { AdminBanner, useAdminStatus, useOpenFailures } from '@/features/admin'
+import { TellProblem } from '@/features/failures'
 import { NewsBell, newsServedOn, useNewsDots } from '@/features/news'
 import { NoticesLayer, type NoticeSwitch } from '@/features/push'
 import { ShowLayer, ShowStrip, ShowStripFaces } from '@/features/showing'
@@ -73,6 +75,7 @@ import { settingsAreOpen } from './open-settings'
 import { ConnectionContext } from '@/shared/lib/connection-context'
 import { isTableDisplay } from '@/shared/lib/table-display'
 import { SettingsPanel } from '@/pages/settings-panel'
+import { LootHost } from './loot-host'
 import { RewardHost } from './reward-host'
 import { StashHost } from './stash-host'
 import { ShowHost } from './show-host'
@@ -387,6 +390,7 @@ export function Layout() {
   const username = useUsername().data
   const contentEditor = useContentEditor()
   const adminStatus = useAdminStatus().data
+  const failures = useOpenFailures(!!adminStatus?.super_admin).data ?? 0
   const live = config.VITE_DATA_MODE === 'supabase'
   const connection = useConnection()
   const [previewScope, setPreviewScope] = useState<string | null>(null)
@@ -395,6 +399,8 @@ export function Layout() {
   const [askedView, setAskedView] = useState<AskedView | null>(null)
   // RYT-095: the campaign being left from the profile menu (kept while the caches drop).
   const [leaving, setLeaving] = useState<{ id: string; name: string } | null>(null)
+  // RYT-276: the sheet to tell a problem.
+  const [telling, setTelling] = useState(false)
   const [opened, { open, close }] = useDisclosure(false)
   const [settingsOpened, settings] = useDisclosure(false)
   // RYT-078: true from opening the Settings drawer until its exit transition ends (focus is back
@@ -732,13 +738,19 @@ export function Layout() {
                           }
                           aria-label={
                             state.user
-                              ? `${t('account.profile')} · ${username ? `${username} · ` : ''}${t('auth.account', { email: state.user.email })}`
+                              ? `${t('account.profile')} · ${username ? `${username} · ` : ''}${t('auth.account', { email: state.user.email })}${failures > 0 ? ` · ${t('superAdmin.failures.open', { count: failures })}` : ''}`
                               : `${t('nav.settings')} · ${t('account.menu')}`
                           }
                         >
                           <span className="profile-label">
                             {t(state.user ? 'account.profile' : 'nav.settings')}
                           </span>
+                          {/* F6 A: the count is in the button's name; the mark only draws it. */}
+                          {failures > 0 && (
+                            <span className="profile-failures" aria-hidden="true">
+                              {failures}
+                            </span>
+                          )}
                         </Button>
                       </Menu.Target>
                       <Menu.Dropdown className="account-dropdown" maw="calc(100vw - 32px)">
@@ -760,6 +772,16 @@ export function Layout() {
                                 component={NavLink}
                                 to="/admin"
                                 leftSection={<ShieldCheck size={18} aria-hidden="true" />}
+                                rightSection={
+                                  failures > 0 ? (
+                                    <span className="profile-failures" data-inline="">
+                                      <span aria-hidden="true">{failures}</span>
+                                      <span className="visually-hidden">
+                                        {t('superAdmin.failures.open', { count: failures })}
+                                      </span>
+                                    </span>
+                                  ) : undefined
+                                }
                               >
                                 {t('superAdmin.title')}
                               </Menu.Item>
@@ -808,6 +830,19 @@ export function Layout() {
                         >
                           {t('nav.settings')}
                         </Menu.Item>
+                        {live && state.user && (
+                          <Menu.Item
+                            leftSection={<MessageCircle size={18} aria-hidden="true" />}
+                            aria-haspopup="dialog"
+                            onClick={() => {
+                              // The sheet takes focus; it hands it back to the trigger when it closes.
+                              restoreMenuFocus.current = false
+                              setTelling(true)
+                            }}
+                          >
+                            {t('tell.title')}
+                          </Menu.Item>
+                        )}
                         {state.user && (
                           <>
                             <Menu.Divider />
@@ -877,28 +912,30 @@ export function Layout() {
               <main id="main-content" ref={mainRef} tabIndex={-1}>
                 <ConnectionContext.Provider value={connection.phase}>
                   <SettingsDrawerContext.Provider value={settings.open}>
-                    <RewardHost campaignId={dmTools && campaign ? campaign.id : null}>
-                      <StashHost campaignId={dmTools && campaign ? campaign.id : null}>
-                        <ShowHost campaignId={dmTools && campaign ? campaign.id : null}>
-                          <NoticesLayer
-                            on={live && !!state.user && campaign?.role === 'player' && !fromShell}
-                            at={`${state.user?.id}:${pathname}`}
-                            openSettings={(kind, line) => {
-                              noticeLine.current = line
-                              setNoticeAsked(kind)
-                              settings.open()
-                            }}
-                          >
-                            <PartBoundary
-                              at={pathname}
-                              name={pageTitleKey ? t(pageTitleKey) : undefined}
+                    <LootHost campaignId={dmTools && campaign ? campaign.id : null}>
+                      <RewardHost campaignId={dmTools && campaign ? campaign.id : null}>
+                        <StashHost campaignId={dmTools && campaign ? campaign.id : null}>
+                          <ShowHost campaignId={dmTools && campaign ? campaign.id : null}>
+                            <NoticesLayer
+                              on={live && !!state.user && campaign?.role === 'player' && !fromShell}
+                              at={`${state.user?.id}:${pathname}`}
+                              openSettings={(kind, line) => {
+                                noticeLine.current = line
+                                setNoticeAsked(kind)
+                                settings.open()
+                              }}
                             >
-                              <Outlet key={state.user?.id ?? 'guest'} />
-                            </PartBoundary>
-                          </NoticesLayer>
-                        </ShowHost>
-                      </StashHost>
-                    </RewardHost>
+                              <PartBoundary
+                                at={pathname}
+                                name={pageTitleKey ? t(pageTitleKey) : undefined}
+                              >
+                                <Outlet key={state.user?.id ?? 'guest'} />
+                              </PartBoundary>
+                            </NoticesLayer>
+                          </ShowHost>
+                        </StashHost>
+                      </RewardHost>
+                    </LootHost>
                   </SettingsDrawerContext.Provider>
                 </ConnectionContext.Provider>
               </main>
@@ -973,6 +1010,16 @@ export function Layout() {
                 focusWhenReady(() => menuButton.current)
               }}
               onLeft={() => setLeaving(null)}
+            />
+          )}
+          {/* Always here: what was sent is said also after its sheet has closed. */}
+          {live && state.user && (
+            <TellProblem
+              // Its own word: a brother of this one has the account as its key.
+              key={`tell:${state.user.id}`}
+              opened={telling}
+              onClose={() => setTelling(false)}
+              finalFocus={() => menuButton.current}
             />
           )}
           {signOut.dialog}

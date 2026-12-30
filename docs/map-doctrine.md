@@ -109,7 +109,7 @@ private to the campaign. Rytta never bundles them.
 
 ## How the generator applies this
 
-| Doctrine                 | Generator v2                                                                                                             |
+| Doctrine                 | Generator v4                                                                                                             |
 | ------------------------ | ------------------------------------------------------------------------------------------------------------------------ |
 | Table size               | "The table" size uses the calibrated squares                                                                             |
 | Entrance, goal, reward   | Rooms get roles: an entrance by the edge (a passage out or stairs), the goal farthest by walking, treasure in a dead end |
@@ -124,6 +124,10 @@ private to the campaign. Rytta never bundles them.
 | Themes (RYT-068)         | Each kind has themes (stone, ruins, temple, dwarf hold, ice, lava…) that choose its tiles, light and part of its props   |
 | Purpose shows (RYT-068)  | Rooms are armouries, forges, kitchens, prisons, studies, training grounds, throne rooms; floors follow the purpose       |
 | The outside (RYT-068)    | Untextured dark ground with faint clouds and specks; caves' rock fades into it; revealed rooms show their walls          |
+
+Version 4 (RYT-283) fills the space it is given: rooms grow until about two fifths of a dungeon or crypt is floor (it was
+a quarter), some are L-shaped or have cut corners, and each room gets a second layer of small things
+against its walls. The middle stays free for miniatures: at most a quarter of the floor holds furniture.
 
 ## Sources
 

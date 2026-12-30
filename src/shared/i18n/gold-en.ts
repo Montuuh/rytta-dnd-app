@@ -2,28 +2,22 @@
 // rewards. Amounts arrive formatted with their unit through `economy.gp` ("50 gp").
 export const goldEn = {
   'gold.give.title': 'Give gold',
-  'gold.give.action_one': 'Give {{amount}} to {{count}} character',
-  'gold.give.action_other': 'Give {{amount}} to {{count}} characters',
   'gold.charge.title': 'Charge gold',
   'gold.charge.action_one': 'Charge {{amount}} to {{count}} character',
   'gold.charge.action_other': 'Charge {{amount}} to {{count}} characters',
   'gold.journal.title': 'Gold journal',
 
   'gold.split.label': 'How to split it',
-  'gold.split.even': 'The same to each',
   'gold.split.evenCharge': 'The same from each',
   'gold.split.each': 'An amount each',
-  'gold.total.give': 'Total to split (gp)',
   'gold.total.charge': 'Total to charge (gp)',
   'gold.total.hint': 'Cents that do not divide go to the first characters by name.',
-  'gold.who.give': 'Who receives it',
   'gold.who.charge': 'Who pays',
   'gold.eachFor': 'Gold for {{name}} (gp)',
   'gold.purse.after': '{{delta}} → {{after}} gp',
   'gold.missing': 'Short by {{missing}}',
 
   'gold.reason.label': 'Why',
-  'gold.reason.giveHint': '“Rat King quest”, “Sold the gems”.',
   'gold.reason.chargeHint': '“Raise dead at the temple”, “Bribing the guard”.',
   'gold.reason.goldLabel': 'Reason for the gold change (optional)',
   'gold.reason.optionalLabel': 'Reason (optional)',
@@ -63,7 +57,6 @@ export const goldEn = {
   'gold.error.stale': 'The promise changed in another session. Close this and open it again.',
   'gold.error.unavailable': 'Nothing was changed. Check the connection and try again.',
 
-  'gold.done.give': 'Gave {{amount}} to {{names}}: {{reason}}',
   'gold.done.charge': 'Charged {{amount}} to {{names}}: {{reason}}',
   'gold.undo': 'Undo',
   'gold.undone.plain': 'Undone: the purses are as they were.',
@@ -140,16 +133,8 @@ export const goldEn = {
   'gold.kind.stash': 'Stash',
   'gold.kindPlural.stash': 'stash movements',
 
-  'gold.loot.add': 'Add gold',
-  'gold.loot.title': 'Gold',
-  'gold.loot.amount': 'How much gold (gp)',
-  'gold.loot.who': 'Who gets the gold',
   'gold.loot.reason': 'Why (optional)',
-  'gold.loot.remove': 'Remove the gold',
   'gold.loot.reasonStash': 'The group will see it',
-  'gold.loot.needsAmount': 'Write how much gold, or remove it.',
-  'gold.loot.deliverGold': 'Deliver {{amount}} each',
-  'gold.loot.deliverOne': 'Deliver {{amount}}',
   'gold.reward.give': 'Give {{value}}',
 
   'promises.title': 'Promised rewards',

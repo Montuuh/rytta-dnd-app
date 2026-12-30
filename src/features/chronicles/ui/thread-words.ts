@@ -17,6 +17,7 @@ import { notifications } from '@mantine/notifications'
 import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
 import type { Person } from '../domain/chronicle'
+import type { ZoneCount } from './thread-context'
 import type { Arrow, KindIcon, Stroke, Thread, ThreadKind } from '../domain/threads'
 
 export const kindIconOf: Record<KindIcon, LucideIcon> = {
@@ -50,6 +51,13 @@ export function motiveText(t: TFunction, thread: Pick<Thread, 'motive' | 'certai
   if (thread.certainty === 'rumour') return t('threads.thread.rumour', { text })
   return text
 }
+
+/** What a zone holds, in words. */
+export const zoneCountWords = (t: TFunction, count: ZoneCount) => [
+  ...(count.threads ? [t('threads.news.threads', { count: count.threads })] : []),
+  ...(count.people !== null ? [t('threads.zone.people', { count: count.people })] : []),
+  ...(count.plots > 0 ? [t('threads.zone.plots', { count: count.plots })] : []),
+]
 
 /** How a kind's direction reads between two names. */
 export const arrowGlyphs: Record<Arrow, string> = { end: '→', both: '↔', none: '—' }

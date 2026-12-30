@@ -15,9 +15,11 @@ export interface GestureHandlers {
   /** A one-finger press; return true to own the drag (otherwise it pans when allowed). */
   onStart?: (point: WorldPoint, event: PointerEvent) => boolean
   onMove?: (point: WorldPoint) => void
-  onEnd?: (point: WorldPoint, moved: boolean) => void
+  onEnd?: (point: WorldPoint, moved: boolean, event: PointerEvent) => void
   onTap?: (point: WorldPoint, event: PointerEvent) => void
   onCancel?: () => void
+  /** The press is no longer a finger held still: it moved, another one joined it, or it ended. */
+  onStir?: () => void
   /** A mouse or pen over the board with no button pressed (null when it leaves): previews. */
   onHover?: (point: WorldPoint | null) => void
 }
@@ -25,14 +27,31 @@ export interface GestureHandlers {
 const minZ = 0.08
 const maxZ = 4
 
-function fitView(el: HTMLElement, size: { cols: number; rows: number }): ViewState {
-  const w = el.clientWidth
-  const h = el.clientHeight
+/** What floats over each edge of the board, in CSS pixels: framing keeps the map clear of it. */
+export interface Insets {
+  top: number
+  right: number
+  bottom: number
+  left: number
+}
+const noInsets: Insets = { top: 0, right: 0, bottom: 0, left: 0 }
+
+function fitView(
+  el: Pick<HTMLElement, 'clientWidth' | 'clientHeight'>,
+  size: { cols: number; rows: number },
+  over: Insets,
+): ViewState {
+  const w = Math.max(80, el.clientWidth - over.left - over.right)
+  const h = Math.max(80, el.clientHeight - over.top - over.bottom)
   const z = Math.max(
     minZ,
     Math.min(maxZ, Math.min(w / (size.cols * U), h / (size.rows * U)) * 0.96),
   )
-  return { z, x: (w - size.cols * U * z) / 2, y: (h - size.rows * U * z) / 2 }
+  return {
+    z,
+    x: over.left + (w - size.cols * U * z) / 2,
+    y: over.top + (h - size.rows * U * z) / 2,
+  }
 }
 
 function zoomView(
@@ -59,12 +78,25 @@ export function useBoardView(
   size: { cols: number; rows: number } | null,
   handlers: GestureHandlers,
   panOnEmpty: boolean,
+  {
+    insets = noInsets,
+    start = null,
+  }: {
+    insets?: Insets
+    /** Where the person left this board: it opens there instead of fitting the map. */
+    start?: ViewState | null
+  } = {},
 ) {
   const [el, setEl] = useState<HTMLDivElement | null>(null)
-  const [view, setView] = useState<ViewState>({ x: 0, y: 0, z: 0.5 })
-  const latest = useRef({ view, handlers, panOnEmpty })
+  // Until the board is measured, the window stands for it: the map's first picture is in its place.
+  const [view, setView] = useState<ViewState>(() => {
+    if (start) return start
+    const whole = { clientWidth: window.innerWidth, clientHeight: window.innerHeight }
+    return size ? fitView(whole, size, insets) : { x: 0, y: 0, z: 0.5 }
+  })
+  const latest = useRef({ view, handlers, panOnEmpty, insets })
   useLayoutEffect(() => {
-    latest.current = { view, handlers, panOnEmpty }
+    latest.current = { view, handlers, panOnEmpty, insets }
   })
   const pointers = useRef(new Map<number, { x: number; y: number }>())
   const gesture = useRef<{
@@ -79,9 +111,9 @@ export function useBoardView(
   } | null>(null)
   const pinch = useRef<{ d: number; cx: number; cy: number; view: ViewState } | null>(null)
   /** Until the person pans or zooms, the board refits whenever its box changes size. */
-  const touched = useRef(false)
+  const touched = useRef(Boolean(start))
   /** True once a person (not the app framing the map) has moved the view. */
-  const interacted = useRef(false)
+  const interacted = useRef(Boolean(start))
   /** The viewport's size at the last fit or move, so a resize can keep the centre of the view. */
   const lastSize = useRef<{ w: number; h: number; cols: number; rows: number } | null>(null)
   const touch = () => {
@@ -93,8 +125,9 @@ export function useBoardView(
 
   // Fit per scene size and on resize, until the person moves the view themselves. A view that was
   // moved keeps the world point at its centre when the box changes (rotation, split screen, or the
-  // viewport element being replaced when the layout switches).
-  useEffect(() => {
+  // viewport element being replaced when the layout switches). The first fit comes before the first
+  // picture: a map that jumps into place takes the finger that was already on it.
+  useLayoutEffect(() => {
     if (!el || !cols || !rows) return
     const run = () => {
       const w = el.clientWidth
@@ -113,8 +146,9 @@ export function useBoardView(
         if (dx || dy) setView((v) => ({ ...v, x: v.x + dx, y: v.y + dy }))
         return
       }
-      setView(fitView(el, { cols, rows }))
+      setView(fitView(el, { cols, rows }, latest.current.insets))
     }
+    run()
     const observer = new ResizeObserver(run)
     observer.observe(el)
     return () => observer.disconnect()
@@ -140,7 +174,7 @@ export function useBoardView(
   }
 
   const fit = () => {
-    if (el && cols && rows) setView(fitView(el, { cols, rows }))
+    if (el && cols && rows) setView(fitView(el, { cols, rows }, latest.current.insets))
   }
   const zoomAt = (factor: number) => {
     touch()
@@ -157,18 +191,19 @@ export function useBoardView(
     const margin = 24
     // The notices of the page lie over its top edge.
     const covered = parseFloat(getComputedStyle(el).getPropertyValue('--notices-h')) || 0
+    const over = latest.current.insets
     if (
-      left >= margin &&
-      top >= margin + covered &&
-      right <= el.clientWidth - margin &&
-      bottom <= el.clientHeight - margin
+      left >= margin + over.left &&
+      top >= margin + Math.max(covered, over.top) &&
+      right <= el.clientWidth - margin - over.right &&
+      bottom <= el.clientHeight - margin - over.bottom
     )
       return
     touch()
     setView({
       z: v.z,
-      x: el.clientWidth / 2 - (x + w / 2) * U * v.z,
-      y: el.clientHeight / 2 - (y + h / 2) * U * v.z,
+      x: (el.clientWidth + over.left - over.right) / 2 - (x + w / 2) * U * v.z,
+      y: (el.clientHeight + over.top - over.bottom) / 2 - (y + h / 2) * U * v.z,
     })
   }
   /** Moves the view by screen pixels (the keyboard's arrows). */
@@ -204,13 +239,27 @@ export function useBoardView(
     if (!framing) interacted.current = true
     setView({ ...next, z: Math.max(minZ, Math.min(maxZ, next.z)) })
   }
+  /** The part of the world in sight and clear of what floats over it, in squares. */
+  const shown = (over: Insets) => {
+    if (!el) return null
+    const square = view.z * U
+    return {
+      left: (over.left - view.x) / square,
+      top: (over.top - view.y) / square,
+      right: (el.clientWidth - over.right - view.x) / square,
+      bottom: (el.clientHeight - over.bottom - view.y) / square,
+    }
+  }
   /** The viewport's size and place on the page, or null before it is mounted. */
   const box = () => (el ? el.getBoundingClientRect() : null)
   /** The square at the centre of the viewport. */
   const center = (): WorldPoint => {
     if (!el) return [cols / 2, rows / 2]
-    const v = latest.current.view
-    return [(el.clientWidth / 2 - v.x) / v.z / U, (el.clientHeight / 2 - v.y) / v.z / U]
+    const { view: v, insets: over } = latest.current
+    return [
+      ((el.clientWidth + over.left - over.right) / 2 - v.x) / v.z / U,
+      ((el.clientHeight + over.top - over.bottom) / 2 - v.y) / v.z / U,
+    ]
   }
 
   const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
@@ -219,6 +268,7 @@ export function useBoardView(
     event.currentTarget.setPointerCapture?.(event.pointerId)
     const { handlers: h, view: v, panOnEmpty: pan } = latest.current
     if (pointers.current.size === 2) {
+      h.onStir?.()
       if (gesture.current?.claimed) h.onCancel?.()
       gesture.current = null
       const [a, b] = [...pointers.current.values()]
@@ -273,7 +323,10 @@ export function useBoardView(
     }
     const g = gesture.current
     if (!g || g.id !== event.pointerId) return
-    if (!g.moved && Math.hypot(event.clientX - g.sx, event.clientY - g.sy) > 5) g.moved = true
+    if (!g.moved && Math.hypot(event.clientX - g.sx, event.clientY - g.sy) > 5) {
+      g.moved = true
+      latest.current.handlers.onStir?.()
+    }
     if (!g.moved) return
     if (g.claimed) latest.current.handlers.onMove?.(toWorld(event.clientX, event.clientY))
     else if (g.pan) {
@@ -284,6 +337,7 @@ export function useBoardView(
 
   const onPointerUp = (event: PointerEvent<HTMLDivElement>) => {
     pointers.current.delete(event.pointerId)
+    latest.current.handlers.onStir?.()
     if (pinch.current) {
       if (pointers.current.size < 2) pinch.current = null
       return
@@ -293,7 +347,7 @@ export function useBoardView(
     gesture.current = null
     const point = toWorld(event.clientX, event.clientY)
     const h = latest.current.handlers
-    if (g.claimed) h.onEnd?.(point, g.moved)
+    if (g.claimed) h.onEnd?.(point, g.moved, event)
     else if (!g.moved) h.onTap?.(point, event)
   }
 
@@ -304,6 +358,7 @@ export function useBoardView(
 
   const onPointerCancel = (event: PointerEvent<HTMLDivElement>) => {
     pointers.current.delete(event.pointerId)
+    latest.current.handlers.onStir?.()
     if (gesture.current?.claimed) latest.current.handlers.onCancel?.()
     gesture.current = null
     if (pointers.current.size < 2) pinch.current = null
@@ -316,6 +371,7 @@ export function useBoardView(
     center,
     centerOn,
     place,
+    shown,
     box,
     /** True once the person has panned, zoomed or centred the view. */
     interacted: () => interacted.current,

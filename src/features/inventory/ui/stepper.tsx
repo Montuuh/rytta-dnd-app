@@ -38,6 +38,7 @@ export function Stepper({
   minMessage,
   maxMessage,
   lessLabel,
+  lessIcon,
   moreLabel,
   longPress = false,
   autoFocus,
@@ -67,6 +68,8 @@ export function Stepper({
   minMessage?: string
   maxMessage?: string
   lessLabel?: string
+  /** What the − key shows when pressing it does something else, such as taking the line out. */
+  lessIcon?: ReactNode
   moreLabel?: string
   /** Holding − or + moves by five steps. */
   longPress?: boolean
@@ -205,7 +208,7 @@ export function Stepper({
           aria-label={lessLabel ?? t('amount.less', { field })}
           {...buttons.less}
         >
-          <Minus size={18} aria-hidden="true" />
+          {lessIcon ?? <Minus size={18} aria-hidden="true" />}
         </button>
         <input
           id={id}

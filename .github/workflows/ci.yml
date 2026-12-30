@@ -1,7 +1,7 @@
 name: Quality
-# Checks run on every push and pull request; the sharded browser tests run on pull requests and
-# manual dispatch only, because every change reaches main through a pull request that already ran
-# them. Publishing is not done here: the host builds and deploys main on its own (docs/deployment.md).
+# Checks run on every push and pull request. The browser tests run on pull requests and by hand; on
+# main only when the code is not the one a pull request already passed. Publishing is not done here:
+# the host builds and deploys main on its own (docs/deployment.md).
 on:
   push:
     branches: [main]
@@ -25,12 +25,34 @@ jobs:
       - run: npm run check
       - run: npm run format:check
 
+  tested:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      passed: ${{ steps.look.outputs.passed }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - id: look
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: if node scripts/quality-result.mjs; then echo passed=true >> "$GITHUB_OUTPUT"; fi
+
   e2e:
+    needs: tested
+    if: ${{ !cancelled() && needs.tested.outputs.passed != 'true' }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -39,11 +61,35 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - run: npx playwright test --shard=${{ matrix.shard }}/4
+      - run: npx playwright test --shard=${{ matrix.shard }}/${{ strategy.job-total }}
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
           name: browser-evidence-${{ matrix.shard }}
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 14
+
+  # Safari's engine, for the few tests that depend on it. Naming the projects makes the run fail when the
+  # engine is missing, where the configuration would leave them out in silence.
+  safari:
+    needs: tested
+    if: ${{ !cancelled() && needs.tested.outputs.passed != 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps webkit
+      - run: npx playwright test --project=webkit-tablet --project=webkit-mobile
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: browser-evidence-safari
           path: |
             playwright-report/
             test-results/

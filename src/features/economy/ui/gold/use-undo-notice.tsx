@@ -16,7 +16,7 @@ const UNDO_WINDOW_MS = 20_000
 export function useUndoNotice(campaignId: string) {
   const { t } = useTranslation()
   const undo = useUndoGold(campaignId)
-  return (result: GoldResult, text: string, opener?: HTMLElement | null) => {
+  return (result: Pick<GoldResult, 'group_id'>, text: string, opener?: HTMLElement | null) => {
     const id = `gold-${result.group_id}`
     const reverse = async () => {
       try {

@@ -358,7 +358,18 @@ html:has(.item-store) {
   background: linear-gradient(to top, var(--app-bg) 82%, transparent);
 }
 .store-loot-dock .store-loot {
-  height: 48px;
+  height: auto;
+  min-height: 48px;
+}
+/* RYT-273: under its name, what waits in the cart. */
+.store-loot-words {
+  display: grid;
+  line-height: 1.2;
+}
+.store-loot-words > small {
+  color: color-mix(in srgb, currentColor 82%, transparent);
+  font-size: var(--fs-tag);
+  font-weight: 400;
 }
 /* Forced colours take the fade away: the list would be read through it. */
 @media (forced-colors: active) {

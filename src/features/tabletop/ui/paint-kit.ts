@@ -71,14 +71,22 @@ export function outline(
   return Object.assign(path, { loops: smoothed })
 }
 
-/** Torches in brackets along room walls, a few squares apart, never beside a doorway. */
+/** Torches in brackets along room walls, a few squares apart, never beside a doorway or under a prop. */
 export function torchSpots(map: GeneratedMap, tile: (x: number, y: number) => Tile) {
   const { cols, rows, seed } = map.options
   const placed: [number, number, number, number][] = []
+  const covered = new Set<number>()
+  for (const p of map.props) {
+    // A quarter turn swaps the sides around the centre.
+    const [w, h] = p.rotation % 180 ? [p.h, p.w] : [p.w, p.h]
+    const [x0, y0] = [p.x + (p.w - w) / 2, p.y + (p.h - h) / 2]
+    for (let y = Math.floor(y0 + 0.01); y < y0 + h - 0.01; y++)
+      for (let x = Math.floor(x0 + 0.01); x < x0 + w - 0.01; x++) covered.add(y * cols + x)
+  }
   for (let y = 1; y < rows - 1; y++)
     for (let x = 1; x < cols - 1; x++) {
       if (tile(x, y) !== T.floor || map.soft[y * cols + x]) continue
-      if (hash01(x, y, seed + 51) > 0.16) continue
+      if (covered.has(y * cols + x) || hash01(x, y, seed + 51) > 0.24) continue
       const sides: [number, number][] = [
         [0, -1],
         [0, 1],

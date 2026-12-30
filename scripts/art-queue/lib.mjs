@@ -34,6 +34,8 @@ export const SETS = {
     background: 'transparent',
     crop: false,
     import: ['python', 'scripts/sprites/import_sheets.py'],
+    // Only the approved sheets are cut again; the whole import takes a long while.
+    only: (paths) => `--only=${paths.map((p) => p.replace('art/sprites/source/', '')).join(',')}`,
     note: 'A new sheet also needs its row in scripts/sprites/catalogue.py (layout, footprint).',
   },
   interface: {

@@ -57,6 +57,11 @@ role/RLS probe intended only for a user-authorized staging project; all fixtures
 ## Tests and dependencies
 
 npm run check is the local gate. npm run test:db executes policy tests without Docker.
+Each suite of `tests/database` has a database of its own from `migrated()` (`tests/database/migrated.ts`),
+with the migrations and, where it asks for it, a PRE copied before one of them. What a sequence of SQL
+leaves is kept in `node_modules/.cache/databases` for a week, up to 1.5 GB, and used again only while every
+file of that sequence is the same; the folder can be deleted at any time. `RYT_FRESH_DATABASES=1` builds
+each one from nothing. The round on GitHub starts without any.
 Install Chromium with `npx playwright install chromium` before npm run test:e2e.
 Tests build demo and Supabase-contract variants at the Pages subpath and require free ports
 4173 and 4174; an unknown server is never reused. The latter uses intercepted HTTP fixtures

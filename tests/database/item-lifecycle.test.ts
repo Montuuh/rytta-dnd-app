@@ -1,9 +1,9 @@
-import { PGlite } from '@electric-sql/pglite'
-import { readFileSync, readdirSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { randomUUID } from 'node:crypto'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { etlCommand, withExposureSql } from '../../scripts/lib/pre-etl.mts'
-const db = new PGlite()
+import { migrated, standIns } from './migrated.ts'
+const db = await migrated({ on: standIns({ users: 'short', publication: false, storage: false }) })
 const dm = randomUUID(),
   player = randomUUID(),
   outsider = randomUUID(),
@@ -100,10 +100,6 @@ async function setup() {
 }
 
 beforeAll(async () => {
-  await db.exec(`create role anon; create role authenticated; create role service_role; create schema auth;
-    create table auth.users(id uuid primary key, email text, email_confirmed_at timestamptz, raw_user_meta_data jsonb default '{}');
-    create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
-    grant usage on schema auth to authenticated, anon; grant execute on function auth.uid() to authenticated, anon;`)
   for (const [id, email] of [
     [dm, 'dm@example.com'],
     [player, 'player@example.com'],
@@ -114,10 +110,6 @@ beforeAll(async () => {
       id,
       email,
     ])
-  for (const file of readdirSync('supabase/migrations')
-    .filter((f) => f.endsWith('.sql'))
-    .sort())
-    await db.exec(readFileSync(`supabase/migrations/${file}`, 'utf8'))
 }, 30000)
 afterAll(() => db.close())
 

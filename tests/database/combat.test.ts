@@ -1,12 +1,13 @@
-import { PGlite } from '@electric-sql/pglite'
-import { readFileSync, readdirSync } from 'node:fs'
 import { randomUUID } from 'node:crypto'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { etlCommand, withExposureSql } from '../../scripts/lib/pre-etl.mts'
+import { migrated, standIns } from './migrated.ts'
 import { relaxQuotasSql } from './quota-fixture.ts'
 
 const migration = '20261104120000_combat.sql'
-const db = new PGlite()
+const db = await migrated({
+  on: standIns({ users: 'short', publication: false, storage: false }),
+  preBefore: migration,
+})
 const dm = randomUUID(),
   player = randomUUID(),
   peer = randomUUID(),
@@ -204,10 +205,6 @@ const vitals = async (character: string, schema = 'public') => {
 }
 
 beforeAll(async () => {
-  await db.exec(`create role anon; create role authenticated; create role service_role; create schema auth;
-    create table auth.users(id uuid primary key, email text, email_confirmed_at timestamptz, raw_user_meta_data jsonb default '{}');
-    create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
-    grant usage on schema auth to authenticated, anon; grant execute on function auth.uid() to authenticated, anon;`)
   for (const [id, email] of [
     [dm, 'dm@example.com'],
     [player, 'player@example.com'],
@@ -219,20 +216,6 @@ beforeAll(async () => {
       id,
       email,
     ])
-  const files = readdirSync('supabase/migrations')
-    .filter((f) => f.endsWith('.sql'))
-    .sort()
-  for (const file of files.filter((f) => f < migration))
-    await db.exec(readFileSync(`supabase/migrations/${file}`, 'utf8'))
-  // A PRE copied before the combat migration exercises its guarded PRE mirror.
-  await db.exec(
-    withExposureSql(
-      etlCommand(['--apply']).query,
-      readFileSync('supabase/maintenance/expose-pre.sql', 'utf8'),
-    ),
-  )
-  for (const file of files.filter((f) => f >= migration))
-    await db.exec(readFileSync(`supabase/migrations/${file}`, 'utf8'))
   await db.exec(relaxQuotasSql)
 }, 60000)
 afterAll(() => db.close())

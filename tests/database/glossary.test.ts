@@ -1,11 +1,12 @@
-import { PGlite } from '@electric-sql/pglite'
-import { readFileSync, readdirSync } from 'node:fs'
 import { randomUUID } from 'node:crypto'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { etlCommand, withExposureSql } from '../../scripts/lib/pre-etl.mts'
+import { migrated, standIns } from './migrated.ts'
 
 const migration = '20261104110000_glossary_homebrew.sql'
-const db = new PGlite()
+const db = await migrated({
+  on: standIns({ users: 'short', publication: false, storage: false }),
+  preBefore: migration,
+})
 const dm = randomUUID(),
   player = randomUUID(),
   inactive = randomUUID(),
@@ -77,29 +78,11 @@ async function setup(schema = 'public', modules = ['party', 'glossary']) {
 }
 
 beforeAll(async () => {
-  await db.exec(`create role anon; create role authenticated; create role service_role; create schema auth;
-    create table auth.users(id uuid primary key, email text, email_confirmed_at timestamptz, raw_user_meta_data jsonb default '{}');
-    create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
-    grant usage on schema auth to authenticated, anon; grant execute on function auth.uid() to authenticated, anon;`)
   for (const id of [dm, player, inactive, outsider, otherDm])
     await db.query('insert into auth.users(id,email,email_confirmed_at) values ($1,$2,now())', [
       id,
       `${id}@example.com`,
     ])
-  const files = readdirSync('supabase/migrations')
-    .filter((f) => f.endsWith('.sql'))
-    .sort()
-  for (const file of files.filter((f) => f < migration))
-    await db.exec(readFileSync(`supabase/migrations/${file}`, 'utf8'))
-  // A PRE copied before RYT-008 exercises the migration's guarded PRE mirror.
-  await db.exec(
-    withExposureSql(
-      etlCommand(['--apply']).query,
-      readFileSync('supabase/maintenance/expose-pre.sql', 'utf8'),
-    ),
-  )
-  for (const file of files.filter((f) => f >= migration))
-    await db.exec(readFileSync(`supabase/migrations/${file}`, 'utf8'))
 }, 60000)
 afterAll(() => db.close())
 

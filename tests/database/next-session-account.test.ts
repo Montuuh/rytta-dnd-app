@@ -1,14 +1,13 @@
-import { PGlite } from '@electric-sql/pglite'
 import { randomUUID } from 'node:crypto'
-import { readFileSync, readdirSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { etlCommand, withExposureSql } from '../../scripts/lib/pre-etl.mts'
+import { migrated } from './migrated.ts'
 import { relaxQuotasSql } from './quota-fixture.ts'
 
 // RYT-263: the next session in account deletion, the account export, retention and the PRE refresh.
 const migration = '20270226120000_next_session.sql'
 const accountData = '20270226130000_next_session_account_data.sql'
-const db = new PGlite()
+const db = await migrated({ preBefore: migration })
 type Json = Record<string, unknown>
 type Next = { id: string; revision: number; day_revision: number; starts_at: string }
 
@@ -106,30 +105,6 @@ const patched = async (s: string) => {
 }
 
 beforeAll(async () => {
-  await db.exec(`create role anon; create role authenticated; create role service_role; create schema auth;
-    create table auth.users(id uuid primary key, email text, email_confirmed_at timestamptz,
-      raw_app_meta_data jsonb default '{}', raw_user_meta_data jsonb default '{}',
-      created_at timestamptz, last_sign_in_at timestamptz);
-    create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
-    grant usage on schema auth to authenticated, anon; grant execute on function auth.uid() to authenticated, anon;
-    create publication supabase_realtime;
-    create schema storage;
-    create table storage.buckets(id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
-    create table storage.objects(id uuid default gen_random_uuid(), bucket_id text, name text, owner uuid, metadata jsonb);
-    alter table storage.objects enable row level security;
-    grant usage on schema storage to authenticated, anon;
-    grant select, insert, delete on storage.objects to authenticated;`)
-  const files = readdirSync('supabase/migrations')
-    .filter((f) => f.endsWith('.sql'))
-    .sort()
-  for (const file of files.filter((f) => f < migration)) await db.exec(sqlOf(file))
-  await db.exec(
-    withExposureSql(
-      etlCommand(['--apply']).query,
-      readFileSync('supabase/maintenance/expose-pre.sql', 'utf8'),
-    ),
-  )
-  for (const file of files.filter((f) => f >= migration)) await db.exec(sqlOf(file))
   await db.exec(relaxQuotasSql)
 }, 300_000)
 afterAll(() => db.close())

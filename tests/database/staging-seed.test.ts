@@ -1,6 +1,6 @@
-import { PGlite } from '@electric-sql/pglite'
-import { readFileSync, readdirSync, statSync } from 'node:fs'
+import { readFileSync, statSync } from 'node:fs'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { migrated } from './migrated.ts'
 
 // RYT-116: the synthetic seed of the staging project. A fresh database with every migration and no
 // PRE (like the staging project), an auth.users table with the hosted columns the seed writes and
@@ -18,7 +18,27 @@ const seedPath = 'supabase/seed/staging_seed.sql'
 const unseedPath = 'supabase/seed/staging_unseed.sql'
 const seedSql = readFileSync(seedPath, 'utf8')
 const unseedSql = readFileSync(unseedPath, 'utf8')
-const db = new PGlite()
+const db = await migrated({
+  on: `create role anon; create role authenticated; create role service_role; create schema auth;
+  create table auth.users(instance_id uuid, id uuid primary key, aud varchar(255), role varchar(255),
+    email varchar(255), encrypted_password varchar(255), email_confirmed_at timestamptz,
+    raw_app_meta_data jsonb, raw_user_meta_data jsonb default '{}', created_at timestamptz,
+    updated_at timestamptz, confirmation_token varchar(255), recovery_token varchar(255),
+    email_change_token_new varchar(255), email_change varchar(255), banned_until timestamptz,
+    is_sso_user boolean not null default false, is_anonymous boolean not null default false);
+  create table auth.sessions(id uuid primary key, user_id uuid references auth.users(id) on delete cascade);
+  create function auth.uid() returns uuid language sql stable as $$
+    select coalesce(nullif(current_setting('request.jwt.claim.sub', true), ''),
+      (nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'sub'))::uuid $$;
+  grant usage on schema auth to authenticated, anon; grant execute on function auth.uid() to authenticated, anon;
+  create publication supabase_realtime;
+  create schema storage;
+  create table storage.buckets(id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
+  create table storage.objects(id uuid default gen_random_uuid(), bucket_id text, name text, owner uuid, metadata jsonb);
+  alter table storage.objects enable row level security;
+  grant usage on schema storage to authenticated, anon;
+  grant select, insert, delete on storage.objects to authenticated;`,
+})
 type Json = Record<string, unknown>
 type Counts = Record<string, number>
 
@@ -74,29 +94,6 @@ let empty: Counts
 let seeded: Counts
 
 beforeAll(async () => {
-  await db.exec(`create role anon; create role authenticated; create role service_role; create schema auth;
-    create table auth.users(instance_id uuid, id uuid primary key, aud varchar(255), role varchar(255),
-      email varchar(255), encrypted_password varchar(255), email_confirmed_at timestamptz,
-      raw_app_meta_data jsonb, raw_user_meta_data jsonb default '{}', created_at timestamptz,
-      updated_at timestamptz, confirmation_token varchar(255), recovery_token varchar(255),
-      email_change_token_new varchar(255), email_change varchar(255), banned_until timestamptz,
-      is_sso_user boolean not null default false, is_anonymous boolean not null default false);
-    create table auth.sessions(id uuid primary key, user_id uuid references auth.users(id) on delete cascade);
-    create function auth.uid() returns uuid language sql stable as $$
-      select coalesce(nullif(current_setting('request.jwt.claim.sub', true), ''),
-        (nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'sub'))::uuid $$;
-    grant usage on schema auth to authenticated, anon; grant execute on function auth.uid() to authenticated, anon;
-    create publication supabase_realtime;
-    create schema storage;
-    create table storage.buckets(id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
-    create table storage.objects(id uuid default gen_random_uuid(), bucket_id text, name text, owner uuid, metadata jsonb);
-    alter table storage.objects enable row level security;
-    grant usage on schema storage to authenticated, anon;
-    grant select, insert, delete on storage.objects to authenticated;`)
-  const files = readdirSync('supabase/migrations')
-    .filter((f) => f.endsWith('.sql'))
-    .sort()
-  for (const file of files) await db.exec(readFileSync(`supabase/migrations/${file}`, 'utf8'))
   empty = await counts()
 }, 120000)
 afterAll(() => db.close())

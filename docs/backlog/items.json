@@ -8421,6 +8421,29 @@
         "a full round on GitHub, timed"
       ],
       "evidence": ["docs/evidence/RYT-285/validation.md"]
+    },
+    {
+      "id": "RYT-286",
+      "title": "The check before each push takes less: each test database is prepared once",
+      "priority": "P2",
+      "owner": "reviewer",
+      "status": "review",
+      "dependsOn": ["RYT-285"],
+      "sources": [
+        "Owner, 30 December 2026, asked whether to shorten the check their computer runs on every push: \"Acórtala\"."
+      ],
+      "scope": "npm run check. The suites of tests/database get their database from one helper that keeps what a sequence of migrations leaves and uses it again while no file of that sequence changes; the types are checked once instead of twice. Non-goals: leaving out or shortening any test, and the browser tests.",
+      "acceptance": [
+        "Every suite ends with the same schema, permissions and rows as before, and every test still runs.",
+        "A changed migration, a changed copy to PRE or another version of PGlite never uses a database kept before the change.",
+        "The check takes clearly less on the same computer, measured before and after."
+      ],
+      "validation": [
+        "npm run check",
+        "a fingerprint of the 116 databases of the suites with the code before and after",
+        "all the suites on databases prepared almost a week before"
+      ],
+      "evidence": ["docs/evidence/RYT-286/validation.md"]
     }
   ]
 }

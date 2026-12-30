@@ -1,8 +1,7 @@
-import { PGlite } from '@electric-sql/pglite'
-import { readFileSync, readdirSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { randomUUID } from 'node:crypto'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { etlCommand, withExposureSql } from '../../scripts/lib/pre-etl.mts'
+import { copyPre, migrated, standIns } from './migrated.ts'
 
 // RYT-104 / RYT-105 / RYT-107: decimal gold, weight in lb, translations, the basic catalogue
 // import, templates, player search and proposals, merges, food and drink, shop kinds, images and
@@ -10,7 +9,10 @@ import { etlCommand, withExposureSql } from '../../scripts/lib/pre-etl.mts'
 // guarded PRE mirror; part 2 (release tightening) is applied in the middle of the file.
 const part1 = '20261120120000_items_decimal_catalogue_proposals.sql'
 const part2 = '20261121120000_items_player_authoring_close.sql'
-const db = new PGlite()
+const db = await migrated({
+  on: standIns({ users: 'short', publication: false, storage: 'short' }),
+  until: part1,
+})
 const dm = randomUUID(),
   player = randomUUID(),
   peer = randomUUID(),
@@ -193,10 +195,6 @@ async function setup() {
 const legacy: Record<string, string> = {}
 
 beforeAll(async () => {
-  await db.exec(`create role anon; create role authenticated; create role service_role; create schema auth;
-    create table auth.users(id uuid primary key, email text, email_confirmed_at timestamptz, raw_user_meta_data jsonb default '{}');
-    create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
-    grant usage on schema auth to authenticated, anon; grant execute on function auth.uid() to authenticated, anon;`)
   for (const [id, email] of [
     [dm, 'dm@example.com'],
     [player, 'player@example.com'],
@@ -208,17 +206,6 @@ beforeAll(async () => {
       id,
       email,
     ])
-  await db.exec(`create schema storage;
-    create table storage.buckets(id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
-    create table storage.objects(id uuid default gen_random_uuid(), bucket_id text, name text);
-    alter table storage.objects enable row level security;
-    grant usage on schema storage to authenticated, anon;
-    grant select, insert, delete on storage.objects to authenticated;`)
-  const files = readdirSync('supabase/migrations')
-    .filter((f) => f.endsWith('.sql'))
-    .sort()
-  for (const file of files.filter((f) => f < part1))
-    await db.exec(readFileSync(`supabase/migrations/${file}`, 'utf8'))
   // Whole-gold data made by the old functions.
   const s = await setup()
   await db.query('select public.set_character_resources($1,$2,0,120,0,0,0,$3)', [
@@ -247,12 +234,7 @@ beforeAll(async () => {
   })
   // A PRE copied before part 1 exercises its guarded PRE mirror.
   await asRoot()
-  await db.exec(
-    withExposureSql(
-      etlCommand(['--apply']).query,
-      readFileSync('supabase/maintenance/expose-pre.sql', 'utf8'),
-    ),
-  )
+  await copyPre(db)
   await db.exec(readFileSync(`supabase/migrations/${part1}`, 'utf8'))
 }, 90000)
 afterAll(() => db.close())

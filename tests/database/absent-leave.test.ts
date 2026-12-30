@@ -1,13 +1,11 @@
-import { PGlite } from '@electric-sql/pglite'
-import { readFileSync, readdirSync } from 'node:fs'
 import { randomUUID } from 'node:crypto'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { etlCommand, withExposureSql } from '../../scripts/lib/pre-etl.mts'
+import { afterAll, describe, expect, it } from 'vitest'
+import { migrated, standIns } from './migrated.ts'
 
 // RYT-120: a Player whose character is absent can leave the campaign; the character returns to
 // the DM pool, still absent, with its history. The sibling release paths keep working.
 const migration = '20261129120000_absent_character_leave.sql'
-const db = new PGlite()
+const db = await migrated({ on: standIns({ users: 'short' }), preBefore: migration })
 type Json = Record<string, unknown>
 const schemas = ['public', 'pre'] as const
 
@@ -129,33 +127,6 @@ async function table(schema: string) {
   return { s, c, dm, player, peer, arin }
 }
 
-beforeAll(async () => {
-  await db.exec(`create role anon; create role authenticated; create role service_role; create schema auth;
-    create table auth.users(id uuid primary key, email text, email_confirmed_at timestamptz, raw_user_meta_data jsonb default '{}');
-    create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
-    grant usage on schema auth to authenticated, anon; grant execute on function auth.uid() to authenticated, anon;
-    create publication supabase_realtime;
-    create schema storage;
-    create table storage.buckets(id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
-    create table storage.objects(id uuid default gen_random_uuid(), bucket_id text, name text, owner uuid, metadata jsonb);
-    alter table storage.objects enable row level security;
-    grant usage on schema storage to authenticated, anon;
-    grant select, insert, delete on storage.objects to authenticated;`)
-  const files = readdirSync('supabase/migrations')
-    .filter((f) => f.endsWith('.sql'))
-    .sort()
-  for (const file of files.filter((f) => f < migration))
-    await db.exec(readFileSync(`supabase/migrations/${file}`, 'utf8'))
-  // A PRE copied before this file receives the remapped DDL.
-  await db.exec(
-    withExposureSql(
-      etlCommand(['--apply']).query,
-      readFileSync('supabase/maintenance/expose-pre.sql', 'utf8'),
-    ),
-  )
-  for (const file of files.filter((f) => f >= migration))
-    await db.exec(readFileSync(`supabase/migrations/${file}`, 'utf8'))
-}, 120000)
 afterAll(() => db.close())
 
 describe('leaving with an absent character', () => {

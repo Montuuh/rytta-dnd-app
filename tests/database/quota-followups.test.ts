@@ -1,13 +1,11 @@
-import { PGlite } from '@electric-sql/pglite'
-import { readFileSync, readdirSync } from 'node:fs'
 import { randomUUID } from 'node:crypto'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { etlCommand, withExposureSql } from '../../scripts/lib/pre-etl.mts'
+import { copyPre, migrate, migrated, standIns } from './migrated.ts'
 
 // RYT-113 follow-up: stored-byte quotas, cleanup of replaced images, non-archived character
 // counts, campaign-wide seat lock, per-recipient invitation cap and masked combat results.
 const migration = '20261124120000_quota_bytes_invitation_caps_combat_mask.sql'
-const db = new PGlite()
+const db = await migrated({ on: standIns({ users: 'short' }), until: migration })
 const dm = randomUUID(),
   player = randomUUID(),
   peer = randomUUID(),
@@ -90,38 +88,16 @@ const objectCount = async (bucket: string, name: string) => {
 }
 
 beforeAll(async () => {
-  await db.exec(`create role anon; create role authenticated; create role service_role; create schema auth;
-    create table auth.users(id uuid primary key, email text, email_confirmed_at timestamptz, raw_user_meta_data jsonb default '{}');
-    create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
-    grant usage on schema auth to authenticated, anon; grant execute on function auth.uid() to authenticated, anon;
-    create publication supabase_realtime;`)
   for (const [id, email] of Object.entries(emails))
     await db.query('insert into auth.users(id,email,email_confirmed_at) values ($1,$2,now())', [
       id,
       email,
     ])
-  await db.exec(`create schema storage;
-    create table storage.buckets(id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
-    create table storage.objects(id uuid default gen_random_uuid(), bucket_id text, name text, owner uuid, metadata jsonb);
-    alter table storage.objects enable row level security;
-    grant usage on schema storage to authenticated, anon;
-    grant select, insert, delete on storage.objects to authenticated;`)
-  const files = readdirSync('supabase/migrations')
-    .filter((f) => f.endsWith('.sql'))
-    .sort()
-  for (const file of files.filter((f) => f < migration))
-    await db.exec(readFileSync(`supabase/migrations/${file}`, 'utf8'))
   // A bucket that lost its size limit gets the default back; a PRE copied before this file
   // receives the remapped DDL.
   await db.exec("update storage.buckets set file_size_limit = null where id = 'shop-images'")
-  await db.exec(
-    withExposureSql(
-      etlCommand(['--apply']).query,
-      readFileSync('supabase/maintenance/expose-pre.sql', 'utf8'),
-    ),
-  )
-  for (const file of files.filter((f) => f >= migration))
-    await db.exec(readFileSync(`supabase/migrations/${file}`, 'utf8'))
+  await copyPre(db)
+  await migrate(db, migration)
 }, 120000)
 afterAll(() => db.close())
 

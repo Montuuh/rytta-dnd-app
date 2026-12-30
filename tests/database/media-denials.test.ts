@@ -1,12 +1,11 @@
-import { PGlite } from '@electric-sql/pglite'
-import { readFileSync, readdirSync } from 'node:fs'
 import { randomUUID } from 'node:crypto'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { migrated } from './migrated.ts'
 import { relaxQuotasSql } from './quota-fixture.ts'
 
 // RYT-202: the full denial matrix of the media RPCs (every bucket and action, for anon, an
 // outsider, a Player and the DM of another campaign) and the Worker-only reservation sweep.
-const db = new PGlite()
+const db = await migrated()
 const dm = randomUUID(),
   player = randomUUID(),
   outsider = randomUUID(),
@@ -62,13 +61,6 @@ let pack = ''
 let matrix: { bucket: string; path: string; type: string }[] = []
 
 beforeAll(async () => {
-  await db.exec(`create role anon; create role authenticated; create role service_role; create schema auth;
-    create table auth.users(id uuid primary key, email text, email_confirmed_at timestamptz,
-      raw_app_meta_data jsonb default '{}', raw_user_meta_data jsonb default '{}',
-      created_at timestamptz, last_sign_in_at timestamptz);
-    create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
-    grant usage on schema auth to authenticated, anon; grant execute on function auth.uid() to authenticated, anon;
-    create publication supabase_realtime;`)
   for (const [id, email] of [
     [dm, 'dm@example.com'],
     [player, 'player@example.com'],
@@ -80,16 +72,6 @@ beforeAll(async () => {
       'insert into auth.users(id,email,email_confirmed_at,created_at) values ($1,$2,now(),now())',
       [id, email],
     )
-  await db.exec(`create schema storage;
-    create table storage.buckets(id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
-    create table storage.objects(id uuid default gen_random_uuid(), bucket_id text, name text, owner uuid, metadata jsonb);
-    alter table storage.objects enable row level security;
-    grant usage on schema storage to authenticated, anon;
-    grant select, insert, delete on storage.objects to authenticated;`)
-  for (const file of readdirSync('supabase/migrations')
-    .filter((f) => f.endsWith('.sql'))
-    .sort())
-    await db.exec(readFileSync(`supabase/migrations/${file}`, 'utf8'))
   await db.exec(relaxQuotasSql)
   await db.query(
     "insert into media.worker_keys(hash) values (encode(sha256(convert_to($1, 'UTF8')), 'hex'))",

@@ -1,10 +1,9 @@
-import { PGlite } from '@electric-sql/pglite'
-import { readFileSync, readdirSync } from 'node:fs'
 import { randomUUID } from 'node:crypto'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { migrated } from './migrated.ts'
 
 // RYT-222: Players take common pack items when the DM turns the switch on (off by default).
-const db = new PGlite()
+const db = await migrated()
 type Json = Record<string, unknown>
 const asUser = async (id: string) => {
   await db.exec('reset role; set role authenticated')
@@ -66,23 +65,6 @@ const toggle = (on: boolean, campaign = c) =>
   scalar<boolean>('select public.set_players_take_pack_items($1,$2) result', [campaign, on])
 
 beforeAll(async () => {
-  await db.exec(`create role anon; create role authenticated; create role service_role; create schema auth;
-    create table auth.users(id uuid primary key, email text, email_confirmed_at timestamptz,
-      raw_app_meta_data jsonb default '{}', raw_user_meta_data jsonb default '{}',
-      created_at timestamptz, last_sign_in_at timestamptz);
-    create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
-    grant usage on schema auth to authenticated, anon; grant execute on function auth.uid() to authenticated, anon;
-    create publication supabase_realtime;
-    create schema storage;
-    create table storage.buckets(id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
-    create table storage.objects(id uuid default gen_random_uuid(), bucket_id text, name text, owner uuid, metadata jsonb);
-    alter table storage.objects enable row level security;
-    grant usage on schema storage to authenticated, anon;
-    grant select, insert, delete on storage.objects to authenticated;`)
-  for (const file of readdirSync('supabase/migrations')
-    .filter((f) => f.endsWith('.sql'))
-    .sort())
-    await db.exec(readFileSync(`supabase/migrations/${file}`, 'utf8'))
   admin = await user('admin')
   dm = await user('dm')
   player = await user('player')

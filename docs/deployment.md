@@ -112,7 +112,11 @@ Owner checklist for the first deployment:
 GitHub Pages was the previous host. Since 2026-11-18 Cloudflare is the only production site: the
 Quality workflow no longer has a `deploy` job, the Supabase Site URL points at the Cloudflare
 origin, and the old address is no longer updated. The workflow keeps `checks` on every push and pull
-request and runs the four `e2e` shards on pull requests and manual dispatch. Cloudflare builds
+request, and the twelve `e2e` shards and the `safari` job on pull requests and manual dispatch. On main
+the `tested` job compares the merge with the pull request it brought (`scripts/quality-result.mjs`): when
+the code is the same and its last round passed, the browser tests are not repeated; in any other case,
+an urgent merge without its round included, they run. A release asks the same script instead of
+running the suite again on a computer. Cloudflare builds
 main as soon as it is pushed and does not wait for the workflow, so changes reach main only
 through a pull request whose checks and browser tests passed. Work collects on the integration branch
 `next` in large commits, with one open pull request to main that runs the full checks on every

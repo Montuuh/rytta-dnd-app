@@ -8396,6 +8396,31 @@
         "UI review"
       ],
       "evidence": ["docs/evidence/RYT-284/validation.md"]
+    },
+    {
+      "id": "RYT-285",
+      "title": "A release takes less: the browser tests on twelve machines, and the same code is tested once",
+      "priority": "P2",
+      "owner": "reviewer",
+      "status": "review",
+      "dependsOn": [],
+      "sources": [
+        "The owner on 29 December 2026: \"cuando acabes, sigue con el siguiente punto débil\", the fifth of the list of 27 December (a release is slow).",
+        "Owner, 30 December 2026, on the three changes proposed with their measurements: \"Aplícalo\"."
+      ],
+      "scope": "The Quality workflow and the steps of a release. Browser tests on twelve machines instead of four; the tests of Safari's engine, which ran only on the owner's computer, in a job of their own; none of them again on main or before a release when the pull request passed them on the same code. Non-goals: leaving out or shortening any test, and the unit tests that build the database from nothing 94 times.",
+      "acceptance": [
+        "A round on GitHub runs every test it ran before, and the ones of Safari's engine, in less than 25 minutes.",
+        "A merge whose code is the one the pull request passed does not repeat the browser tests on main; any other push to main runs them.",
+        "A release asks GitHub for the result of the same code instead of running the suite again."
+      ],
+      "validation": [
+        "npm run check",
+        "tests/unit/quality-result.test.ts",
+        "node scripts/quality-result.mjs on past merges, a failed round and a commit never pushed",
+        "a full round on GitHub, timed"
+      ],
+      "evidence": ["docs/evidence/RYT-285/validation.md"]
     }
   ]
 }

@@ -1,6 +1,11 @@
-export { ConsentPage } from './ui/consent-page'
-export { AiConnectionsSection, connectGuidePath } from './ui/connections-section'
-export { AiAccessValue, CampaignAiPanel } from './ui/campaign-ai-panel'
-export { AiPendingLayer, AiPendingStrip } from './ui/pending-layer'
-export { ConnectGuidePage } from './ui/connect-guide-page'
-export { McpUsagePanel } from './ui/usage-panel'
+export {
+  ConsentPage,
+  AiConnectionsSection,
+  AiAccessValue,
+  CampaignAiPanel,
+  AiPendingLayer,
+  AiPendingStrip,
+  ConnectGuidePage,
+  McpUsagePanel,
+} from './screens'
+export { connectGuidePath } from './ui/connections-section'

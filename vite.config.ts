@@ -6,7 +6,14 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { parseConfig } from './src/shared/lib/env-schema.ts'
 import { mediaWorkerOrigin, paintingsBase } from './src/shared/lib/paintings.ts'
-import { bootScript } from './src/shared/lib/boot-shape.ts'
+import { bootFilesMark, bootScript } from './src/shared/lib/boot-shape.ts'
+import {
+  bootFiles,
+  bootSources,
+  demoBootSources,
+  writtenFiles,
+  type Built,
+} from './scripts/lib/boot-files.mts'
 import { assetsNotFoundPage, headersFile } from './scripts/lib/security-headers.mts'
 import { serviceWorkerSource, shellUrls } from './scripts/lib/service-worker.mts'
 
@@ -63,6 +70,29 @@ function bootShapes(): Plugin {
   }
 }
 
+/** RYT-288: the names of the files each opening needs, written into the boot script of the build. */
+function bootFileNames(live: boolean): Plugin {
+  return {
+    name: 'rytta-boot-files',
+    transformIndexHtml: {
+      order: 'post',
+      handler(html, { bundle, chunk }) {
+        if (!bundle || !chunk) return html
+        const names = JSON.stringify(
+          bootFiles(
+            bundle as unknown as Built,
+            chunk.fileName,
+            live ? bootSources : demoBootSources,
+          ),
+        )
+        if (!html.includes(bootFilesMark))
+          throw new Error('[rytta] index.html has no place for the names of the boot files.')
+        return html.replace(bootFilesMark, () => names)
+      },
+    },
+  }
+}
+
 /** RYT-117: one id per build, baked into the bundle and written to `version.json` beside index.html. */
 function buildVersion(buildId: string): Plugin {
   let outDir = 'dist'
@@ -94,9 +124,11 @@ function offlineShell(buildId: string): Plugin {
     },
     closeBundle() {
       const html = readFileSync(resolve(outDir, 'index.html'), 'utf8')
+      const { files, sets } = writtenFiles(html)
+      const frame = sets.app!.map((at) => files[at]!)
       writeFileSync(
         resolve(outDir, 'sw.js'),
-        serviceWorkerSource({ buildId, base, shell: shellUrls(html, base) }),
+        serviceWorkerSource({ buildId, base, shell: shellUrls(html, base, frame) }),
       )
     },
   }
@@ -205,6 +237,7 @@ export default defineConfig(({ mode, command }) => {
       react(),
       tailwindcss(),
       bootShapes(),
+      bootFileNames(env.VITE_DATA_MODE === 'supabase'),
       buildVersion(buildId),
       offlineShell(buildId),
       securityHeaders(env.VITE_SUPABASE_URL, [
@@ -241,7 +274,32 @@ export default defineConfig(({ mode, command }) => {
           // RYT-116: Zod and the module that turns its compiler off share one chunk, so the
           // setting runs before any other chunk builds a schema (see src/shared/lib/zod-jitless.ts).
           codeSplitting: {
-            groups: [{ name: 'schemas', test: /node_modules[\\/]zod[\\/]|zod-jitless\.ts$/ }],
+            // RYT-288: what every screen uses goes in files of its own, which a release that does not
+            // touch them leaves in the browser's cache. The rest is divided by who uses it.
+            groups: [
+              {
+                name: 'schemas',
+                test: /node_modules[\\/]zod[\\/]|zod-jitless\.ts$/,
+              },
+              {
+                name: 'react',
+                test: /node_modules[\\/](react|react-dom|scheduler|react-router|use-sync-external-store|@tanstack[\\/](react-query|query-core)|i18next|react-i18next|html-parse-stringify)[\\/]/,
+              },
+              {
+                name: 'mantine',
+                test: /node_modules[\\/](@mantine[\\/](core|hooks)|@floating-ui|react-remove-scroll|react-transition-group)[\\/]/,
+              },
+              { name: 'supabase', test: /node_modules[\\/]@supabase[\\/]/ },
+              { name: 'icons', test: /node_modules[\\/]lucide-react[\\/]/ },
+              // The styles of the campaign's screens stay in one file, in the order in which the app
+              // imports them: they lean on each other's classes and on who comes last. Out of it stay
+              // what the first frame needs and the four places that few people open.
+              {
+                name: 'screens',
+                test: /src[\\/](?:pages|features[\\/](?!tabletop|chronicles|admin|content-library)[^\\/]+|shared(?![\\/]ui[\\/](?:art|load-error|page-frame|part-boundary)\.))[\\/].*\.css$/,
+              },
+              { name: 'glyphs', test: /src[\\/]shared[\\/]ui[\\/]glyphs[\\/]/ },
+            ],
           },
         },
       },

@@ -33,7 +33,8 @@ Dashed connections are future tickets.
 - features/name/domain: pure contracts, validation and invariants.
 - features/name/data: external adapters and error mapping.
 - features/name/api.ts: query/mutation options and use cases.
-- features/name/index.ts: public API for other modules.
+- features/name/index.ts: public API for other modules. Its screens come from `screens.ts`, already lazy (ADR 087): an index is
+  never fetched on demand.
 - shared: generic API client, config and UI primitives.
 
 Shared cannot import features/app/pages. Features cannot import app/pages. Cross-feature

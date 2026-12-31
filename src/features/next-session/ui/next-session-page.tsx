@@ -129,12 +129,9 @@ function DateEditor({
     await afterOverlayEntriesSettle()
     await ways.leave(() => {
       void navigate(`/campaign/${campaignId}`, { state: { nextSession: said } })
-      // Until "Ahora" is drawn the page's own focus stands in for it.
+      // Until "Ahora" is drawn the focus waits on the page, where the change of route leaves it.
       // The question gives focus back to its button here, sometimes after this page began to leave.
-      focusWhenReady(
-        () => document.getElementById('dm-home-now') ?? document.getElementById('main-content'),
-        { leaving: '.date-form, [role="dialog"]' },
-      )
+      focusWhenReady('#dm-home-now', { leaving: '.date-form, [role="dialog"]' })
     })
   }
   const save = async (date: DateDraft) => {

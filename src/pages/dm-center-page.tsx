@@ -23,16 +23,11 @@ import {
 import { TreasuryPanel, TreasuryRefresh } from '@/features/economy'
 import { useCampaignPortraits, usePendingProposalCount } from '@/features/inventory'
 import { useAuth } from '@/features/auth'
+import { CampaignAiPanel } from '@/features/ai-connections'
 import { useAiTools } from '@/shared/ui/ai-tools-context'
 import { ItemStore } from './item-store'
-import { lazyPart } from '@/shared/lib/failed-parts'
 import { PartBoundary } from '@/shared/ui/part-boundary'
 import { usePhone } from '@/shared/ui/use-viewport'
-
-// RYT-233: the AI connections feature loads on its own, never with the app shell.
-const CampaignAiPanel = lazyPart(() =>
-  import('@/features/ai-connections').then((module) => ({ default: module.CampaignAiPanel })),
-)
 
 export function DmCenterPage() {
   const campaign = useCampaign()

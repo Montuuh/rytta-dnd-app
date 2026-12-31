@@ -1,3 +1,4 @@
+import { runInNewContext } from 'node:vm'
 import { describe, expect, it } from 'vitest'
 import {
   route,
@@ -6,6 +7,7 @@ import {
   storable,
 } from '../../scripts/lib/service-worker.mts'
 
+const answer = (ok: boolean, type: string) => ({ ok, headers: { get: () => type } })
 const scope = {
   origin: 'https://rytta.app',
   base: '/',
@@ -86,7 +88,6 @@ describe('offline shell build output', () => {
   })
 
   it('never stores HTML in place of a script or a style', () => {
-    const answer = (ok: boolean, type: string) => ({ ok, headers: { get: () => type } })
     expect(storable('/assets/index-a1.js', answer(true, 'application/javascript'))).toBe(true)
     expect(storable('/assets/index-c3.css', answer(true, 'text/css'))).toBe(true)
     expect(storable('/', answer(true, 'text/html; charset=utf-8'))).toBe(true)
@@ -102,6 +103,41 @@ describe('offline shell build output', () => {
     expect(source).toContain('if (!storable(url, response)) throw')
     expect(source).not.toContain('cache.addAll')
     expect(source).not.toContain('cache.add(')
+  })
+
+  it('RYT-288 keeps the frame of the app, with the copies the browser already has', async () => {
+    const shell = shellUrls(html, '/', ['router-d4.js'])
+    expect(shell).toContain('/assets/router-d4.js')
+    const asked: [string, string | undefined][] = []
+    const kept: string[] = []
+    const js = answer(true, 'application/javascript')
+    // One build file was answered with a page and the browser remembers it.
+    const poisoned = new Set(['/assets/jsx-b2.js'])
+    let install: (event: { waitUntil: (done: Promise<unknown>) => void }) => void = () => {}
+    let done: Promise<unknown> = Promise.resolve()
+    runInNewContext(serviceWorkerSource({ buildId: 'b1', base: '/', shell }), {
+      URL,
+      self: {
+        location: { origin: 'https://rytta.app' },
+        addEventListener: (type: string, run: typeof install) => {
+          if (type === 'install') install = run
+        },
+      },
+      caches: { open: async () => ({ put: async (url: string) => void kept.push(url) }) },
+      fetch: async (url: string, options?: { cache?: string }) => {
+        asked.push([url, options?.cache])
+        return poisoned.has(url) && !options?.cache ? answer(true, 'text/html') : js
+      },
+    })
+    install({ waitUntil: (work) => (done = work) })
+    await done
+    expect(kept.sort()).toEqual([...shell].sort())
+    // The page and the manifest past the cache; the build files from it, but the one that is not it.
+    expect(asked.filter(([, cache]) => cache === 'reload').map(([url]) => url)).toEqual([
+      '/',
+      '/manifest.webmanifest',
+      '/assets/jsx-b2.js',
+    ])
   })
 
   it('writes a worker with one cache per build that never stores another origin', () => {

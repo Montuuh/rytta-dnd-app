@@ -85,6 +85,8 @@ export type CampaignContentFunctions = {
     }
     Returns: Json
   }
+  // RYT-288 (20270311120000_rule_indexes)
+  get_campaign_rule_indexes: { Args: { target_campaign: string }; Returns: Json }
   get_srd_rule_pack: { Args: { target_category: string; part: string }; Returns: Json }
   // 20261222120000_campaign_content_choice (RYT-167).
   get_content_choices: { Args: Record<string, never>; Returns: Json }

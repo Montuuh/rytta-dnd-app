@@ -301,7 +301,19 @@ const bookClassRows = [
     nl: 1,
   },
 ]
-function rulePackRpc(method: string, body: Record<string, unknown>) {
+function rulePackRpc(method: string, body: Record<string, unknown>): unknown {
+  if (method === 'get_campaign_rule_indexes')
+    return (rulePackRpc('get_campaign_rule_packs', {}) as { id: string; category: string }[]).map(
+      ({ id, category }) => ({
+        pack: id,
+        category,
+        ...(rulePackRpc('get_campaign_rule_pack', {
+          target_pack: id,
+          target_category: category,
+          part: 'index',
+        }) as object),
+      }),
+    )
   if (method === 'get_campaign_rule_packs')
     return [
       ...rulePackList(),
@@ -1395,6 +1407,7 @@ export async function identityFixture(
     if (
       method === 'get_campaign_rule_packs' ||
       method === 'get_campaign_rule_pack' ||
+      method === 'get_campaign_rule_indexes' ||
       method === 'get_srd_rule_pack'
     )
       return rulePackState.unreachable

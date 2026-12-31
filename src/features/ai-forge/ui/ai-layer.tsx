@@ -6,6 +6,7 @@ import { CampaignImportLayer, loadStatus } from '@/features/ai-import'
 import { useAuth } from '@/features/auth'
 import { useCampaign } from '@/features/campaigns'
 import { partyOverviewQuery } from '@/features/characters'
+import { OracleSheet } from '@/features/ai-oracle'
 import { config } from '@/shared/lib/config'
 import {
   AiToolsContext,
@@ -17,12 +18,7 @@ import { crForParty } from '../domain/forge'
 import { ForgePanel } from './forge-panel'
 import { JobsPanel } from './jobs-panel'
 import { Propose } from './propose'
-import { lazyPart } from '@/shared/lib/failed-parts'
 import { PartBoundary } from '@/shared/ui/part-boundary'
-
-const OracleSheet = lazyPart(() =>
-  import('@/features/ai-oracle').then((module) => ({ default: module.OracleSheet })),
-)
 
 type Config = {
   campaignId: string

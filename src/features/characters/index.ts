@@ -1,7 +1,9 @@
-export { CharacterParty } from './ui/party'
-export { CharacterRosterPage } from './ui/roster'
-export { CharacterSheetPage } from './ui/sheet/character-sheet'
-export { CharacterCreationPage } from './ui/creation/character-creation'
+export {
+  CharacterParty,
+  CharacterRosterPage,
+  CharacterSheetPage,
+  CharacterCreationPage,
+} from './screens'
 export {
   assignmentsQuery,
   characterRosterQuery,

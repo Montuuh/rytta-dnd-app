@@ -230,6 +230,8 @@
   background: none;
 }
 .language-card.rows-line[data-checked] {
+  /* Over the thin rule that a line of `rows` puts on the one before it. */
+  border-top-color: var(--mark);
   background: var(--app-select-tint);
   box-shadow: var(--select-rail);
 }

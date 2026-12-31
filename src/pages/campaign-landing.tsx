@@ -1,6 +1,6 @@
 import { Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Navigate, useLocation, useNavigate } from 'react-router'
+import { useLocation, useNavigate } from 'react-router'
 import { Button } from '@mantine/core'
 import { useTranslation } from 'react-i18next'
 import {
@@ -24,7 +24,6 @@ import {
   tablePrepLines,
   useArrivals,
   useCampaign,
-  useCampaignView,
   useHeldCommits,
   useJoinAction,
   useOpenJoinRequests,
@@ -66,31 +65,14 @@ import {
   type NextSession,
 } from '@/features/next-session'
 import { useRestAction, useRestPanel } from '@/features/rest'
-import type { ShopAction } from '@/features/shops'
+import { sendShopAction, type ShopAction } from '@/features/shops'
+import { AiAccessValue, AiPendingStrip } from '@/features/ai-connections'
 import { config } from '@/shared/lib/config'
 import { newRequestId } from '@/shared/lib/request-id'
 import { focusWhenReady } from '@/shared/ui/focus-when-ready'
 import { RefreshControl } from '@/shared/ui/refresh-control'
-import { lazyPart } from '@/shared/lib/failed-parts'
 import { PartBoundary } from '@/shared/ui/part-boundary'
 import './campaign-landing.css'
-
-// RYT-233: the AI connections feature loads on its own, never with the app shell.
-const AiAccessValue = lazyPart(() =>
-  import('@/features/ai-connections').then((module) => ({ default: module.AiAccessValue })),
-)
-const AiPendingStrip = lazyPart(() =>
-  import('@/features/ai-connections').then((module) => ({ default: module.AiPendingStrip })),
-)
-
-/** RYT-029: the campaign index. The DM gets the command centre home; Players land on Party. */
-export function CampaignLanding() {
-  const campaign = useCampaign()
-  const { playerPreview } = useCampaignView()
-  const dm = campaign.role === 'dm' && !playerPreview
-  if (!dm) return <Navigate to={`/campaign/${campaign.id}/party`} replace />
-  return <DmHome />
-}
 
 /** The clock "Sesión abierta · 1 h 20" reads: it moves once a minute, never per second. */
 function useMinuteClock() {
@@ -171,7 +153,7 @@ function failureOf(error: unknown): HeldFailure {
  * esperan"; right: "Prepara tu mesa", the shortcuts and the campaign settings. What "Ahora" shows,
  * the next session's date too (RYT-263), is decided by `dmNow` alone.
  */
-function DmHome() {
+export function DmHome() {
   const { t, i18n } = useTranslation()
   const campaign = useCampaign()
   const { state } = useAuth()
@@ -337,8 +319,7 @@ function DmHome() {
       note: '',
       requestId,
     }
-    const { changeShop } = await import('@/features/shops')
-    await changeShop(campaign.id, action)
+    await sendShopAction(campaign.id, action)
     // Gold, stock and inventories move with an order, as the shop screens refresh them.
     await cache.invalidateQueries({ queryKey: ['private', userId, 'campaign', campaign.id] })
   }

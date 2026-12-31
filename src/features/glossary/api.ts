@@ -4,6 +4,7 @@ import { useAuth } from '@/features/auth'
 import {
   deleteHomebrew,
   listHomebrew,
+  loadRuleIndex,
   loadRulePack,
   loadRulePacks,
   loadSrdRules,
@@ -29,8 +30,7 @@ const ruleScope = (userId: string, pack: RulePack) =>
 export const ruleIndexQuery = (userId: string, campaignId: string, pack: RulePack) =>
   queryOptions({
     queryKey: [...ruleScope(userId, pack), 'index'],
-    queryFn: async ({ signal }) =>
-      parseRuleIndex(await loadRulePack(campaignId, pack, 'index', signal)),
+    queryFn: async () => parseRuleIndex(await loadRuleIndex(campaignId, pack)),
     staleTime: Infinity,
     retry: 1,
   })

@@ -53,6 +53,41 @@ afterEach(() => {
 })
 
 describe('focusWhenReady', () => {
+  it('RYT-288 waits on the page while the screen of its target is on its way', () => {
+    const main = new FakeElement()
+    main.tabIndex = -1
+    const target = new FakeElement()
+    let there = false
+    doc.activeElement = main
+    focusWhenReady(() => (there ? (target as unknown as HTMLElement) : null), {
+      from: null,
+      leaving: null,
+    })
+    vi.advanceTimersByTime(900)
+    expect(doc.activeElement).toBe(main)
+    main.children.push(target)
+    there = true
+    vi.advanceTimersByTime(50)
+    expect(doc.activeElement).toBe(target)
+  })
+
+  it('RYT-288 leaves the focus where the person put it while the target was on its way', () => {
+    const elsewhere = new FakeElement()
+    const target = new FakeElement()
+    let there = false
+    doc.activeElement = body
+    focusWhenReady(() => (there ? (target as unknown as HTMLElement) : null), {
+      from: null,
+      leaving: null,
+    })
+    vi.advanceTimersByTime(100)
+    doc.activeElement = elsewhere
+    vi.advanceTimersByTime(100)
+    there = true
+    vi.advanceTimersByTime(500)
+    expect(doc.activeElement).toBe(elsewhere)
+  })
+
   it('keeps returning focus until the closing overlay is gone, even after the settle window', () => {
     const target = new FakeElement()
     const overlay = new FakeElement('dialog')

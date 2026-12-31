@@ -20,6 +20,7 @@ import {
 } from '@/shared/lib/live-poll'
 import { newRequestId } from '@/shared/lib/request-id'
 import type { Showable, ShowCard } from '@/shared/ui/show-context'
+import { loadPart } from '@/shared/lib/failed-parts'
 import { client } from './data/client'
 import { createPreparing, PrepareError, type PrepareReason, type Preparing } from './data/preparing'
 import type { ShowingRepository, ShowInput } from './data/repository'
@@ -44,12 +45,12 @@ import {
 async function repository(): Promise<ShowingRepository> {
   const [db, { createShowingRepository }] = await Promise.all([
     client(),
-    import('./data/repository'),
+    loadPart(() => import('./data/repository')),
   ])
   return createShowingRepository(db)
 }
 /** The encoder and the uploads: only for whoever has a picture to prepare or to draw. */
-const files = () => import('./data/files')
+const files = () => loadPart(() => import('./data/files'))
 const live = () => config.VITE_DATA_MODE === 'supabase'
 
 /** The Player's crosses campaigns, as Novedades does; the rest sits under the campaign. */

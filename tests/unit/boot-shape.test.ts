@@ -1,15 +1,19 @@
 import { runInNewContext } from 'node:vm'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
+  askForSets,
+  bootFilesMark,
+  bootPath,
   bootScript,
+  bootSets,
   bootShape,
   openedKey,
-  type BootFacts,
 } from '../../src/shared/lib/boot-shape.ts'
 import { forgetDeviceData } from '../../src/shared/lib/device-data.ts'
 
 const session = 'sb-rytta-test-auth-token'
-const facts = (over: Partial<BootFacts> = {}): BootFacts => ({
+type Opening = { opened: boolean; keys: string[]; pathname: string; hash: string; base: string }
+const facts = (over: Partial<Opening> = {}): Opening => ({
   opened: true,
   keys: ['rytta-theme', session],
   pathname: '/',
@@ -17,8 +21,9 @@ const facts = (over: Partial<BootFacts> = {}): BootFacts => ({
   base: '/',
   ...over,
 })
+const pathOf = (given: Opening) => bootPath(given, given.base)
 
-const cases: [string, BootFacts, string][] = [
+const cases: [string, Opening, string][] = [
   ['the first visit', facts({ opened: false, keys: [] }), 'compass'],
   ['a session from before the mark', facts({ opened: false }), 'compass'],
   ['visited, nobody signed in', facts({ keys: ['rytta-theme'] }), 'header'],
@@ -39,24 +44,111 @@ const cases: [string, BootFacts, string][] = [
 
 describe('what the screen shows while the app opens', () => {
   it.each(cases)('%s', (_, given, shape) => {
-    expect(bootShape(given)).toBe(shape)
+    expect(bootShape({ ...given, path: pathOf(given) })).toBe(shape)
   })
 
-  it.each(cases)('the boot script decides the same: %s', (_, given, shape) => {
-    const stored = new Map(given.keys.map((key) => [key, 'x']))
-    if (given.opened) stored.set(openedKey, '1')
-    const dataset: Record<string, string> = {}
-    // The script reads the names through Object.keys, as the browser's own storage allows.
-    const localStorage = Object.assign(
-      Object.create({ getItem: (key: string) => stored.get(key) ?? null }),
-      Object.fromEntries(stored),
+  it.each(cases)('the boot script decides the same: %s', async (_, given, shape) => {
+    expect((await runBoot(given)).dataset.boot).toBe(shape)
+  })
+})
+
+/** Runs the boot script as the page does; the build has written `files` in it. */
+async function runBoot(given: Opening, files?: object, lang = 'es') {
+  const stored = new Map(given.keys.map((key) => [key, 'x']))
+  if (given.opened) stored.set(openedKey, '1')
+  const dataset: Record<string, string> = {}
+  const links: Record<string, unknown>[] = []
+  let later: { type: string; run: () => void } | null = null
+  // The script reads the names through Object.keys, as the browser's own storage allows.
+  const localStorage = Object.assign(
+    Object.create({ getItem: (key: string) => stored.get(key) ?? null }),
+    Object.fromEntries(stored),
+  )
+  const script = bootScript()
+    .replaceAll('%BASE_URL%', given.base)
+    .replace(bootFilesMark, () => (files ? JSON.stringify(files) : bootFilesMark))
+  runInNewContext(script, {
+    localStorage,
+    location: { pathname: given.pathname, hash: given.hash },
+    document: {
+      documentElement: { dataset, lang },
+      createElement: () => ({}),
+      head: { append: (link: Record<string, unknown>) => links.push(link) },
+      addEventListener: (type: string, run: () => void) => (later = { type, run }),
+    },
+    requestAnimationFrame: (run: () => void) => run(),
+  })
+  const first = links.length
+  const settled = () => new Promise((done) => setTimeout(done, 0))
+  // The app runs before its texts have come: nothing else is asked for yet.
+  if (later) (later as { run: () => void }).run()
+  await settled()
+  const waiting = links.length
+  for (const link of links) (link.onload as () => void)()
+  await settled()
+  return { dataset, links, first, waiting, waitsFor: (later as { type: string } | null)?.type }
+}
+
+describe('RYT-288 what an opening asks for before the app runs', () => {
+  const sets = (over: Partial<Opening>, language = 'es') => {
+    const given = facts(over)
+    return bootSets({ ...given, path: pathOf(given) }, language)
+  }
+
+  it.each<[string, Partial<Opening>, string[]]>([
+    ['My campaigns', {}, []],
+    ['a visitor with a link to a campaign', { pathname: '/campaign/x/party', keys: [] }, []],
+    ['the first screen of a campaign', { pathname: '/campaign/x' }, ['campaign', 'home']],
+    ['the party', { pathname: '/campaign/x/party' }, ['campaign', 'party']],
+    ['a sheet', { pathname: '/campaign/x/party/y' }, ['campaign', 'sheet']],
+    ['the characters of a Player', { pathname: '/campaign/x/party/roster' }, ['campaign', 'party']],
+    ['a fight', { pathname: '/campaign/x/combat/y' }, ['campaign', 'combat']],
+    ['a table screen', { pathname: '/campaign/x/tabletop-table' }, []],
+    ['an old hash address', { hash: '#/campaign/x/shops?tab=y' }, ['campaign', 'shops']],
+  ])('%s', (_, over, more) => {
+    expect(sets(over)).toEqual(['es', 'app', ...more])
+    expect(sets(over, 'en')).toEqual(['en', 'app', ...more])
+  })
+
+  const files = {
+    files: ['es-1.js', 'en-1.js', 'router-1.js', 'router-1.css', 'party-1.js'],
+    sets: { es: [0], en: [1], app: [2, 3], campaign: [2], party: [4] },
+  }
+
+  it('asks once for each file of those sets, the styles without applying them', async () => {
+    const { links, first, waiting, waitsFor } = await runBoot(
+      facts({ pathname: '/app/campaign/x/party', base: '/app/' }),
+      files,
+      'en',
     )
-    runInNewContext(bootScript().replace('%BASE_URL%', given.base), {
-      localStorage,
-      location: { pathname: given.pathname, hash: given.hash },
-      document: { documentElement: { dataset } },
-    })
-    expect(dataset.boot).toBe(shape)
+    expect(links.map(({ rel, as, href }) => [rel, as, href])).toEqual([
+      ['modulepreload', undefined, '/app/assets/en-1.js'],
+      ['modulepreload', undefined, '/app/assets/router-1.js'],
+      ['preload', 'style', '/app/assets/router-1.css'],
+      ['modulepreload', undefined, '/app/assets/party-1.js'],
+    ])
+    // The app asks for them again without credentials: another mode would fetch them twice.
+    expect(links.every(({ crossOrigin }) => crossOrigin === '')).toBe(true)
+    // The texts say that the app is loading: they come first, and the rest once they are here and the
+    // app runs.
+    expect([first, waiting]).toEqual([1, 1])
+    expect(waitsFor).toBe('DOMContentLoaded')
+    expect(links.map(({ fetchPriority }) => fetchPriority)).toEqual(['auto', 'low', 'low', 'low'])
+  })
+
+  it('asks for nothing it has no names for: a section without a set, a page not built', async () => {
+    expect((await runBoot(facts({ pathname: '/campaign/x/unknown' }), files)).links).toHaveLength(3)
+    expect((await runBoot(facts({ pathname: '/campaign/x/party' }))).links).toHaveLength(0)
+  })
+
+  it('marks a script that did not come, for the app to ask for it again', () => {
+    const marks: string[] = []
+    const link = { setAttribute: (name: string) => marks.push(name) } as Record<string, unknown>
+    vi.stubGlobal('document', { createElement: () => link, head: { append: () => {} } })
+    askForSets({ files: ['a.js'], sets: { app: [0] } }, ['app'], '/', 'low')
+    ;(link.onerror as () => void)()
+    expect(marks).toEqual(['data-failed'])
+    vi.unstubAllGlobals()
   })
 })
 

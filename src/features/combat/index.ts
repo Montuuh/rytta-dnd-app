@@ -1,4 +1,4 @@
-export { CombatEncounterPage, CombatPage, CombatTablePage } from './ui/combat-page'
+export { CombatPage, CombatEncounterPage, CombatTablePage } from './screens'
 export { BestiaryPanel } from './ui/bestiary'
 export { BestiaryMenu } from './ui/official-bestiary'
 export { combatScope, combatStateQuery, encountersQuery, useCombatRealtime } from './api'

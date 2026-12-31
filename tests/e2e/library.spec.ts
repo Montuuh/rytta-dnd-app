@@ -37,9 +37,7 @@ test('an editor opens the published SRD 5.2.1, keeps its place and edits a creat
   await identityFixture(page)
   const server = libraryServer({ srd: true })
   await server.install(page)
-  await page.goto('./')
-  await page.getByRole('button', { name: /Perfil/ }).click()
-  await page.getByRole('menuitem', { name: 'Biblioteca de contenido' }).click()
+  await page.goto('./library')
   await expect(
     page.getByRole('heading', { level: 1, name: 'Biblioteca de contenido' }),
   ).toBeVisible()

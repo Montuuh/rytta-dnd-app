@@ -1,13 +1,13 @@
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { config } from '@/shared/lib/config'
+import { loadPart } from '@/shared/lib/failed-parts'
 import { useAuth } from './auth-context'
 import type { UsernameRepository } from './domain/username'
 
 async function repository(): Promise<UsernameRepository> {
-  const [{ getSupabase }, { createSupabaseUsernameRepository }] = await Promise.all([
-    import('@/shared/api/supabase'),
-    import('./data/username-repository'),
-  ])
+  const [{ getSupabase }, { createSupabaseUsernameRepository }] = await loadPart(() =>
+    Promise.all([import('@/shared/api/supabase'), import('./data/username-repository')]),
+  )
   return createSupabaseUsernameRepository(
     getSupabase(config.VITE_SUPABASE_URL!, config.VITE_SUPABASE_PUBLISHABLE_KEY!),
   )

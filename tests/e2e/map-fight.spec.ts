@@ -567,3 +567,45 @@ test('whoever acts stays in sight in an order longer than its row', async ({ pag
       .toBe(true)
   }
 })
+
+test("RYT-288 the players' screen opened from a fight has its map, without passing by the tabletop", async ({
+  page,
+}) => {
+  const { encounter } = await table(page)
+  await page.goto(`./campaign/${campaignId}/combat/${encounter}`)
+  await page.getByRole('button', { name: 'Abrir pantalla para jugadores' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Pantalla para jugadores' })
+  const layers = dialog.locator('.tt-world .tt-layer')
+  await expect(layers.first()).toBeVisible()
+  // The layers of the map lie over each other; without its styles they stand in a column.
+  const tops = await layers.evaluateAll((all) => all.map((one) => getComputedStyle(one).position))
+  expect(new Set(tops)).toEqual(new Set(['absolute']))
+  const frame = (await dialog.locator('.tt-projection-map-frame').boundingBox())!
+  const world = (await dialog.locator('.tt-world').boundingBox())!
+  expect(world.width).toBeGreaterThan(0)
+  expect(frame.height).toBeLessThan(frame.width * 1.2)
+  await expect(
+    dialog.getByRole('link', { name: 'Abrir pantalla para jugadores en otra pestaña' }),
+  ).toBeInViewport()
+})
+
+test('RYT-288 two parts of a fight that lose their styles together both come', async ({ page }) => {
+  const { encounter, combat, scene } = await table(page)
+  combat.encounters.find((e) => e.id === encounter)!.plan = {
+    sceneId: scene.id,
+    reward: '',
+    attendanceSet: false,
+    scenes: [{ id: scene.id, name: 'Cripta' }],
+  }
+  const lost = new Set<string>()
+  await page.route(/\/assets\/(projection|encounter-map)-[^/]+\.css/, (route) => {
+    const url = route.request().url()
+    if (lost.has(url)) return route.fallback()
+    lost.add(url)
+    return route.abort()
+  })
+  await page.goto(`./campaign/${campaignId}/combat/${encounter}`)
+  await expect(page.getByRole('link', { name: 'Abrir el mapa' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Abrir pantalla para jugadores' })).toBeVisible()
+  expect(lost.size).toBeGreaterThan(1)
+})

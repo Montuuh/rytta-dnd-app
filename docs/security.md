@@ -513,6 +513,9 @@ cross-campaign DM, plus the guarded PRE mirror.
 - `get_campaign_rule_packs` and `get_campaign_rule_pack` are read only, for every active member of
   the campaign (Players use spells, class features and rules on their sheets). They serve only packs
   still offered that the campaign has a row for, and only at its pinned version.
+- `get_campaign_rule_indexes` (RYT-288) answers in one request the index of every pack that
+  `get_campaign_rule_packs` lists, under the same check of the member and of the offer. No texts, and
+  8 MB in all at most.
 - Hidden entries are served with the pack and listed by id, so characters that already have them
   keep their texts (owner choice P2 A); hiding is about what the campaign offers, not secrecy.
   Packs turned off are served too, for the same reason. Players can see which ids the DM hid and

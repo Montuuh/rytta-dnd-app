@@ -24,6 +24,7 @@ import { CalibrationDialog } from './calibration'
 import { StoryPlate } from './overlays'
 import { U } from './palette'
 import { hrefOf } from '@/shared/lib/app-path'
+import './tabletop.css'
 
 export function TableProjectionButton({
   campaignId,

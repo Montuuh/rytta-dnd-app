@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-25",
+  "updatedAt": "2026-12-31",
   "items": [
     {
       "id": "RYT-000",
@@ -8464,6 +8464,57 @@
       ],
       "validation": ["npm run check", "browser tests of the navigation", "UI review"],
       "evidence": ["docs/evidence/RYT-287/validation.md"]
+    },
+    {
+      "id": "RYT-288",
+      "title": "Rytta opens sooner on a phone: each screen asks for its own files, all at once",
+      "priority": "P1",
+      "owner": "frontend",
+      "status": "review",
+      "dependsOn": ["RYT-262", "RYT-128"],
+      "sources": [
+        "Owner, 31 December 2026: \"sigue con el siguiente punto débil\". The list of weak points of 27 December was finished except for what waits on the owner; measured again on the live application."
+      ],
+      "scope": "What the application downloads and asks the database to open a screen: screens in files of their own, the files of a route asked for together, libraries that a release leaves in the cache, the offline worker without second downloads, and the reads that every opening made for nothing or one by one. Non-goals: how any screen looks, keeping private data on the device, and dividing the texts.",
+      "acceptance": [
+        "Opening a campaign on a phone with a poor connection takes clearly less, the first time and after a release, measured before and after.",
+        "No screen looks different, whatever the way to it.",
+        "A file that fails on its way is asked for again as before, and the application opens without connection as before.",
+        "The check fails when a screen grows past its limit or an index is fetched on demand again.",
+        "An opening does not read the content library, and reads the rules of a campaign's packs in one request."
+      ],
+      "validation": [
+        "npm run check",
+        "npm run test:e2e",
+        "the computed styles of 36 screens before and after",
+        "first openings measured on an emulated phone"
+      ],
+      "evidence": [
+        "docs/evidence/RYT-288/validation.md",
+        "docs/decisions/087-a-screen-asks-for-all-its-files-at-once.md"
+      ]
+    },
+    {
+      "id": "RYT-289",
+      "title": "On an iPhone a lost file asks for one press at most, and never leaves an empty page",
+      "priority": "P1",
+      "owner": "frontend",
+      "status": "planned",
+      "dependsOn": ["RYT-288"],
+      "sources": [
+        "UI review of RYT-288, 31 December 2026, findings 15 and 16, in WebKit with lost requests."
+      ],
+      "scope": "WebKit answers a new import from the failure it remembers. Two cases are left. After most lost files Rytta asks for two presses, Reintentar and then Recargar, where one was enough before RYT-288: the wait of 50 ms in failed-parts.ts lets the loading state be drawn and PartBoundary no longer knows the failure it was asked about. And when the file lost is one of those that index.html itself loads (react, mantine, icons and six more), nothing of the application has run: the page's shape stays, without words or Retry, and a reload does not help; it was already so, with 19 files. Non-goals: the offline worker, and Chromium, which opens in every case.",
+      "acceptance": [
+        "In WebKit one press opens Rytta after any lost file of an opening, and by itself after one of its texts, campaigns or a part's own file.",
+        "One lost request of any file that index.html loads does not leave a page without words or a way out, and a reload opens it.",
+        "Chromium opens by itself in the cases in which it does now, and nothing waits when nothing fails."
+      ],
+      "validation": [
+        "npm run check",
+        "npm run test:e2e with the lost files in WebKit, by interception and with a server that cuts the connection"
+      ],
+      "evidence": []
     }
   ]
 }

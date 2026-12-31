@@ -12,6 +12,7 @@ import {
 import { useAuth } from '@/features/auth'
 import { config } from '@/shared/lib/config'
 import { liveChannelUp, livePollInterval } from '@/shared/lib/live-poll'
+import { loadPart } from '@/shared/lib/failed-parts'
 import type { NewsRepository } from './data/repository'
 import { dropPendingMark, pendingMarks, savePendingMark } from './data/pending-mark'
 import { flattenPages } from './domain/group'
@@ -39,10 +40,9 @@ import {
  */
 async function repository(): Promise<NewsRepository> {
   if (config.VITE_DATA_MODE !== 'supabase') throw new NewsError('unavailable')
-  const [{ getSupabase }, { createNewsRepository }] = await Promise.all([
-    import('@/shared/api/supabase'),
-    import('./data/repository'),
-  ])
+  const [{ getSupabase }, { createNewsRepository }] = await loadPart(() =>
+    Promise.all([import('@/shared/api/supabase'), import('./data/repository')]),
+  )
   return createNewsRepository(
     getSupabase(config.VITE_SUPABASE_URL!, config.VITE_SUPABASE_PUBLISHABLE_KEY!),
   )

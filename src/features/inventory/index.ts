@@ -1,4 +1,4 @@
-export { InventoryPage } from './ui/inventory-page'
+export { InventoryPage } from './screens'
 export { CharacterPortrait } from './ui/portrait'
 export { PortraitPlate } from './ui/portrait-plate'
 export { SheetAttacks } from './ui/sheet-attacks'

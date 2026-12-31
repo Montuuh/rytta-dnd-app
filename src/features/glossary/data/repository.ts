@@ -9,6 +9,7 @@ import {
 } from '../domain/homebrew'
 import { rulePacksSchema, type RuleCategory, type RulePack } from '../domain/packs'
 import type { GlossaryLanguage } from '../domain/types'
+import { createIndexBatch } from './index-batch'
 
 async function client() {
   if (config.VITE_DATA_MODE !== 'supabase') throw glossaryError('Forbidden')
@@ -76,24 +77,38 @@ export async function loadRulePacks(campaignId: string, signal: AbortSignal) {
 /** One pack category at the campaign's pinned version: index rows, or bodies in a language. */
 export async function loadRulePack(
   campaignId: string,
-  pack: RulePack,
+  pack: Pick<RulePack, 'id' | 'category' | 'version'>,
   part: 'index' | GlossaryLanguage,
-  signal: AbortSignal,
+  signal?: AbortSignal,
 ) {
-  const { data, error } = await (
-    await client()
-  )
-    .rpc('get_campaign_rule_pack', {
-      target_campaign: id.parse(campaignId),
-      target_pack: id.parse(pack.id),
-      target_category: pack.category,
-      at_version: pack.version,
-      part,
-    })
-    .abortSignal(signal)
+  let call = (await client()).rpc('get_campaign_rule_pack', {
+    target_campaign: id.parse(campaignId),
+    target_pack: id.parse(pack.id),
+    target_category: pack.category,
+    at_version: pack.version,
+    part,
+  })
+  if (signal) call = call.abortSignal(signal)
+  const { data, error } = await call
   if (error) throw glossaryError(error.message)
   return data
 }
+
+/** The function is not there, or did not finish in time: each index is still had on its own. */
+const oneByOne = new Set(['PGRST202', '57014'])
+
+/** The index of one pack of a campaign; those asked for together come in one answer. */
+export const loadRuleIndex = createIndexBatch({
+  all: async (campaignId) => {
+    const { data, error } = await (
+      await client()
+    ).rpc('get_campaign_rule_indexes', { target_campaign: id.parse(campaignId) })
+    if (error && (oneByOne.has(error.code) || /Too large/.test(error.message))) return null
+    if (error) throw glossaryError(error.message)
+    return data
+  },
+  one: (campaignId, pack) => loadRulePack(campaignId, pack, 'index'),
+})
 
 /** The published SRD's spells, class features or rules, for the glossary outside a campaign. */
 export async function loadSrdRules(

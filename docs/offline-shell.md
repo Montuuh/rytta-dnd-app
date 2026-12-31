@@ -13,6 +13,8 @@ returns (P3 A).
 - What it keeps: `index.html`, the manifest and the build files under `<base>assets/` (hashed),
   plus the brand, icon and empty-state images. The first visit hands over the files it loaded
   before the worker took control; later ones are kept as they are fetched.
+- It keeps the frame of the app too (RYT-288), which the boot script asks for on every opening. A build file is taken from the
+  browser's own copy, which the page has just fetched, and asked of the server again only when that copy is not the file.
 - What it never keeps: anything from another origin (Supabase data, Auth, Storage, Realtime),
   `version.json`, legal pages, art and any request with a query string. No private campaign data
   is stored by the worker; the app's own session storage is unchanged.

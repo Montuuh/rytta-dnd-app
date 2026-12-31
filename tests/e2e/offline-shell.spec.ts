@@ -818,7 +818,7 @@ test.describe('RYT-259 a part of the app that does not load', () => {
 
   test('a page says so in its place and Retry brings it, without a reload', async ({ page }) => {
     await identityFixture(page, { modules: ['party', 'shops'] })
-    const mend = await breakPart(page, 'shops')
+    const mend = await breakPart(page, 'shops-page')
     await page.goto(`./campaign/${campaignId}/party`)
     await expect(page.getByText('Arin').first()).toBeVisible()
     await markPage(page)
@@ -853,7 +853,7 @@ test.describe('RYT-259 a part of the app that does not load', () => {
     page,
   }) => {
     await identityFixture(page, { modules: ['party', 'shops'] })
-    const mend = await breakPart(page, 'shops')
+    const mend = await breakPart(page, 'shops-page')
     await page.goto(`./campaign/${campaignId}/shops`)
     await failure(page).getByRole('button', { name: 'Reintentar' }).click()
     const reload = failure(page).getByRole('button', { name: 'Recargar' })
@@ -868,7 +868,7 @@ test.describe('RYT-259 a part of the app that does not load', () => {
 
   test('a layer of the campaign fails inside the frame and comes with Retry', async ({ page }) => {
     await identityFixture(page)
-    const mend = await breakPart(page, 'ai-forge')
+    const mend = await breakPart(page, 'ai-layer')
     await page.goto(`./campaign/${campaignId}/party`)
     await expect(failure(page)).toContainText('No se ha podido abrir Grupo.')
     await expect(page.locator('.app-header')).toContainText('The Sunken Coast')
@@ -879,7 +879,7 @@ test.describe('RYT-259 a part of the app that does not load', () => {
 
   test('an extra of the campaign that cannot load leaves its pages', async ({ page }) => {
     await identityFixture(page)
-    await breakPart(page, 'ai-connections')
+    await breakPart(page, '(?:pending-layer|campaign-ai-panel|ai-connections)')
     for (const path of ['party', 'members', '']) {
       await page.goto(`./campaign/${campaignId}/${path}`)
       const title = page.getByRole('heading', { level: 1 })
@@ -921,6 +921,72 @@ test.describe('RYT-259 a part of the app that does not load', () => {
     mend()
     await page.getByRole('button', { name: 'Reintentar' }).click()
     await expect(page.getByText('Arin').first()).toBeVisible()
+  })
+
+  for (const [what, name] of [
+    ['the texts', 'catalogue-es'],
+    ['the list of campaigns', 'supabase-repository'],
+    ['the frame', 'router'],
+    ['the session', 'live-auth-provider'],
+  ])
+    test(`RYT-288 one lost request of ${what} does not keep the app shut`, async ({ page }) => {
+      await identityFixture(page)
+      let lost = 0
+      await page.route(new RegExp(`/assets/${name}-[^/]+\\.js`), (route) =>
+        lost++ ? route.fallback() : route.abort(),
+      )
+      await page.goto(`./campaign/${campaignId}/party`)
+      await expect(page.getByText('Arin').first()).toBeVisible()
+      expect(lost).toBeGreaterThan(1)
+    })
+
+  test('RYT-288 after a long loss of the texts Retry opens the app, and so does a reload', async ({
+    page,
+  }) => {
+    await identityFixture(page)
+    const mend = await breakPart(page, 'catalogue-es')
+    await page.goto(`./campaign/${campaignId}/party`)
+    const retry = page.getByRole('button', { name: /Reintentar/ })
+    await expect(retry).toBeVisible({ timeout: 20_000 })
+    await page.reload()
+    await expect(retry).toBeVisible({ timeout: 20_000 })
+    mend()
+    await retry.click()
+    await expect(page.getByText('Arin').first()).toBeVisible()
+    await page.reload()
+    await expect(page.getByText('Arin').first()).toBeVisible()
+  })
+
+  test('RYT-288 the home of a DM says its name when it does not load', async ({ page }) => {
+    await identityFixture(page)
+    const mend = await breakPart(page, 'campaign-landing')
+    await page.goto(`./campaign/${campaignId}`)
+    await expect(failure(page)).toContainText('No se ha podido abrir Inicio.')
+    mend()
+    await failure(page).getByRole('button', { name: 'Reintentar' }).click()
+    await expect(page.getByRole('heading', { name: 'Ahora' })).toBeVisible()
+  })
+
+  test('RYT-288 the styles that did not come are had with Retry, not left out', async ({
+    page,
+  }) => {
+    await identityFixture(page)
+    let broken = true
+    await page.route(/\/assets\/screens-[^/]+\.css/, (route) =>
+      broken ? route.abort() : route.fallback(),
+    )
+    await page.goto(`./campaign/${campaignId}/party`)
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('No se ha podido abrir Rytta.')
+    broken = false
+    await page.getByRole('button', { name: 'Reintentar' }).click()
+    await expect(page.getByText('Arin').first()).toBeVisible()
+    const styled = () =>
+      page.evaluate(() =>
+        [...document.styleSheets].some(
+          ({ href, cssRules }) => /\/screens-/.test(href ?? '') && cssRules.length > 100,
+        ),
+      )
+    expect(await styled()).toBe(true)
   })
 
   test('small parts leave quietly; a window says so when it is opened', async ({ page }) => {

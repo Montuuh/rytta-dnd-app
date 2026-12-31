@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, type ReactNode } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useLocation } from 'react-router'
+import { whenIdle } from '@/shared/lib/when-idle'
 import type { Reach } from '../domain/reach'
 import { readMark, writeMark } from '../domain/mark'
 import { shownToTable, standsBeside } from '../domain/beside'
@@ -13,16 +14,6 @@ import { SheetPlaceContext } from './place'
 import { CheatSheet } from './sheet'
 import { sheetStore, useSheetStore } from './store'
 import { useRoom } from './use-room'
-
-/** Once the page has settled; Safari has no idle callback. */
-function whenIdle(run: () => void) {
-  if (typeof window.requestIdleCallback !== 'function') {
-    const timer = window.setTimeout(run, 2000)
-    return () => window.clearTimeout(timer)
-  }
-  const id = window.requestIdleCallback(run, { timeout: 5000 })
-  return () => window.cancelIdleCallback(id)
-}
 
 /**
  * RYT-268: the cheat sheet in the app's frame, always at the same place, because after a reload

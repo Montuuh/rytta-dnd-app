@@ -252,3 +252,115 @@ test('RYT-257 the closed search asks for nothing, and open it reads once and nev
   const later = requests.raw()
   for (const call of searchReads) expect(later[call] ?? 0, `${call}, left open`).toBe(1)
 })
+
+test.describe('RYT-288 a screen opens with its files asked for together', () => {
+  const partyUrl = `./campaign/${campaignId}/party`
+  const files = (page: Page) => {
+    const asked: string[] = []
+    page.on('request', (request) => {
+      const name = /\/assets\/(.+)-[\w-]{8}(\.(?:js|css))$/.exec(new URL(request.url()).pathname)
+      if (name) asked.push(name[1]! + name[2]!)
+    })
+    return asked
+  }
+  const part = [
+    'party',
+    'trade-layer',
+    'glossary-layer',
+    'ai-layer',
+    'pending-layer',
+    'live-layer',
+  ].map((name) => `${name}.js`)
+
+  test('the layers and the page are on their way before the frame has come', async ({ page }) => {
+    await identityFixture(page, { player: true })
+    const asked = files(page)
+    const scripts: string[] = []
+    page.on('request', (request) => {
+      if (/\/assets\/.+\.js$/.test(request.url())) scripts.push(request.url())
+    })
+    let release = () => {}
+    const held = new Promise<void>((done) => (release = done))
+    await page.route('**/assets/router-*.js', async (route) => {
+      await held
+      await route.fallback()
+    })
+    await page.goto(partyUrl, { waitUntil: 'commit' })
+    for (const name of ['catalogue-es.js', 'supabase.js', 'screens.css', ...part])
+      await expect.poll(() => asked, name).toContain(name)
+    // Only what this screen shows.
+    for (const other of ['catalogue-en', 'character-sheet', 'inventory-page', 'combat-page'])
+      expect(asked).not.toContain(`${other}.js`)
+    release()
+    await expect(page.getByText('Arin').first()).toBeVisible()
+    // Each once: the app takes what was asked for, it does not ask again.
+    const twice = scripts.filter((url, at) => scripts.indexOf(url) !== at)
+    expect(twice).toEqual([])
+  })
+
+  test('a file that fails on its way is asked for again, and nobody notices', async ({ page }) => {
+    await identityFixture(page, { player: true })
+    let refused = 0
+    await page.route('**/assets/party-*.js', (route) =>
+      refused++ ? route.fallback() : route.abort(),
+    )
+    await page.goto(partyUrl)
+    await expect(page.getByText('Arin').first()).toBeVisible()
+    expect(refused).toBeGreaterThan(1)
+    await expect(page.locator('#main-content').getByRole('alert')).toHaveCount(0)
+  })
+
+  test('My campaigns fetches a campaign in advance, and opening it asks for no layer', async ({
+    page,
+  }) => {
+    await identityFixture(page, { player: true })
+    const asked = files(page)
+    await page.goto('./')
+    await expect(page.getByRole('heading', { name: 'Mis campañas', exact: true })).toBeVisible()
+    for (const name of part) await expect.poll(() => asked, name).toContain(name)
+    const before = asked.length
+    await page
+      .getByRole('link', { name: /The Sunken Coast/ })
+      .first()
+      .click()
+    await expect(page.getByText('Arin').first()).toBeVisible()
+    expect(asked.slice(before).filter((name) => part.includes(name))).toEqual([])
+  })
+
+  test('a table that loses the signal goes to a screen it had not opened', async ({
+    page,
+    context,
+  }) => {
+    await identityFixture(page, { player: true, sheet: 'complete', inventory: true })
+    const asked = files(page)
+    await page.goto(partyUrl)
+    await expect(page.getByText('Arin').first()).toBeVisible()
+    for (const name of ['character-sheet.js', 'inventory-page.js', 'combat-page.js'])
+      await expect.poll(() => asked, { message: name, timeout: 20_000 }).toContain(name)
+    await page.waitForLoadState('networkidle')
+    await context.setOffline(true)
+    const nav = page.locator('nav.bottom-nav, nav.nav-tabs').filter({ visible: true }).first()
+    await nav.getByRole('link', { name: 'Inventario' }).click()
+    await expect(page).toHaveURL(/\/inventory$/)
+    // The screen is there and waits for what it reads; none of its files is missing.
+    await expect(page.locator('#main-content')).toContainText('Cargando…')
+    await page.waitForTimeout(500)
+    await expect(page.locator('.part-failure')).toHaveCount(0)
+    await context.setOffline(false)
+    await expect(page.getByRole('button', { name: /Poción de curación/ }).first()).toBeVisible()
+  })
+
+  test('an opening reads the rules of its packs at once, and not the content library', async ({
+    page,
+  }) => {
+    await identityFixture(page)
+    const requests = counter(page)
+    await page.goto(membersUrl)
+    await expect(page.locator('.member-list')).toBeVisible()
+    await page.waitForLoadState('networkidle')
+    const raw = requests.raw()
+    expect(raw['rpc/get_content_library'] ?? 0).toBe(0)
+    expect(raw['rpc/get_campaign_rule_indexes']).toBe(1)
+    expect(raw['rpc/get_campaign_rule_pack'] ?? 0).toBe(0)
+  })
+})

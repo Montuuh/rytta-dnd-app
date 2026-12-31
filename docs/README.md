@@ -241,3 +241,6 @@ and [RYT-005 verification](evidence/RYT-005/validation.md).
 99. [ADR 084: what fails on a person's device is told](decisions/084-what-fails-on-a-device-is-told.md):
     where a failure is noticed, how it differs from a refusal, what never leaves the device, and a mail
     that names nobody (RYT-276).
+100.  [ADR 087: a screen asks for all its files at once](decisions/087-a-screen-asks-for-all-its-files-at-once.md):
+      screens in files of their own, the files of a route asked for together, libraries that a release leaves in
+      the cache, and a limit of weight in the check (RYT-288).

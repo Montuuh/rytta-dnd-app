@@ -49,7 +49,6 @@ import { artUrl } from '@/shared/ui/art-url'
 import '@/shared/ui/rows.css'
 import { RecoveryDialog, UsernameDialog, useAuth, useSignOut, useUsername } from '@/features/auth'
 import { RestBanner, RestProvider } from '@/features/rest'
-import { useContentEditor } from '@/features/content-library'
 import { AdminBanner, useAdminStatus, useOpenFailures } from '@/features/admin'
 import { TellProblem } from '@/features/failures'
 import { NewsBell, newsServedOn, useNewsDots } from '@/features/news'
@@ -79,7 +78,6 @@ import { RewardHost } from './reward-host'
 import { StashHost } from './stash-host'
 import { ShowHost } from './show-host'
 import { useSearchShortcuts } from './use-search-shortcuts'
-import { BookshelfGlyph } from '@/shared/ui/glyphs/drawings/bookshelf'
 import { HouseGlyph } from '@/shared/ui/glyphs/drawings/house'
 
 /**
@@ -381,7 +379,6 @@ export function Layout() {
   const { state } = useAuth()
   const signOut = useSignOut()
   const username = useUsername().data
-  const contentEditor = useContentEditor()
   const adminStatus = useAdminStatus().data
   const failures = useOpenFailures(!!adminStatus?.super_admin).data ?? 0
   const live = config.VITE_DATA_MODE === 'supabase'
@@ -777,15 +774,6 @@ export function Layout() {
                                 }
                               >
                                 {t('superAdmin.title')}
-                              </Menu.Item>
-                            )}
-                            {contentEditor && !adminStatus?.super_admin && (
-                              <Menu.Item
-                                component={NavLink}
-                                to="/library"
-                                leftSection={<BookshelfGlyph size={20} aria-hidden="true" />}
-                              >
-                                {t('library.title')}
                               </Menu.Item>
                             )}
                             {/* What the DM does in the open campaign is its own group, with its name. */}

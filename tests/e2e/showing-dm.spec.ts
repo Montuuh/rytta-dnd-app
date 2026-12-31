@@ -57,8 +57,18 @@ const strip = (page: Page) => page.getByRole('region', { name: 'Mostrando' })
 const said = (page: Page) =>
   page.getByRole('status').filter({ hasText: /^(Mostrado|Shown|No se ha mostrado|Ya no se)/ })
 const notice = (page: Page) => page.locator('.show-notice')
-/** A press right after the sheet opens may be the second of a double tap, and is not heard. */
-const settled = (page: Page) => page.waitForTimeout(450)
+/**
+ * A press right after the sheet opens may be the second of a double tap, and is not heard for 450 ms
+ * (`useStill`). They count from when it is drawn, which on a slow machine is well after the press or
+ * the key that brought it.
+ */
+const settled = (page: Page) =>
+  page.evaluate(
+    () =>
+      new Promise<void>((done) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(done, 450))),
+      ),
+  )
 
 type Sent = {
   what: {

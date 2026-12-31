@@ -51,8 +51,9 @@ decorative (`alt=""`) unless a caller passes text. An uploaded image always wins
 
 The things of the game are filled silhouettes from [game-icons.net](https://game-icons.net) (RYT-270); the
 verbs of the interface (search, add, close, back, more, sort, filter, edit, delete, undo, copy, settings)
-stay Lucide line icons. The phone's bottom bar also keeps its line icons, so a module has both: `icon` for
-that bar and `glyph` for everywhere else (`src/features/campaigns/ui/module-catalog.ts`).
+stay Lucide line icons. A module has one drawing, its `glyph`
+(`src/features/campaigns/ui/module-catalog.ts`): the top bar, the phone's bottom bar, "More", Settings and
+the search show the same one (RYT-287).
 
 - `scripts/glyphs/list.mjs` is the choice: our name and the drawing's place in the game-icons repository.
   `node scripts/glyphs/build.mjs` reads them from a pinned commit and writes one module per drawing in

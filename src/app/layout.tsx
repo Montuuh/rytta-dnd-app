@@ -11,7 +11,6 @@ import { Button, Menu, Text, UnstyledButton, VisuallyHidden } from '@mantine/cor
 import { useDisclosure } from '@mantine/hooks'
 import {
   Eye,
-  House,
   LayoutGrid,
   LogOut,
   Menu as MenuIcon,
@@ -121,9 +120,7 @@ type NavEntry = {
   label: string
   /** Shorter bottom-bar label; it must stay contained in the full accessible label. */
   short?: string
-  /** The line drawing of the phone's bottom bar. */
-  icon: ComponentType<{ size?: number; 'aria-hidden'?: boolean | 'true' }>
-  /** The silhouette of the top bar and of "More". */
+  /** The module's one drawing: the top bar, the phone's bottom bar and "More" (RYT-287). */
   glyph: ComponentType<{ size?: number; 'aria-hidden'?: boolean | 'true' }>
   dm?: boolean
   key?: string
@@ -157,7 +154,7 @@ function useNavEntries(
   if (!live)
     return modules
       .filter(({ path }) => defaultActivePaths.has(path))
-      .map(({ path, label, icon, glyph }) => ({ to: path, label: t(label), icon, glyph }))
+      .map(({ path, label, glyph }) => ({ to: path, label: t(label), glyph }))
   const prefix = pathname.match(/^\/campaign\/[^/]+/)?.[0]
   if (!prefix || !campaign) return []
   const effectiveDm = campaign.role === 'dm' && !playerPreview
@@ -166,10 +163,9 @@ function useNavEntries(
   const reachable = modules.filter(
     ({ key, implemented }) => implemented && (effectiveDm || enabledKeys.has(key)),
   )
-  const entries: NavEntry[] = reachable.map(({ key, path, label, icon, glyph }) => ({
+  const entries: NavEntry[] = reachable.map(({ key, path, label, glyph }) => ({
     to: `${prefix}${path}`,
     label: t(label),
-    icon,
     glyph,
     key,
     news: newsModules.includes(key),
@@ -182,7 +178,6 @@ function useNavEntries(
     entries.unshift({
       to: prefix,
       label: t('centre.nav.home'),
-      icon: House,
       glyph: HouseGlyph,
       dm: true,
     })
@@ -246,16 +241,14 @@ function BottomNavigation({ entries }: { entries: NavEntry[] }) {
   return (
     <>
       <nav aria-label={t('nav.main')} className="bottom-nav">
-        {primary.map(({ to, label, short, icon: Icon, dm, news }) => (
+        {primary.map(({ to, label, short, glyph: Icon, dm, news }) => (
           <NavLink
             key={to}
             to={to}
             end={dm ? dmEntryEnd(pathname, to) : undefined}
             // A short label is read whole; the dot's words go with it (RYT-254).
             aria-label={short ? (news ? `${label} · ${t('news.dotHere')}` : label) : undefined}
-            className={({ isActive }) =>
-              `bottom-nav-item ${dm ? 'is-dm' : ''} ${isActive ? 'active' : ''}`
-            }
+            className={({ isActive }) => `bottom-nav-item ${isActive ? 'active' : ''}`}
           >
             <Icon size={22} aria-hidden="true" />
             <span className="bottom-nav-label">{short ?? label}</span>

@@ -8444,6 +8444,26 @@
         "all the suites on databases prepared almost a week before"
       ],
       "evidence": ["docs/evidence/RYT-286/validation.md"]
+    },
+    {
+      "id": "RYT-287",
+      "title": "A module has one icon on every device",
+      "priority": "P2",
+      "owner": "frontend",
+      "status": "review",
+      "dependsOn": ["RYT-270"],
+      "sources": [
+        "Owner, 31 December 2026: the icons of the modules differ between laptop and phone; make them one set and keep the better one. It replaces, for the icons only, the answer U9 of RYT-270 (the phone's bottom bar stays as it is)."
+      ],
+      "scope": "The phone's bottom bar draws the silhouettes that the top bar, More, Settings and the search already draw, and the catalogue of modules keeps one drawing for each. Home is no longer in the accent colour while one is elsewhere, as in the top bar. Non-goals: the measures, labels, order and mark of the bottom bar, and the icons that are not of a module.",
+      "acceptance": [
+        "Home and the eight modules show the same drawing at 390, 820 and 1440 px, for the DM and for Players.",
+        "The catalogue of modules holds one drawing per module, so two sets cannot come back.",
+        "In the bottom bar only the current destination is in the accent colour.",
+        "Dark and light themes, both languages and 150% text; UI review passes."
+      ],
+      "validation": ["npm run check", "browser tests of the navigation", "UI review"],
+      "evidence": ["docs/evidence/RYT-287/validation.md"]
     }
   ]
 }

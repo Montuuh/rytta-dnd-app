@@ -1,11 +1,16 @@
 import { describe, expect, it } from 'vitest'
 import {
-  armorClass,
   attacks,
-  canEquip,
+  attunedTo,
+  attunementOf,
+  wornStrength,
+  bestSlot,
+  carriedMagic,
+  displacedBy,
   equippedBySlot,
   martialArtsDie,
   slotsFor,
+  wornWith,
 } from './equipment'
 import { carriedLoad, carriedTenths, encumbrance } from './encumbrance'
 import {
@@ -192,17 +197,32 @@ describe('equipment', () => {
     expect(slotsFor('ring')).toEqual(['ring_1', 'ring_2'])
     expect(slotsFor('none')).toEqual([])
     const twoHanded = equippedBySlot([stack(greatsword, 1, 'main_hand')], defs)
-    expect(canEquip('shield', 'off_hand', twoHanded)).toBe(false)
+    const away = (...args: Parameters<typeof displacedBy>) =>
+      displacedBy(...args).map((entry) => entry.definition.name)
+    expect(away('shield', 'off_hand', twoHanded)).toEqual([greatsword.name])
     const shieldUp = equippedBySlot([stack(shield, 1, 'off_hand')], defs)
-    expect(canEquip('two_hands', 'main_hand', shieldUp)).toBe(false)
-    expect(canEquip('one_hand', 'main_hand', shieldUp)).toBe(true)
-    expect(canEquip('one_hand', 'off_hand', shieldUp)).toBe(false)
+    expect(away('two_hands', 'main_hand', shieldUp)).toEqual([shield.name])
+    expect(away('one_hand', 'main_hand', shieldUp)).toEqual([])
+    expect(away('one_hand', 'off_hand', shieldUp)).toEqual([shield.name])
+    expect(bestSlot('one_hand', shieldUp)).toBe('main_hand')
+    expect(bestSlot('shield', twoHanded)).toBe('off_hand')
+    expect(bestSlot('none', shieldUp)).toBeNull()
   })
-  it('computes AC like the server and attack lines from equipped weapons', () => {
-    expect(armorClass(16, new Map())).toBe(13)
-    const worn = equippedBySlot([stack(scale, 1, 'body'), stack(shield, 1, 'off_hand')], defs)
-    expect(armorClass(16, worn)).toBe(18)
-    expect(armorClass(8, worn)).toBe(15)
+  it('shows the stacks as a change would leave them', () => {
+    const [sword, up, pair] = [
+      stack(longsword, 1, 'main_hand'),
+      stack(shield, 1, 'off_hand'),
+      stack(greatsword, 2),
+    ]
+    const after = wornWith([sword, up, pair], defs, pair, 'main_hand')
+    expect(after.map((s) => [s.definition_id, s.quantity, s.equipped_slot])).toEqual([
+      [longsword.id, 1, null],
+      [shield.id, 1, null],
+      [greatsword.id, 1, null],
+      [greatsword.id, 1, 'main_hand'],
+    ])
+  })
+  it('reads attack lines from equipped weapons', () => {
     const armed = equippedBySlot([stack(longsword, 1, 'main_hand')], defs)
     expect(attacks({ str: 16, dex: 12 }, 2, armed)).toMatchObject([
       { name: 'Longsword', attack: 5, dice: '1d8', damageBonus: 3, versatileDice: '1d10' },
@@ -254,25 +274,120 @@ describe('boundaries', () => {
   })
 })
 
-describe('equipment bonuses and monk martial arts', () => {
-  it('applies magic armor acBonus and non-armor item acBonus', () => {
-    const leatherPlus1 = definition({
-      name: 'Leather Armor +1',
-      category: 'armor',
-      slot_kind: 'body',
-      properties: { base: 11, acBonus: 1 },
-    })
-    const ring = definition({
-      name: 'Ring of Protection',
-      category: 'gear',
-      slot_kind: 'ring',
-      properties: { acBonus: 1 },
-    })
-    const defs = new Map([leatherPlus1, ring].map((d) => [d.id, d]))
-    const worn = equippedBySlot([stack(leatherPlus1, 1, 'body'), stack(ring, 1, 'ring_1')], defs)
-    expect(armorClass(16, worn)).toBe(16)
+describe('attunement', () => {
+  const ring = definition({
+    slot_kind: 'ring',
+    properties: { attunement: true, effects: { acBonus: 1 } },
   })
+  const stone = definition({ properties: { attunement: true, effects: { checkBonus: 1 } } })
+  const defs = new Map([ring, stone].map((d) => [d.id, d]))
+  it('with two copies on, one works: nobody is attuned to both', () => {
+    const second = {
+      ...stack(ring),
+      equipped_slot: 'ring_2' as const,
+      attunement: 'attuned' as const,
+    }
+    const first = { ...stack(ring), equipped_slot: 'ring_1' as const }
+    const on = equippedBySlot([second, first], new Map([[ring.id, ring]]))
+    expect([on.get('ring_1')!.works, on.get('ring_2')!.works]).toEqual([true, false])
+  })
+  it('the Strength of the load is the one that what is worn gives', () => {
+    const belt = definition({
+      slot_kind: 'belt',
+      properties: { attunement: true, effects: { abilitySet: { str: 21 } } },
+    })
+    const defs = new Map([[belt.id, belt]])
+    const worn = { ...stack(belt), equipped_slot: 'belt' as const }
+    expect(wornStrength(10, [worn], defs)).toBe(10)
+    expect(wornStrength(10, [{ ...worn, attunement: 'attuned' }], defs)).toBe(21)
+    expect(wornStrength(24, [{ ...worn, attunement: 'attuned' }], defs)).toBe(24)
+  })
+  it('is of the item, whichever row carries the mark', () => {
+    const worn = stack(ring, 1, 'ring_1')
+    const loose = { ...stack(ring, 2), attunement: 'attuned' as const }
+    expect(equippedBySlot([worn], defs).get('ring_1')?.works).toBe(false)
+    expect(equippedBySlot([worn, loose], defs).get('ring_1')?.works).toBe(true)
+    expect(attunementOf([worn, loose], ring.id)).toBe('attuned')
+    expect(attunedTo([worn, loose], defs)).toEqual([ring])
+    expect(attunementOf([worn, { ...loose, quantity: 0 }], ring.id)).toBeNull()
+  })
+  it('makes work what has no place of its own', () => {
+    expect(carriedMagic([stack(stone)], defs)).toEqual([])
+    expect(
+      carriedMagic([{ ...stack(stone), attunement: 'attuned' }], defs).map((e) => e.definition),
+    ).toEqual([stone])
+  })
+})
 
+describe('weapons by the 2024 rules', () => {
+  const weapon = (name: string, slot_kind: 'one_hand' | 'two_hands', properties: object) =>
+    definition({ name, category: 'weapon', slot_kind, properties })
+  const dagger = weapon('Dagger', 'one_hand', {
+    dice: '1d4',
+    light: true,
+    finesse: true,
+    mastery: 'nick',
+    proficiency: 'simple',
+  })
+  const great = weapon('Greataxe', 'two_hands', {
+    dice: '1d12',
+    heavy: true,
+    proficiency: 'martial',
+  })
+  const blowgun = weapon('Blowgun', 'one_hand', {
+    flatDamage: 1,
+    ranged: true,
+    proficiency: 'martial',
+  })
+  const frost = weapon('Frost Brand', 'one_hand', {
+    dice: '1d8',
+    attackBonus: 1,
+    attunement: true,
+    effects: { extraDamage: { dice: '1d6', type: 'cold' } },
+  })
+  const pan = weapon('Pan', 'one_hand', {})
+  const defs = new Map([dagger, great, blowgun, frost, pan].map((d) => [d.id, d]))
+  const lines = (stacks: ItemStack[], options = {}, scores = { str: 10, dex: 16 }) =>
+    attacks(scores, 2, equippedBySlot(stacks, defs), options)
+
+  it('the extra attack of two light weapons leaves the ability out of its damage', () => {
+    const pair = [stack(dagger, 1, 'main_hand'), stack(dagger, 1, 'off_hand')]
+    expect(lines(pair)).toMatchObject([
+      { attack: 5, damageBonus: 3, mastery: 'nick', traits: ['finesse', 'light'] },
+      { attack: 5, damageBonus: 0, second: true },
+    ])
+    expect(lines(pair, { twoWeaponStyle: true })[1]).toMatchObject({ damageBonus: 3 })
+    expect(lines(pair, {}, { str: 8, dex: 8 })[1]).toMatchObject({ damageBonus: -1 })
+  })
+  it('gives no proficiency to who the class does not teach', () => {
+    const axe = [stack(great, 1, 'main_hand')]
+    expect(lines(axe, { trained: { classKey: 'wizard' } })[0]).toMatchObject({
+      attack: 0,
+      untrained: true,
+      tooHeavy: true,
+    })
+    expect(lines(axe, { trained: { classKey: 'fighter' } })[0]).toMatchObject({ attack: 2 })
+    expect(lines(axe, { trained: { classKey: 'tarot-master' } })[0]).not.toHaveProperty('untrained')
+    expect(
+      lines(axe, { trained: { classKey: 'wizard', training: { martial: true } } })[0],
+    ).not.toHaveProperty('untrained')
+  })
+  it('a blowgun does one point, and a weapon without dice has no line', () => {
+    expect(lines([stack(blowgun, 1, 'main_hand')])[0]).toMatchObject({ dice: '1', damageBonus: 0 })
+    expect(lines([stack(pan, 1, 'main_hand')])).toEqual([])
+  })
+  it('a weapon that waits for its attunement is a plain one', () => {
+    const held = stack(frost, 1, 'main_hand')
+    expect(lines([held])[0]).toMatchObject({ attack: 2 })
+    expect(lines([held])[0]).not.toHaveProperty('extraDamage')
+    expect(lines([{ ...held, attunement: 'attuned' }])[0]).toMatchObject({
+      attack: 3,
+      extraDamage: { dice: '1d6', type: 'cold' },
+    })
+  })
+})
+
+describe('equipment bonuses and monk martial arts', () => {
   it('adds weapon and global item bonuses to attacks and scales Monk martial arts', () => {
     const magicSword = definition({
       name: 'Longsword +2',

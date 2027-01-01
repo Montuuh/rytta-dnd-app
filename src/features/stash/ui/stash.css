@@ -160,15 +160,6 @@
 .stash-line[data-empty] {
   position: absolute;
 }
-.stash-waiting {
-  color: var(--app-muted);
-  font-size: var(--fs-meta);
-}
-.stash-sheet .mantine-Drawer-close[aria-disabled='true'],
-.item-card-drawer .mantine-Drawer-close[aria-disabled='true'] {
-  opacity: 0.45;
-  cursor: progress;
-}
 .stash-line-strong {
   font-weight: 600;
 }
@@ -210,10 +201,15 @@
 .stash-act > .amount-stepper {
   flex: 0 1 9.5rem;
 }
+/* Over the others: the amount stands beside the button that it counts for. */
 .stash-act > .stash-act-main {
   flex: 1 1 9rem;
   min-height: 46px;
   height: auto;
+}
+/* Over the others: the amount stands beside the button that it counts for. */
+.stash-act > .stash-act-wear {
+  flex-basis: 100%;
 }
 .stash-sheet .mantine-Button-root {
   height: auto;

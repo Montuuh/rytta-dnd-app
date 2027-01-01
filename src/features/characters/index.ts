@@ -15,6 +15,7 @@ export {
 } from './api'
 // RYT-007: the combat screen reads the initiative bonus of the Player's own sheet.
 export { initiative as initiativeBonus } from './domain/rules'
+export { wornBuild, wornOf, type Worn } from './domain/worn'
 // RYT-054: the encounter builder measures a fight against the party's levels and classes.
 export { isClassKey } from './domain/rules'
 export { classKeys } from './domain/srd'
@@ -27,6 +28,9 @@ export {
   useFaceEmblems,
 } from './ui/class-emblem'
 export { PartyFace } from './ui/party-face'
+// RYT-291: what characters wear, which the app places in the inventory page.
+export { equipmentSlot } from './ui/equipment/slot'
+export { WearPreview } from './screens'
 
 export {
   MemberCharacterLine,
@@ -36,7 +40,7 @@ export {
 export { hasActiveCharacter, rosterOf } from './domain/roster'
 // RYT-268: the DM's cheat sheet works out the party's passive values as the sheet does.
 export { skillBonus, spellcasting } from './domain/rules'
-export { buildSchema } from './domain/sheet'
+export { buildSchema, type Build } from './domain/sheet'
 // RYT-168: the library edits classes and subclasses.
 export { classIndexSchema, subclassIndexSchema } from './domain/class-catalog'
 export {

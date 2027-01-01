@@ -52,7 +52,9 @@ const shows: Record<string, readonly ChangePart[]> = {
   'characters/sheet': ['sheets', 'vitals'],
   'characters/sheet-summaries': ['sheets', 'vitals'],
   'characters/party-overview': ['sheets', 'vitals', 'purses'],
-  'characters/party-passives': ['sheets'],
+  // What is worn decides the armour class, the speed and the passive scores.
+  'characters/party-passives': ['sheets', 'things', 'items'],
+  'characters/equipment': ['sheets', 'things', 'items'],
   'characters/lock': ['fights'],
   assignments: [],
   // A satchel, by its character: with the armour class, the level and the strength of who carries it.

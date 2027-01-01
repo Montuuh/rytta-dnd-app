@@ -1,0 +1,39 @@
+/* RYT-291: an attunement is a cut stone in its setting: lit, empty with a bright edge while it waits for a
+   rest, or empty. */
+.gem {
+  --gem-size: 1rem;
+  display: inline-block;
+  flex: none;
+  width: var(--gem-size);
+  height: var(--gem-size);
+  border: 2px solid var(--hollow-edge);
+  border-radius: var(--r-1);
+  background: var(--hollow);
+  rotate: 45deg;
+}
+.gem[data-state='attuned'] {
+  border-color: var(--gem-edge);
+  background: linear-gradient(135deg, var(--gem-1), var(--gem-2) 52%, var(--gem-3));
+}
+.gem[data-state='pending'] {
+  border-color: var(--gem-2);
+}
+.gems-row {
+  display: inline-flex;
+  gap: 0.7rem;
+  padding-block: 0.15rem;
+}
+.gems {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding-inline: 0.2rem;
+  font-size: var(--fs-13);
+  font-weight: 600;
+}
+@media (forced-colors: active) {
+  .gem[data-state='attuned'] {
+    background: Highlight;
+    forced-color-adjust: none;
+  }
+}

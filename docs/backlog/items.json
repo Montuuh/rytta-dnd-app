@@ -8517,6 +8517,108 @@
       "evidence": ["docs/evidence/RYT-289/validation.md"]
     },
     {
+      "id": "RYT-290",
+      "title": "What a character wears counts: effects, attunement and the rules of training",
+      "priority": "P1",
+      "owner": "fullstack",
+      "status": "review",
+      "dependsOn": ["RYT-004", "RYT-176", "RYT-080"],
+      "sources": [
+        "docs/evidence/RYT-290/design.md: the owner's request and answers of 1 January 2027."
+      ],
+      "scope": "Decisions E3 and E4 and the rules announced in the design record: the effects of magic items as data, attunement to three, a place for bracers and one for magic without a place, training in armour, shields and weapons, the Strength of heavy armour, hit points and armour class with what is worn, wearing in one step, the effects of every published item, and the same rules for the combat, the rest, the cheat sheet, the forge, the importer and the connector. Non-goals: effects that depend on a choice, an action or a target.",
+      "acceptance": [
+        "Magic gives nothing without the attunement that it asks for; the armour and the dice do.",
+        "Nobody is attuned to more than three items or to two copies of one; what waits is attuned when the group's rest ends.",
+        "The server and the sheet give the same armour class and hit points for the same things.",
+        "Only the character's Player and the DM wear, attune and correct the training; only the DM completes an attunement; denial tests for anon, outsider, player and cross-campaign DM.",
+        "Every item of the published packs was read, and what is not certain stays in its text."
+      ],
+      "validation": [
+        "npm run check",
+        "PGlite denial tests",
+        "parity test of the two reckonings",
+        "security review"
+      ],
+      "evidence": ["docs/evidence/RYT-290/validation.md"]
+    },
+    {
+      "id": "RYT-291",
+      "title": "Equipment on a figure, and what it changes on the sheet",
+      "priority": "P1",
+      "owner": "frontend",
+      "status": "review",
+      "dependsOn": ["RYT-290"],
+      "sources": [
+        "docs/evidence/RYT-290/design.md: the owner's request and answers of 1 January 2027."
+      ],
+      "scope": "Decisions E1, E2, E5, E6, F1 and F2: the figure with its places, the sheet of a place with what each thing would change, a magic weapon or armour without a type asked for when it is given, weapons without dice, and the sheet with its numbers summed, its row of equipment and \"Activo ahora\". The armour stand is painted through the image queue.",
+      "acceptance": [
+        "Each decision of the design record is built as written, on phone, tablet and desktop; any difference is written in the validation record.",
+        "What a change does to the numbers is said before it is pressed, and what is put away by it.",
+        "Every number that an item changes says so on the sheet.",
+        "Keyboard, focus, 150% text, both themes and languages and axe clean on every changed screen; UI review passes."
+      ],
+      "validation": ["npm run check", "e2e at 820 and 390", "UI review"],
+      "evidence": ["docs/evidence/RYT-291/validation.md"]
+    },
+    {
+      "id": "RYT-292",
+      "title": "The group's equipment on one screen, a satchel with the things first and a whole ledger",
+      "priority": "P1",
+      "owner": "frontend",
+      "status": "review",
+      "dependsOn": ["RYT-290", "RYT-265"],
+      "sources": [
+        "docs/evidence/RYT-290/design.md: the owner's request and answers of 1 January 2027."
+      ],
+      "scope": "Decisions D1, M1, L1 and B1: the DM's screen of what everybody wears, the satchel in piles with the load in one line, taking from the stash and wearing in one press, and the ledger by days with filters, prices and its whole length.",
+      "acceptance": [
+        "Each decision of the design record is built as written, on phone, tablet and desktop; any difference is written in the validation record.",
+        "The ledger reaches its first movement and loses none between pages.",
+        "Keyboard, focus, 150% text, both themes and languages and axe clean on every changed screen; UI review passes."
+      ],
+      "validation": ["npm run check", "e2e at 820 and 390", "UI review"],
+      "evidence": ["docs/evidence/RYT-292/validation.md"]
+    },
+    {
+      "id": "RYT-293",
+      "title": "Unidentified and cursed items",
+      "priority": "P2",
+      "owner": "fullstack",
+      "status": "planned",
+      "dependsOn": ["RYT-290"],
+      "sources": [
+        "docs/evidence/RYT-290/design.md: the owner's request and answers of 1 January 2027."
+      ],
+      "scope": "Decision D2, left for later by the owner: the DM gives an item whose magic the Player does not see until it is identified, and one whose curse is told when it is due. It needs its own options page: what the Player sees meanwhile, how it is identified and what a curse holds on to.",
+      "acceptance": [
+        "The options page is answered by the owner before anything is built.",
+        "What the DM hides never reaches the Player's browser, in the data, the cache or the numbers."
+      ],
+      "validation": ["npm run check", "PGlite denial tests", "security review", "UI review"],
+      "evidence": []
+    },
+    {
+      "id": "RYT-294",
+      "title": "Equipment: the small findings that its review left",
+      "priority": "P3",
+      "owner": "frontend",
+      "status": "planned",
+      "dependsOn": ["RYT-291", "RYT-292"],
+      "sources": [
+        "UI review of RYT-291 and RYT-292, 1 January 2027, third round, the low findings."
+      ],
+      "scope": "The step \"Ya hay tres sintonías\" still asks to break one when another ended meanwhile and only two are left. At 820 a second tap on \"Sí sabe usarlo\" undoes it. Closing the chooser of a magic weapon in a shop leaves that weapon out without naming it. The first pile of the satchel stands further under its title than the others. In the stash, Escape during a change takes a second and a half to say why. With forced colours an attunement that waits looks like a free one.",
+      "acceptance": [
+        "Below three attunements that step goes back to the place by itself.",
+        "Two taps on the correction of the training leave it corrected.",
+        "What a shop did not add is named."
+      ],
+      "validation": ["npm run check", "e2e at 820 and 390", "UI review"],
+      "evidence": []
+    },
+    {
       "id": "RYT-300",
       "title": "An open sheet stops asking for everything every twenty seconds, and what the DM gives is there at once",
       "priority": "P1",

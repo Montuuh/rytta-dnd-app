@@ -14,7 +14,18 @@
           "slot_kind": "none",
           "icon": "shirt",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "bases": [
+              "chainShirt",
+              "scaleMail",
+              "breastplate",
+              "halfPlate",
+              "ringMail",
+              "chainMail",
+              "splint",
+              "plate"
+            ]
+          },
           "rarity": "uncommon",
           "costCp": 40000
         },
@@ -129,7 +140,14 @@
           "slot_kind": "neck",
           "icon": "medal",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "attunement": true,
+            "effects": {
+              "abilitySet": {
+                "con": 19
+              }
+            }
+          },
           "rarity": "rare",
           "costCp": 400000
         },
@@ -152,7 +170,9 @@
           "slot_kind": "neck",
           "icon": "medal",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "attunement": true
+          },
           "rarity": "uncommon",
           "costCp": 40000
         },
@@ -175,7 +195,9 @@
           "slot_kind": "neck",
           "icon": "medal",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "attunement": true
+          },
           "rarity": "very_rare",
           "costCp": 4000000
         },
@@ -199,7 +221,8 @@
           "icon": "shield",
           "weightLb": 6,
           "properties": {
-            "acBonus": 2
+            "acBonus": 2,
+            "attunement": true
           },
           "rarity": "very_rare",
           "costCp": 4001000
@@ -246,7 +269,23 @@
           "slot_kind": "none",
           "icon": "shirt",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "acBonus": 1,
+            "bases": [
+              "padded",
+              "leather",
+              "studdedLeather",
+              "hide",
+              "chainShirt",
+              "scaleMail",
+              "breastplate",
+              "halfPlate",
+              "ringMail",
+              "chainMail",
+              "splint",
+              "plate"
+            ]
+          },
           "rarity": "rare",
           "costCp": 400000
         },
@@ -269,7 +308,23 @@
           "slot_kind": "none",
           "icon": "shirt",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "acBonus": 2,
+            "bases": [
+              "padded",
+              "leather",
+              "studdedLeather",
+              "hide",
+              "chainShirt",
+              "scaleMail",
+              "breastplate",
+              "halfPlate",
+              "ringMail",
+              "chainMail",
+              "splint",
+              "plate"
+            ]
+          },
           "rarity": "very_rare",
           "costCp": 4000000
         },
@@ -292,7 +347,23 @@
           "slot_kind": "none",
           "icon": "shirt",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "acBonus": 3,
+            "bases": [
+              "padded",
+              "leather",
+              "studdedLeather",
+              "hide",
+              "chainShirt",
+              "scaleMail",
+              "breastplate",
+              "halfPlate",
+              "ringMail",
+              "chainMail",
+              "splint",
+              "plate"
+            ]
+          },
           "rarity": "legendary",
           "costCp": 20000000
         },
@@ -320,7 +391,11 @@
             "dexCap": 0,
             "strReq": 15,
             "stealthDisadvantage": true,
-            "armorType": "heavy"
+            "armorType": "heavy",
+            "attunement": true,
+            "effects": {
+              "resistances": ["bludgeoning", "piercing", "slashing"]
+            }
           },
           "rarity": "legendary",
           "costCp": 20150000
@@ -344,7 +419,23 @@
           "slot_kind": "none",
           "icon": "shirt",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "attunement": true,
+            "bases": [
+              "padded",
+              "leather",
+              "studdedLeather",
+              "hide",
+              "chainShirt",
+              "scaleMail",
+              "breastplate",
+              "halfPlate",
+              "ringMail",
+              "chainMail",
+              "splint",
+              "plate"
+            ]
+          },
           "rarity": "rare",
           "costCp": 400000
         },
@@ -367,7 +458,23 @@
           "slot_kind": "none",
           "icon": "shirt",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "attunement": true,
+            "bases": [
+              "padded",
+              "leather",
+              "studdedLeather",
+              "hide",
+              "chainShirt",
+              "scaleMail",
+              "breastplate",
+              "halfPlate",
+              "ringMail",
+              "chainMail",
+              "splint",
+              "plate"
+            ]
+          },
           "rarity": "rare",
           "costCp": 400000
         },
@@ -391,7 +498,8 @@
           "icon": "shield",
           "weightLb": 6,
           "properties": {
-            "acBonus": 2
+            "acBonus": 2,
+            "attunement": true
           },
           "rarity": "rare",
           "costCp": 401000
@@ -553,7 +661,19 @@
           "slot_kind": "belt",
           "icon": "ribbon",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "attunement": true,
+            "effects": {
+              "abilityBonus": {
+                "con": 2
+              },
+              "senses": {
+                "darkvision": 60
+              },
+              "resistances": ["poison"],
+              "advantage": ["saves.poisoned"]
+            }
+          },
           "rarity": "rare",
           "costCp": 400000
         },
@@ -576,7 +696,9 @@
           "slot_kind": "belt",
           "icon": "ribbon",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "attunement": true
+          },
           "rarity": "rare",
           "costCp": 0
         },
@@ -599,7 +721,15 @@
           "slot_kind": "none",
           "icon": "sword",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "attackBonus": 1,
+            "damageBonus": 1,
+            "attunement": true,
+            "effects": {
+              "hpPerLevel": 1
+            },
+            "bases": ["battleaxe", "greataxe", "halberd"]
+          },
           "rarity": "rare",
           "costCp": 400000
         },
@@ -622,7 +752,11 @@
           "slot_kind": "feet",
           "icon": "footprints",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "effects": {
+              "advantage": ["stealth"]
+            }
+          },
           "rarity": "uncommon",
           "costCp": 40000
         },
@@ -645,7 +779,9 @@
           "slot_kind": "feet",
           "icon": "footprints",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "attunement": true
+          },
           "rarity": "rare",
           "costCp": 400000
         },
@@ -668,7 +804,9 @@
           "slot_kind": "feet",
           "icon": "footprints",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "attunement": true
+          },
           "rarity": "rare",
           "costCp": 400000
         },
@@ -691,7 +829,9 @@
           "slot_kind": "feet",
           "icon": "footprints",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "attunement": true
+          },
           "rarity": "uncommon",
           "costCp": 40000
         },
@@ -714,7 +854,12 @@
           "slot_kind": "feet",
           "icon": "footprints",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "attunement": true,
+            "effects": {
+              "resistances": ["cold"]
+            }
+          },
           "rarity": "uncommon",
           "costCp": 40000
         },
@@ -757,10 +902,12 @@
         "index": {
           "key": "bracersOfArchery",
           "category": "gear",
-          "slot_kind": "hands",
+          "slot_kind": "wrists",
           "icon": "hand",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "attunement": true
+          },
           "rarity": "uncommon",
           "costCp": 40000
         },
@@ -780,10 +927,16 @@
         "index": {
           "key": "bracersOfDefense",
           "category": "gear",
-          "slot_kind": "hands",
+          "slot_kind": "wrists",
           "icon": "hand",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "attunement": true,
+            "effects": {
+              "acBonus": 2,
+              "unarmored": true
+            }
+          },
           "rarity": "rare",
           "costCp": 400000
         },
@@ -829,7 +982,12 @@
           "slot_kind": "none",
           "icon": "sparkles",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "attunement": true,
+            "effects": {
+              "resistances": ["force"]
+            }
+          },
           "rarity": "uncommon",
           "costCp": 40000
         },
@@ -852,7 +1010,9 @@
           "slot_kind": "none",
           "icon": "sparkles",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "attunement": true
+          },
           "rarity": "uncommon",
           "costCp": 40000
         },
@@ -875,7 +1035,9 @@
           "slot_kind": "none",
           "icon": "sparkles",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "attunement": true
+          },
           "rarity": "very_rare",
           "costCp": 4000000
         },
@@ -1013,7 +1175,15 @@
           "slot_kind": "cloak",
           "icon": "shirt",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "attunement": true,
+            "effects": {
+              "resistances": ["poison"],
+              "speeds": {
+                "climb": 0
+              }
+            }
+          },
           "rarity": "very_rare",
           "costCp": 4000000
         },
@@ -1036,7 +1206,12 @@
           "slot_kind": "cloak",
           "icon": "shirt",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "attunement": true,
+            "effects": {
+              "traits": ["attackersDisadvantage"]
+            }
+          },
           "rarity": "rare",
           "costCp": 400000
         },
@@ -1059,7 +1234,13 @@
           "slot_kind": "cloak",
           "icon": "shirt",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "attunement": true,
+            "effects": {
+              "advantage": ["stealth"],
+              "traits": ["hardToSee"]
+            }
+          },
           "rarity": "uncommon",
           "costCp": 40000
         },
@@ -1082,7 +1263,12 @@
           "slot_kind": "cloak",
           "icon": "shirt",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "attunement": true,
+            "effects": {
+              "charges": 3
+            }
+          },
           "rarity": "legendary",
           "costCp": 20000000
         },
@@ -1105,7 +1291,13 @@
           "slot_kind": "cloak",
           "icon": "shirt",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "attunement": true,
+            "effects": {
+              "acBonus": 1,
+              "saveBonus": 1
+            }
+          },
           "rarity": "uncommon",
           "costCp": 40000
         },
@@ -1128,7 +1320,12 @@
           "slot_kind": "cloak",
           "icon": "shirt",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "attunement": true,
+            "effects": {
+              "advantage": ["stealth"]
+            }
+          },
           "rarity": "rare",
           "costCp": 400000
         },
@@ -1151,7 +1348,15 @@
           "slot_kind": "cloak",
           "icon": "shirt",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "attunement": true,
+            "effects": {
+              "speeds": {
+                "swim": 60
+              },
+              "traits": ["waterBreathing"]
+            }
+          },
           "rarity": "uncommon",
           "costCp": 40000
         },
@@ -1174,7 +1379,9 @@
           "slot_kind": "none",
           "icon": "sparkles",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "attunement": true
+          },
           "rarity": "very_rare",
           "costCp": 4000000
         },
@@ -1197,7 +1404,9 @@
           "slot_kind": "none",
           "icon": "sparkles",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "attunement": true
+          },
           "rarity": "legendary",
           "costCp": 20000000
         },
@@ -1220,7 +1429,9 @@
           "slot_kind": "none",
           "icon": "sparkles",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "attunement": true
+          },
           "rarity": "legendary",
           "costCp": 20000000
         },
@@ -1243,7 +1454,9 @@
           "slot_kind": "none",
           "icon": "sparkles",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "attunement": true
+          },
           "rarity": "legendary",
           "costCp": 20000000
         },
@@ -1266,7 +1479,9 @@
           "slot_kind": "none",
           "icon": "sparkles",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "attunement": true
+          },
           "rarity": "rare",
           "costCp": 400000
         },
@@ -1289,7 +1504,11 @@
           "slot_kind": "none",
           "icon": "sparkles",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "effects": {
+              "charges": 3
+            }
+          },
           "rarity": "legendary",
           "costCp": 20000000
         },
@@ -1320,7 +1539,9 @@
             "thrown": true,
             "range": "20/60",
             "mastery": "nick",
-            "proficiency": "simple"
+            "proficiency": "simple",
+            "attackBonus": 1,
+            "damageBonus": 1
           },
           "rarity": "rare",
           "costCp": 400200
@@ -1344,7 +1565,10 @@
           "slot_kind": "none",
           "icon": "sword",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "attunement": true,
+            "bases": ["greatsword", "longsword", "rapier", "scimitar", "shortsword"]
+          },
           "rarity": "very_rare",
           "costCp": 4000000
         },
@@ -1413,7 +1637,41 @@
           "slot_kind": "none",
           "icon": "sword",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "attackBonus": 3,
+            "damageBonus": 3,
+            "attunement": true,
+            "bases": [
+              "club",
+              "dagger",
+              "greatclub",
+              "handaxe",
+              "javelin",
+              "lightHammer",
+              "mace",
+              "quarterstaff",
+              "sickle",
+              "spear",
+              "battleaxe",
+              "flail",
+              "glaive",
+              "greataxe",
+              "greatsword",
+              "halberd",
+              "lance",
+              "longsword",
+              "maul",
+              "morningstar",
+              "pike",
+              "rapier",
+              "scimitar",
+              "shortsword",
+              "trident",
+              "warhammer",
+              "warPick",
+              "whip"
+            ]
+          },
           "rarity": "legendary",
           "costCp": 20000000
         },
@@ -1436,7 +1694,24 @@
           "slot_kind": "none",
           "icon": "shirt",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "acBonus": 1,
+            "attunement": true,
+            "bases": [
+              "padded",
+              "leather",
+              "studdedLeather",
+              "hide",
+              "chainShirt",
+              "scaleMail",
+              "breastplate",
+              "halfPlate",
+              "ringMail",
+              "chainMail",
+              "splint",
+              "plate"
+            ]
+          },
           "rarity": "very_rare",
           "costCp": 4000000
         },
@@ -1482,7 +1757,12 @@
           "slot_kind": "none",
           "icon": "sparkles",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "attunement": true,
+            "effects": {
+              "charges": 7
+            }
+          },
           "rarity": "artifact",
           "costCp": 0
         },
@@ -1509,7 +1789,9 @@
             "base": 14,
             "dexCap": 2,
             "stealthDisadvantage": true,
-            "armorType": "medium"
+            "armorType": "medium",
+            "acBonus": 1,
+            "attunement": true
           },
           "rarity": "very_rare",
           "costCp": 4005000
@@ -1533,7 +1815,50 @@
           "slot_kind": "none",
           "icon": "sword",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "attackBonus": 1,
+            "damageBonus": 1,
+            "bases": [
+              "club",
+              "dagger",
+              "greatclub",
+              "handaxe",
+              "javelin",
+              "lightHammer",
+              "mace",
+              "quarterstaff",
+              "sickle",
+              "spear",
+              "dart",
+              "lightCrossbow",
+              "shortbow",
+              "sling",
+              "battleaxe",
+              "flail",
+              "glaive",
+              "greataxe",
+              "greatsword",
+              "halberd",
+              "lance",
+              "longsword",
+              "maul",
+              "morningstar",
+              "pike",
+              "rapier",
+              "scimitar",
+              "shortsword",
+              "trident",
+              "warhammer",
+              "warPick",
+              "whip",
+              "blowgun",
+              "handCrossbow",
+              "heavyCrossbow",
+              "longbow",
+              "musket",
+              "pistol"
+            ]
+          },
           "rarity": "rare",
           "costCp": 400000
         },
@@ -1625,7 +1950,10 @@
           "slot_kind": "none",
           "icon": "shirt",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "acBonus": 2,
+            "bases": ["halfPlate", "plate"]
+          },
           "rarity": "very_rare",
           "costCp": 4000000
         },
@@ -1653,7 +1981,10 @@
             "damageType": "bludgeoning",
             "versatileDice": "1d10",
             "mastery": "push",
-            "proficiency": "martial"
+            "proficiency": "martial",
+            "attackBonus": 3,
+            "damageBonus": 3,
+            "attunement": true
           },
           "rarity": "very_rare",
           "costCp": 4001500
@@ -1769,7 +2100,10 @@
           "slot_kind": "none",
           "icon": "shirt",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "acBonus": 1,
+            "bases": ["chainMail", "chainShirt"]
+          },
           "rarity": "rare",
           "costCp": 400000
         },
@@ -1792,7 +2126,12 @@
           "slot_kind": "none",
           "icon": "sword",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "attackBonus": 1,
+            "damageBonus": 1,
+            "attunement": true,
+            "bases": ["longbow", "shortbow"]
+          },
           "rarity": "very_rare",
           "costCp": 4000000
         },
@@ -1838,7 +2177,12 @@
           "slot_kind": "head",
           "icon": "crown",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "attunement": true,
+            "effects": {
+              "charges": 3
+            }
+          },
           "rarity": "uncommon",
           "costCp": 40000
         },
@@ -1884,7 +2228,11 @@
           "slot_kind": "head",
           "icon": "crown",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "effects": {
+              "advantage": ["perceptionSight"]
+            }
+          },
           "rarity": "uncommon",
           "costCp": 40000
         },
@@ -1953,7 +2301,39 @@
           "slot_kind": "none",
           "icon": "sword",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "attunement": true,
+            "bases": [
+              "club",
+              "dagger",
+              "greatclub",
+              "handaxe",
+              "javelin",
+              "lightHammer",
+              "mace",
+              "quarterstaff",
+              "sickle",
+              "spear",
+              "battleaxe",
+              "flail",
+              "glaive",
+              "greataxe",
+              "greatsword",
+              "halberd",
+              "lance",
+              "longsword",
+              "maul",
+              "morningstar",
+              "pike",
+              "rapier",
+              "scimitar",
+              "shortsword",
+              "trident",
+              "warhammer",
+              "warPick",
+              "whip"
+            ]
+          },
           "rarity": "rare",
           "costCp": 400000
         },
@@ -1999,7 +2379,17 @@
           "slot_kind": "none",
           "icon": "sword",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "attunement": true,
+            "effects": {
+              "extraDamage": {
+                "dice": "1d6",
+                "type": "cold"
+              },
+              "resistances": ["fire"]
+            },
+            "bases": ["glaive", "greatsword", "longsword", "rapier", "scimitar", "shortsword"]
+          },
           "rarity": "very_rare",
           "costCp": 4000000
         },
@@ -2022,7 +2412,14 @@
           "slot_kind": "hands",
           "icon": "hand",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "attunement": true,
+            "effects": {
+              "abilitySet": {
+                "str": 19
+              }
+            }
+          },
           "rarity": "uncommon",
           "costCp": 40000
         },
@@ -2045,7 +2442,11 @@
           "slot_kind": "none",
           "icon": "sparkles",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "effects": {
+              "charges": 50
+            }
+          },
           "rarity": "uncommon",
           "costCp": 40000
         },
@@ -2068,7 +2469,12 @@
           "slot_kind": "none",
           "icon": "sparkles",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "attunement": true,
+            "effects": {
+              "charges": 3
+            }
+          },
           "rarity": "rare",
           "costCp": 400000
         },
@@ -2091,7 +2497,50 @@
           "slot_kind": "none",
           "icon": "sword",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "attackBonus": 1,
+            "damageBonus": 1,
+            "bases": [
+              "club",
+              "dagger",
+              "greatclub",
+              "handaxe",
+              "javelin",
+              "lightHammer",
+              "mace",
+              "quarterstaff",
+              "sickle",
+              "spear",
+              "dart",
+              "lightCrossbow",
+              "shortbow",
+              "sling",
+              "battleaxe",
+              "flail",
+              "glaive",
+              "greataxe",
+              "greatsword",
+              "halberd",
+              "lance",
+              "longsword",
+              "maul",
+              "morningstar",
+              "pike",
+              "rapier",
+              "scimitar",
+              "shortsword",
+              "trident",
+              "warhammer",
+              "warPick",
+              "whip",
+              "blowgun",
+              "handCrossbow",
+              "heavyCrossbow",
+              "longbow",
+              "musket",
+              "pistol"
+            ]
+          },
           "rarity": "rare",
           "costCp": 400000
         },
@@ -2117,7 +2566,8 @@
           "properties": {
             "base": 12,
             "dexCap": null,
-            "armorType": "light"
+            "armorType": "light",
+            "acBonus": 1
           },
           "rarity": "rare",
           "costCp": 404500
@@ -2141,7 +2591,9 @@
           "slot_kind": "hands",
           "icon": "hand",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "attunement": true
+          },
           "rarity": "uncommon",
           "costCp": 40000
         },
@@ -2164,7 +2616,15 @@
           "slot_kind": "hands",
           "icon": "hand",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "attunement": true,
+            "effects": {
+              "speeds": {
+                "climb": 0,
+                "swim": 0
+              }
+            }
+          },
           "rarity": "uncommon",
           "costCp": 40000
         },
@@ -2187,7 +2647,13 @@
           "slot_kind": "hands",
           "icon": "hand",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "effects": {
+              "skillBonus": {
+                "sleightOfHand": 5
+              }
+            }
+          },
           "rarity": "uncommon",
           "costCp": 40000
         },
@@ -2210,7 +2676,13 @@
           "slot_kind": "head",
           "icon": "crown",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "effects": {
+              "senses": {
+                "darkvision": 60
+              }
+            }
+          },
           "rarity": "uncommon",
           "costCp": 40000
         },
@@ -2233,7 +2705,15 @@
           "slot_kind": "none",
           "icon": "sword",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "attackBonus": 1,
+            "damageBonus": 1,
+            "attunement": true,
+            "effects": {
+              "charges": 5
+            },
+            "bases": ["maul", "warhammer"]
+          },
           "rarity": "legendary",
           "costCp": 20000000
         },
@@ -2279,7 +2759,9 @@
           "slot_kind": "head",
           "icon": "crown",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "attunement": true
+          },
           "rarity": "uncommon",
           "costCp": 40000
         },
@@ -2302,7 +2784,9 @@
           "slot_kind": "head",
           "icon": "crown",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "attunement": true
+          },
           "rarity": "very_rare",
           "costCp": 4000000
         },
@@ -2325,7 +2809,14 @@
           "slot_kind": "head",
           "icon": "crown",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "attunement": true,
+            "effects": {
+              "abilitySet": {
+                "int": 19
+              }
+            }
+          },
           "rarity": "uncommon",
           "costCp": 40000
         },
@@ -2348,7 +2839,9 @@
           "slot_kind": "head",
           "icon": "crown",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "attunement": true
+          },
           "rarity": "very_rare",
           "costCp": 4000000
         },
@@ -2394,7 +2887,9 @@
           "slot_kind": "head",
           "icon": "crown",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "attunement": true
+          },
           "rarity": "uncommon",
           "costCp": 40000
         },
@@ -2417,7 +2912,12 @@
           "slot_kind": "head",
           "icon": "crown",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "attunement": true,
+            "effects": {
+              "charges": 3
+            }
+          },
           "rarity": "rare",
           "costCp": 400000
         },
@@ -2440,7 +2940,54 @@
           "slot_kind": "none",
           "icon": "sword",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "attackBonus": 3,
+            "damageBonus": 3,
+            "attunement": true,
+            "effects": {
+              "advantage": ["saves.spells"]
+            },
+            "bases": [
+              "club",
+              "dagger",
+              "greatclub",
+              "handaxe",
+              "javelin",
+              "lightHammer",
+              "mace",
+              "quarterstaff",
+              "sickle",
+              "spear",
+              "dart",
+              "lightCrossbow",
+              "shortbow",
+              "sling",
+              "battleaxe",
+              "flail",
+              "glaive",
+              "greataxe",
+              "greatsword",
+              "halberd",
+              "lance",
+              "longsword",
+              "maul",
+              "morningstar",
+              "pike",
+              "rapier",
+              "scimitar",
+              "shortsword",
+              "trident",
+              "warhammer",
+              "warPick",
+              "whip",
+              "blowgun",
+              "handCrossbow",
+              "heavyCrossbow",
+              "longbow",
+              "musket",
+              "pistol"
+            ]
+          },
           "rarity": "legendary",
           "costCp": 20000000
         },
@@ -2578,7 +3125,9 @@
           "slot_kind": "none",
           "icon": "sparkles",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "attunement": true
+          },
           "rarity": "rare",
           "costCp": 400000
         },
@@ -2601,7 +3150,9 @@
           "slot_kind": "none",
           "icon": "sparkles",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "attunement": true
+          },
           "rarity": "rare",
           "costCp": 0
         },
@@ -2723,7 +3274,23 @@
           "slot_kind": "none",
           "icon": "sword",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "attackBonus": 1,
+            "damageBonus": 1,
+            "attunement": true,
+            "effects": {
+              "saveBonus": 1
+            },
+            "bases": [
+              "glaive",
+              "greatsword",
+              "longsword",
+              "rapier",
+              "scimitar",
+              "shortsword",
+              "sickle"
+            ]
+          },
           "rarity": "legendary",
           "costCp": 20000000
         },
@@ -2750,7 +3317,8 @@
             "dice": "1d6",
             "damageType": "bludgeoning",
             "mastery": "sap",
-            "proficiency": "simple"
+            "proficiency": "simple",
+            "attunement": true
           },
           "rarity": "rare",
           "costCp": 400500
@@ -2778,7 +3346,9 @@
             "dice": "1d6",
             "damageType": "bludgeoning",
             "mastery": "sap",
-            "proficiency": "simple"
+            "proficiency": "simple",
+            "attackBonus": 1,
+            "damageBonus": 1
           },
           "rarity": "rare",
           "costCp": 400500
@@ -2806,7 +3376,11 @@
             "dice": "1d6",
             "damageType": "bludgeoning",
             "mastery": "sap",
-            "proficiency": "simple"
+            "proficiency": "simple",
+            "attunement": true,
+            "effects": {
+              "charges": 3
+            }
           },
           "rarity": "rare",
           "costCp": 400500
@@ -2830,7 +3404,12 @@
           "slot_kind": "cloak",
           "icon": "shirt",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "attunement": true,
+            "effects": {
+              "advantage": ["saves.spells"]
+            }
+          },
           "rarity": "rare",
           "costCp": 400000
         },
@@ -2968,7 +3547,12 @@
           "slot_kind": "neck",
           "icon": "medal",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "attunement": true,
+            "effects": {
+              "charges": 5
+            }
+          },
           "rarity": "uncommon",
           "costCp": 40000
         },
@@ -3014,7 +3598,20 @@
           "slot_kind": "none",
           "icon": "shirt",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "stealthDisadvantage": false,
+            "strReq": 0,
+            "bases": [
+              "chainShirt",
+              "scaleMail",
+              "breastplate",
+              "halfPlate",
+              "ringMail",
+              "chainMail",
+              "splint",
+              "plate"
+            ]
+          },
           "rarity": "uncommon",
           "costCp": 40000
         },
@@ -3060,7 +3657,13 @@
           "slot_kind": "neck",
           "icon": "medal",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "attunement": true,
+            "effects": {
+              "advantage": ["saves.poisoned"],
+              "traits": ["breathesAnywhere"]
+            }
+          },
           "rarity": "uncommon",
           "costCp": 40000
         },
@@ -3106,7 +3709,9 @@
           "slot_kind": "neck",
           "icon": "medal",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "attunement": true
+          },
           "rarity": "rare",
           "costCp": 400000
         },
@@ -3129,7 +3734,51 @@
           "slot_kind": "none",
           "icon": "sword",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "attackBonus": 2,
+            "damageBonus": 2,
+            "attunement": true,
+            "bases": [
+              "club",
+              "dagger",
+              "greatclub",
+              "handaxe",
+              "javelin",
+              "lightHammer",
+              "mace",
+              "quarterstaff",
+              "sickle",
+              "spear",
+              "dart",
+              "lightCrossbow",
+              "shortbow",
+              "sling",
+              "battleaxe",
+              "flail",
+              "glaive",
+              "greataxe",
+              "greatsword",
+              "halberd",
+              "lance",
+              "longsword",
+              "maul",
+              "morningstar",
+              "pike",
+              "rapier",
+              "scimitar",
+              "shortsword",
+              "trident",
+              "warhammer",
+              "warPick",
+              "whip",
+              "blowgun",
+              "handCrossbow",
+              "heavyCrossbow",
+              "longbow",
+              "musket",
+              "pistol"
+            ]
+          },
           "rarity": "very_rare",
           "costCp": 4000000
         },
@@ -3152,7 +3801,10 @@
           "slot_kind": "none",
           "icon": "sword",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "attunement": true,
+            "bases": ["longbow", "shortbow"]
+          },
           "rarity": "very_rare",
           "costCp": 4000000
         },
@@ -3244,7 +3896,9 @@
           "slot_kind": "none",
           "icon": "sparkles",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "attunement": true
+          },
           "rarity": "uncommon",
           "costCp": 40000
         },
@@ -3267,7 +3921,12 @@
           "slot_kind": "neck",
           "icon": "medal",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "attunement": true,
+            "effects": {
+              "advantage": ["saves.poisoned"]
+            }
+          },
           "rarity": "uncommon",
           "costCp": 40000
         },
@@ -3290,7 +3949,13 @@
           "slot_kind": "neck",
           "icon": "medal",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "attunement": true,
+            "effects": {
+              "immunities": ["poison"],
+              "conditionImmunities": ["poisoned"]
+            }
+          },
           "rarity": "rare",
           "costCp": 400000
         },
@@ -3313,7 +3978,9 @@
           "slot_kind": "neck",
           "icon": "medal",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "attunement": true
+          },
           "rarity": "uncommon",
           "costCp": 40000
         },
@@ -3359,7 +4026,11 @@
           "slot_kind": "none",
           "icon": "sparkles",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "effects": {
+              "charges": 3
+            }
+          },
           "rarity": "uncommon",
           "costCp": 40000
         },
@@ -3382,7 +4053,12 @@
           "slot_kind": "none",
           "icon": "sparkles",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "attunement": true,
+            "effects": {
+              "charges": 3
+            }
+          },
           "rarity": "uncommon",
           "costCp": 40000
         },
@@ -3405,7 +4081,10 @@
           "slot_kind": "none",
           "icon": "shirt",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "attunement": true,
+            "bases": ["halfPlate", "plate"]
+          },
           "rarity": "legendary",
           "costCp": 20000000
         },
@@ -3893,7 +4572,13 @@
             "damageType": "bludgeoning",
             "versatileDice": "1d8",
             "mastery": "topple",
-            "proficiency": "simple"
+            "proficiency": "simple",
+            "attackBonus": 2,
+            "damageBonus": 2,
+            "attunement": true,
+            "effects": {
+              "advantage": ["acrobatics"]
+            }
           },
           "rarity": "very_rare",
           "costCp": 4000020
@@ -3917,7 +4602,11 @@
           "slot_kind": "ring",
           "icon": "gem",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "effects": {
+              "charges": 3
+            }
+          },
           "rarity": "rare",
           "costCp": 400000
         },
@@ -3940,7 +4629,9 @@
           "slot_kind": "ring",
           "icon": "gem",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "attunement": true
+          },
           "rarity": "legendary",
           "costCp": 20000000
         },
@@ -3963,7 +4654,9 @@
           "slot_kind": "ring",
           "icon": "gem",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "attunement": true
+          },
           "rarity": "legendary",
           "costCp": 20000000
         },
@@ -3986,7 +4679,12 @@
           "slot_kind": "ring",
           "icon": "gem",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "attunement": true,
+            "effects": {
+              "charges": 3
+            }
+          },
           "rarity": "rare",
           "costCp": 400000
         },
@@ -4009,7 +4707,9 @@
           "slot_kind": "ring",
           "icon": "gem",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "attunement": true
+          },
           "rarity": "rare",
           "costCp": 400000
         },
@@ -4032,7 +4732,12 @@
           "slot_kind": "ring",
           "icon": "gem",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "attunement": true,
+            "effects": {
+              "traits": ["freeAction"]
+            }
+          },
           "rarity": "rare",
           "costCp": 400000
         },
@@ -4055,7 +4760,9 @@
           "slot_kind": "ring",
           "icon": "gem",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "attunement": true
+          },
           "rarity": "legendary",
           "costCp": 20000000
         },
@@ -4078,7 +4785,9 @@
           "slot_kind": "ring",
           "icon": "gem",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "attunement": true
+          },
           "rarity": "uncommon",
           "costCp": 40000
         },
@@ -4101,7 +4810,9 @@
           "slot_kind": "ring",
           "icon": "gem",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "attunement": true
+          },
           "rarity": "uncommon",
           "costCp": 40000
         },
@@ -4124,7 +4835,13 @@
           "slot_kind": "ring",
           "icon": "gem",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "attunement": true,
+            "effects": {
+              "acBonus": 1,
+              "saveBonus": 1
+            }
+          },
           "rarity": "rare",
           "costCp": 400000
         },
@@ -4147,7 +4864,9 @@
           "slot_kind": "ring",
           "icon": "gem",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "attunement": true
+          },
           "rarity": "very_rare",
           "costCp": 4000000
         },
@@ -4193,7 +4912,12 @@
           "slot_kind": "ring",
           "icon": "gem",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "attunement": true,
+            "effects": {
+              "charges": 6
+            }
+          },
           "rarity": "very_rare",
           "costCp": 4000000
         },
@@ -4216,7 +4940,9 @@
           "slot_kind": "ring",
           "icon": "gem",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "attunement": true
+          },
           "rarity": "rare",
           "costCp": 400000
         },
@@ -4239,7 +4965,12 @@
           "slot_kind": "ring",
           "icon": "gem",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "attunement": true,
+            "effects": {
+              "advantage": ["saves.spells"]
+            }
+          },
           "rarity": "legendary",
           "costCp": 20000000
         },
@@ -4262,7 +4993,13 @@
           "slot_kind": "ring",
           "icon": "gem",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "effects": {
+              "speeds": {
+                "swim": 40
+              }
+            }
+          },
           "rarity": "uncommon",
           "costCp": 40000
         },
@@ -4285,7 +5022,9 @@
           "slot_kind": "ring",
           "icon": "gem",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "attunement": true
+          },
           "rarity": "very_rare",
           "costCp": 4000000
         },
@@ -4308,7 +5047,12 @@
           "slot_kind": "ring",
           "icon": "gem",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "attunement": true,
+            "effects": {
+              "charges": 3
+            }
+          },
           "rarity": "rare",
           "costCp": 400000
         },
@@ -4354,7 +5098,9 @@
           "slot_kind": "ring",
           "icon": "gem",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "attunement": true
+          },
           "rarity": "uncommon",
           "costCp": 40000
         },
@@ -4400,7 +5146,9 @@
           "slot_kind": "ring",
           "icon": "gem",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "attunement": true
+          },
           "rarity": "rare",
           "costCp": 400000
         },
@@ -4423,7 +5171,16 @@
           "slot_kind": "body",
           "icon": "shirt",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "attunement": true,
+            "effects": {
+              "advantage": ["perceptionSight"],
+              "senses": {
+                "darkvision": 120,
+                "truesight": 120
+              }
+            }
+          },
           "rarity": "rare",
           "costCp": 400000
         },
@@ -4446,7 +5203,12 @@
           "slot_kind": "body",
           "icon": "shirt",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "attunement": true,
+            "effects": {
+              "charges": 3
+            }
+          },
           "rarity": "very_rare",
           "costCp": 4000000
         },
@@ -4469,7 +5231,12 @@
           "slot_kind": "body",
           "icon": "shirt",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "attunement": true,
+            "effects": {
+              "saveBonus": 1
+            }
+          },
           "rarity": "very_rare",
           "costCp": 4000000
         },
@@ -4492,7 +5259,13 @@
           "slot_kind": "body",
           "icon": "shirt",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "attunement": true,
+            "effects": {
+              "unarmoredBase": 15,
+              "advantage": ["saves.spells"]
+            }
+          },
           "rarity": "legendary",
           "costCp": 20000000
         },
@@ -4535,10 +5308,12 @@
         "index": {
           "key": "rodOfAbsorption",
           "category": "gear",
-          "slot_kind": "none",
+          "slot_kind": "one_hand",
           "icon": "wand-sparkles",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "attunement": true
+          },
           "rarity": "very_rare",
           "costCp": 4000000
         },
@@ -4558,10 +5333,15 @@
         "index": {
           "key": "rodOfAlertness",
           "category": "gear",
-          "slot_kind": "none",
+          "slot_kind": "one_hand",
           "icon": "wand-sparkles",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "attunement": true,
+            "effects": {
+              "advantage": ["perception", "initiative"]
+            }
+          },
           "rarity": "very_rare",
           "costCp": 4000000
         },
@@ -4580,11 +5360,19 @@
       "data": {
         "index": {
           "key": "rodOfLordlyMight",
-          "category": "gear",
-          "slot_kind": "none",
+          "category": "weapon",
+          "slot_kind": "one_hand",
           "icon": "wand-sparkles",
-          "weightLb": 0,
-          "properties": {},
+          "weightLb": 4,
+          "properties": {
+            "dice": "1d6",
+            "damageType": "bludgeoning",
+            "mastery": "sap",
+            "proficiency": "simple",
+            "attackBonus": 3,
+            "damageBonus": 3,
+            "attunement": true
+          },
           "rarity": "legendary",
           "costCp": 20000000
         },
@@ -4604,10 +5392,15 @@
         "index": {
           "key": "rodOfResurrection",
           "category": "gear",
-          "slot_kind": "none",
+          "slot_kind": "one_hand",
           "icon": "wand-sparkles",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "attunement": true,
+            "effects": {
+              "charges": 5
+            }
+          },
           "rarity": "legendary",
           "costCp": 20000000
         },
@@ -4627,10 +5420,12 @@
         "index": {
           "key": "rodOfRulership",
           "category": "gear",
-          "slot_kind": "none",
+          "slot_kind": "one_hand",
           "icon": "wand-sparkles",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "attunement": true
+          },
           "rarity": "rare",
           "costCp": 400000
         },
@@ -4722,7 +5517,14 @@
           "slot_kind": "neck",
           "icon": "medal",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "attunement": true,
+            "effects": {
+              "acBonus": 1,
+              "charges": 12,
+              "advantage": ["saves.spells"]
+            }
+          },
           "rarity": "legendary",
           "costCp": 20000000
         },
@@ -4751,7 +5553,10 @@
             "finesse": true,
             "light": true,
             "mastery": "nick",
-            "proficiency": "martial"
+            "proficiency": "martial",
+            "attackBonus": 2,
+            "damageBonus": 2,
+            "attunement": true
           },
           "rarity": "very_rare",
           "costCp": 4002500
@@ -4799,7 +5604,10 @@
           "icon": "shield",
           "weightLb": 6,
           "properties": {
-            "acBonus": 2
+            "acBonus": 2,
+            "effects": {
+              "advantage": ["initiative", "perception"]
+            }
           },
           "rarity": "uncommon",
           "costCp": 41000
@@ -4824,7 +5632,7 @@
           "icon": "shield",
           "weightLb": 6,
           "properties": {
-            "acBonus": 2
+            "acBonus": 3
           },
           "rarity": "uncommon",
           "costCp": 41000
@@ -4849,7 +5657,7 @@
           "icon": "shield",
           "weightLb": 6,
           "properties": {
-            "acBonus": 2
+            "acBonus": 4
           },
           "rarity": "rare",
           "costCp": 401000
@@ -4874,7 +5682,7 @@
           "icon": "shield",
           "weightLb": 6,
           "properties": {
-            "acBonus": 2
+            "acBonus": 5
           },
           "rarity": "very_rare",
           "costCp": 4001000
@@ -4899,7 +5707,8 @@
           "icon": "shield",
           "weightLb": 6,
           "properties": {
-            "acBonus": 2
+            "acBonus": 2,
+            "attunement": true
           },
           "rarity": "rare",
           "costCp": 401000
@@ -4924,7 +5733,11 @@
           "icon": "shield",
           "weightLb": 6,
           "properties": {
-            "acBonus": 2
+            "acBonus": 2,
+            "attunement": true,
+            "effects": {
+              "acBonus": 2
+            }
           },
           "rarity": "very_rare",
           "costCp": 4001000
@@ -4948,7 +5761,14 @@
           "slot_kind": "feet",
           "icon": "footprints",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "attunement": true,
+            "effects": {
+              "speeds": {
+                "climb": 0
+              }
+            }
+          },
           "rarity": "uncommon",
           "costCp": 40000
         },
@@ -4995,7 +5815,11 @@
           "icon": "shield",
           "weightLb": 6,
           "properties": {
-            "acBonus": 2
+            "acBonus": 2,
+            "attunement": true,
+            "effects": {
+              "advantage": ["saves.spells"]
+            }
           },
           "rarity": "very_rare",
           "costCp": 4001000
@@ -5061,11 +5885,21 @@
       "data": {
         "index": {
           "key": "staffOfCharming",
-          "category": "gear",
-          "slot_kind": "none",
+          "category": "weapon",
+          "slot_kind": "one_hand",
           "icon": "wand-sparkles",
-          "weightLb": 0,
-          "properties": {},
+          "weightLb": 4,
+          "properties": {
+            "dice": "1d6",
+            "damageType": "bludgeoning",
+            "versatileDice": "1d8",
+            "mastery": "topple",
+            "proficiency": "simple",
+            "attunement": true,
+            "effects": {
+              "charges": 10
+            }
+          },
           "rarity": "rare",
           "costCp": 400000
         },
@@ -5084,11 +5918,22 @@
       "data": {
         "index": {
           "key": "staffOfFire",
-          "category": "gear",
-          "slot_kind": "none",
+          "category": "weapon",
+          "slot_kind": "one_hand",
           "icon": "wand-sparkles",
-          "weightLb": 0,
-          "properties": {},
+          "weightLb": 4,
+          "properties": {
+            "dice": "1d6",
+            "damageType": "bludgeoning",
+            "versatileDice": "1d8",
+            "mastery": "topple",
+            "proficiency": "simple",
+            "attunement": true,
+            "effects": {
+              "charges": 10,
+              "resistances": ["fire"]
+            }
+          },
           "rarity": "very_rare",
           "costCp": 4000000
         },
@@ -5107,11 +5952,22 @@
       "data": {
         "index": {
           "key": "staffOfFrost",
-          "category": "gear",
-          "slot_kind": "none",
+          "category": "weapon",
+          "slot_kind": "one_hand",
           "icon": "wand-sparkles",
-          "weightLb": 0,
-          "properties": {},
+          "weightLb": 4,
+          "properties": {
+            "dice": "1d6",
+            "damageType": "bludgeoning",
+            "versatileDice": "1d8",
+            "mastery": "topple",
+            "proficiency": "simple",
+            "attunement": true,
+            "effects": {
+              "charges": 10,
+              "resistances": ["cold"]
+            }
+          },
           "rarity": "very_rare",
           "costCp": 4000000
         },
@@ -5130,11 +5986,21 @@
       "data": {
         "index": {
           "key": "staffOfHealing",
-          "category": "gear",
-          "slot_kind": "none",
+          "category": "weapon",
+          "slot_kind": "one_hand",
           "icon": "wand-sparkles",
-          "weightLb": 0,
-          "properties": {},
+          "weightLb": 4,
+          "properties": {
+            "dice": "1d6",
+            "damageType": "bludgeoning",
+            "versatileDice": "1d8",
+            "mastery": "topple",
+            "proficiency": "simple",
+            "attunement": true,
+            "effects": {
+              "charges": 10
+            }
+          },
           "rarity": "rare",
           "costCp": 400000
         },
@@ -5153,11 +6019,26 @@
       "data": {
         "index": {
           "key": "staffOfPower",
-          "category": "gear",
-          "slot_kind": "none",
+          "category": "weapon",
+          "slot_kind": "one_hand",
           "icon": "wand-sparkles",
-          "weightLb": 0,
-          "properties": {},
+          "weightLb": 4,
+          "properties": {
+            "dice": "1d6",
+            "damageType": "bludgeoning",
+            "versatileDice": "1d8",
+            "mastery": "topple",
+            "proficiency": "simple",
+            "attackBonus": 2,
+            "damageBonus": 2,
+            "attunement": true,
+            "effects": {
+              "charges": 20,
+              "acBonus": 2,
+              "saveBonus": 2,
+              "spellAttackBonus": 2
+            }
+          },
           "rarity": "very_rare",
           "costCp": 4000000
         },
@@ -5176,11 +6057,23 @@
       "data": {
         "index": {
           "key": "staffOfStriking",
-          "category": "gear",
-          "slot_kind": "none",
+          "category": "weapon",
+          "slot_kind": "one_hand",
           "icon": "wand-sparkles",
-          "weightLb": 0,
-          "properties": {},
+          "weightLb": 4,
+          "properties": {
+            "dice": "1d6",
+            "damageType": "bludgeoning",
+            "versatileDice": "1d8",
+            "mastery": "topple",
+            "proficiency": "simple",
+            "attackBonus": 3,
+            "damageBonus": 3,
+            "attunement": true,
+            "effects": {
+              "charges": 10
+            }
+          },
           "rarity": "very_rare",
           "costCp": 4000000
         },
@@ -5199,11 +6092,21 @@
       "data": {
         "index": {
           "key": "staffOfSwarmingInsects",
-          "category": "gear",
-          "slot_kind": "none",
+          "category": "weapon",
+          "slot_kind": "one_hand",
           "icon": "wand-sparkles",
-          "weightLb": 0,
-          "properties": {},
+          "weightLb": 4,
+          "properties": {
+            "dice": "1d6",
+            "damageType": "bludgeoning",
+            "versatileDice": "1d8",
+            "mastery": "topple",
+            "proficiency": "simple",
+            "attunement": true,
+            "effects": {
+              "charges": 10
+            }
+          },
           "rarity": "rare",
           "costCp": 400000
         },
@@ -5222,11 +6125,25 @@
       "data": {
         "index": {
           "key": "staffOfTheMagi",
-          "category": "gear",
-          "slot_kind": "none",
+          "category": "weapon",
+          "slot_kind": "one_hand",
           "icon": "wand-sparkles",
-          "weightLb": 0,
-          "properties": {},
+          "weightLb": 4,
+          "properties": {
+            "dice": "1d6",
+            "damageType": "bludgeoning",
+            "versatileDice": "1d8",
+            "mastery": "topple",
+            "proficiency": "simple",
+            "attackBonus": 2,
+            "damageBonus": 2,
+            "attunement": true,
+            "effects": {
+              "charges": 50,
+              "spellAttackBonus": 2,
+              "advantage": ["saves.spells"]
+            }
+          },
           "rarity": "legendary",
           "costCp": 20000000
         },
@@ -5245,11 +6162,18 @@
       "data": {
         "index": {
           "key": "staffOfThePython",
-          "category": "gear",
-          "slot_kind": "none",
+          "category": "weapon",
+          "slot_kind": "one_hand",
           "icon": "wand-sparkles",
-          "weightLb": 0,
-          "properties": {},
+          "weightLb": 4,
+          "properties": {
+            "dice": "1d6",
+            "damageType": "bludgeoning",
+            "versatileDice": "1d8",
+            "mastery": "topple",
+            "proficiency": "simple",
+            "attunement": true
+          },
           "rarity": "uncommon",
           "costCp": 40000
         },
@@ -5268,11 +6192,24 @@
       "data": {
         "index": {
           "key": "staffOfTheWoodlands",
-          "category": "gear",
-          "slot_kind": "none",
+          "category": "weapon",
+          "slot_kind": "one_hand",
           "icon": "wand-sparkles",
-          "weightLb": 0,
-          "properties": {},
+          "weightLb": 4,
+          "properties": {
+            "dice": "1d6",
+            "damageType": "bludgeoning",
+            "versatileDice": "1d8",
+            "mastery": "topple",
+            "proficiency": "simple",
+            "attackBonus": 2,
+            "damageBonus": 2,
+            "attunement": true,
+            "effects": {
+              "charges": 6,
+              "spellAttackBonus": 2
+            }
+          },
           "rarity": "rare",
           "costCp": 400000
         },
@@ -5291,11 +6228,20 @@
       "data": {
         "index": {
           "key": "staffOfThunderAndLightning",
-          "category": "gear",
-          "slot_kind": "none",
+          "category": "weapon",
+          "slot_kind": "one_hand",
           "icon": "wand-sparkles",
-          "weightLb": 0,
-          "properties": {},
+          "weightLb": 4,
+          "properties": {
+            "dice": "1d6",
+            "damageType": "bludgeoning",
+            "versatileDice": "1d8",
+            "mastery": "topple",
+            "proficiency": "simple",
+            "attackBonus": 2,
+            "damageBonus": 2,
+            "attunement": true
+          },
           "rarity": "very_rare",
           "costCp": 4000000
         },
@@ -5314,11 +6260,21 @@
       "data": {
         "index": {
           "key": "staffOfWithering",
-          "category": "gear",
-          "slot_kind": "none",
+          "category": "weapon",
+          "slot_kind": "one_hand",
           "icon": "wand-sparkles",
-          "weightLb": 0,
-          "properties": {},
+          "weightLb": 4,
+          "properties": {
+            "dice": "1d6",
+            "damageType": "bludgeoning",
+            "versatileDice": "1d8",
+            "mastery": "topple",
+            "proficiency": "simple",
+            "attunement": true,
+            "effects": {
+              "charges": 3
+            }
+          },
           "rarity": "rare",
           "costCp": 400000
         },
@@ -5364,7 +6320,13 @@
           "slot_kind": "none",
           "icon": "sparkles",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "attunement": true,
+            "effects": {
+              "checkBonus": 1,
+              "saveBonus": 1
+            }
+          },
           "rarity": "uncommon",
           "costCp": 40000
         },
@@ -5389,10 +6351,14 @@
           "weightLb": 3,
           "properties": {
             "dice": "1d8",
-            "damageType": "slashing",
+            "damageType": "radiant",
             "versatileDice": "1d10",
             "mastery": "sap",
-            "proficiency": "martial"
+            "proficiency": "martial",
+            "attackBonus": 2,
+            "damageBonus": 2,
+            "finesse": true,
+            "attunement": true
           },
           "rarity": "rare",
           "costCp": 401500
@@ -5416,7 +6382,10 @@
           "slot_kind": "none",
           "icon": "sword",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "attunement": true,
+            "bases": ["glaive", "greatsword", "longsword", "rapier", "scimitar", "shortsword"]
+          },
           "rarity": "rare",
           "costCp": 400000
         },
@@ -5439,7 +6408,10 @@
           "slot_kind": "none",
           "icon": "sword",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "attunement": true,
+            "bases": ["glaive", "greatsword", "longsword", "scimitar"]
+          },
           "rarity": "very_rare",
           "costCp": 4000000
         },
@@ -5462,7 +6434,16 @@
           "slot_kind": "none",
           "icon": "sword",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "attunement": true,
+            "effects": {
+              "extraDamage": {
+                "dice": "2d6",
+                "type": "necrotic"
+              }
+            },
+            "bases": ["glaive", "greatsword", "longsword", "rapier", "scimitar", "shortsword"]
+          },
           "rarity": "rare",
           "costCp": 400000
         },
@@ -5485,7 +6466,13 @@
           "slot_kind": "none",
           "icon": "sparkles",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "attunement": true,
+            "effects": {
+              "spellAttackBonus": 2,
+              "charges": 7
+            }
+          },
           "rarity": "legendary",
           "costCp": 20000000
         },
@@ -5508,7 +6495,9 @@
           "slot_kind": "none",
           "icon": "sparkles",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "attunement": true
+          },
           "rarity": "legendary",
           "costCp": 20000000
         },
@@ -5531,7 +6520,13 @@
           "slot_kind": "none",
           "icon": "sparkles",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "attunement": true,
+            "effects": {
+              "spellAttackBonus": 2,
+              "charges": 6
+            }
+          },
           "rarity": "legendary",
           "costCp": 20000000
         },
@@ -5558,7 +6553,17 @@
             "dice": "1d8",
             "damageType": "bludgeoning",
             "mastery": "push",
-            "proficiency": "simple"
+            "proficiency": "simple",
+            "attunement": true,
+            "effects": {
+              "abilitySet": {
+                "str": 20
+              },
+              "extraDamage": {
+                "dice": "1d8",
+                "type": "thunder"
+              }
+            }
           },
           "rarity": "very_rare",
           "costCp": 4000020
@@ -5658,7 +6663,11 @@
             "range": "20/60",
             "versatileDice": "1d10",
             "mastery": "topple",
-            "proficiency": "martial"
+            "proficiency": "martial",
+            "attunement": true,
+            "effects": {
+              "charges": 3
+            }
           },
           "rarity": "uncommon",
           "costCp": 40500
@@ -5705,7 +6714,53 @@
           "slot_kind": "none",
           "icon": "sword",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "effects": {
+              "extraDamage": {
+                "dice": "2d6"
+              }
+            },
+            "bases": [
+              "club",
+              "dagger",
+              "greatclub",
+              "handaxe",
+              "javelin",
+              "lightHammer",
+              "mace",
+              "quarterstaff",
+              "sickle",
+              "spear",
+              "dart",
+              "lightCrossbow",
+              "shortbow",
+              "sling",
+              "battleaxe",
+              "flail",
+              "glaive",
+              "greataxe",
+              "greatsword",
+              "halberd",
+              "lance",
+              "longsword",
+              "maul",
+              "morningstar",
+              "pike",
+              "rapier",
+              "scimitar",
+              "shortsword",
+              "trident",
+              "warhammer",
+              "warPick",
+              "whip",
+              "blowgun",
+              "handCrossbow",
+              "heavyCrossbow",
+              "longbow",
+              "musket",
+              "pistol"
+            ]
+          },
           "rarity": "rare",
           "costCp": 400000
         },
@@ -5728,7 +6783,12 @@
           "slot_kind": "none",
           "icon": "sword",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "attackBonus": 3,
+            "damageBonus": 3,
+            "attunement": true,
+            "bases": ["glaive", "greatsword", "longsword", "scimitar"]
+          },
           "rarity": "legendary",
           "costCp": 20000000
         },
@@ -5748,10 +6808,15 @@
         "index": {
           "key": "wandOfBinding",
           "category": "gear",
-          "slot_kind": "none",
+          "slot_kind": "one_hand",
           "icon": "wand-sparkles",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "attunement": true,
+            "effects": {
+              "charges": 7
+            }
+          },
           "rarity": "rare",
           "costCp": 400000
         },
@@ -5771,10 +6836,15 @@
         "index": {
           "key": "wandOfEnemyDetection",
           "category": "gear",
-          "slot_kind": "none",
+          "slot_kind": "one_hand",
           "icon": "wand-sparkles",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "attunement": true,
+            "effects": {
+              "charges": 7
+            }
+          },
           "rarity": "rare",
           "costCp": 400000
         },
@@ -5794,10 +6864,15 @@
         "index": {
           "key": "wandOfFear",
           "category": "gear",
-          "slot_kind": "none",
+          "slot_kind": "one_hand",
           "icon": "wand-sparkles",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "attunement": true,
+            "effects": {
+              "charges": 7
+            }
+          },
           "rarity": "rare",
           "costCp": 400000
         },
@@ -5817,10 +6892,15 @@
         "index": {
           "key": "wandOfFireballs",
           "category": "gear",
-          "slot_kind": "none",
+          "slot_kind": "one_hand",
           "icon": "wand-sparkles",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "attunement": true,
+            "effects": {
+              "charges": 7
+            }
+          },
           "rarity": "rare",
           "costCp": 400000
         },
@@ -5840,10 +6920,15 @@
         "index": {
           "key": "wandOfLightningBolts",
           "category": "gear",
-          "slot_kind": "none",
+          "slot_kind": "one_hand",
           "icon": "wand-sparkles",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "attunement": true,
+            "effects": {
+              "charges": 7
+            }
+          },
           "rarity": "rare",
           "costCp": 400000
         },
@@ -5863,10 +6948,14 @@
         "index": {
           "key": "wandOfMagicDetection",
           "category": "gear",
-          "slot_kind": "none",
+          "slot_kind": "one_hand",
           "icon": "wand-sparkles",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "effects": {
+              "charges": 3
+            }
+          },
           "rarity": "uncommon",
           "costCp": 40000
         },
@@ -5886,10 +6975,14 @@
         "index": {
           "key": "wandOfMagicMissiles",
           "category": "gear",
-          "slot_kind": "none",
+          "slot_kind": "one_hand",
           "icon": "wand-sparkles",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "effects": {
+              "charges": 7
+            }
+          },
           "rarity": "uncommon",
           "costCp": 40000
         },
@@ -5909,10 +7002,15 @@
         "index": {
           "key": "wandOfParalysis",
           "category": "gear",
-          "slot_kind": "none",
+          "slot_kind": "one_hand",
           "icon": "wand-sparkles",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "attunement": true,
+            "effects": {
+              "charges": 7
+            }
+          },
           "rarity": "rare",
           "costCp": 400000
         },
@@ -5932,10 +7030,15 @@
         "index": {
           "key": "wandOfPolymorph",
           "category": "gear",
-          "slot_kind": "none",
+          "slot_kind": "one_hand",
           "icon": "wand-sparkles",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "attunement": true,
+            "effects": {
+              "charges": 7
+            }
+          },
           "rarity": "very_rare",
           "costCp": 4000000
         },
@@ -5955,10 +7058,14 @@
         "index": {
           "key": "wandOfSecrets",
           "category": "gear",
-          "slot_kind": "none",
+          "slot_kind": "one_hand",
           "icon": "wand-sparkles",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "effects": {
+              "charges": 3
+            }
+          },
           "rarity": "uncommon",
           "costCp": 40000
         },
@@ -5978,10 +7085,15 @@
         "index": {
           "key": "wandOfTheWarMagePlus1",
           "category": "gear",
-          "slot_kind": "none",
+          "slot_kind": "one_hand",
           "icon": "wand-sparkles",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "attunement": true,
+            "effects": {
+              "spellAttackBonus": 1
+            }
+          },
           "rarity": "uncommon",
           "costCp": 40000
         },
@@ -6001,10 +7113,15 @@
         "index": {
           "key": "wandOfTheWarMagePlus2",
           "category": "gear",
-          "slot_kind": "none",
+          "slot_kind": "one_hand",
           "icon": "wand-sparkles",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "attunement": true,
+            "effects": {
+              "spellAttackBonus": 2
+            }
+          },
           "rarity": "rare",
           "costCp": 400000
         },
@@ -6024,10 +7141,15 @@
         "index": {
           "key": "wandOfTheWarMagePlus3",
           "category": "gear",
-          "slot_kind": "none",
+          "slot_kind": "one_hand",
           "icon": "wand-sparkles",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "attunement": true,
+            "effects": {
+              "spellAttackBonus": 3
+            }
+          },
           "rarity": "very_rare",
           "costCp": 4000000
         },
@@ -6047,10 +7169,15 @@
         "index": {
           "key": "wandOfWeb",
           "category": "gear",
-          "slot_kind": "none",
+          "slot_kind": "one_hand",
           "icon": "wand-sparkles",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "attunement": true,
+            "effects": {
+              "charges": 7
+            }
+          },
           "rarity": "uncommon",
           "costCp": 40000
         },
@@ -6070,10 +7197,15 @@
         "index": {
           "key": "wandOfWonder",
           "category": "gear",
-          "slot_kind": "none",
+          "slot_kind": "one_hand",
           "icon": "wand-sparkles",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "attunement": true,
+            "effects": {
+              "charges": 7
+            }
+          },
           "rarity": "rare",
           "costCp": 400000
         },
@@ -6096,7 +7228,50 @@
           "slot_kind": "none",
           "icon": "sword",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "attackBonus": 1,
+            "damageBonus": 1,
+            "bases": [
+              "club",
+              "dagger",
+              "greatclub",
+              "handaxe",
+              "javelin",
+              "lightHammer",
+              "mace",
+              "quarterstaff",
+              "sickle",
+              "spear",
+              "dart",
+              "lightCrossbow",
+              "shortbow",
+              "sling",
+              "battleaxe",
+              "flail",
+              "glaive",
+              "greataxe",
+              "greatsword",
+              "halberd",
+              "lance",
+              "longsword",
+              "maul",
+              "morningstar",
+              "pike",
+              "rapier",
+              "scimitar",
+              "shortsword",
+              "trident",
+              "warhammer",
+              "warPick",
+              "whip",
+              "blowgun",
+              "handCrossbow",
+              "heavyCrossbow",
+              "longbow",
+              "musket",
+              "pistol"
+            ]
+          },
           "rarity": "uncommon",
           "costCp": 40000
         },
@@ -6119,7 +7294,50 @@
           "slot_kind": "none",
           "icon": "sword",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "attackBonus": 2,
+            "damageBonus": 2,
+            "bases": [
+              "club",
+              "dagger",
+              "greatclub",
+              "handaxe",
+              "javelin",
+              "lightHammer",
+              "mace",
+              "quarterstaff",
+              "sickle",
+              "spear",
+              "dart",
+              "lightCrossbow",
+              "shortbow",
+              "sling",
+              "battleaxe",
+              "flail",
+              "glaive",
+              "greataxe",
+              "greatsword",
+              "halberd",
+              "lance",
+              "longsword",
+              "maul",
+              "morningstar",
+              "pike",
+              "rapier",
+              "scimitar",
+              "shortsword",
+              "trident",
+              "warhammer",
+              "warPick",
+              "whip",
+              "blowgun",
+              "handCrossbow",
+              "heavyCrossbow",
+              "longbow",
+              "musket",
+              "pistol"
+            ]
+          },
           "rarity": "rare",
           "costCp": 400000
         },
@@ -6142,7 +7360,50 @@
           "slot_kind": "none",
           "icon": "sword",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "attackBonus": 3,
+            "damageBonus": 3,
+            "bases": [
+              "club",
+              "dagger",
+              "greatclub",
+              "handaxe",
+              "javelin",
+              "lightHammer",
+              "mace",
+              "quarterstaff",
+              "sickle",
+              "spear",
+              "dart",
+              "lightCrossbow",
+              "shortbow",
+              "sling",
+              "battleaxe",
+              "flail",
+              "glaive",
+              "greataxe",
+              "greatsword",
+              "halberd",
+              "lance",
+              "longsword",
+              "maul",
+              "morningstar",
+              "pike",
+              "rapier",
+              "scimitar",
+              "shortsword",
+              "trident",
+              "warhammer",
+              "warPick",
+              "whip",
+              "blowgun",
+              "handCrossbow",
+              "heavyCrossbow",
+              "longbow",
+              "musket",
+              "pistol"
+            ]
+          },
           "rarity": "very_rare",
           "costCp": 4000000
         },
@@ -6165,7 +7426,52 @@
           "slot_kind": "none",
           "icon": "sword",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "attunement": true,
+            "effects": {
+              "advantage": ["initiative"]
+            },
+            "bases": [
+              "club",
+              "dagger",
+              "greatclub",
+              "handaxe",
+              "javelin",
+              "lightHammer",
+              "mace",
+              "quarterstaff",
+              "sickle",
+              "spear",
+              "dart",
+              "lightCrossbow",
+              "shortbow",
+              "sling",
+              "battleaxe",
+              "flail",
+              "glaive",
+              "greataxe",
+              "greatsword",
+              "halberd",
+              "lance",
+              "longsword",
+              "maul",
+              "morningstar",
+              "pike",
+              "rapier",
+              "scimitar",
+              "shortsword",
+              "trident",
+              "warhammer",
+              "warPick",
+              "whip",
+              "blowgun",
+              "handCrossbow",
+              "heavyCrossbow",
+              "longbow",
+              "musket",
+              "pistol"
+            ]
+          },
           "rarity": "uncommon",
           "costCp": 40000
         },
@@ -6234,7 +7540,12 @@
           "slot_kind": "feet",
           "icon": "footprints",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "attunement": true,
+            "effects": {
+              "charges": 4
+            }
+          },
           "rarity": "uncommon",
           "costCp": 40000
         },
@@ -6257,7 +7568,9 @@
           "slot_kind": "cloak",
           "icon": "shirt",
           "weightLb": 0,
-          "properties": {},
+          "properties": {
+            "attunement": true
+          },
           "rarity": "rare",
           "costCp": 400000
         },

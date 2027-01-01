@@ -149,7 +149,7 @@ for (const [language, scheme] of [
 test('a link to the stash opens it also from another view of the page', async ({ page }) => {
   await table(page)
   await page.goto(inventory)
-  await expect(page.locator('.satchel-grid')).toBeVisible()
+  await expect(page.locator('.satchel-view')).toBeVisible()
   // As a link of the app does: the router hears of a new entry.
   const follow = (key: string) =>
     page.evaluate(

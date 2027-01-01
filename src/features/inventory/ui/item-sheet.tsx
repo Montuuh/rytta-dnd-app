@@ -29,6 +29,7 @@ import { lootFailures, mostUnits } from '../domain/loot-lines'
 import { OneDestination, toStash } from './destinations'
 import { ItemReadout } from './item-readout'
 import { NoCharacters } from './no-characters'
+import { useBaseChoice } from './use-base-choice'
 import { useItemText } from './item-text'
 import { Stepper } from './stepper'
 import { GiftGlyph } from '@/shared/ui/glyphs/drawings/gift'
@@ -108,7 +109,11 @@ export function ItemSheet({
   useEffect(() => {
     if (failedAt) failureLine.current?.focus()
   }, [failedAt])
-  const name = text.nameOf(item)
+  // RYT-291: what is given of a magic weapon without a type is the one it is.
+  const base = useBaseChoice(campaignId)
+  const [made, setMade] = useState<ItemDefinition | null>(null)
+  const gift = made ?? item
+  const name = text.nameOf(step === 'give' ? gift : item)
   const characters = roster.data ?? []
   // Exactly one character: nothing to choose, so it is already chosen.
   const target = chosen ?? (characters.length === 1 ? characters[0]!.id : null)
@@ -138,7 +143,7 @@ export function ItemSheet({
 
   const give = async () => {
     if (!receiver || !target) return
-    const units = { definition_id: item.id, quantity: quantity ?? 1, revision: item.revision }
+    const units = { definition_id: gift.id, quantity: quantity ?? 1, revision: gift.revision }
     const allocations = [
       character ? { character_id: character.id, ...units } : { stash: true as const, ...units },
     ]
@@ -165,11 +170,18 @@ export function ItemSheet({
   // a row of its own; the rest share the one under it.
   const actions = (
     <div className="item-sheet-actions">
+      {base.dialog}
       <Button
         size="md"
         className="item-sheet-give"
         leftSection={<GiftGlyph size={20} aria-hidden="true" />}
-        onClick={() => goTo('give')}
+        onClick={() =>
+          void base.resolve(item).then((chosenItem) => {
+            if (!chosenItem) return
+            setMade(chosenItem)
+            goTo('give')
+          })
+        }
       >
         {t('store.give')}
       </Button>

@@ -1,0 +1,52 @@
+/* RYT-291: on a phone the figure, its numbers and the words, one under another; on a wider screen the words
+   stand beside the figure, which keeps the width of a person. */
+.equipment {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  gap: 20px 36px;
+}
+.equipment > * {
+  flex: 1 1 100%;
+  min-width: 0;
+}
+/* Side by side only while both fit with the reader's text size. */
+.equipment > .equipment-figure {
+  flex: 1 1 22rem;
+  max-width: 27rem;
+}
+.equipment-figure {
+  container-type: inline-size;
+}
+.equipment > .equipment-words {
+  flex: 2 1 18rem;
+}
+.equipment-figure,
+.equipment-words {
+  display: grid;
+  gap: 14px;
+  align-content: start;
+  min-width: 0;
+}
+.equipment-words {
+  gap: 24px;
+}
+.equipment-words h2 {
+  margin: 0 0 8px;
+  font-family: var(--font-title);
+  font-size: var(--fs-h3);
+  font-weight: 600;
+}
+.equipment-manual,
+.equipment-notice {
+  margin: 0;
+  color: var(--app-muted);
+  font-size: var(--fs-meta);
+}
+.equipment-notice {
+  color: var(--app-text);
+  font-weight: 600;
+}
+.equipment-words .attack-lines {
+  border-block: 1px solid var(--rule);
+}

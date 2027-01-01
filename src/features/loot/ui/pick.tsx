@@ -2,7 +2,13 @@ import { memo, useDeferredValue, useEffect, useMemo, useRef, useState, type Reac
 import { Button, SegmentedControl, Text, TextInput, UnstyledButton } from '@mantine/core'
 import { ChevronRight, Plus, Search } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { Destinations, ItemNote, ItemThing, type ItemDefinition } from '@/features/inventory'
+import {
+  Destinations,
+  ItemNote,
+  ItemThing,
+  useBaseChoice,
+  type ItemDefinition,
+} from '@/features/inventory'
 import { PursePicture, thingName } from '@/features/stash'
 import { rankSearch } from '@/shared/lib/search-rank'
 import { localizedName } from '@/shared/lib/translations'
@@ -127,6 +133,7 @@ export function Pick({
   const gp = useGp()
   const { nameOf, whoOf, holders } = useNames(shelf)
   const Propose = useAiTools()?.Propose
+  const base = useBaseChoice(campaignId)
   const wanted = useDeferredValue(query)
   const [added, setAdded] = useState('')
   const language = i18n.language
@@ -163,21 +170,26 @@ export function Pick({
   )
   // Nobody marked is the stash, which cannot give to itself.
   const nobody = source === 'stash' && faces.length === 0
-  const add = (row: Row) => {
+  const add = async (row: Row) => {
+    // RYT-291: a magic weapon without a type goes in as the one it is.
+    const made = row.has === null ? await base.resolve(row.item) : row.item
+    if (!made) return
+    const thing = made === row.item ? row.thing : { item: made.id }
+    const name = made === row.item ? row.name : localizedName(made, language)
     const to = nextRecipients(faces)
     // The last of a pile go to the first ones marked.
     const room = row.has === null ? to.length : row.has - inCart(cart, row.thing)
     if (room <= 0) return
-    const next = addUnits(cart, row.thing, to.slice(0, room))
-    onChange((now) => addUnits(now, row.thing, to.slice(0, room)))
-    setAdded(t('lootCart.added', { name: row.name, where: holders(next, row.thing) ?? '' }))
+    const next = addUnits(cart, thing, to.slice(0, room))
+    onChange((now) => addUnits(now, thing, to.slice(0, room)))
+    setAdded(t('lootCart.added', { name, where: holders(next, thing) ?? '' }))
   }
   // The rows are memoized: they always press the latest.
   const latest = useRef(add)
   useEffect(() => {
     latest.current = add
   })
-  const [press] = useState(() => (row: Row) => latest.current(row))
+  const [press] = useState(() => (row: Row) => void latest.current(row))
   const goldSource: GoldSource = source === 'stash' ? 'purse' : 'gold'
   const gold = cart[goldSource]
   const waits = unsentGold[goldSource]
@@ -200,6 +212,7 @@ export function Pick({
   }
   return (
     <div className="cart-pick">
+      {base.dialog}
       <div className="cart-to">
         <span className="cart-to-word" aria-hidden="true">
           {t('lootCart.for')}
@@ -249,7 +262,7 @@ export function Pick({
               if (event.key !== 'Enter' || event.nativeEvent.isComposing || nobody) return
               event.preventDefault()
               const best = rankSearch(rows, query, (row) => [row.also, row.name])[0]
-              if (best && query.trim()) add(best)
+              if (best && query.trim()) void add(best)
             }}
           />
         )}

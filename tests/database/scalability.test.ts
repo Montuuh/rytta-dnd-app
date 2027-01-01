@@ -281,7 +281,7 @@ async function visibility(): Promise<Snapshot> {
         )
         result[`${schema}.${table}:${name}`] = await scalar(
           `select coalesce(string_agg(r, '|' order by r), '') result from (select
-            (to_jsonb(t) - array['party_level', 'dice_mode', 'roll_visibility', 'concentration', 'value_gp', 'players_take_pack_items', 'custom_name', 'image_path', 'cover', 'kit_id'])::text r
+            (to_jsonb(t) - array['party_level', 'dice_mode', 'roll_visibility', 'concentration', 'value_gp', 'players_take_pack_items', 'custom_name', 'image_path', 'cover', 'kit_id', 'attunement', 'equipment_hp', 'outcome'])::text r
             from (select ${columns} from ${schema}.${table}) t) x`,
         )
       }

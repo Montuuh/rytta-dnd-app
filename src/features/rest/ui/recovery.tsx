@@ -72,6 +72,12 @@ export function RecoveryLines({ view }: { view: RecoveryView }) {
           <dd className="user-copy">{t('rest.concentrationEnds', { name: view.concentration })}</dd>
         </div>
       )}
+      {view.attuned && (
+        <div className="rest-line">
+          <dt>{t('worn.attune.name')}</dt>
+          <dd className="user-copy">{view.attuned}</dd>
+        </div>
+      )}
     </dl>
   )
 }

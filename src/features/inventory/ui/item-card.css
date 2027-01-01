@@ -310,3 +310,8 @@
     transition: transform 0.2s;
   }
 }
+.item-card-worn {
+  margin: 0;
+  color: var(--app-muted);
+  font-size: var(--fs-meta);
+}

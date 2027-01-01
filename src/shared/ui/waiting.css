@@ -1,0 +1,22 @@
+.waiting {
+  margin: 0;
+  color: var(--app-muted);
+  font-size: var(--fs-meta);
+}
+/* In a long sheet it stands at its foot, whatever is in sight. */
+.mantine-Drawer-body > .waiting:not([data-empty]) {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  padding-block: 10px;
+  background: var(--mantine-color-body);
+}
+/* It is there from the start, so that a screen reader hears it when it speaks; empty, it takes no room. */
+.waiting[data-empty] {
+  position: absolute;
+}
+.mantine-Drawer-close[aria-disabled='true'],
+.mantine-Modal-close[aria-disabled='true'] {
+  opacity: 0.45;
+  cursor: progress;
+}

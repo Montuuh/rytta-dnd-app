@@ -12,6 +12,8 @@ import { applyLevelUp, CampaignSettingsError, type LevelUpInput } from '@/featur
 import {
   changeCharacter,
   changeSheet,
+  listPartyEquipment,
+  setTraining,
   claimCharacter,
   claimStartingKit,
   getHistory,
@@ -31,7 +33,7 @@ import { isFinalKitError, type KitClaimChoice } from './domain/kit-review'
 import type { Character, CharacterAction, Resources } from './domain/character'
 import { quietInterval } from '@/shared/lib/live-poll'
 import { newRequestId } from '@/shared/lib/request-id'
-import { inventoryQuery, startingKitStatusQuery } from '@/features/inventory'
+import { inventoryQuery, startingKitStatusQuery, type TrainingKey } from '@/features/inventory'
 import type { SheetAction } from './domain/sheet'
 /**
  * Characters in play: each Player's active character plus the DM's unassigned ones (RYT-044).
@@ -315,6 +317,13 @@ export const assignmentsQuery = (userId: string, campaignId: string) =>
     refetchInterval: quietInterval(campaignId, 20_000),
   })
 
+/** RYT-292: what the whole table wears, for the DM. */
+export const partyEquipmentQuery = (userId: string, campaignId: string) =>
+  queryOptions({
+    queryKey: ['private', userId, 'campaign', campaignId, 'characters', 'equipment'],
+    queryFn: ({ signal }) => listPartyEquipment(campaignId, signal),
+    refetchInterval: quietInterval(campaignId, 20_000),
+  })
 export const sheetQuery = (userId: string, campaignId: string, characterId: string) =>
   queryOptions({
     queryKey: ['private', userId, 'campaign', campaignId, 'characters', 'sheet', characterId],
@@ -364,6 +373,26 @@ export function useSheetAction(campaignId: string) {
         error.message === 'level-up'
       )
         await cache.invalidateQueries({ queryKey: scope })
+    },
+  })
+}
+
+/** RYT-290: what a character knows how to wear, by hand over their class; null goes back to it. */
+export function useTraining(campaignId: string, characterId: string) {
+  const { state, controller } = useAuth()
+  const userId = state.user?.id
+  const cache = useQueryClient()
+  return useMutation({
+    retry: false,
+    networkMode: 'always',
+    mutationFn: async ({ key, known }: { key: TrainingKey; known: boolean | null }) => {
+      if (!navigator.onLine || !userId || controller?.getSnapshot().user?.id !== userId)
+        throw new Error('unavailable')
+      return setTraining(campaignId, characterId, key, known)
+    },
+    onSettled: async (_data, error) => {
+      if (error || controller?.getSnapshot().user?.id !== userId) return
+      await cache.invalidateQueries({ queryKey: ['private', userId, 'campaign', campaignId] })
     },
   })
 }

@@ -2,7 +2,8 @@ import { useId, useState, type ComponentProps, type ReactNode } from 'react'
 import { Button, UnstyledButton } from '@mantine/core'
 import { Check, ChevronDown, Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { Stepper, type InventoryPage } from '@/features/inventory'
+import { WearPreview } from '@/features/characters'
+import { slotsFor, Stepper, type InventoryPage } from '@/features/inventory'
 import { localizedName } from '@/shared/lib/translations'
 import type { StashWriter } from '../api'
 import type { Stash, StashPerson } from '../domain/stash'
@@ -48,7 +49,8 @@ export function ThingSheet({
   why: string | null
   writer: StashWriter
   Readout: ReadoutPart
-  onTake: (amount: number) => void
+  /** `wear`: one of them, and puts it on (RYT-292). */
+  onTake: (amount: number, wear?: boolean) => void
   onGive: (amount: number, person: StashPerson) => void
   onRemove: (amount: number) => void
   onClose: () => void
@@ -60,6 +62,8 @@ export function ThingSheet({
   const [wanted, setWanted] = useState<number | null>(1)
   const [chosen, setChosen] = useState<string | null>(null)
   const [removing, setRemoving] = useState(false)
+  // Which of the two ways of taking it was pressed: its button is the one that waits.
+  const [wearing, setWearing] = useState(false)
   // Somebody took part of it while it was open: said once, beside the amount that came down.
   const [seen, setSeen] = useState(thing.quantity)
   const [fewer, setFewer] = useState(false)
@@ -73,6 +77,7 @@ export function ThingSheet({
   const original = localizedName(thing.definition, i18n.language)
   const person = stash.people.find((entry) => entry.character_id === chosen)
   const over = gone && !writer.held
+  const wearable = slotsFor(thing.definition.slot_kind).length > 0
   const stepper = total > 1 && (
     <Stepper
       label={t('stash.amount')}
@@ -124,18 +129,45 @@ export function ThingSheet({
       ) : (
         <>
           <WriteFailure writer={writer} />
+          {acts && !stash.dm && wearable && stash.me && (
+            <WearPreview
+              campaignId={campaignId}
+              characterId={stash.me.character_id}
+              definition={thing.definition}
+            />
+          )}
           {acts && !stash.dm && (
             <div className="stash-act">
+              {wearable && !(writer.held && !wearing) && (
+                <ActButton
+                  writer={writer}
+                  kind="take"
+                  busy={t('stash.taking')}
+                  className="stash-act-main stash-act-wear"
+                  onAct={() => {
+                    setWearing(true)
+                    onTake(1, true)
+                  }}
+                >
+                  {t(total > 1 ? 'stash.takeOneAndWear' : 'stash.takeAndWear')}
+                </ActButton>
+              )}
               {stepper}
-              <ActButton
-                writer={writer}
-                kind="take"
-                busy={t('stash.taking')}
-                className="stash-act-main"
-                onAct={() => onTake(amount)}
-              >
-                {total > 1 ? t('stash.takeSome', { n: amount, total }) : t('stash.take')}
-              </ActButton>
+              {!(writer.held && wearing) && (
+                <ActButton
+                  writer={writer}
+                  kind="take"
+                  variant={wearable ? 'default' : 'filled'}
+                  busy={t('stash.taking')}
+                  className="stash-act-main"
+                  onAct={() => {
+                    setWearing(false)
+                    onTake(amount)
+                  }}
+                >
+                  {total > 1 ? t('stash.takeSome', { n: amount, total }) : t('stash.take')}
+                </ActButton>
+              )}
             </div>
           )}
           {!acts && why && <p className="stash-line user-copy">{why}</p>}

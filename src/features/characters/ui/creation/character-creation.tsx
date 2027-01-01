@@ -71,6 +71,7 @@ const fromRow = (sheet: SheetRow): SheetDraft =>
         level: sheet.level,
         maxHp: sheet.max_hp,
         armorClass: sheet.armor_class,
+        equipmentHp: sheet.equipment_hp,
       }
     : initialDraft()
 

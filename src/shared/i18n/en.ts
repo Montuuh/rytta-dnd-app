@@ -1,6 +1,7 @@
 import { charactersEn } from './characters-en'
 import { sheetEn } from './sheet-en'
 import { inventoryEn } from './inventory-en'
+import { wornEn } from './worn-en'
 import { shopsEn } from './shops-en'
 import { identityEn } from './identity-en'
 import { designEn } from './design-en'
@@ -113,6 +114,7 @@ export const en = {
   ...charactersEn,
   ...sheetEn,
   ...inventoryEn,
+  ...wornEn,
   ...shopsEn,
   ...designEn,
   ...storeEn,

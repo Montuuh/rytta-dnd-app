@@ -59,6 +59,7 @@ import { ItemIcon } from './item-icon'
 import { ItemNote } from './item-note'
 import { ItemThing } from './item-thing'
 import { categoryGlyphs, categoryIcons } from './item-visuals'
+import { MagicFields } from './magic-fields'
 import { Stepper } from './stepper'
 import { useWeightFormat } from './use-weight'
 import { WayRow, WayRows } from './way-rows'
@@ -972,6 +973,13 @@ export function Forge({
             />
           </SimpleGrid>
         </fieldset>
+      )}
+      {draft.category !== 'consumable' && (
+        <MagicFields
+          magic={p}
+          weapon={draft.category === 'weapon'}
+          onChange={(magic) => setProps(magic)}
+        />
       )}
     </Stack>
   )

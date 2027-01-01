@@ -1,0 +1,122 @@
+.slot-sheet {
+  display: grid;
+  gap: 18px;
+}
+.slot-sheet p {
+  margin: 0;
+}
+.slot-current {
+  display: grid;
+  gap: 12px;
+}
+/* As in the stash: at large text the painting stands over the words (item-readout.css). */
+.slot-sheet > .mantine-Alert-root {
+  /* The title of the sheet stays over what scrolls. */
+  scroll-margin-top: 5rem;
+}
+.slot-plate {
+  container-type: inline-size;
+}
+.slot-back {
+  justify-self: start;
+}
+.slot-sheet [data-says]:focus {
+  outline: none;
+}
+.slot-name {
+  margin: 0;
+  font-family: var(--font-title);
+  font-size: var(--fs-20);
+  font-weight: 600;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.slot-title {
+  margin: 0 0 6px;
+  font-family: var(--font-title);
+  font-size: var(--fs-18);
+  font-weight: 600;
+}
+.slot-gives {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-weight: 600;
+}
+.slot-attunement {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding-inline-start: 0.2rem;
+  color: var(--app-muted);
+  font-size: var(--fs-meta);
+}
+.slot-lead {
+  color: var(--app-muted);
+}
+.slot-bad {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  padding-block: 8px;
+  border-block: 1px solid var(--hairline);
+}
+.slot-bad + .slot-bad {
+  margin-top: -13px;
+}
+.slot-bad p {
+  display: grid;
+  flex: 1 1 12rem;
+}
+/* A quiet word starts where the text over it does. */
+.slot-bad > .mantine-Button-root {
+  margin-inline: calc(var(--button-padding-x) * -1);
+}
+.slot-bad strong {
+  color: var(--danger);
+  font-weight: 600;
+}
+.slot-bad span,
+.slot-bad[data-plain] p {
+  color: var(--app-muted);
+  font-size: var(--fs-meta);
+}
+.slot-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.slot-current > .slot-acts > * {
+  flex: 1 1 auto;
+}
+.slot-read-key {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 44px;
+  border-top: 1px solid var(--hairline);
+  font-weight: 600;
+}
+.slot-read-key > svg {
+  transition: rotate var(--press);
+}
+.slot-read-key[aria-expanded='true'] > svg {
+  rotate: 180deg;
+}
+.slot-read-key:focus-visible {
+  outline: 3px solid var(--app-focus);
+  outline-offset: -3px;
+}
+.slot-read > p {
+  padding-top: 4px;
+  overflow-wrap: anywhere;
+}
+.slot-carried > .slot-acts {
+  flex: 1 1 100%;
+  padding-inline-start: 3.75rem;
+}

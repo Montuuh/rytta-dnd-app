@@ -4,6 +4,8 @@ import { useTranslation } from 'react-i18next'
 import {
   categoryIconDefaults,
   itemCategories,
+  itemPropertiesSchema,
+  MagicFields,
   packItemIndexSchema,
   rarities,
   slotKinds,
@@ -334,6 +336,13 @@ export function ItemFields({
             </div>
           )}
         </fieldset>
+      )}
+      {category && category !== 'consumable' && (
+        <MagicFields
+          magic={itemPropertiesSchema.catch({}).parse(properties)}
+          weapon={category === 'weapon'}
+          onChange={(magic) => setProps(magic)}
+        />
       )}
       {(['es', 'en'] as const).map((language) => (
         <Textarea

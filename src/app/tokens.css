@@ -51,6 +51,11 @@
   --font-book: 'Literata Variable', Georgia, 'Noto Serif', serif;
   --content-max: 1280px;
   --bottom-nav-h: 64px;
+  /* RYT-291: an attunement, a cut stone that is lit from within in every theme. */
+  --gem-1: #c8ecfb;
+  --gem-2: #4fa8d1;
+  --gem-3: #1f5f80;
+  --gem-edge: #0b2c3d;
   --rarity-common: #b8a68c;
   --rarity-uncommon: #82cc85;
   --rarity-rare: #7ec8e8;

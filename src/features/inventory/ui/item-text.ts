@@ -1,9 +1,9 @@
 import { useTranslation } from 'react-i18next'
-import { signedChange, signedWith } from '@/shared/lib/signed'
-import { useDistanceFormat } from '@/shared/lib/use-distance'
+import { signedChange } from '@/shared/lib/signed'
 import { formatGp } from '@/shared/lib/money'
 import { localizedName } from '@/shared/lib/translations'
 import { unitPounds, type ItemDefinition } from '../domain/item'
+import { useEffectText } from './effect-text'
 import { useWeightFormat } from './use-weight'
 
 /**
@@ -14,7 +14,7 @@ import { useWeightFormat } from './use-weight'
 export function useItemText() {
   const { t, i18n } = useTranslation()
   const { format } = useWeightFormat()
-  const { format: distance } = useDistanceFormat()
+  const { lines: effects } = useEffectText()
   const nameOf = (item: ItemDefinition) => localizedName(item, i18n.language)
   const weight = (item: ItemDefinition) =>
     unitPounds(item) > 0 ? format(unitPounds(item)).replaceAll(' ', ' ') : null
@@ -31,18 +31,16 @@ export function useItemText() {
       item.category === 'weapon' && p.dice
         ? `${p.dice} ${t(`inventory.damage.${p.damageType ?? 'slashing'}`)}`
         : null,
-      item.category === 'weapon' && p.attackBonus
-        ? `${signedChange(p.attackBonus)} ${t('inventory.forge.attackShort')}`
-        : null,
-      item.category === 'weapon' && p.damageBonus
-        ? `${signedChange(p.damageBonus)} ${t('inventory.forge.damageShort')}`
-        : null,
       item.category === 'armor' ? `${t('inventory.card.armor')} ${p.base ?? 10}` : null,
       item.category === 'shield' ? `+${p.acBonus ?? 2} ${t('inventory.card.shield')}` : null,
-      item.category !== 'shield' && p.acBonus
-        ? `${signedChange(p.acBonus)} ${t('inventory.forge.acShort')}`
+      p.strReq ? t('worn.strReq', { needs: p.strReq }) : null,
+      p.stealthDisadvantage ? t('worn.bad.stealth') : null,
+      ...effects(item),
+      item.category === 'armor' && p.acBonus
+        ? t('worn.fx.ac', { value: signedChange(p.acBonus) })
         : null,
-      p.speedBonus ? signedWith(p.speedBonus, distance) : null,
+      p.attunement ? t('worn.attune.needs') : null,
+      p.bases?.length ? t('worn.base.pending') : null,
       p.rations ? t('items.supplies.rationsEach', { count: p.rations }) : null,
       p.water ? t('items.supplies.waterEach', { count: p.water }) : null,
       p.container?.loadReductionPercent

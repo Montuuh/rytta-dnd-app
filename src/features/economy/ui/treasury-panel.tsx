@@ -107,6 +107,12 @@ export function TreasuryPanel({ campaignId }: { campaignId: string }) {
     document.querySelector<HTMLElement>('.tr-panel .tr-slip-actions button') ??
     document.querySelector<HTMLElement>('.tr-panel .tr-more-toggle') ??
     document.getElementById('dm-treasury-title')
+  const actionOf = (findingKey: string | null) =>
+    findingKey === null
+      ? null
+      : document.querySelector<HTMLElement>(
+          `.tr-panel [data-key="${CSS.escape(findingKey)}"] .tr-slip-actions button`,
+        )
   const accept = (finding: Finding, trigger: HTMLElement) => {
     acceptTrigger.current = trigger
     setAccepting(finding)
@@ -190,9 +196,13 @@ export function TreasuryPanel({ campaignId }: { campaignId: string }) {
                     campaignId={campaignId}
                     accepted={analysis.accepted}
                     orphans={analysis.orphans}
-                    onRevoked={() => {
+                    onRevoked={(row, findingKey) => {
                       setAnnounce(t('economy.accepted.revoked'))
-                      focusWhenReady(stayInPanel)
+                      // On a slow device the answer comes before the list is drawn again: until the
+                      // row has gone, the first action on screen is another finding's.
+                      focusWhenReady(() =>
+                        row?.isConnected ? null : (actionOf(findingKey) ?? stayInPanel()),
+                      )
                     }}
                   />
                 </>

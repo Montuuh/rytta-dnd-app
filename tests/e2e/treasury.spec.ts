@@ -167,6 +167,25 @@ for (const [language, theme] of [
   })
 }
 
+/** As on a slow device: what asks for a frame now gets it before the lists are drawn again. */
+const framesAtOnce = (page: Page) =>
+  page.evaluate(() => {
+    const frame = window.requestAnimationFrame
+    const { fetch } = window
+    let early = 0
+    window.fetch = async (input, init) => {
+      const answer = await fetch(input, init)
+      if (/revoke_acknowledgement/.test(input instanceof Request ? input.url : String(input)))
+        window.requestAnimationFrame = (draw) => {
+          // Ten and no more: a loop that waits for the lists would never let them be drawn.
+          if (++early > 10) return frame(draw)
+          queueMicrotask(() => draw(performance.now()))
+          return 0
+        }
+      return answer
+    }
+  })
+
 test('RYT-208 "It is intended" keeps a finding quiet with a note, and revoking brings it back', async ({
   page,
 }) => {
@@ -208,13 +227,35 @@ test('RYT-208 "It is intended" keeps a finding quiet with a note, and revoking b
   const revoke = accepted.getByRole('button', { name: /Revocar/ })
   // The way back is never squeezed to "Rev".
   expect(await revoke.evaluate((node) => node.scrollWidth <= node.clientWidth + 1)).toBe(true)
+  await framesAtOnce(page)
   await revoke.click()
-  // Focus stays on something on screen (the restored slip's action), not on the hidden heading.
-  await expect(treasury.locator('.tr-slip-actions button').first()).toBeFocused()
+  // The keyboard goes to the finding that came back, not to another one nor to the hidden heading.
+  await expect(slip.getByRole('button').first()).toBeFocused()
   await expect(slip).toBeVisible()
   await expect(treasury.getByRole('region', { name: /Aceptados/ })).toHaveCount(0)
   await expect(page.getByText('Aceptación revocada: el hallazgo vuelve a la lista.')).toBeAttached()
   expect(server.calls.some((call) => call.method === 'revoke_acknowledgement')).toBe(true)
+})
+
+test('RYT-208 a finding of a purse goes back to its purse, and the keyboard with it', async ({
+  page,
+}) => {
+  await identityFixture(page, { modules: ['party'] })
+  await economyServer().install(page)
+  await page.goto(panel)
+  const treasury = region(page)
+  const purse = treasury.locator('.tr-purse').filter({ hasText: 'Arin' })
+  const name = (await purse.getByRole('article').first().getAttribute('aria-label'))!
+  const finding = purse.getByRole('article', { name, exact: true })
+  const intended = finding.getByRole('button', { name: /Es intencionado/ })
+  await intended.click()
+  const dialog = page.getByRole('dialog', { name: 'Aceptar como intencionado' })
+  await dialog.getByRole('button', { name: 'Aceptar', exact: true }).click()
+  await expect(finding).toHaveCount(0)
+  await treasury.getByRole('button', { name: /aceptada/ }).click()
+  await framesAtOnce(page)
+  await treasury.getByRole('button', { name: /Revocar/ }).click()
+  await expect(intended).toBeFocused()
 })
 
 test('RYT-208 an accepted finding whose inputs moved comes back saying so', async ({ page }) => {

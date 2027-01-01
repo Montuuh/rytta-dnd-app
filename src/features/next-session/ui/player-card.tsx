@@ -180,8 +180,10 @@ export function PlayerCard({
             failed.current = intent
             if (wasEditing) onEditing(true)
           }
-          // Whoever has gone on to something else is not pulled back.
-          if (focusLost() || document.activeElement === spot('change'))
+          // Whoever has gone on to something else is not pulled back. WebKit never focuses a pressed
+          // button: the keyboard is on the card until "Cambiar" has it.
+          const at = document.activeElement
+          if (focusLost() || at === card.current || at === spot('change'))
             focusWhenReady(() => (refused ? (spot('yes') ?? card.current) : spot(pressed)))
         },
       },

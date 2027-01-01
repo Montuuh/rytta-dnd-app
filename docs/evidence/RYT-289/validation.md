@@ -70,5 +70,9 @@ A real iPhone. WebKit here is the one of the browser tests, on Windows and on th
   about to go, and what should have given it back to "Voy" took that for a decision of the person. With an immediate refusal it was lost in 5
   of 60; with the repair, in none of 60. `tests/e2e/next-session.spec.ts` has a case that provokes the exact order: it fails 16 of 16 times with the
   code before.
-- **Left:** once the application runs, its own second reading of a lost file has no time limit (`failed-parts.ts`). If nobody
-  answers, in WebKit the notice of the slow opening comes at some ten seconds with its Recargar. There are always words and a way out.
+- **The same in WebKit by touch** (RYT-263). A pressed button never takes the focus there: the card around it has it, and the
+  refusal took that for a decision of the person too. The case above now runs also with the
+  card focused; here it ran in WebKit too.
+- **The application's own second reading** of a lost file (`failed-parts.ts`) had no time limit: with nobody answering, Retry in a
+  sheet stayed busy for ever. It gives up after ten seconds without an answer, as the page does, and never cuts a file that is
+  coming. A case in `tests/e2e/offline-shell.spec.ts` and two in `src/shared/lib/failed-parts.test.ts`.

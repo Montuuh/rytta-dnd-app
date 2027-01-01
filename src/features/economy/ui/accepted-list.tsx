@@ -20,7 +20,8 @@ export function AcceptedList({
   campaignId: string
   accepted: Finding[]
   orphans: Acknowledgement[]
-  onRevoked: () => void
+  /** The row that leaves, and the finding that comes back; null where no rule raises it any more. */
+  onRevoked: (row: Element | null, findingKey: string | null) => void
 }) {
   const { t } = useTranslation()
   const { text } = useFindingText()
@@ -28,7 +29,7 @@ export function AcceptedList({
   const attempts = useRef(new Map<string, string>())
   const total = accepted.length + orphans.length
   if (total === 0) return null
-  const run = (id: string) => {
+  const run = (id: string, row: Element | null, findingKey: string | null) => {
     const requestId = attempts.current.get(id) ?? crypto.randomUUID()
     attempts.current.set(id, requestId)
     revoke.mutate(
@@ -36,7 +37,7 @@ export function AcceptedList({
       {
         onSuccess: () => {
           attempts.current.delete(id)
-          onRevoked()
+          onRevoked(row, findingKey)
         },
       },
     )
@@ -68,7 +69,10 @@ export function AcceptedList({
                 variant="subtle"
                 loading={revoke.isPending && revoke.variables?.id === finding.acknowledgementId}
                 aria-label={t('economy.accepted.revokeAria', { what: headline })}
-                onClick={() => finding.acknowledgementId && run(finding.acknowledgementId)}
+                onClick={({ currentTarget }) =>
+                  finding.acknowledgementId &&
+                  run(finding.acknowledgementId, currentTarget.closest('li'), finding.key)
+                }
               >
                 {t('economy.accepted.revoke')}
               </Button>
@@ -87,7 +91,7 @@ export function AcceptedList({
                 variant="subtle"
                 loading={revoke.isPending && revoke.variables?.id === ack.id}
                 aria-label={t('economy.accepted.revokeAria', { what })}
-                onClick={() => run(ack.id)}
+                onClick={({ currentTarget }) => run(ack.id, currentTarget.closest('li'), null)}
               >
                 {t('economy.accepted.revoke')}
               </Button>

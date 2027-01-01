@@ -40,12 +40,21 @@ if (typeof window !== 'undefined')
 /** The files that failed and have not come since. */
 export const failedFiles = (): string[] => [...failed]
 
-/** Reads a file past the cache; false while it cannot be had. */
-const readAgain = (href: string) =>
-  fetch(href, { cache: 'reload' }).then(
-    ({ ok }) => ok,
-    () => false,
-  )
+/** RYT-289: a line that answers nothing would keep the reader waiting for ever. As in boot-shape.ts. */
+const answerWithinMs = 10_000
+
+/** Reads a file past the cache; false while it cannot be had, or when nobody answers. */
+const readAgain = (href: string) => {
+  const late = new AbortController()
+  // Until the answer begins, never while the file is coming: a slow line still gets it.
+  const clock = setTimeout(() => late.abort(), answerWithinMs)
+  return fetch(href, { cache: 'reload', signal: late.signal })
+    .then(
+      ({ ok }) => ok,
+      () => false,
+    )
+    .finally(() => clearTimeout(clock))
+}
 
 /** Puts a new link in the place of the one that failed, once the style can be had: their order counts. */
 async function replaceStyle(link: HTMLLinkElement) {

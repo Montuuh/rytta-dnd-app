@@ -123,6 +123,7 @@ export function PurseBands({
                     key={finding.key}
                     aria-label={words.headline}
                     className="tr-purse-fix"
+                    data-key={finding.key}
                     data-severity={finding.severity}
                   >
                     <p className="tr-purse-headline user-copy">{words.headline}</p>

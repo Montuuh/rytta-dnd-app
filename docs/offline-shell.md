@@ -35,6 +35,7 @@ returns (P3 A).
 - The same worker shows the notices on the phone (next section). They leave nothing in its caches.
 - Where the worker is not yet in charge, a file of the page that is lost is asked for again by the page itself, and by itself
   (RYT-289, ADR 087). Without an answer in ten seconds it says "No se ha podido abrir Rytta." with its Retry.
+  A screen or a sheet that is lost later has the same ten seconds for its second reading (`failed-parts.ts`).
 - Development servers never register the worker. Browser tests block it except
   `tests/e2e/offline-shell.spec.ts`.
 

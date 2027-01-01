@@ -1162,6 +1162,28 @@ test.describe('RYT-259 a part of the app that does not load', () => {
     expect(lost).toBeGreaterThan(1)
   })
 
+  test('RYT-289 Retry of a part that nobody answers gives the button back', async ({ page }) => {
+    await page.clock.install()
+    await identityFixture(page)
+    let silent = false
+    await page.route(/\/assets\/cart-drawer-[^/]+\.js/, (route) =>
+      silent ? undefined : route.abort(),
+    )
+    await page.goto(`./campaign/${campaignId}/party?do=give`)
+    const dialog = page.getByRole('dialog', { name: 'No se ha podido abrir Repartir botín.' })
+    const retry = dialog.getByRole('button', { name: 'Reintentar' })
+    await expect(retry).toBeVisible()
+    silent = true
+    await retry.click()
+    await expect(retry).toHaveAttribute('aria-disabled', 'true')
+    await page.clock.fastForward(5_000)
+    await expect(retry).toHaveAttribute('aria-disabled', 'true')
+    await page.clock.fastForward(6_000)
+    const again = dialog.getByRole('button', { name: 'Recargar' })
+    await expect(again).toBeVisible()
+    await expect(again).not.toHaveAttribute('aria-disabled')
+  })
+
   test('small parts leave quietly; a window says so when it is opened', async ({ page }) => {
     await identityFixture(page, { modules: ['party'] })
     const mend = await breakPart(page, 'invite-screen')

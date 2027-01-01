@@ -32,11 +32,12 @@ let loadPart: (typeof import('./failed-parts'))['loadPart']
 let isLoadError: (typeof import('./failed-parts'))['isLoadError']
 let askForFailedParts: (typeof import('./failed-parts'))['askForFailedParts']
 const answers = new Map<string, boolean>()
-const asked = vi.fn((href: string) =>
+const asked = vi.fn((href: string, _init?: RequestInit) =>
   answers.get(href) === undefined
     ? Promise.reject(new Error('offline'))
     : Promise.resolve({ ok: answers.get(href) }),
 )
+const pastTheCache = expect.objectContaining({ cache: 'reload' })
 
 /** What the boot script asked for and did not come. */
 let failedBefore: FakeLink[] = []
@@ -67,7 +68,7 @@ describe('a part of the app that failed to load', () => {
     answers.set('/a.js', true)
     const load = failsOnce()
     await expect(loadPart(load)).resolves.toBe('here')
-    expect(asked).toHaveBeenCalledWith('/a.js', { cache: 'reload' })
+    expect(asked).toHaveBeenCalledWith('/a.js', pastTheCache)
   })
   it('RYT-288 is known also when it failed before the app ran', async () => {
     failedBefore = [new FakeLink('/early.js')]
@@ -76,7 +77,7 @@ describe('a part of the app that failed to load', () => {
     failedBefore = []
     answers.set('/early.js', true)
     await expect(loadPart(failsOnce())).resolves.toBe('here')
-    expect(asked).toHaveBeenCalledWith('/early.js', { cache: 'reload' })
+    expect(asked).toHaveBeenCalledWith('/early.js', pastTheCache)
   })
   it('fails as it did while the server or the network does not give it', async () => {
     report({ target: new FakeLink('/a.js') })
@@ -91,7 +92,7 @@ describe('a part of the app that failed to load', () => {
     const loading = loadPart(failsOnce())
     setTimeout(() => report({ target: new FakeLink('/late.js') }), 10)
     await expect(loading).resolves.toBe('here')
-    expect(asked).toHaveBeenCalledWith('/late.js', { cache: 'reload' })
+    expect(asked).toHaveBeenCalledWith('/late.js', pastTheCache)
   })
   it('RYT-289 waits once for each error: the same one again is said at once', async () => {
     const error = new Error('part')
@@ -100,6 +101,41 @@ describe('a part of the app that failed to load', () => {
     const again = loadPart(load).catch(() => 'said')
     const later = new Promise((late) => setTimeout(late, 20, 'late'))
     expect(await Promise.race([again, later])).toBe('said')
+  })
+  it('RYT-289 is given up when nobody answers in ten seconds, and can be asked for again', async () => {
+    vi.useFakeTimers()
+    try {
+      report({ target: new FakeLink('/silent.js') })
+      asked.mockImplementationOnce(
+        (_href, init) =>
+          new Promise((_, refuse) =>
+            init?.signal?.addEventListener('abort', () => refuse(new Error('aborted'))),
+          ),
+      )
+      const ended = vi.fn()
+      const loading = loadPart(failsOnce()).catch(ended)
+      await vi.advanceTimersByTimeAsync(9_900)
+      expect(ended).not.toHaveBeenCalled()
+      await vi.advanceTimersByTimeAsync(200)
+      await loading
+      expect(ended).toHaveBeenCalledOnce()
+      answers.set('/silent.js', true)
+      await expect(askForFailedParts()).resolves.toBe(true)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+  it('RYT-289 a file that is coming is not cut, however long it takes', async () => {
+    vi.useFakeTimers()
+    try {
+      report({ target: new FakeLink('/slow.js') })
+      answers.set('/slow.js', true)
+      await expect(loadPart(failsOnce())).resolves.toBe('here')
+      await vi.advanceTimersByTimeAsync(20_000)
+      expect(asked.mock.calls[0]![1]!.signal!.aborted).toBe(false)
+    } finally {
+      vi.useRealTimers()
+    }
   })
   it('RYT-288 comes with its styles when they were what failed', async () => {
     report({ target: new FakeLink('/screens.css', 'stylesheet') })

@@ -35,8 +35,8 @@ them once a minute: the campaigns, the rest, the trades, the news, what is being
   channel; the old interval when the stamps cannot be had, and quiet again when they can; what changed while the screen was opening; who
   is no longer the DM.
 - `src/shared/lib/rounds.test.ts`: signals that never stop neither starve the question nor multiply it.
-- `tests/e2e/live-changes.spec.ts`, seven cases, here in Chromium and WebKit: a change that arrives in the middle of something. With the first
-  version of this delivery six of them fail.
+- `tests/e2e/live-changes.spec.ts`, nine cases, here in Chromium and WebKit: a change that arrives in the middle of something. With the first
+  version of this delivery seven of them fail.
 
 ## Security review
 
@@ -64,8 +64,11 @@ screens did not expect it. Repaired:
 - The character wizard lost what was written when a reading failed. It was already so.
 - "Actualizado hace 3 min" on what had been checked a moment ago, and "Actualizando…" at each blow.
 
-Left for the inventory, which another delivery is rebuilding: a thing that is taken away while it is open closes without a word, and a
-note on one's own copy that was refused once is refused for ever. Both were already so.
+- Two characters pressed by turns still lost a press now and then. It was already so.
+- In English with large text, "Damage" did not fit its key. It was already so.
+
+Two more belong to the inventory and go in its own delivery: a thing that is taken away while it is open closed without a word, and a
+note on one's own copy that was refused once was refused for ever.
 
 ## Not tested
 

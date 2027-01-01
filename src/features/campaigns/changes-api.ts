@@ -19,8 +19,11 @@ const stampsQuery = (userId: string, campaignId: string) =>
     retry: 1,
   })
 
-/** One operation may say several parts, each in its own message; a fight, something at each blow. */
-const pace = { gatherMs: 150, gapMs: 1_000, limitMs: 15_000 }
+/**
+ * One operation may say several parts, each in its own message; a fight, something at each blow. A reading that
+ * takes longer than the limit does not hold back what came after it.
+ */
+const pace = { gatherMs: 150, gapMs: 1_000, limitMs: 4_000 }
 
 /** Compares each answer with the last one and has what changed read again. */
 function follower(cache: QueryClient, userId: string, campaignId: string) {

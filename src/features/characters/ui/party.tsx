@@ -76,6 +76,7 @@ export function CharacterParty({ lead, stash }: { lead?: ReactNode; stash?: Reac
   const members = useQuery({ ...membersQuery(state.user!.id, campaign.id), enabled: dm })
   const summaries = useQuery(sheetSummariesQuery(state.user!.id, campaign.id))
   const overview = useQuery(partyOverviewQuery(state.user!.id, campaign.id))
+  const [pulls, setPulls] = useState(0)
   const checkedAt = useCheckedAt(
     campaign.id,
     Math.max(query.dataUpdatedAt, overview.dataUpdatedAt),
@@ -178,11 +179,17 @@ export function CharacterParty({ lead, stash }: { lead?: ReactNode; stash?: Reac
             onRefresh={refresh}
             fetching={query.isFetching || overview.isFetching}
             updatedAt={checkedAt}
+            asked={pulls}
           />
         }
       />
       {lead}
-      <PullToRefresh onRefresh={refresh} />
+      <PullToRefresh
+        onRefresh={() => {
+          setPulls((count) => count + 1)
+          refresh()
+        }}
+      />
       <StaleLine queries={[query, overview, summaries, members, dmRoster]} />
       {/* RYT-247: a Player's new character received its starting kit; the DM can undo it here. */}
       {dm && !playerPreview && query.data && (

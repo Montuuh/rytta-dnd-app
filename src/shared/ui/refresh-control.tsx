@@ -12,11 +12,14 @@ export function RefreshControl({
   fetching,
   updatedAt,
   label,
+  asked = 0,
 }: {
   onRefresh: () => void
   fetching: boolean
   updatedAt?: number
   label?: string
+  /** Goes up each time the screen was asked to refresh in another way, such as the pull. */
+  asked?: number
 }) {
   const { t, i18n } = useTranslation()
   const stampId = useId()
@@ -25,6 +28,11 @@ export function RefreshControl({
   if (was !== fetching) {
     setWas(fetching)
     if (!fetching) setPressed(false)
+  }
+  const [heard, setHeard] = useState(asked)
+  if (heard !== asked) {
+    setHeard(asked)
+    setPressed(true)
   }
   const busy = pressed && fetching
   const [now, setNow] = useState(() => Date.now())

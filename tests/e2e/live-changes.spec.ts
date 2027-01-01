@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { campaignId, characterId, identityFixture } from './fixtures/identity.ts'
+import { beaId, campaignId, characterId, identityFixture } from './fixtures/identity.ts'
 import { realtimeFixture } from './fixtures/realtime.ts'
 
 /**
@@ -76,6 +76,39 @@ for (const late of [60, 450])
     expect(shown).toEqual([...shown].sort((a, b) => a - b))
     await expect(page.getByRole('alert')).toHaveCount(0)
   })
+
+test('two characters pressed by turns keep every press', async ({ page }) => {
+  const f = await identityFixture(page, { party: true, sheet: 'complete' })
+  const { say, ready } = await listening(page)
+  await answerLate(page, 'set_character_resources', 250)
+  page.on('response', (response) => {
+    if (response.url().endsWith('/rpc/set_character_resources')) setTimeout(() => say('purses'), 80)
+  })
+  await page.goto(party)
+  await ready()
+  const people = [
+    { name: 'Arin', id: characterId },
+    { name: 'Bea', id: beaId },
+  ].map(({ name, id }) => ({
+    toggle: page.getByRole('button', { name, exact: true }),
+    more: page.getByRole('button', { name: `Aumentar Raciones de comida · ${name}` }),
+    id,
+    before: 0,
+  }))
+  for (const who of people) {
+    if ((await who.toggle.getAttribute('aria-expanded')) === 'false') await who.toggle.click()
+    await expect(who.more).toBeVisible()
+    who.before = f.resourcesOf(who.id).rations
+  }
+  for (let press = 0; press < 8; press++)
+    for (const { more } of people) {
+      await more.click()
+      await page.waitForTimeout(60)
+    }
+  for (const { id, before } of people)
+    await expect.poll(() => f.resourcesOf(id).rations, { timeout: 10_000 }).toBe(before + 8)
+  await expect(page.getByRole('alert')).toHaveCount(0)
+})
 
 test('gold that changed while its editor was open is never written over', async ({ page }) => {
   const f = await identityFixture(page, { sheet: 'complete' })
@@ -203,5 +236,35 @@ test('the refresh control moves for a press, not for each change that arrives', 
   expect(await turns()).toBe(0)
   await refresh.click()
   await expect.poll(turns).toBe(1)
+  await expect(refresh).not.toHaveAttribute('data-fetching')
+})
+
+test('pulling the party down shows that it is reading', async ({ page }, info) => {
+  test.skip(!info.project.name.endsWith('mobile'), 'The pull is for a phone.')
+  await identityFixture(page, { player: true, sheet: 'complete' })
+  await listening(page)
+  await page.goto(party)
+  const refresh = page.locator('.refresh-button')
+  await expect(refresh).toBeVisible()
+  await page.route(/\/rpc\/get_party_overview$/, async (route) => {
+    await new Promise((later) => setTimeout(later, 800))
+    await route.fallback()
+  })
+  await page.evaluate(() => {
+    const at = (type: string, y: number) =>
+      document.body.dispatchEvent(
+        new TouchEvent(type, {
+          bubbles: true,
+          touches:
+            type === 'touchend'
+              ? []
+              : [new Touch({ identifier: 1, target: document.body, clientX: 180, clientY: y })],
+        }),
+      )
+    at('touchstart', 120)
+    at('touchmove', 320)
+    at('touchend', 320)
+  })
+  await expect(refresh).toHaveAttribute('data-fetching', 'true')
   await expect(refresh).not.toHaveAttribute('data-fetching')
 })

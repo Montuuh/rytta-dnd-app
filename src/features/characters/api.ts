@@ -282,8 +282,8 @@ export function useResourceAction(campaignId: string, characterId: string) {
     },
     onSettled: async () => {
       if (controller?.getSnapshot().user?.id !== userId) return
-      // Refetch once the queue for this character drains (or after any failure).
-      if (cache.isMutating({ mutationKey }) <= 1)
+      // Once the queues of every character end: read before, the others' presses would jump back.
+      if (cache.isMutating({ mutationKey: ['resources', campaignId] }) <= 1)
         await cache.invalidateQueries({ queryKey: ['private', userId, 'campaign', campaignId] })
     },
   })

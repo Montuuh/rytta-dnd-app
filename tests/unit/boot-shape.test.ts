@@ -13,12 +13,20 @@ import {
 import { forgetDeviceData } from '../../src/shared/lib/device-data.ts'
 
 const session = 'sb-rytta-test-auth-token'
-type Opening = { opened: boolean; keys: string[]; pathname: string; hash: string; base: string }
+type Opening = {
+  opened: boolean
+  keys: string[]
+  pathname: string
+  hash: string
+  hostname: string
+  base: string
+}
 const facts = (over: Partial<Opening> = {}): Opening => ({
   opened: true,
   keys: ['rytta-theme', session],
   pathname: '/',
   hash: '',
+  hostname: 'rytta.app',
   base: '/',
   ...over,
 })
@@ -71,7 +79,7 @@ async function runBoot(given: Opening, files?: object, lang = 'es', awake: strin
     .replace(bootFilesMark, () => (files ? JSON.stringify(files) : bootFilesMark))
   runInNewContext(script, {
     localStorage,
-    location: { pathname: given.pathname, hash: given.hash },
+    location: { pathname: given.pathname, hash: given.hash, hostname: given.hostname },
     document: {
       documentElement: { dataset, lang },
       createElement: () => ({}),
@@ -178,6 +186,12 @@ describe('RYT-301 the connections an opening asks for before the app runs', () =
     ])
     expect(dataset.boot).toBe('hub')
   })
+  it.each(['localhost', '127.0.0.1', '[::1]'])(
+    'are none on %s, which only calls PRE',
+    async (hostname) => {
+      expect((await runBoot(facts({ hostname }), undefined, 'es', awake)).asked).toEqual([])
+    },
+  )
   it('are none for a visitor, nor where there is no server', async () => {
     expect((await runBoot(facts({ keys: ['rytta-theme'] }), undefined, 'es', awake)).asked).toEqual(
       [],

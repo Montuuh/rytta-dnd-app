@@ -378,6 +378,7 @@ test('RYT-300 who is no longer the DM does not keep what they read as one', asyn
 
 test('RYT-301 the connections are asked for before the app runs, and only with a session', async ({
   page,
+  baseURL,
 }) => {
   const asked: string[] = []
   page.on('request', (request) => {
@@ -387,7 +388,15 @@ test('RYT-301 the connections are asked for before the app runs, and only with a
       asked.push(pathname.split('/').at(-1)!)
   })
   await identityFixture(page, { player: true })
-  await page.goto('./')
+  // The same build at an address of its own: on this computer nothing but PRE is called.
+  const { origin: here, pathname: base } = new URL(baseURL!)
+  const site = 'https://rytta.example'
+  await page.route(`${site}/**`, async (route) =>
+    route.fulfill({
+      response: await route.fetch({ url: route.request().url().replace(site, here) }),
+    }),
+  )
+  await page.goto(site + base)
   await expect(page.getByRole('heading', { level: 2 }).first()).toBeVisible()
   // Plain requests: a GET with nothing that the server has to allow first.
   expect(asked.filter((name) => name === 'GET')).toHaveLength(6)
@@ -398,7 +407,7 @@ test('RYT-301 the connections are asked for before the app runs, and only with a
   asked.length = 0
   await page.goto('about:blank')
   await page.addInitScript(() => localStorage.clear())
-  await page.goto('./')
+  await page.goto(site + base)
   await page.waitForLoadState('networkidle')
   expect(asked.filter((name) => name === 'GET')).toEqual([])
 })

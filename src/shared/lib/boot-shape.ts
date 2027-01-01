@@ -210,8 +210,10 @@ export const watchScript = () => `;(${watchEntry.toString()})('rytta-started-aga
  * RYT-301: the server lets go of its connections with the database after half a minute without use, and the first
  * readings after a pause waited for new ones: three times as long. Whoever has a session will ask for their data as
  * soon as the app runs, so the connections are asked for now. Plain requests: they need no permission beforehand.
+ * A page on this computer asks for nothing: it only ever calls PRE (database-environment.ts).
  */
-export function openConnections(awake: string, keys: readonly string[]) {
+export function openConnections(awake: string, keys: readonly string[], hostname: string) {
+  if (/^(?:localhost|127\.0\.0\.1|\[?::1\]?)$/i.test(hostname)) return
   if (!keys.some((key) => /^sb-.+-auth-token$/.test(key))) return
   // As many as an opening reads at once. Nothing waits for them, and without signal nothing is lost.
   for (let asked = 0; asked < 6; asked++)
@@ -239,7 +241,7 @@ export const bootScript = (awake: string | null) => `const bootPath = ${bootPath
         }
         document.documentElement.dataset.boot = bootShape(facts)${
           awake
-            ? `\n        ;(${openConnections.toString()})(${JSON.stringify(awake)}, facts.keys)`
+            ? `\n        ;(${openConnections.toString()})(${JSON.stringify(awake)}, facts.keys, location.hostname)`
             : ''
         }
         const files = ${bootFilesMark}

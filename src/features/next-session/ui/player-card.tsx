@@ -157,8 +157,12 @@ export function PlayerCard({
     setSaid(written ? `${word}. ${t('next.quoted', { note: written })}` : word)
     setProblem(null)
     onEditing(false)
-    // Not once a failure has opened it again: then the keyboard goes back to what was pressed.
-    focusWhenReady(() => (card.current?.dataset.controls === 'edit' ? null : spot('change')))
+    // Not once a failure has opened it again: then the keyboard goes back to what was pressed. Nor
+    // while it is about to: on "Cambiar", it would look like moved by the person and stay nowhere.
+    let undone = false
+    focusWhenReady(() =>
+      undone || card.current?.dataset.controls === 'edit' ? null : spot('change'),
+    )
     mutate(
       {
         session: { id: next.id, day_revision: next.day_revision },
@@ -168,6 +172,7 @@ export function PlayerCard({
       },
       {
         onError: ({ reason }) => {
+          undone = true
           setSaid('')
           setProblem(reason)
           const refused = reason === 'stale' || reason === 'closed'

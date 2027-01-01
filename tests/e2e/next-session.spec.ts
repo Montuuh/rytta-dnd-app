@@ -426,6 +426,38 @@ test('RYT-263 a failed answer comes back, and the same touch repeats the request
   expect(answers(server)[2]!.request_id).not.toBe(answers(server)[0]!.request_id)
 })
 
+test('RYT-263 a failure that comes at once leaves the keyboard where it was', async ({ page }) => {
+  await table263(page)
+  await page.goto(party)
+  await expect(go(page)).toBeVisible()
+  await page.evaluate(() => {
+    // Refused when the answer is drawn and no frame has passed: what gives the keyboard back after the
+    // answer and after the failure look at the page one right behind the other.
+    const ask = window.fetch
+    const frame = window.requestAnimationFrame
+    const held: FrameRequestCallback[] = []
+    let refused = false
+    window.fetch = async (input, init) => {
+      if (!/answer_next_session/.test(input instanceof Request ? input.url : String(input)))
+        return ask(input, init)
+      while (!document.querySelector('[data-spot="change"]'))
+        await new Promise((later) => setTimeout(later, 0))
+      refused = true
+      return Response.json({ message: 'Server unavailable' }, { status: 500 })
+    }
+    window.requestAnimationFrame = (draw) => {
+      if (refused) {
+        window.requestAnimationFrame = frame
+        queueMicrotask(() => held.forEach((each) => each(performance.now())))
+      }
+      return held.push(draw)
+    }
+  })
+  await go(page).click()
+  await expect(card(page).getByRole('alert')).toBeVisible()
+  await expect(go(page)).toBeFocused()
+})
+
 test('RYT-263 the answer given on another device is not kept by a repeat of a lost one', async ({
   page,
 }) => {

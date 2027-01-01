@@ -280,11 +280,12 @@ export function useResourceAction(campaignId: string, characterId: string) {
         requestId: newRequestId(),
       })
     },
-    onSettled: async () => {
+    onSettled: () => {
       if (controller?.getSnapshot().user?.id !== userId) return
-      // Once the queues of every character end: read before, the others' presses would jump back.
+      // Once the queues of every character end: read before, the others' presses would jump back. Not awaited:
+      // a write lasts until this returns, and meanwhile what others change is not read (`FollowChanges`).
       if (cache.isMutating({ mutationKey: ['resources', campaignId] }) <= 1)
-        await cache.invalidateQueries({ queryKey: ['private', userId, 'campaign', campaignId] })
+        void cache.invalidateQueries({ queryKey: ['private', userId, 'campaign', campaignId] })
     },
   })
   return {

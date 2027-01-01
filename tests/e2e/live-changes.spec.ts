@@ -110,6 +110,53 @@ test('two characters pressed by turns keep every press', async ({ page }) => {
   await expect(page.getByRole('alert')).toHaveCount(0)
 })
 
+for (const fails of [false, true])
+  test(`what ${fails ? 'a write that failed left' : 'others change'} just after a press is read, though another reading is slow`, async ({
+    page,
+  }) => {
+    const f = await identityFixture(page, { party: true, sheet: 'complete' })
+    const { say, ready } = await listening(page)
+    await page.goto(party)
+    await ready()
+    const open = async (name: string) => {
+      const toggle = page.getByRole('button', { name, exact: true })
+      if ((await toggle.getAttribute('aria-expanded')) === 'false') await toggle.click()
+      const more = page.getByRole('button', { name: `Aumentar Raciones de comida · ${name}` })
+      await expect(more).toBeVisible()
+      return more
+    }
+    const arin = await open('Arin')
+    const bea = await open('Bea')
+    const before = f.resourcesOf(beaId).rations
+    await page.waitForTimeout(1_500)
+    await page.route(/\/rpc\/list_campaign_members$/, async (route) => {
+      await new Promise((later) => setTimeout(later, 2_500))
+      await route.fallback()
+    })
+    const answered = page.waitForResponse(/set_character_resources$/)
+    await arin.click()
+    await answered
+    await page.waitForTimeout(300)
+    if (fails) {
+      await page.route(/\/rpc\/set_character_resources$/, (route) =>
+        route.fulfill({ status: 500, json: { message: 'down' } }),
+      )
+      await bea.click()
+      await expect(page.getByRole('alert')).toBeVisible()
+      const count = bea.locator('xpath=ancestor::dd[1]')
+      await expect(count).toContainText(String(before), { timeout: 5_000 })
+      await expect(count).not.toContainText(String(before + 1))
+    } else {
+      f.vitalsOf(beaId)!.current_hp = 2
+      say('vitals')
+      await expect(
+        page
+          .getByRole('article', { name: 'Bea', exact: true })
+          .getByRole('img', { name: /^2 de 24 puntos de golpe/ }),
+      ).toBeVisible({ timeout: 2_000 })
+    }
+  })
+
 test('gold that changed while its editor was open is never written over', async ({ page }) => {
   const f = await identityFixture(page, { sheet: 'complete' })
   const { say, ready } = await listening(page)

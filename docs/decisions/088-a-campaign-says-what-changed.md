@@ -21,7 +21,7 @@ of them was the whole list of the campaign's things, up to 216 kB. What the DM g
    again only what shows a part whose stamp moved (`src/features/campaigns/domain/changes.ts`). One question at a time and a second
    between two: a fight, or somebody with a script, neither starves it nor multiplies it.
 3. **A reading that is covered hardly asks by itself**: every five minutes, in case a change was never told (`quietInterval`). When the
-   stamps cannot be had, each one goes back to its own interval at once.
+   stamps cannot be had, each one goes back to its own interval at once; so does one that failed, because its change is told only once.
 4. **The list of the campaign's things is read apart.** The satchel used to bring it in every reading. Now it takes the one at hand, unless a
    thing that is carried is not in it.
 5. **What changed while a screen was opening is read once more.** There are no stamps from before to compare with, so each comes with its age.
@@ -33,15 +33,19 @@ of them was the whole list of the campaign's things, up to 216 kB. What the DM g
 - A change is on the other screens in about a second. Without the live channel, in ten seconds at most, and that is one small request.
 - One's own operation is read twice: after its answer, as always, and after its signal. To tell them apart would take knowing when the
   transaction ended, which the database does not say.
+- **A change can arrive in the middle of a press.** Whoever shows something before the server answers has to keep the readings away
+  meanwhile, as the party's counters do, and whoever edits sends the revision they opened, never the one that came later.
 - **A reading that shows something new must say so** in `shows`. If a column of another table decides what it returns, that table needs its
   trigger. Without it the change is seen only after five minutes.
 - **A fight that is being prepared says nothing, nor does a creature that joins or leaves one.** A fight speaks while it runs, when it can lock a
   sheet. A Player can know that one of the other parts changed and when, also by something they cannot read: the health of somebody who
   does not share it, or a thing of the storeroom. Never what nor whose. They read the rows of the last minute only.
-- A character that changes hands has everything of the campaign read again, because whose it is decides what may be read. Somebody whose role changes
+- A character that changes hands has all that `shows` lists read again, because whose it is decides what may be read. Somebody whose role changes
   starts from nothing. The pictures and the characters that can be claimed keep their own interval: what hides a fighter or invites
   somebody says nothing here.
-- The rows are kept for a day.
+- Somebody who is taken out of the campaign may see for about a minute what was on their screen, until the next question is refused. It
+  was 20 seconds.
+- The rows are deleted every night once they are a day old.
 
 ## Rejected
 

@@ -35,6 +35,7 @@ import { firstRead } from '@/shared/lib/first-read'
 import { focusWhenReady } from '@/shared/ui/focus-when-ready'
 import { RefreshControl } from '@/shared/ui/refresh-control'
 import { newRequestId } from '@/shared/lib/request-id'
+import { useCheckedAt } from '@/shared/lib/use-checked-at'
 import { useSubmitGuard } from './use-submit-guard'
 import {
   characterRosterQuery,
@@ -96,6 +97,7 @@ export function CharacterRosterPage() {
     ...characterRosterQuery(userId, campaign.id, ownerId ?? undefined),
     enabled: !playerPreview || Boolean(previewUserId),
   })
+  const checkedAt = useCheckedAt(campaign.id, roster.dataUpdatedAt, roster.isError)
   const summaries = useQuery(sheetSummariesQuery(userId, campaign.id))
   const sheets: Summaries = { list: summaries.data, reading: firstRead(summaries) }
   const members = useQuery({ ...membersQuery(userId, campaign.id), enabled: dm })
@@ -137,7 +139,7 @@ export function CharacterRosterPage() {
           <RefreshControl
             onRefresh={() => void roster.refetch()}
             fetching={roster.isFetching}
-            updatedAt={roster.dataUpdatedAt}
+            updatedAt={checkedAt}
           />
         }
       />

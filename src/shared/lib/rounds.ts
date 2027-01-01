@@ -1,11 +1,11 @@
 /**
  * Answers many signals with few rounds: the first waits `gatherMs` for those that come with it, only one is on its
  * way, and the next leaves `gapMs` after it ends at the earliest. Signals that never stop cannot starve it: a
- * round is never cut for a newer one.
+ * round is never cut for a newer one. One that does not end in `limitMs` is left behind.
  */
 export function rounds(
   run: () => Promise<unknown>,
-  { gatherMs, gapMs }: { gatherMs: number; gapMs: number },
+  { gatherMs, gapMs, limitMs }: { gatherMs: number; gapMs: number; limitMs: number },
 ) {
   let waiting: ReturnType<typeof setTimeout> | undefined
   let running = false
@@ -15,9 +15,12 @@ export function rounds(
     waiting = undefined
     running = true
     again = false
-    void run()
+    let limit: ReturnType<typeof setTimeout> | undefined
+    const tooLong = new Promise<void>((resolve) => (limit = setTimeout(resolve, limitMs)))
+    void Promise.race([run(), tooLong])
       .catch(() => {})
       .finally(() => {
+        clearTimeout(limit)
         running = false
         // Even with nothing to ask: what comes next keeps its distance.
         if (!stopped) waiting = setTimeout(() => (again ? start() : (waiting = undefined)), gapMs)

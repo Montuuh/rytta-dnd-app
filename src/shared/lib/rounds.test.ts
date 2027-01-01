@@ -3,7 +3,7 @@ import { rounds } from './rounds'
 
 beforeEach(() => vi.useFakeTimers())
 afterEach(() => vi.useRealTimers())
-const times = { gatherMs: 150, gapMs: 1_000 }
+const times = { gatherMs: 150, gapMs: 1_000, limitMs: 15_000 }
 /** A round that takes as long as it is told. */
 const taking = (ms: number) => vi.fn(() => new Promise((done) => setTimeout(done, ms)))
 
@@ -61,6 +61,17 @@ describe('rounds', () => {
     }
     expect(ended).toBeGreaterThanOrEqual(4)
     expect(run.mock.calls.length).toBeLessThanOrEqual(6)
+  })
+  it('leaves behind a round that never ends', async () => {
+    const run = vi.fn(() => new Promise(() => {}))
+    const { ask } = rounds(run, times)
+    ask()
+    await vi.advanceTimersByTimeAsync(1_000)
+    ask()
+    await vi.advanceTimersByTimeAsync(14_000)
+    expect(run).toHaveBeenCalledTimes(1)
+    await vi.advanceTimersByTimeAsync(2_000)
+    expect(run).toHaveBeenCalledTimes(2)
   })
   it('goes on after a round that fails, and ends when it is stopped', async () => {
     const run = vi.fn(() => Promise.reject(new Error('down')))

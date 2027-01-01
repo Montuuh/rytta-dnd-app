@@ -7,6 +7,7 @@ import { partyOverviewQuery } from '@/features/characters'
 import { Token } from '@/features/combat'
 import { campaignPackImagesOptions, packImagesOf } from '@/shared/api/pack-images'
 import { emblemAt } from '@/shared/lib/class-emblem'
+import { quietInterval } from '@/shared/lib/live-poll'
 import { PackImagesContext } from '@/shared/ui/pack-images-context'
 import { useClassEmblemsFor } from '@/shared/ui/use-class-emblems'
 import { Skeleton } from '@/shared/ui/kit/skeleton'
@@ -66,7 +67,7 @@ function Standing({
   const overview = useQuery({
     ...partyOverviewQuery(userId, campaignId),
     // The life that changes by the second is not shown here.
-    refetchInterval: 60_000,
+    refetchInterval: quietInterval(campaignId, 60_000),
     enabled: active,
   })
   const sheets = useQuery({ ...partySheetsQuery(userId, campaignId), enabled: active })

@@ -35,6 +35,8 @@ them once a minute: the campaigns, the rest, the trades, the news, what is being
   channel; the old interval when the stamps cannot be had, and quiet again when they can; what changed while the screen was opening; who
   is no longer the DM.
 - `src/shared/lib/rounds.test.ts`: signals that never stop neither starve the question nor multiply it.
+- `tests/e2e/live-changes.spec.ts`, seven cases, here in Chromium and WebKit: a change that arrives in the middle of something. With the first
+  version of this delivery six of them fail.
 
 ## Security review
 
@@ -48,6 +50,22 @@ all are done:
 - The recovery in the header had an order that stopped the nightly cleanup.
 
 Accepted, and written in the decision: a Player can know that the health of somebody who does not share it changed, without knowing whose.
+
+## Interface review
+
+An independent review found what my tests had missed: a change that used to come every 20 seconds now comes while one is pressing, and some
+screens did not expect it. Repaired:
+
+- The DM's counters lost presses, in 4 of 23 bursts, and the number jumped back in 11: the signal of the first press read the list while the
+  others were on their way.
+- The gold editor wrote over a change that came while it was open. Now it is refused, as the other editor did.
+- A change whose reading failed was seen after five minutes. Now after the reading's own interval.
+- A blow that landed while the Player's own change was unanswered was never seen. It was already so.
+- The character wizard lost what was written when a reading failed. It was already so.
+- "Actualizado hace 3 min" on what had been checked a moment ago, and "Actualizando…" at each blow.
+
+Left for the inventory, which another delivery is rebuilding: a thing that is taken away while it is open closes without a word, and a
+note on one's own copy that was refused once is refused for ever. Both were already so.
 
 ## Not tested
 

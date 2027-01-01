@@ -2775,6 +2775,8 @@ export async function identityFixture(
       if (rest?.status === 'open') rest.expires_at = new Date(Date.now() - 1000).toISOString()
     },
     vitalsOf: (character: string) => vitals.get(character),
+    resourcesOf: (character: string) =>
+      characters.find((c) => c.id === character)!.character_resources,
     maxResources: () => {
       characters[0]!.character_resources = {
         // RYT-104: gold is numeric(12,2), so its maximum is 9,999,999,999.99 gp.

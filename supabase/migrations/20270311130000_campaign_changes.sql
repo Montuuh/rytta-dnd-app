@@ -23,7 +23,8 @@
 --
 -- No foreign key to campaigns, on purpose. It would take a key-share lock on the campaign's row in every change of
 -- a sheet, and the operations that hold that row for update would meet them in the opposite order. The rows of a
--- deleted campaign name nobody and go within a day. No sequence either: the PRE copy does not take them.
+-- deleted campaign name nobody and go with the nightly run, within two days. No sequence either: the PRE copy does not
+-- take them.
 --
 -- Actor matrix.
 --   anon: nothing. An OAuth token (MCP): no rows (restrictive mcp_first_party), and get_campaign_stamps Forbidden.

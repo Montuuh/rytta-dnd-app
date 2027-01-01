@@ -30,14 +30,28 @@ export function trackLiveChannel(key: string) {
 
 /** What a followed campaign's readings still ask for by themselves, in case a change was never told. */
 export const followedPollMs = 5 * 60_000
-const followed = new Set<string>()
-/** RYT-300: somebody is listening to what changes in this campaign, and asks for it to be read again. */
-export function followCampaign(campaignId: string, on: boolean) {
-  if (on) followed.add(campaignId)
-  else followed.delete(campaignId)
+/** The campaigns whose changes somebody listens to, and when each one last said what had changed. */
+const followed = new Map<string, number>()
+const watchers = new Set<() => void>()
+/** RYT-300: whoever listens to a campaign has read again what changed; `null` when they stop or cannot. */
+export function followCampaign(campaignId: string, checkedAt: number | null) {
+  if (checkedAt === null) followed.delete(campaignId)
+  else followed.set(campaignId, checkedAt)
+  for (const tell of watchers) tell()
 }
 export const campaignFollowed = (campaignId: string) => followed.has(campaignId)
+/** When a followed campaign was last known to be as its screens show it; 0 when nobody follows it. */
+export const campaignCheckedAt = (campaignId: string) => followed.get(campaignId) ?? 0
+export function watchFollowed(tell: () => void) {
+  watchers.add(tell)
+  return () => void watchers.delete(tell)
+}
 
-/** The interval of a reading that `campaign_changes` covers: its own only while nobody follows them. */
-export const quietInterval = (campaignId: string, ownMs: number) => () =>
-  campaignFollowed(campaignId) ? followedPollMs : ownMs
+/**
+ * The interval of a reading that `campaign_changes` covers: its own only while nobody follows them, or after it
+ * failed, because what changed was already told and will not be told again.
+ */
+export const quietInterval =
+  (campaignId: string, ownMs: number) =>
+  ({ state }: { state: { status: string } }) =>
+    campaignFollowed(campaignId) && state.status !== 'error' ? followedPollMs : ownMs

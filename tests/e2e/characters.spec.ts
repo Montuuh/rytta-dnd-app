@@ -684,13 +684,11 @@ test('RYT-031/097 Player sees teammates; live state only for those the DM shares
   expect(f.calls.some((c) => c.method === 'get_party_overview')).toBe(true)
   await axeAndTargets(page)
   await evidence(page, info.project.name, 'party-player')
-  // Polls while visible: the overview is requested again after ~10s.
-  const before = f.calls.filter((c) => c.method === 'get_party_overview').length
-  await expect
-    .poll(() => f.calls.filter((c) => c.method === 'get_party_overview').length, {
-      timeout: 15_000,
-    })
-    .toBeGreaterThan(before)
+  // RYT-300: without the live channel a blow is there in some ten seconds.
+  f.vitalsOf(beaId)!.current_hp = 4
+  await expect(
+    bea.getByRole('img', { name: '4 de 24 puntos de golpe, +3 temporales' }),
+  ).toBeVisible({ timeout: 15_000 })
   expect(errors).toEqual([])
 })
 
@@ -843,7 +841,7 @@ test('RYT-262 the DM reads five characters on one phone screen, shared or not', 
   await axeAndTargets(page)
 })
 
-test('RYT-262 several lines stay open while the party polls, by touch and by keyboard', async ({
+test('RYT-262 several lines stay open while the party changes, by touch and by keyboard', async ({
   page,
 }) => {
   const f = await fiveCharacters(page)
@@ -862,9 +860,12 @@ test('RYT-262 several lines stay open while the party polls, by touch and by key
   await expect(
     page.getByRole('list', { name: 'Estados de Bea' }).getByRole('listitem'),
   ).toHaveCount(5)
-  const polls = () => f.calls.filter((call) => call.method === 'get_party_overview').length
-  const before = polls()
-  await expect.poll(polls, { timeout: 15_000 }).toBeGreaterThan(before)
+  f.vitalsOf(beaId)!.current_hp = 4
+  await expect(
+    page
+      .getByRole('article', { name: 'Bea', exact: true })
+      .getByRole('img', { name: '4 de 24 puntos de golpe, +3 temporales' }),
+  ).toBeVisible({ timeout: 15_000 })
   await expect(page.locator('.party-line-panel:visible')).toHaveCount(2)
   // The page can be longer than the screen now, and the last line opens into sight.
   await toggle('Maren').click()

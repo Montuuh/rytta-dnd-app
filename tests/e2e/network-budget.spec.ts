@@ -236,6 +236,9 @@ for (const [name, { url, here }] of Object.entries(openScreens))
     )
     expect(joined(realtime.joins, 'changes')).toBe(true)
     expect(asked['rpc/get_campaign_stamps'] ?? 0).toBeLessThanOrEqual(6)
+    // What it shows is known to be right since the last question, not since the last reading.
+    const stamp = page.locator('.refresh-stamp')
+    if ((await stamp.count()) > 0) await expect(stamp.first()).not.toContainText(/hace [2-9]/)
     // Once more in all that time, in case a change was never told: three readings ask for the characters.
     for (const [call, count] of Object.entries(readings))
       expect(count, call).toBeLessThanOrEqual(call === 'characters' ? 3 : 2)
@@ -312,8 +315,9 @@ test('RYT-300 when nobody can say what changed, the screens ask as often as befo
   await idle(page, 70_000)
   const before = requests.raw()
   potion.quantity = 2
-  await idle(page, 60_000)
+  await idle(page, 90_000)
   await expect(page.getByRole('button', { name: /Poción de curación, cantidad 2/ })).toBeVisible()
+  // Every 20 seconds; each answer starts the wait again, so a slow one may leave out a turn.
   expect(
     reads(requests, 'inventory_items') - (before['inventory_items'] ?? 0),
   ).toBeGreaterThanOrEqual(3)

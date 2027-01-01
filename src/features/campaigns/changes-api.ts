@@ -1,5 +1,5 @@
-import { useEffect, useLayoutEffect, useRef } from 'react'
-import { queryOptions, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useEffect, useLayoutEffect, useState } from 'react'
+import { queryOptions, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { config } from '@/shared/lib/config'
 import { followCampaign, liveChannelUp, livePollInterval } from '@/shared/lib/live-poll'
 import { rounds } from '@/shared/lib/rounds'
@@ -20,7 +20,40 @@ const stampsQuery = (userId: string, campaignId: string) =>
   })
 
 /** One operation may say several parts, each in its own message; a fight, something at each blow. */
-const pace = { gatherMs: 150, gapMs: 1_000 }
+const pace = { gatherMs: 150, gapMs: 1_000, limitMs: 15_000 }
+
+/** Compares each answer with the last one and has what changed read again. */
+function follower(cache: QueryClient, userId: string, campaignId: string) {
+  const openedAt = Date.now()
+  let seen: Stamps | undefined
+  const readAgain = (parts: readonly ChangePart[]) =>
+    cache.invalidateQueries({
+      queryKey: ['private', userId, 'campaign', campaignId],
+      predicate: ({ queryKey }) => {
+        const key = queryKey.slice(4)
+        // The counters of the party show what is being sent before it is answered, and a reading made meanwhile
+        // would write over it. That queue reads the whole campaign when it ends (`useResourceAction`).
+        if (key[0] === 'characters' && cache.isMutating({ mutationKey: ['resources', campaignId] }))
+          return false
+        return reads(parts, key)
+      },
+    })
+  return {
+    /** Ends when what changed has been read. */
+    async take(stamps: Stamps) {
+      followCampaign(campaignId, Date.now())
+      if (stamps === seen) return
+      const parts = changedParts(seen, stamps, Date.now() - openedAt)
+      seen = stamps
+      if (parts.length > 0) await readAgain(parts)
+    },
+    async lost() {
+      followCampaign(campaignId, null)
+      // What they ask for now decides their next interval.
+      await readAgain(changeParts)
+    },
+  }
+}
 
 /**
  * RYT-300: listens to what changes in the campaign and has only that read again, so its readings stop asking
@@ -31,49 +64,37 @@ const pace = { gatherMs: 150, gapMs: 1_000 }
 export function FollowChanges({ userId, campaignId }: { userId: string; campaignId: string }) {
   const cache = useQueryClient()
   const enabled = config.VITE_DATA_MODE === 'supabase'
-  const { data, isError } = useQuery({ ...stampsQuery(userId, campaignId), enabled })
-  const opened = useRef(0)
-  const seen = useRef<Stamps | undefined>(undefined)
+  const stamps = stampsQuery(userId, campaignId)
+  const { data, isError, dataUpdatedAt } = useQuery({ ...stamps, enabled })
+  const [follow] = useState(() => follower(cache, userId, campaignId))
 
   useLayoutEffect(() => {
     if (!enabled) return
-    opened.current = Date.now()
-    followCampaign(campaignId, true)
-    return () => followCampaign(campaignId, false)
+    followCampaign(campaignId, Date.now())
+    return () => followCampaign(campaignId, null)
   }, [campaignId, enabled])
 
   useEffect(() => {
     if (!enabled) return
-    const { ask, stop } = rounds(
-      () => cache.invalidateQueries({ queryKey: stampsQuery(userId, campaignId).queryKey }),
-      pace,
-    )
+    const { queryKey } = stampsQuery(userId, campaignId)
+    const { ask, stop } = rounds(async () => {
+      await cache.invalidateQueries({ queryKey })
+      // The next question waits for these readings too: it would cut them.
+      const answer = cache.getQueryState(queryKey)
+      if (answer?.status === 'success' && answer.data) await follow.take(answer.data)
+    }, pace)
     const leave = subscribeChanges(campaignId, ask)
     return () => {
       stop()
       leave()
     }
-  }, [cache, campaignId, enabled, userId])
+  }, [cache, campaignId, enabled, follow, userId])
 
+  // `dataUpdatedAt`: an answer that says the same is news too, it says that nothing changed.
   useEffect(() => {
     if (!enabled) return
-    const readAgain = (parts: readonly ChangePart[]) => {
-      if (parts.length === 0) return
-      void cache.invalidateQueries({
-        queryKey: ['private', userId, 'campaign', campaignId],
-        predicate: ({ queryKey }) => reads(parts, queryKey.slice(4)),
-      })
-    }
-    if (isError) {
-      followCampaign(campaignId, false)
-      // What they ask for now decides their next interval.
-      return readAgain(changeParts)
-    }
-    if (!data) return
-    followCampaign(campaignId, true)
-    const parts = changedParts(seen.current, data, Date.now() - opened.current)
-    seen.current = data
-    readAgain(parts)
-  }, [cache, campaignId, data, enabled, isError, userId])
+    if (isError) void follow.lost()
+    else if (data) void follow.take(data)
+  }, [data, dataUpdatedAt, enabled, follow, isError])
   return null
 }

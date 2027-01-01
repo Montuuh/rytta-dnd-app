@@ -1374,7 +1374,8 @@ write it, one row for each part and operation, and the nightly run deletes those
 | Active member, Player or DM                                | The stamps of their campaign, and its rows of the last minute      |
 | Anybody                                                    | Never writes: no grant, and the trigger function is not executable |
 
-What a Player learns is that a part changed and when, also by something they cannot read: an unassigned character, a thing of the
-storeroom, the health of somebody who does not share it. A fight speaks only while it runs and only by its characters, so a draft, and
-a creature that joins or leaves, hidden or not, say nothing. There is no person in the rows: account deletion and export have
-nothing to do there.
+What a Player learns is that a part changed, when, and how many operations have touched it since the last cleanup, also by something they
+cannot read: an unassigned character, a thing of the storeroom, the health of somebody who does not share it. A fight
+speaks only while it runs and only by its characters, so a draft, and a creature that joins or leaves, hidden or not, say nothing. An
+unassigned character that the DM hides in a fight and takes out of it does say 'fights', without saying who. There is no
+person in the rows: account deletion and export have nothing to do there.

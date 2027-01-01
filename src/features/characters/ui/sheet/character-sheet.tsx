@@ -56,6 +56,7 @@ import { RestRequestDialog, type RecoveryView } from '@/features/rest'
 import { NoteSlot } from '@/shared/ui/note-slot'
 import { RefreshControl } from '@/shared/ui/refresh-control'
 import { newRequestId } from '@/shared/lib/request-id'
+import { useCheckedAt } from '@/shared/lib/use-checked-at'
 import { charactersQuery, playLockQuery, sheetQuery, useSheetAction } from '../../api'
 import { syncChanges, syncProgression } from '../../domain/progression'
 import { LeaveDialog } from '../leave-guard'
@@ -150,6 +151,7 @@ export function CharacterSheetPage() {
   const userId = state.user!.id
   const client = useQueryClient()
   const query = useQuery(sheetQuery(userId, campaign.id, characterId))
+  const checkedAt = useCheckedAt(campaign.id, query.dataUpdatedAt, query.isError)
   const lock = useQuery({
     ...playLockQuery(userId, campaign.id, characterId),
     enabled: Boolean(query.data?.sheet.build),
@@ -274,6 +276,7 @@ export function CharacterSheetPage() {
         },
         fetching: query.isFetching,
         updatedAt: query.dataUpdatedAt,
+        checkedAt,
       }}
     />
   )
@@ -319,7 +322,7 @@ function SheetPanel({
   characterPath: string
   /** RYT-161: the page's own queries, for the line that says a refresh failed. */
   loaded: LoadedQuery[]
-  refresh: { run: () => void; fetching: boolean; updatedAt: number }
+  refresh: { run: () => void; fetching: boolean; updatedAt: number; checkedAt: number }
 }) {
   const { t } = useTranslation()
   const { state } = useAuth()
@@ -401,6 +404,8 @@ function SheetPanel({
   useEffect(() => {
     live.current = { vitals, shown: optimistic ?? vitals }
   })
+  // A blow may be read while one's own write is on its way: what came then is looked at when the write ends.
+  const [writesEnded, setWritesEnded] = useState(0)
   // Server play state caught up with the last write: drop the local copy.
   useEffect(() => {
     if (!optimistic || inFlight.current || queued.current) return
@@ -408,7 +413,7 @@ function SheetPanel({
       latestRevision.current = null
       setOptimistic(null)
     }
-  }, [vitals.revision, optimistic])
+  }, [vitals.revision, optimistic, writesEnded])
   const shownVitals = optimistic ?? vitals
   const restOpener = useRef<HTMLElement | null>(null)
   const pencil = useRef<HTMLButtonElement>(null)
@@ -782,6 +787,7 @@ function SheetPanel({
       .finally(() => {
         inFlight.current = false
         pump()
+        setWritesEnded((ended) => ended + 1)
       })
   }
   // A cast waits for a slot or pip tap that is still on its way (it needs that write's revision),
@@ -1189,7 +1195,7 @@ function SheetPanel({
             <RefreshControl
               onRefresh={refresh.run}
               fetching={refresh.fetching}
-              updatedAt={refresh.updatedAt}
+              updatedAt={refresh.checkedAt}
             />
             <NoteSlot place="head" />
             {canEdit && !editing && (

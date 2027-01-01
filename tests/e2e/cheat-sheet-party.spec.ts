@@ -430,7 +430,10 @@ test('the party is read with its leaf in sight, and not before nor after', async
   await tab(page, 'Pruebas').click()
   await expect(says(page)).toHaveText('CD 15: Sael')
   expect(reads).toEqual({ overview: 1, sheets: 1 })
-  await page.clock.runFor(61_000)
+  // RYT-300: with nothing changed, once in five minutes.
+  await page.clock.runFor(240_000)
+  expect(reads).toEqual({ overview: 1, sheets: 1 })
+  await page.clock.runFor(70_000)
   await expect.poll(() => reads).toEqual({ overview: 2, sheets: 2 })
   await tab(page, 'Camino').click()
   await expect(tab(page, 'Camino')).toHaveAttribute('aria-selected', 'true')

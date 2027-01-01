@@ -1358,3 +1358,23 @@ grants of `get_tabletop`, `change_tabletop_fog` and `set_tabletop_live` stay as 
 - `setting` of a scene (RYT-284, `20270310120000_map_setting.sql`) gives Players and the table the kind and theme of a
   generated map, for its doors. Only the generator's own words go out; the seed, the secrets switch, the rooms and
   anything else in the recipe stay with the DM.
+
+## What changed in a campaign (RYT-300)
+
+ADR 088, migration `20270311130000_campaign_changes.sql`. `public.campaign_changes` holds the campaign, one of eight parts ('people',
+'sheets', 'vitals', 'purses', 'things', 'items', 'proposals', 'fights') and the moment. Never which row, who or what. Triggers
+write it, one row for each part and operation, and the nightly run deletes those of more than a day.
+`get_campaign_stamps(target_campaign)` answers with a stamp and an age for each part.
+
+| Who                                                        | May                                                                |
+| ---------------------------------------------------------- | ------------------------------------------------------------------ |
+| Anon                                                       | No execution; no rows                                              |
+| OAuth token (MCP)                                          | `Forbidden`; the restrictive policy hides the rows                 |
+| Outsider, removed member, member or DM of another campaign | `Forbidden`; no rows                                               |
+| Active member, Player or DM                                | The stamps of their campaign, and its rows of the last minute      |
+| Anybody                                                    | Never writes: no grant, and the trigger function is not executable |
+
+What a Player learns is that a part changed and when, also by something they cannot read: an unassigned character, a thing of the
+storeroom, the health of somebody who does not share it. A fight speaks only while it runs and only by its characters, so a draft, and
+a creature that joins or leaves, hidden or not, say nothing. There is no person in the rows: account deletion and export have
+nothing to do there.

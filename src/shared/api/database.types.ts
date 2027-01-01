@@ -25,6 +25,7 @@ import type { NextSessionFunctions } from './next-session-functions'
 import type { PushFunctions } from './push-functions'
 import type { ShowFunctions } from './show-functions'
 import type { CheatFunctions } from './cheat-functions'
+import type { ChangeFunctions } from './change-functions'
 import type { StashFunctions } from './stash-functions'
 import type { FailureFunctions } from './failure-functions'
 import type {
@@ -215,6 +216,7 @@ type PublicDatabase = Omit<GeneratedDatabase, 'public'> & {
       ShowFunctions &
       CheatFunctions &
       StashFunctions &
+      ChangeFunctions &
       FailureFunctions &
       CampaignSettingsFunctions & {
         list_my_invitations: Omit<Functions['list_my_invitations'], 'Returns'> & {

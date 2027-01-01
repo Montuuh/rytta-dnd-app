@@ -29,6 +29,7 @@ import {
 } from './data/repository'
 import { isFinalKitError, type KitClaimChoice } from './domain/kit-review'
 import type { Character, CharacterAction, Resources } from './domain/character'
+import { quietInterval } from '@/shared/lib/live-poll'
 import { newRequestId } from '@/shared/lib/request-id'
 import { inventoryQuery, startingKitStatusQuery } from '@/features/inventory'
 import type { SheetAction } from './domain/sheet'
@@ -40,7 +41,7 @@ export const charactersQuery = (userId: string, campaignId: string, filterUserId
   queryOptions({
     queryKey: ['private', userId, 'campaign', campaignId, 'characters', filterUserId ?? 'all'],
     queryFn: ({ signal }) => listCharacters(campaignId, signal, filterUserId),
-    refetchInterval: 20_000,
+    refetchInterval: quietInterval(campaignId, 20_000),
   })
 /** RYT-044: whole rosters (active and in reserve) for the character manager. */
 export const characterRosterQuery = (userId: string, campaignId: string, filterUserId?: string) =>
@@ -55,7 +56,7 @@ export const characterRosterQuery = (userId: string, campaignId: string, filterU
       filterUserId ?? 'all',
     ],
     queryFn: ({ signal }) => listRoster(campaignId, signal, filterUserId),
-    refetchInterval: 20_000,
+    refetchInterval: quietInterval(campaignId, 20_000),
   })
 
 /** RYT-096: the DM's free characters an active Player may claim. 'forbidden' (a DM, a former
@@ -302,7 +303,7 @@ export const partyOverviewQuery = (userId: string, campaignId: string) =>
   queryOptions({
     queryKey: ['private', userId, 'campaign', campaignId, 'characters', 'party-overview'],
     queryFn: ({ signal }) => getPartyOverview(campaignId, signal),
-    refetchInterval: 10_000,
+    refetchInterval: quietInterval(campaignId, 10_000),
     refetchIntervalInBackground: false,
   })
 
@@ -310,21 +311,21 @@ export const assignmentsQuery = (userId: string, campaignId: string) =>
   queryOptions({
     queryKey: ['private', userId, 'campaign', campaignId, 'assignments'],
     queryFn: ({ signal }) => listAssignments(campaignId, signal),
-    refetchInterval: 20000,
+    refetchInterval: quietInterval(campaignId, 20_000),
   })
 
 export const sheetQuery = (userId: string, campaignId: string, characterId: string) =>
   queryOptions({
     queryKey: ['private', userId, 'campaign', campaignId, 'characters', 'sheet', characterId],
     queryFn: ({ signal }) => getSheet(campaignId, characterId, signal),
-    refetchInterval: 20_000,
+    refetchInterval: quietInterval(campaignId, 20_000),
   })
 /** RYT-070: refreshed often so the sheet unlocks soon after the DM ends an encounter. */
 export const playLockQuery = (userId: string, campaignId: string, characterId: string) =>
   queryOptions({
     queryKey: ['private', userId, 'campaign', campaignId, 'characters', 'lock', characterId],
     queryFn: ({ signal }) => getPlayLock(campaignId, characterId, signal),
-    refetchInterval: 10_000,
+    refetchInterval: quietInterval(campaignId, 10_000),
   })
 export const historyQuery = (userId: string, campaignId: string, characterId: string) =>
   infiniteQueryOptions({
@@ -338,7 +339,7 @@ export const sheetSummariesQuery = (userId: string, campaignId: string) =>
   queryOptions({
     queryKey: ['private', userId, 'campaign', campaignId, 'characters', 'sheet-summaries'],
     queryFn: ({ signal }) => listSheetSummaries(campaignId, signal),
-    refetchInterval: 20_000,
+    refetchInterval: quietInterval(campaignId, 20_000),
   })
 export function useSheetAction(campaignId: string) {
   const { state, controller } = useAuth()

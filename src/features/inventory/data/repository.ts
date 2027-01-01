@@ -87,11 +87,18 @@ async function withValues(
   return (rows as { id: string }[]).map((row) => ({ ...row, value_gp: values[row.id] ?? null }))
 }
 
-export async function loadInventory(campaignId: string, characterId: string, signal: AbortSignal) {
+/** `catalogue`: the campaign's things (`loadCatalogue`), those at hand or read now. */
+export async function loadInventory(
+  campaignId: string,
+  characterId: string,
+  signal: AbortSignal,
+  catalogue: (now?: boolean) => ReturnType<typeof loadCatalogue>,
+) {
   const db = await client()
   const campaign = z.uuid().parse(campaignId)
   const character = z.uuid().parse(characterId)
-  const [stacks, definitions, events, holder, resources] = await Promise.all([
+  const [atHand, stacks, events, holder, resources] = await Promise.all([
+    catalogue(),
     db
       .from('inventory_items')
       .select(stackColumns)
@@ -99,12 +106,6 @@ export async function loadInventory(campaignId: string, characterId: string, sig
       .eq('character_id', character)
       .gt('quantity', 0)
       .order('created_at')
-      .abortSignal(signal),
-    db
-      .from('item_definitions')
-      .select(definitionColumns)
-      .eq('campaign_id', campaign)
-      .order('name')
       .abortSignal(signal),
     db
       .from('inventory_events')
@@ -132,14 +133,17 @@ export async function loadInventory(campaignId: string, characterId: string, sig
       .abortSignal(signal)
       .maybeSingle(),
   ])
-  for (const r of [stacks, definitions, events, holder]) if (r.error) throw r.error
+  for (const r of [stacks, events, holder]) if (r.error) throw r.error
   if (!holder.data) return null
   const h = holderSchema.parse(holder.data)
+  const carried = stackSchema.array().parse(stacks.data)
+  const known = new Set(atHand.map(({ id }) => id))
   return {
-    stacks: stackSchema.array().parse(stacks.data),
-    definitions: definitionSchema
-      .array()
-      .parse(await withValues(db, campaign, definitions.data ?? [], signal)),
+    stacks: carried,
+    // Given the moment it was made: those at hand are from before.
+    definitions: carried.every((stack) => known.has(stack.definition_id))
+      ? atHand
+      : await catalogue(true),
     events: eventSchema.array().parse(events.data),
     gold: gold(resources.data),
     holder: {

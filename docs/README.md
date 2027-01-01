@@ -244,3 +244,6 @@ and [RYT-005 verification](evidence/RYT-005/validation.md).
 100.  [ADR 087: a screen asks for all its files at once](decisions/087-a-screen-asks-for-all-its-files-at-once.md):
       screens in files of their own, the files of a route asked for together, libraries that a release leaves in
       the cache, and a limit of weight in the check (RYT-288).
+101.  [ADR 088: a campaign says what changed](decisions/088-a-campaign-says-what-changed.md): one signal for the
+      sheets, the satchels, the party and the storeroom, a stamp for each part, and readings that ask by themselves only
+      every five minutes (RYT-300).

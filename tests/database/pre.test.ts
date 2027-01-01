@@ -87,7 +87,8 @@ describe('public to pre bulk refresh', () => {
     // RYT-265 adds stash_signals and private.stashes, stash_lots and stash_moves.
     // RYT-266 adds show_signals and private.table_shows and table_show_people.
     // RYT-276 adds private.failure_settings, failures and failure_reports.
-    expect(report.rows[0]!.result.tables).toHaveLength(148)
+    // RYT-300 adds campaign_changes.
+    expect(report.rows[0]!.result.tables).toHaveLength(149)
     expect((await db.query("select to_regnamespace('pre') ns")).rows).toEqual([{ ns: null }])
     await db.exec('commit')
   })

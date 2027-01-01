@@ -57,26 +57,34 @@ import { toItemImage } from './ui/item-image'
 import type { ImportItem } from './domain/catalogue'
 import type { InventoryAction } from './domain/item'
 import { knownAfter, lootFailure } from './domain/loot-lines'
+import { campaignFollowed, followedPollMs, quietInterval } from '@/shared/lib/live-poll'
 import { newRequestId } from '@/shared/lib/request-id'
 
 export const inventoryQuery = (userId: string, campaignId: string, characterId: string) =>
   queryOptions({
     queryKey: ['private', userId, 'campaign', campaignId, 'inventory', characterId],
-    queryFn: ({ signal }) => loadInventory(campaignId, characterId, signal),
-    refetchInterval: 20_000,
+    queryFn: ({ signal, client }) =>
+      loadInventory(campaignId, characterId, signal, (now) =>
+        client.fetchQuery({
+          ...catalogueQuery(userId, campaignId),
+          // The campaign's things are by far the most of it, and seldom what changed.
+          staleTime: campaignFollowed(campaignId) && !now ? followedPollMs / 2 : 0,
+        }),
+      ),
+    refetchInterval: quietInterval(campaignId, 20_000),
   })
 export const rosterQuery = (userId: string, campaignId: string) =>
   queryOptions({
     queryKey: ['private', userId, 'campaign', campaignId, 'inventory', 'roster'],
     queryFn: ({ signal }) => listRoster(campaignId, signal),
-    refetchInterval: 20_000,
+    refetchInterval: quietInterval(campaignId, 20_000),
   })
 /** RYT-265: everyone the DM can give things to, who has not come included. */
 export const lootPeopleQuery = (userId: string, campaignId: string) =>
   queryOptions({
     queryKey: ['private', userId, 'campaign', campaignId, 'inventory', 'loot-people'],
     queryFn: ({ signal }) => listLootPeople(campaignId, signal),
-    refetchInterval: 20_000,
+    refetchInterval: quietInterval(campaignId, 20_000),
   })
 export const campaignPortraitsQuery = (userId: string, campaignId: string) =>
   queryOptions({
@@ -175,7 +183,7 @@ export const catalogueQuery = (userId: string, campaignId: string) =>
   queryOptions({
     queryKey: ['private', userId, 'campaign', campaignId, 'catalogue'],
     queryFn: ({ signal }) => loadCatalogue(campaignId, signal),
-    refetchInterval: 20_000,
+    refetchInterval: quietInterval(campaignId, 20_000),
   })
 export const definitionImpactQuery = (userId: string, campaignId: string, definitionId: string) =>
   queryOptions({
@@ -254,7 +262,7 @@ export const proposalsQuery = (userId: string, campaignId: string, characterId: 
   queryOptions({
     queryKey: ['private', userId, 'campaign', campaignId, 'proposals', characterId ?? 'all'],
     queryFn: ({ signal }) => listItemProposals(campaignId, characterId, signal),
-    refetchInterval: 20_000,
+    refetchInterval: quietInterval(campaignId, 20_000),
   })
 
 /** Every catalogue write refreshes the whole campaign scope: satchels, shops and the storeroom. */

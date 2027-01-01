@@ -27,3 +27,17 @@ export function trackLiveChannel(key: string) {
   }
   return { set, release: () => set(false) }
 }
+
+/** What a followed campaign's readings still ask for by themselves, in case a change was never told. */
+export const followedPollMs = 5 * 60_000
+const followed = new Set<string>()
+/** RYT-300: somebody is listening to what changes in this campaign, and asks for it to be read again. */
+export function followCampaign(campaignId: string, on: boolean) {
+  if (on) followed.add(campaignId)
+  else followed.delete(campaignId)
+}
+export const campaignFollowed = (campaignId: string) => followed.has(campaignId)
+
+/** The interval of a reading that `campaign_changes` covers: its own only while nobody follows them. */
+export const quietInterval = (campaignId: string, ownMs: number) => () =>
+  campaignFollowed(campaignId) ? followedPollMs : ownMs

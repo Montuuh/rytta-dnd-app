@@ -1,6 +1,7 @@
 import { queryOptions } from '@tanstack/react-query'
 import { z } from 'zod'
 import { config } from '@/shared/lib/config'
+import { quietInterval } from '@/shared/lib/live-poll'
 import { readSheets } from '../domain/passives'
 
 /** What the ruler needs of each sheet, a few hundred bytes: a party's sheets are hundreds of KB. */
@@ -35,7 +36,7 @@ export const partySheetsQuery = (userId: string, campaignId: string) =>
   queryOptions({
     queryKey: ['private', userId, 'campaign', campaignId, 'characters', 'party-passives'],
     queryFn: ({ signal }) => loadPartySheets(campaignId, signal),
-    refetchInterval: 60_000,
+    refetchInterval: quietInterval(campaignId, 60_000),
     refetchIntervalInBackground: false,
     staleTime: 20_000,
     retry: 1,

@@ -8515,6 +8515,31 @@
         "npm run test:e2e with the lost files in WebKit, by interception and with a server that cuts the connection"
       ],
       "evidence": ["docs/evidence/RYT-289/validation.md"]
+    },
+    {
+      "id": "RYT-300",
+      "title": "An open sheet stops asking for everything every twenty seconds, and what the DM gives is there at once",
+      "priority": "P1",
+      "owner": "backend",
+      "status": "review",
+      "dependsOn": ["RYT-114"],
+      "sources": [
+        "Production's own numbers, 1 January 2027: one sheet left open made 306 of the 384 requests of that hour."
+      ],
+      "scope": "The sheet, the satchel, the party, the storeroom and the lists of characters have no live signal. Each open one reads all it shows again every 10 or 20 seconds: some 30 requests a minute from a phone nobody touches, with the whole list of the campaign's things (up to 216 kB) in each round, and up to 20 seconds to see what the DM has just given. The database says which part of a campaign changed, without what nor who, and each screen reads again only the parts it shows. Non-goals: the shops, whose readings depend on orders and prices, and the screens that already have a signal (fight, map, stash, quests, chronicles, trades, rest).",
+      "acceptance": [
+        "A sheet, a satchel or a party open and untouched for five minutes read what they show at most once.",
+        "What the DM changes is on the open screen of a Player in a second or two with the live channel, and in ten without it.",
+        "A change of gold, health or a thing carried does not read the campaign's list of things again.",
+        "When the signal cannot be had, each screen asks as often as before.",
+        "The signal says the campaign, the part and the moment, only to the active members of that campaign; nobody writes it by hand, and an AI connection does not read it."
+      ],
+      "validation": [
+        "npm run check, with the denial tests of tests/database/campaign-changes.test.ts",
+        "npm run test:e2e, with the request budget of tests/e2e/network-budget.spec.ts",
+        "An independent security review before the migration reaches production"
+      ],
+      "evidence": ["docs/evidence/RYT-300/validation.md"]
     }
   ]
 }

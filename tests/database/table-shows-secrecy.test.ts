@@ -22,7 +22,7 @@ beforeAll(async () => {
 afterAll(() => db.db.close())
 
 /** Moments of the answer itself, which move alone. */
-const clocks = new Set(['now', 'generated_at', 'exported_at', 'server_time'])
+const clocks = new Set(['now', 'generated_at', 'exported_at', 'server_time', 'age'])
 const still = (value: unknown): unknown => {
   if (Array.isArray(value)) return value.map(still)
   if (value === null || typeof value !== 'object' || value instanceof Date) return value

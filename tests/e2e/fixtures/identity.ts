@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test'
+import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { entries as tarotEntries } from '../../../scripts/packs/tarot-master/entries.mjs'
 import { itemPackRpc } from './item-packs.ts'
@@ -1470,6 +1471,21 @@ export async function identityFixture(
     // RYT-191 default: no AI assistant enabled. tests/e2e/ai-import.spec.ts overrides this route.
     if (method === 'ai_my_status')
       return respond({ assistants: [], campaign_spent_usd: 0, campaign_cap_usd: 0 })
+    // RYT-300: another stamp after any change of what this server keeps. Long ago: nothing was missed.
+    if (method === 'get_campaign_stamps') {
+      const stamp = (value: unknown) => ({
+        stamp: createHash('sha1').update(JSON.stringify(value)).digest('hex'),
+        age: 3600,
+      })
+      return respond({
+        people: stamp([characters.map((c) => ({ ...c, character_resources: null })), members]),
+        sheets: stamp([[...sheets], portraitPath]),
+        vitals: stamp([...vitals]),
+        purses: stamp(characters.map((c) => c.character_resources)),
+        things: stamp([inventory.stacks, inventory.events]),
+        items: stamp(inventory.definitions),
+      })
+    }
     // RYT-034 default: no trade activity. tests/e2e/fixtures/trades.ts overrides this route.
     if (method === 'get_trade_state')
       return respond({

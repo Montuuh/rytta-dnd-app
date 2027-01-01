@@ -1,5 +1,6 @@
+import { randomUUID } from 'node:crypto'
 import { test, expect, type Page } from '@playwright/test'
-import { campaignId, identityFixture } from './fixtures/identity.ts'
+import { campaignId, characterId, identityFixture } from './fixtures/identity.ts'
 import { realtimeFixture } from './fixtures/realtime.ts'
 import { searchTable } from './fixtures/table-search.ts'
 
@@ -190,6 +191,185 @@ test('RYT-114 a DM tab idle for five minutes reads members once a minute', async
   expect(counts.dmShows ?? 0).toBeGreaterThanOrEqual(1)
   expect(counts.dmShows ?? 0).toBeLessThanOrEqual(6)
   expect(counts.shows ?? 0).toBeLessThanOrEqual(6)
+})
+
+/** RYT-300: what the screens that stay open show, and who tells them that it changed. */
+const shown =
+  /^(characters|character_sheets|character_vitals|character_resources|inventory_items|inventory_events|item_definitions|rpc\/(get_item_values|list_item_proposals|get_party_overview|get_character_play_lock))$/
+const sum = (counts: Record<string, number>) => Object.values(counts).reduce((a, b) => a + b, 0)
+const openScreens = {
+  'the satchel': { url: inventoryUrl, here: /Poción de curación, cantidad 3/ },
+  'the party': { url: `./campaign/${campaignId}/party`, here: null },
+  'the sheet': { url: `./campaign/${campaignId}/party/${characterId}`, here: null },
+}
+for (const [name, { url, here }] of Object.entries(openScreens))
+  test(`RYT-300 ${name}, open and untouched for five minutes, hardly asks`, async ({
+    page,
+  }, info) => {
+    test.setTimeout(120_000)
+    const realtime = await realtimeFixture(page)
+    await prepare(page)
+    const requests = counter(page)
+    let bytes = 0
+    page.on('response', async (response) => {
+      if (response.url().startsWith(origin))
+        bytes += (await response.body().catch(() => Buffer.alloc(0))).length
+    })
+    await page.goto(url)
+    await expect(
+      here ? page.getByRole('button', { name: here }) : page.getByText('Arin').first(),
+    ).toBeVisible()
+    await page.waitForTimeout(800)
+    const loaded = requests.raw()
+    bytes = 0
+    await idle(page, minutes * 60_000)
+    const asked = Object.fromEntries(
+      Object.entries(requests.raw())
+        .map(([call, count]) => [call, count - (loaded[call] ?? 0)] as const)
+        .filter(([, count]) => count > 0),
+    )
+    const readings = Object.fromEntries(Object.entries(asked).filter(([call]) => shown.test(call)))
+    await info.attach('idle', { body: JSON.stringify({ asked, bytes }, null, 2) })
+    console.log(
+      `${name}, idle 5 min: ${sum(asked)} requests, ${bytes} bytes`,
+      JSON.stringify(asked),
+    )
+    expect(joined(realtime.joins, 'changes')).toBe(true)
+    expect(asked['rpc/get_campaign_stamps'] ?? 0).toBeLessThanOrEqual(6)
+    // Once more in all that time, in case a change was never told: three readings ask for the characters.
+    for (const [call, count] of Object.entries(readings))
+      expect(count, call).toBeLessThanOrEqual(call === 'characters' ? 3 : 2)
+  })
+
+const reads = (requests: ReturnType<typeof counter>, call: string) => requests.raw()[call] ?? 0
+/** The satchel of a Player, open, with what its server keeps and every request it gets. */
+async function openSatchel(page: Page) {
+  const fixture = await identityFixture(page, { player: true, sheet: 'complete', inventory: true })
+  const requests = counter(page)
+  await page.goto(inventoryUrl)
+  await expect(page.getByRole('button', { name: /Poción de curación, cantidad 3/ })).toBeVisible()
+  const potion = fixture.inventory.stacks.find((stack) => stack.quantity === 3)!
+  return { inventory: fixture.inventory, requests, potion }
+}
+const change = { campaign_id: campaignId, part: 'things' }
+
+test('RYT-300 what the DM gives is at once in the open satchel, without the rest of the campaign', async ({
+  page,
+}) => {
+  const realtime = await realtimeFixture(page)
+  const { inventory, requests, potion } = await openSatchel(page)
+  await expect.poll(() => joined(realtime.joins, 'changes')).toBe(true)
+  await expect.poll(() => reads(requests, 'rpc/get_campaign_stamps')).toBeGreaterThanOrEqual(2)
+  await page.waitForTimeout(400)
+  const before = requests.raw()
+  potion.quantity = 5
+  // One operation says each part it touched: they are gathered.
+  for (let said = 0; said < 3; said++) realtime.push('campaign_changes', change, 'INSERT')
+  await expect(page.getByRole('button', { name: /Poción de curación, cantidad 5/ })).toBeVisible({
+    timeout: 3_000,
+  })
+  await page.waitForTimeout(400)
+  const asked = (call: string) => reads(requests, call) - (before[call] ?? 0)
+  expect(asked('rpc/get_campaign_stamps')).toBe(1)
+  expect(asked('inventory_items')).toBe(1)
+  expect(asked('item_definitions')).toBe(0)
+  expect(asked('character_vitals')).toBe(0)
+
+  // Made and given in one go: this one is not among the things at hand.
+  const lamp = { ...inventory.definitions[0]!, id: randomUUID(), name: 'Farol de la sal' }
+  inventory.definitions.push(lamp)
+  inventory.stacks.push({ ...potion, id: randomUUID(), definition_id: lamp.id, quantity: 1 })
+  realtime.push('campaign_changes', change, 'INSERT')
+  await expect(page.getByRole('button', { name: /Farol de la sal/ }).first()).toBeVisible({
+    timeout: 3_000,
+  })
+  expect(asked('item_definitions')).toBe(1)
+})
+
+test('RYT-300 without the live channel a change is there in ten seconds', async ({ page }) => {
+  await realtimeFixture(page, { up: false })
+  await page.clock.install()
+  const { requests, potion } = await openSatchel(page)
+  await idle(page, 30_000)
+  const quiet = requests.raw()
+  potion.quantity = 2
+  await idle(page, 15_000)
+  await expect(page.getByRole('button', { name: /Poción de curación, cantidad 2/ })).toBeVisible()
+  expect(reads(requests, 'inventory_items') - (quiet['inventory_items'] ?? 0)).toBe(1)
+  expect(quiet['inventory_items'] ?? 0).toBeLessThanOrEqual(1)
+})
+
+test('RYT-300 when nobody can say what changed, the screens ask as often as before', async ({
+  page,
+}) => {
+  await realtimeFixture(page)
+  await page.clock.install()
+  let down = true
+  const { requests, potion } = await openSatchel(page)
+  await page.route(/\/rpc\/get_campaign_stamps$/, (route) =>
+    down ? route.fulfill({ status: 404, json: { message: 'not found' } }) : route.fallback(),
+  )
+  await idle(page, 70_000)
+  const before = requests.raw()
+  potion.quantity = 2
+  await idle(page, 60_000)
+  await expect(page.getByRole('button', { name: /Poción de curación, cantidad 2/ })).toBeVisible()
+  expect(
+    reads(requests, 'inventory_items') - (before['inventory_items'] ?? 0),
+  ).toBeGreaterThanOrEqual(3)
+
+  // Back again: after its next answer they are quiet.
+  down = false
+  await idle(page, 90_000)
+  const back = requests.raw()
+  await idle(page, 120_000)
+  expect(reads(requests, 'inventory_items') - (back['inventory_items'] ?? 0)).toBeLessThanOrEqual(1)
+})
+
+test('RYT-300 what changed while the screen was opening is read once more', async ({ page }) => {
+  await realtimeFixture(page)
+  await identityFixture(page, { player: true, sheet: 'complete', inventory: true })
+  const potion = page.getByRole('button', { name: /Poción de curación, cantidad 3/ })
+  let age = 0
+  await page.route(/\/rpc\/get_campaign_stamps$/, async (route) => {
+    // The satchel is on screen before anybody says what changed.
+    await expect(potion).toBeVisible()
+    await route.fulfill({ json: { things: { stamp: '4@1', age } } })
+  })
+  const requests = counter(page)
+  for (const [changed, readings] of [
+    [2, 2],
+    [900, 1],
+  ] as const) {
+    age = changed
+    const before = reads(requests, 'inventory_items')
+    await page.goto('about:blank')
+    await page.goto(inventoryUrl)
+    await expect(potion).toBeVisible()
+    await page.waitForTimeout(1_200)
+    expect(reads(requests, 'inventory_items') - before, `${changed} s ago`).toBe(readings)
+  }
+})
+
+test('RYT-300 who is no longer the DM does not keep what they read as one', async ({ page }) => {
+  await realtimeFixture(page)
+  await prepare(page, true)
+  const list = /\/rpc\/list_my_campaigns_with_modules$/
+  const first = page.waitForResponse(list)
+  const requests = counter(page)
+  await page.goto(`./campaign/${campaignId}/party`)
+  const campaigns = (await (await first).json()) as { id: string; role: string }[]
+  await expect(page.getByText('Arin').first()).toBeVisible()
+  await idle(page, 30_000)
+  const before = requests.raw()
+  await page.route(list, (route) =>
+    route.fulfill({
+      json: campaigns.map((c) => (c.id === campaignId ? { ...c, role: 'player' } : c)),
+    }),
+  )
+  await idle(page, 45_000)
+  for (const call of ['characters', 'rpc/get_party_overview'])
+    expect(reads(requests, call) - (before[call] ?? 0), call).toBeGreaterThanOrEqual(1)
 })
 
 test('RYT-254 the hub reads the news counts of every campaign once', async ({ page }) => {

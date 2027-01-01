@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { stackSchema, type TrainingKey } from '@/features/inventory'
 import { config } from '@/shared/lib/config'
 import { characterSchema, resourceSchema, type CharacterAction } from '../domain/character'
 import { partyMemberSchema } from '../domain/party'
@@ -242,7 +243,7 @@ export async function changeCharacter(
 }
 
 const sheetColumns =
-  'character_id, campaign_id, status, level, max_hp, armor_class, build, revision, portrait_path'
+  'character_id, campaign_id, status, level, max_hp, armor_class, build, revision, portrait_path, equipment_hp'
 const vitalsColumns =
   'character_id, current_hp, temp_hp, hit_dice_spent, death_successes, death_failures, heroic_inspiration, conditions, slots_used, tracker_uses, concentration, revision'
 export async function getSheet(campaignId: string, characterId: string, signal: AbortSignal) {
@@ -322,6 +323,95 @@ export async function listSheetSummaries(campaignId: string, signal: AbortSignal
       current_hp: hp.get(row.character_id)?.current_hp ?? 0,
       temp_hp: hp.get(row.character_id)?.temp_hp ?? 0,
     }))
+}
+const partyPersonSchema = z.object({
+  id: z.uuid(),
+  name: z.string(),
+  is_active: z.boolean(),
+})
+/** RYT-292: what every character of the table wears, for the DM. Two characters of one Player are two lines. */
+export async function listPartyEquipment(campaignId: string, signal: AbortSignal) {
+  const db = await client()
+  const campaign = z.uuid().parse(campaignId)
+  // The server answers a thousand rows at most: a long campaign carries more things than that.
+  const page = 1000
+  const everything = async () => {
+    const rows: unknown[] = []
+    for (;;) {
+      const { data, error } = await db
+        .from('inventory_items')
+        .select(
+          'id, campaign_id, character_id, definition_id, quantity, equipped_slot, source, notes, custom_name, image_path, attunement, revision',
+        )
+        .eq('campaign_id', campaign)
+        .gt('quantity', 0)
+        .order('created_at')
+        .order('id')
+        .range(rows.length, rows.length + page - 1)
+        .abortSignal(signal)
+      if (error) throw error
+      rows.push(...data)
+      if (data.length < page) return stackSchema.array().parse(rows)
+    }
+  }
+  const [people, sheets, stacks] = await Promise.all([
+    db
+      .from('characters')
+      .select('id, name, is_active')
+      .eq('campaign_id', campaign)
+      .is('archived_at', null)
+      .order('name')
+      .abortSignal(signal),
+    db
+      .from('character_sheets')
+      .select(sheetColumns)
+      .eq('campaign_id', campaign)
+      .abortSignal(signal),
+    everything(),
+  ])
+  for (const result of [people, sheets]) if (result.error) throw result.error
+  // A sheet that cannot be read leaves out its character, not the whole table.
+  const rows = new Map(
+    (sheets.data ?? []).flatMap((row) => {
+      const read = sheetRowSchema.safeParse(row)
+      return read.success ? [[read.data.character_id, read.data] as const] : []
+    }),
+  )
+  return partyPersonSchema
+    .array()
+    .parse(people.data)
+    .filter((person) => person.is_active)
+    .map((person) => {
+      const sheet = rows.get(person.id)
+      return {
+        id: person.id,
+        name: person.name,
+        portraitPath: sheet?.portrait_path ?? null,
+        // Null until the sheet is begun: there is nothing to count with.
+        sheet: sheet?.build
+          ? { build: sheet.build, level: sheet.level, armorClass: sheet.armor_class }
+          : null,
+        stacks: stacks.filter((stack) => stack.character_id === person.id),
+      }
+    })
+}
+
+/** RYT-290: says that a character is trained in something, or that the class decides. */
+export async function setTraining(
+  campaignId: string,
+  characterId: string,
+  training_key: TrainingKey,
+  known: boolean | null,
+) {
+  const db = await client()
+  const result = await db.rpc('set_character_training', {
+    target_campaign: z.uuid().parse(campaignId),
+    target_character: z.uuid().parse(characterId),
+    training_key,
+    known,
+  })
+  if (result.error)
+    throw new Error(/Forbidden/.test(result.error.message) ? 'forbidden' : 'unavailable')
 }
 export async function changeSheet(campaignId: string, action: SheetAction) {
   const db = await client()

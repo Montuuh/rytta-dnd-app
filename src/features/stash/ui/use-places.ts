@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { StashThing } from '../domain/things'
 import { clearPlaces, keepPlaces } from '../domain/places'
-import { holdSecondTap, pairLeft } from './use-second-tap'
+import { holdSecondTap, pairLeft } from '@/shared/ui/use-second-tap'
 
 const keptMs = 5_000
 

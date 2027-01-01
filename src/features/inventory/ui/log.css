@@ -31,3 +31,28 @@
   align-items: center;
   min-height: 24px;
 }
+.ledger {
+  display: grid;
+  gap: 22px;
+}
+.ledger-day {
+  margin: 0 0 8px;
+  font-family: var(--font-title);
+  font-size: var(--fs-h3);
+  font-weight: 600;
+}
+.ledger-day::first-letter {
+  text-transform: uppercase;
+}
+.log-count {
+  align-self: center;
+}
+.log-count + .undo-button {
+  margin-inline-start: 0;
+}
+.log-more {
+  justify-self: center;
+}
+.ledger-entry[tabindex]:focus {
+  outline: none;
+}

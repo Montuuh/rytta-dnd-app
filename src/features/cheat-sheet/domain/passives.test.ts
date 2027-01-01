@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import type { PartyMember } from '@/features/characters'
+import type { PartyMember, Worn } from '@/features/characters'
+import type { ItemDefinition, ItemStack } from '@/features/inventory'
 import { companions, readSheets } from './passives'
 
 const id = (n: number) => `40000000-0000-4000-8000-00000000000${n}`
@@ -32,6 +33,23 @@ describe('the passive values of the party', () => {
     expect(readSheets([row(1)]).get(id(1))?.numbers).toEqual({
       passive: { perception: 16, insight: 13, investigation: 17 },
       spellDc: 14,
+    })
+  })
+  it('count what is worn, as the sheet does', () => {
+    const entry = (properties: object) => ({
+      stack: {} as ItemStack,
+      definition: { properties } as ItemDefinition,
+    })
+    const worn = {
+      slots: new Map<string, object>([
+        ['head', entry({ effects: { abilitySet: { int: 19 } } })],
+        ['neck', { ...entry({ effects: { spellDcBonus: 2 } }), works: false }],
+      ]),
+      carried: [entry({ effects: { checkBonus: 1, spellDcBonus: 1 } })],
+    } as unknown as Worn
+    expect(readSheets([row(1)], new Map([[id(1), worn]])).get(id(1))?.numbers).toEqual({
+      passive: { perception: 17, insight: 14, investigation: 21 },
+      spellDc: 15,
     })
   })
   it('come without a spell DC for whoever casts nothing', () => {

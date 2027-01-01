@@ -7,6 +7,7 @@ export { ItemIcon } from './ui/item-icon'
 export { ItemThing } from './ui/item-thing'
 export { LyingThing } from './ui/lying-thing'
 export { ItemNote } from './ui/item-note'
+export { ItemPlate } from './ui/item-readout'
 export { EmptyPanel } from './ui/empty-panel'
 export { useItemPicture } from './ui/item-picture'
 export {
@@ -18,14 +19,43 @@ export {
 } from './domain/encumbrance'
 export {
   attacks,
+  attunedTo,
+  attunementOf,
+  bestSlot,
+  carriedMagic,
+  displacedBy,
   equippedBySlot,
+  lacksDamage,
   martialArtsDie,
+  maxAttuned,
+  needsBase,
   proficiencyBonus,
   slotsFor,
+  wornScore,
+  wornStrength,
+  wornWith,
   type Attack,
   type AttackOptions,
   type Equipped,
 } from './domain/equipment'
+// RYT-290: what worn items do, and who knows how to wear them.
+export {
+  damageTypes,
+  type AdvantageKey,
+  type DamageType,
+  type ItemEffects,
+  type ItemTrait,
+  type MovementKey,
+  type SenseKey,
+} from './domain/effects'
+export {
+  isTrained,
+  trainingFor,
+  trainingKeys,
+  weaponMasters,
+  type TrainingChoice,
+  type TrainingKey,
+} from './domain/training'
 export {
   itemCategories,
   itemPropertiesSchema,
@@ -52,6 +82,7 @@ export {
   rosterQuery,
   useBasicImport,
   useInventoryAction,
+  useWearTaken,
   useItemTemplate,
   usePendingProposalCount,
   proposalsQuery,
@@ -118,6 +149,14 @@ export {
   type StoreView,
 } from './domain/store-order'
 export { useItemText } from './ui/item-text'
+export { useEffectText } from './ui/effect-text'
+export { slotGlyphs } from './ui/item-visuals'
+export { portraitQuery } from './api'
+export { stackImage } from './domain/copy'
+export { definitionSchema, definitionToDraft, equipmentSlots, stackSchema } from './domain/item'
+export { alikeWeapon } from './domain/compose'
+export { useBaseChoice } from './ui/use-base-choice'
+export { MagicFields } from './ui/magic-fields'
 // RYT-191: the importer saves items as storeroom definitions.
 export type { DefinitionDraft } from './domain/item'
 // RYT-247: the DM takes back a starting kit from the Bitácora or the gold journal.

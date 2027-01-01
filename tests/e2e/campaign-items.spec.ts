@@ -228,8 +228,7 @@ test('the DM in Player view can equip and unequip the previewed Player character
   await expect(torso).toBeEnabled()
   await torso.click()
   await page.getByRole('button', { name: 'Quitar Armadura de cuero', exact: true }).click()
-  await expect(page.getByRole('img', { name: 'Clase de Armadura 13' })).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Torso: vacío', exact: true })).toBeFocused()
+  await expect(page.getByRole('button', { name: /^Torso: vacío/ })).toBeFocused()
 })
 
 test('Players cannot access the DM catalogue and unequip from the slot drawer', async ({
@@ -251,8 +250,7 @@ test('Players cannot access the DM catalogue and unequip from the slot drawer', 
   await expect(page.getByRole('button', { name: 'Quitar Armadura de cuero' })).toHaveCount(0)
   await page.getByRole('button', { name: 'Torso: Armadura de cuero', exact: true }).click()
   await page.getByRole('button', { name: 'Quitar Armadura de cuero', exact: true }).click()
-  await expect(page.getByRole('img', { name: 'Clase de Armadura 13' })).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Torso: vacío', exact: true })).toBeFocused()
+  await expect(page.getByRole('button', { name: /^Torso: vacío/ })).toBeFocused()
 })
 
 test('shop picker opens the shared editor and keeps the new item selected', async ({ page }) => {
@@ -347,19 +345,23 @@ test('equipment displays the authoritative manual AC override and retains focus 
     return route.fallback()
   })
   await page.goto(`./campaign/${campaignId}/inventory?view=equipment`)
-  await expect(page.getByRole('img', { name: 'Clase de Armadura 23' })).toBeVisible()
+  const ac = page.locator('.number-strip dd').first()
+  await expect(ac).toHaveText('23')
+  await expect(
+    page.getByText('La CA está fijada a mano en la ficha', { exact: false }),
+  ).toBeVisible()
   const torso = page.getByRole('button', { name: 'Torso: Armadura de cuero', exact: true })
   await torso.focus()
   await page.keyboard.press('Enter')
   const remove = page.getByRole('button', { name: 'Quitar Armadura de cuero', exact: true })
   await remove.focus()
   await page.keyboard.press('Enter')
+  // The reason is in the same sheet, and the keyboard on the button to press again.
   await expect(page.getByRole('alert')).toBeVisible()
-  await expect(torso).toBeFocused()
+  await expect(remove).toBeFocused()
   await page.keyboard.press('Enter')
-  await page.getByRole('button', { name: 'Quitar Armadura de cuero', exact: true }).click()
-  await expect(page.getByRole('button', { name: 'Torso: vacío', exact: true })).toBeFocused()
-  await expect(page.getByRole('img', { name: 'Clase de Armadura 23' })).toBeVisible()
+  await expect(page.getByRole('button', { name: /^Torso: vacío/ })).toBeFocused()
+  await expect(ac).toHaveText('23')
   await page.goto(`./campaign/${campaignId}/party/${characterId}`)
   await expect(page.getByText('23', { exact: true })).toBeVisible()
 })

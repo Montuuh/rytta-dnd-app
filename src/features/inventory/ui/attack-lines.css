@@ -1,0 +1,57 @@
+/* One attack to a ruled line: its name and bonus, the damage, and what the bonus is made of. */
+.attack-lines {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.attack-lines li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 12px;
+  align-items: baseline;
+  padding: 8px 0;
+}
+.attack-lines li + li {
+  border-top: 1px solid var(--hairline);
+}
+.attack-name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.attack-bonus {
+  white-space: nowrap;
+}
+.attack-value {
+  font-family: var(--font-title);
+  font-size: var(--fs-20);
+  font-variant-numeric: lining-nums tabular-nums;
+  font-weight: 700;
+}
+.attack-label,
+.attack-damage,
+.attack-breakdown {
+  color: var(--app-muted);
+  font-size: var(--fs-meta);
+}
+.attack-damage,
+.attack-breakdown,
+.attack-words,
+.attack-bad {
+  grid-column: 1 / -1;
+}
+.attack-second {
+  color: var(--app-muted);
+  font-size: var(--fs-meta);
+  font-weight: 500;
+}
+.attack-words {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 14px;
+  font-size: var(--fs-meta);
+}
+.attack-bad {
+  color: var(--danger);
+  font-size: var(--fs-meta);
+  font-weight: 600;
+}

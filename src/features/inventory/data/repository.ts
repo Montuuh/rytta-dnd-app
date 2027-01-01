@@ -21,6 +21,13 @@ import {
 } from '../domain/catalogue'
 import { itemPackEntriesSchema, itemPacksSchema, type ItemPack } from '../domain/pack-items'
 import { removalImpactSchema } from '../domain/pack-choice'
+import {
+  filterKinds,
+  ledgerPage,
+  pricedOrderSchema,
+  type LedgerCursor,
+  type LedgerFilter,
+} from '../domain/ledger'
 import { lootAllocationSchema, lootFailures, lootPeople } from '../domain/loot-lines'
 import { kitStatusSchema, kitUndoError, kitUndoSchema } from '../domain/starting-kit'
 import type { Json } from '@/shared/api/database.generated'
@@ -38,7 +45,7 @@ async function client() {
 const definitionColumns =
   'id, campaign_id, name, category, icon, rarity, weight_tenths, weight_lb, description, translations, slot_kind, properties, origin, basic_key, is_template, archived, created_by, revision, image_path'
 const stackColumns =
-  'id, campaign_id, character_id, definition_id, quantity, equipped_slot, source, notes, custom_name, image_path, revision'
+  'id, campaign_id, character_id, definition_id, quantity, equipped_slot, source, notes, custom_name, image_path, attunement, revision'
 const eventColumns =
   'id, character_id, item_id, actor_id, kind, quantity_delta, after_value, undo_of, undone_by, created_at, kit_id'
 
@@ -157,6 +164,51 @@ export async function loadInventory(
   }
 }
 
+/** RYT-292: one page of a character's ledger, older than `before`, of the kinds asked for. */
+export async function listLedger(
+  campaignId: string,
+  characterId: string,
+  filter: LedgerFilter,
+  before: LedgerCursor | null,
+  signal: AbortSignal,
+) {
+  const db = await client()
+  let query = db
+    .from('inventory_events')
+    .select(eventColumns)
+    .eq('campaign_id', z.uuid().parse(campaignId))
+    .eq('character_id', z.uuid().parse(characterId))
+    .order('created_at', { ascending: false })
+    .order('id', { ascending: false })
+    .limit(ledgerPage)
+  if (filter !== 'all') query = query.in('kind', filterKinds[filter])
+  // One transaction writes several rows at the same moment (a starting kit, a trade): the id parts them.
+  if (before) {
+    const at = z.iso.datetime({ offset: true }).parse(before.at)
+    const id = z.uuid().parse(before.id)
+    query = query.or(`created_at.lt."${at}",and(created_at.eq."${at}",id.lt.${id})`)
+  }
+  const { data, error } = await query.abortSignal(signal)
+  if (error) throw error
+  return eventSchema.array().parse(data)
+}
+/** The orders of a character, for the prices of its ledger. A reading that fails only leaves them out. */
+export async function listPricedOrders(
+  campaignId: string,
+  characterId: string,
+  signal: AbortSignal,
+) {
+  const db = await client()
+  const { data, error } = await db
+    .rpc('list_shop_orders', {
+      target_campaign: z.uuid().parse(campaignId),
+      target_character: z.uuid().parse(characterId),
+    })
+    .abortSignal(signal)
+  if (error) throw error
+  return pricedOrderSchema.array().parse(data)
+}
+
 /**
  * A cent amount the server refuses because its release migration is not applied yet: the money
  * checks raise 'Invalid request' or 'Invalid item N' with detail 'amount'.
@@ -169,6 +221,8 @@ const errorCode = (message: string) =>
     ['Stale revision', 'stale'],
     ['Undo conflict', 'conflict'],
     ['Slot occupied', 'occupied'],
+    ['Attunement full', 'attunementFull'],
+    ['Already attuned', 'stale'],
     ['Insufficient', 'insufficient'],
     ['Forbidden', 'forbidden'],
     ['Open orders', 'openOrders'],
@@ -229,6 +283,24 @@ export async function changeInventory(campaignId: string, action: InventoryActio
         target_item: z.uuid().parse(action.itemId),
         expected_revision: action.expectedRevision,
         target_slot: action.slot,
+        request_id,
+      })
+      break
+    case 'wear':
+      result = await db.rpc('wear_item', {
+        target_campaign,
+        target_item: z.uuid().parse(action.itemId),
+        expected_revision: action.expectedRevision,
+        target_slot: action.slot,
+        request_id,
+      })
+      break
+    case 'attune':
+      result = await db.rpc('set_attunement', {
+        target_campaign,
+        target_item: z.uuid().parse(action.itemId),
+        expected_revision: action.expectedRevision,
+        step: action.step,
         request_id,
       })
       break

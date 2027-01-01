@@ -9,7 +9,7 @@ import {
 } from 'react'
 import { GlossaryTerm, GlossaryText, glossaryIds } from '@/features/glossary'
 import { ActionIcon, Alert, Button, Drawer, Group, Menu, Text, UnstyledButton } from '@mantine/core'
-import { signedChange, signedWith } from '@/shared/lib/signed'
+import { signedChange } from '@/shared/lib/signed'
 import { useDistanceFormat } from '@/shared/lib/use-distance'
 import { DrawerRoot } from '@/shared/ui/overlays'
 import { ignoreSecondTap } from '@/shared/ui/second-tap'
@@ -30,7 +30,7 @@ import { useItemOffer } from '@/shared/lib/item-offer'
 import { formatGp } from '@/shared/lib/money'
 import { localizedDescription, localizedName } from '@/shared/lib/translations'
 import { stackImage, stackName } from '../domain/copy'
-import { slotsFor } from '../domain/equipment'
+import { needsBase, slotsFor } from '../domain/equipment'
 import {
   isUsable,
   unitPounds,
@@ -38,6 +38,7 @@ import {
   type ItemDefinition,
   type ItemStack,
 } from '../domain/item'
+import { useEffectText } from './effect-text'
 import { useWeightFormat } from './use-weight'
 import { HoldSeal } from './hold-seal'
 import { ItemPlate } from './item-readout'
@@ -56,6 +57,9 @@ export type CardActions = {
   use: () => void
   remove: (amount: number) => void
   equip: () => void
+  unequip: () => void
+  /** RYT-291: the DM says which weapon or armour a magic one without a type is. */
+  chooseBase?: () => void
   grant: (amount: number) => void
   edit: () => void
   /** RYT-224, Players: their own name, notes and picture for this copy. */
@@ -110,6 +114,7 @@ export function ItemCard({
   useLayoutEffect(() => ignoreSecondTap(), [])
   const { format } = useWeightFormat()
   const distance = useDistanceFormat()
+  const effects = useEffectText()
   const phone = usePhone()
   const [amount, setAmount] = useState<number | null>(1)
   // RYT-149: discarding and sharing open under the seal, one at a time.
@@ -175,22 +180,17 @@ export function ItemCard({
           ? t('inventory.card.armorCapped', { base: props.base, cap: props.dexCap })
           : t('inventory.card.armorDex', { base: props.base }),
     ])
-  if (props.acBonus !== undefined && (definition.category === 'shield' || props.acBonus !== 0))
+  if (props.acBonus && (definition.category === 'shield' || definition.category === 'armor'))
     facts.push([
       definition.category === 'shield' ? t('inventory.card.shield') : t('inventory.forge.acBonus'),
       signedChange(props.acBonus),
     ])
-  if (props.attackBonus)
-    facts.push([t('inventory.forge.attackBonus'), signedChange(props.attackBonus)])
-  if (props.damageBonus)
-    facts.push([t('inventory.forge.damageBonus'), signedChange(props.damageBonus)])
-  if (props.speedBonus)
-    facts.push([t('inventory.forge.speedBonus'), signedWith(props.speedBonus, distance.format)])
-  if (props.dice)
+  if (props.strReq) facts.push([t('inventory.card.strength'), String(props.strReq)])
+  if (props.dice || props.flatDamage)
     facts.push([
       t('inventory.card.damage'),
       <>
-        {props.dice}
+        {props.dice ?? props.flatDamage}
         {props.versatileDice ? ` (${props.versatileDice})` : ''}
         {props.damageType && (
           <>
@@ -210,6 +210,8 @@ export function ItemCard({
   if (props.versatileDice) properties.push(['versatile', t('glossary.property.versatile')])
   if (definition.slot_kind === 'two_hands' && props.dice)
     properties.push(['two-handed', t('glossary.property.twoHanded')])
+  for (const key of ['light', 'heavy', 'reach', 'loading'] as const)
+    if (props[key]) properties.push([key, t(`worn.property.${key}`)])
   if (properties.length)
     facts.push([
       t('glossary.weaponProperties'),
@@ -226,6 +228,22 @@ export function ItemCard({
       )),
     ])
   if (props.range) facts.push([t('inventory.card.range'), distance.range(props.range)])
+  // RYT-291: what it does to who wears it, and what it asks for.
+  const given = effects.lines(definition)
+  if (given.length > 0) facts.push([t('inventory.card.gives'), given.join(', ')])
+  if (props.attunement)
+    facts.push([
+      t('worn.attune.name'),
+      <GlossaryTerm key="attunement" id="rule.attunement">
+        {t(
+          stack.attunement === 'attuned'
+            ? 'worn.attune.is'
+            : stack.attunement === 'pending'
+              ? 'worn.attune.waits'
+              : 'worn.attune.needs',
+        )}
+      </GlossaryTerm>,
+    ])
   if (props.stealthDisadvantage)
     facts.push([
       t('inventory.card.stealth'),
@@ -238,7 +256,7 @@ export function ItemCard({
       t('inventory.card.value'),
       `${formatGp(definition.value_gp, i18n.language)} ${t('inventory.card.gp')}`,
     ])
-  const equippable = slotsFor(definition.slot_kind).length > 0
+  const equippable = slotsFor(definition.slot_kind).length > 0 && !stack.equipped_slot
   const usable = isUsable(definition.category)
   // What one unit gives, when the item says so in numbers; the seal spends exactly one.
   const effect =
@@ -491,6 +509,37 @@ export function ItemCard({
                   >
                     {t('inventory.card.equip')}
                   </Button>
+                )}
+                {needsBase(definition) && (
+                  <p className="item-card-worn">
+                    {t(actions.chooseBase ? 'worn.base.pending' : 'worn.base.waits')}
+                  </p>
+                )}
+                {needsBase(definition) && actions.chooseBase && (
+                  <Button
+                    size="md"
+                    fullWidth
+                    aria-disabled={pending || undefined}
+                    onClick={() => !pending && actions.chooseBase?.()}
+                  >
+                    {t('worn.base.choose')}
+                  </Button>
+                )}
+                {stack.equipped_slot && (
+                  <>
+                    <p className="item-card-worn">
+                      {t('satchel.wornIn', { slot: t(`inventory.slot.${stack.equipped_slot}`) })}
+                    </p>
+                    <Button
+                      size="md"
+                      fullWidth
+                      variant="default"
+                      aria-disabled={pending || undefined}
+                      onClick={() => !pending && actions.unequip()}
+                    >
+                      {t('inventory.card.unequip')}
+                    </Button>
+                  </>
                 )}
                 <div aria-live="polite" className="item-card-live">
                   {undo && !error && (

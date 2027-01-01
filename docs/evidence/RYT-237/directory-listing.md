@@ -50,7 +50,7 @@ used there, separately for DMs and Players.
 Read-only core: `my_campaigns`, `campaign_overview`, `party_sheets`, `my_character`, `search_items`,
 `search_creatures`, `rules_lookup`, `quests`, `shops`, `combat_state`, `pending_change`.
 Player: `my_inventory`, `propose_item`, `propose_item_change`, `update_my_sheet`, `equip_item`,
-`unequip_item`, `use_item`, `buy_from_shop`, `invite_trade`, `request_rest`.
+`unequip_item`, `attune_item` (RYT-290), `use_item`, `buy_from_shop`, `invite_trade`, `request_rest`.
 DM creation and live play: the toolsets bestiary, encounters, items, homebrew, story, combat,
 characters, economy and reveal (`supabase/functions/_shared/mcp/dm-tools.ts`,
 `dm-live-tools.ts`). Every write tool is annotated (`readOnlyHint`, `destructiveHint`); tools that

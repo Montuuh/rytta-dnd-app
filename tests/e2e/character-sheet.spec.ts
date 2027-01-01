@@ -898,6 +898,9 @@ test('RYT-101 equipped gear, attack bonuses and encumbrance flow into sheet brea
   const shield = byName('Escudo')
   const sword = byName('Espada larga')
   const ring = byName('Anillo de la marea')
+  // RYT-290: a bard does not know shields; this one does, and then it counts.
+  const sheet = fixture.sheetOf(characterId)!
+  sheet.build = { ...sheet.build, training: { shield: true } }
   // RYT-104: weight_lb is the source of truth; the server keeps weight_tenths in step.
   leather.weight_lb = 30
   leather.weight_tenths = 300

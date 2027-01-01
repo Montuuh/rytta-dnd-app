@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { translationsSchema } from '@/shared/lib/translations'
 
 /** RYT-080: the group rest with a vote (ADR 037). PostgreSQL owns every rule; this only reads. */
 export const restKinds = ['short', 'long'] as const
@@ -31,6 +32,8 @@ const effectSchema = z.object({
     .array()
     .max(30),
   slots: z.array(count).length(9),
+  /** RYT-290: the attunement that waited for this rest. */
+  attuned: z.object({ name: z.string(), translations: translationsSchema.optional() }).optional(),
 })
 export type RestEffect = z.infer<typeof effectSchema>
 

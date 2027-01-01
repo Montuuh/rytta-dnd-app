@@ -16,6 +16,7 @@ import {
 } from '@mantine/core'
 import { useElementSize } from '@mantine/hooks'
 import { Drawer } from '@/shared/ui/overlays'
+import { WhenGone } from '@/shared/ui/when-gone'
 import { DmPanelTitle } from '@/features/campaigns'
 import { usePhone } from '@/shared/ui/use-viewport'
 import { FilterLine, StatusRail } from '@/shared/ui/rail-line'
@@ -1084,6 +1085,17 @@ export function ItemStore({ campaignId }: { campaignId: string }) {
           }}
         />
       )}
+      <WhenGone
+        id={sheetId}
+        name={sheetItem ? nameOf(sheetItem) : null}
+        busy={!query.data || Boolean(removing || merging || editor)}
+        onGone={(name) => {
+          setSheetId(null)
+          trigger.current = null
+          setNotice({ tone: 'warn', text: t('store.gone', { name }) })
+          returnFocus()
+        }}
+      />
       {sheetItem && !pane && renderSheet(sheetItem, 'sheet')}
       {editor && (
         <DefinitionEditor
@@ -1163,6 +1175,7 @@ export function ItemStore({ campaignId }: { campaignId: string }) {
           }}
           onDeleted={(item) => {
             setRemoving(null)
+            setSheetId(null)
             // The row is gone: land on the menu button rather than a detached trigger.
             trigger.current = null
             setNotice({ tone: 'ok', text: t('lifecycle.deleted', { name: nameOf(item) }) })
@@ -1208,6 +1221,7 @@ export function ItemStore({ campaignId }: { campaignId: string }) {
           }}
           onDone={(done) => {
             setMerging(null)
+            setSheetId(null)
             // The duplicate's row is gone: land on the menu button.
             trigger.current = null
             setNotice({ tone: 'ok', text: done })

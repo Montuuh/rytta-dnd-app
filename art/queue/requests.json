@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-29T07:44:51.946Z",
+  "updatedAt": "2027-01-01T20:04:26.718Z",
   "batches": [
     {
       "id": "basic-items-pilot",
@@ -232,6 +232,13 @@
       "style": "No letters, runes or text: use geometric marks only. Painted on a pure black background (#000000): only the effect itself is bright. Rytta blends it over the map so black becomes invisible, so leave no dark details that should stay dark.",
       "notes": "RYT-284",
       "createdAt": "2026-12-28T14:51:02.352Z"
+    },
+    {
+      "id": "equipment-figure",
+      "title": "Equipment figure",
+      "style": "Style: painterly oil still life, visible soft brushwork, warm amber lantern light from the upper left on deep umber, near-black umber ground (#140F0B), muted leather browns, dull iron and aged brass; no text, no letters, no numbers, no frame, no people, no faces, no hands, no watermark.",
+      "notes": "",
+      "createdAt": "2027-01-01T19:59:43.119Z"
     }
   ],
   "requests": [
@@ -53109,6 +53116,75 @@
         }
       ],
       "importedAt": "2026-12-29T07:44:51.946Z"
+    },
+    {
+      "id": "IMG-754",
+      "title": "Equipo: el perchero de armadura",
+      "set": "interface",
+      "ticket": "RYT-291",
+      "batch": "equipment-figure",
+      "purpose": "Stands for a character without a portrait on the figure of Equipment, at full height behind the places of each side.",
+      "status": "imported",
+      "prompt": "Create a vertical (2:3) painting: an empty wooden armour stand in a dark leather-lined tent at night, seen from the front and standing upright in the exact centre, complete from its top knob to its foot on the floor. A turned post with a simple crossbar for the shoulders and a plain carved knob where a head would go, a worn leather harness with buckles and a folded travelling cloak hanging from the crossbar, a belt hooked at the waist height, a pair of old boots beside its foot. No helmet, no mask, no weapon and no shield on it. The stand fills the height of the picture and about the middle third of its width; both sides fall into calm, nearly black shadow.",
+      "aspect": "2:3",
+      "minSide": 800,
+      "background": "opaque",
+      "crop": true,
+      "path": "art/generated/equipment/stand.png",
+      "acceptance": [
+        "An empty stand, whole, from knob to foot, in the middle third; it does not read as a person.",
+        "Both side quarters nearly black and calm, so that the places over them are read.",
+        "Same look as public/art/scenes and public/art/empty-pages: painterly, warm lantern light on deep umber.",
+        "No text, frame, people, faces or hands."
+      ],
+      "notes": "",
+      "createdAt": "2027-01-01T19:59:43.121Z",
+      "updatedAt": "2027-01-01T20:04:26.718Z",
+      "attempts": [
+        {
+          "n": 1,
+          "prompt": "Create a vertical (2:3) painting: an empty wooden armour stand in a dark leather-lined tent at night, seen from the front and standing upright in the exact centre, complete from its top knob to its foot on the floor. A turned post with a simple crossbar for the shoulders and a plain carved knob where a head would go, a worn leather harness with buckles and a folded travelling cloak hanging from the crossbar, a belt hooked at the waist height, a pair of old boots beside its foot. No helmet, no mask, no weapon and no shield on it. The stand fills the height of the picture and about the middle third of its width; both sides fall into calm, nearly black shadow.",
+          "savedAt": "2027-01-01T20:03:08.715Z",
+          "source": "cli",
+          "sha256": "30373434e10476f848a33eb60abd93390c23bb7d513e374fb31e0fb21885c320",
+          "width": 1664,
+          "height": 2496,
+          "provenance": {
+            "c2pa": false,
+            "names": [
+              "Google Gemini"
+            ]
+          },
+          "checks": [
+            {
+              "key": "file",
+              "level": "ok",
+              "message": "PNG."
+            },
+            {
+              "key": "size",
+              "level": "ok",
+              "message": "1664×2496."
+            },
+            {
+              "key": "aspect",
+              "level": "ok",
+              "message": "Proporción 2:3."
+            },
+            {
+              "key": "provenance",
+              "level": "ok",
+              "message": "Descarga convertida de Google Gemini."
+            }
+          ],
+          "review": {
+            "verdict": "approved",
+            "reason": "Empty stand, whole from knob to foot in the middle third; side quarters dark; no text, people or frame; same light as the scenes.",
+            "at": "2027-01-01T20:03:09.342Z"
+          }
+        }
+      ],
+      "importedAt": "2027-01-01T20:04:26.717Z"
     }
   ]
 }

@@ -202,6 +202,36 @@ export type CharacterFunctions = {
     }
     Returns: Json
   }
+  /** RYT-290: wears an item and puts away what was there, in one step. */
+  wear_item: {
+    Args: {
+      target_campaign: string
+      target_item: string
+      expected_revision: number
+      target_slot: string
+      request_id: string
+    }
+    Returns: Json
+  }
+  set_attunement: {
+    Args: {
+      target_campaign: string
+      target_item: string
+      expected_revision: number
+      step: string
+      request_id: string
+    }
+    Returns: Json
+  }
+  set_character_training: {
+    Args: {
+      target_campaign: string
+      target_character: string
+      training_key: string
+      known: boolean | null
+    }
+    Returns: number
+  }
   unequip_item: {
     Args: {
       target_campaign: string

@@ -1,0 +1,212 @@
+/* RYT-291: the character at full height, lit from the front on dark leather, with their places around. The
+   paintings are dark, so the board is too in a light theme, with its own inks. */
+.figure.dark-ground {
+  --app-text: #f8eedb;
+  --app-muted: #d2bd9e;
+  --app-focus: #f6c478;
+}
+.figure {
+  position: relative;
+  display: grid;
+  grid-template-columns: 5.25rem minmax(0, 1fr) 5.25rem;
+  grid-template-rows: auto auto;
+  overflow: hidden;
+  padding: 10px 4px;
+  border-radius: var(--r-3);
+  background: linear-gradient(180deg, var(--leather-2), var(--page-2));
+  box-shadow: var(--page-lift);
+  color: var(--app-text);
+  isolation: isolate;
+}
+.figure-art {
+  position: absolute;
+  z-index: -2;
+  inset: 0;
+  width: 100%;
+  height: calc(100% - 6rem);
+  object-fit: cover;
+  object-position: 50% 12%;
+  filter: brightness(0.8) saturate(0.94);
+}
+/* The stand is painted darker than a portrait, and whole: it is seen from knob to boots. */
+.figure-art[data-stand] {
+  object-position: 50% 30%;
+  filter: brightness(1.12);
+}
+/* The picture gives way to the places at its sides and to the hands at its foot. */
+.figure::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background:
+    linear-gradient(
+      90deg,
+      var(--leather-2) 8%,
+      color-mix(in srgb, var(--leather-2) 62%, transparent) 23%,
+      transparent 38% 62%,
+      color-mix(in srgb, var(--leather-2) 62%, transparent) 77%,
+      var(--leather-2) 92%
+    ),
+    linear-gradient(transparent 50%, var(--page-2) calc(100% - 7rem));
+  content: '';
+}
+.figure-side,
+.figure-foot {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.figure-side {
+  display: grid;
+  gap: 4px;
+  align-content: space-between;
+}
+.figure-side[data-side='start'] {
+  grid-column: 1;
+}
+.figure-side[data-side='end'] {
+  grid-column: 3;
+  grid-row: 1;
+}
+.figure-foot {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: 10px;
+}
+.figure-gems {
+  grid-column: 2;
+  grid-row: 1;
+  align-self: end;
+  justify-self: center;
+  padding: 8px 10px;
+  border-radius: var(--r-2);
+  background: color-mix(in srgb, var(--hollow) 86%, transparent);
+}
+.figure-gems .gems {
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.figure-place {
+  display: grid;
+  min-width: 0;
+}
+.figure-socket {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 4px;
+  width: 100%;
+  min-height: 44px;
+  border-radius: var(--r-2);
+  color: var(--app-muted);
+  text-align: center;
+}
+.figure-ring {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  background: var(--hollow);
+  box-shadow:
+    inset 0 0 0 1px var(--hollow-edge),
+    var(--hollow-shadow);
+  color: var(--leather-edge);
+}
+.figure-socket[data-large] .figure-ring {
+  width: 68px;
+  height: 68px;
+}
+.figure-socket[data-filled] .figure-ring {
+  background: var(--metal-body);
+  box-shadow:
+    inset 0 1px 0 var(--metal-hi),
+    0 0 0 1px var(--metal-lip),
+    var(--lift-2);
+}
+.figure-worn {
+  display: grid;
+  overflow: hidden;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--hollow);
+  box-shadow: 0 0 0 1px var(--metal-lip);
+  color: var(--app-text);
+}
+.figure-socket[data-large] .figure-worn {
+  width: 60px;
+  height: 60px;
+}
+.figure-worn > img {
+  width: 100%;
+  height: 100%;
+}
+.figure-worn > .item-art {
+  filter: brightness(1.22) contrast(1.05);
+  scale: 1.08;
+}
+.figure-socket[data-asleep] .figure-worn > img {
+  filter: grayscale(0.9) brightness(0.72);
+}
+.figure-gem {
+  position: absolute;
+  top: -4px;
+  right: -5px;
+  display: grid;
+}
+.figure-have {
+  position: absolute;
+  top: -4px;
+  right: -5px;
+  min-width: 1.35rem;
+  padding-inline: 4px;
+  border-radius: var(--r-1);
+  background: var(--app-text);
+  color: var(--metal-ink);
+  font-size: var(--fs-13);
+  font-weight: 700;
+  line-height: 1.35rem;
+}
+.figure-word {
+  max-width: 100%;
+  font-size: var(--fs-13);
+  hyphens: auto;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  text-shadow: 0 1px 3px var(--page-2);
+  text-wrap: balance;
+}
+/* With large text there is no room between the sides: the attunements take a line of their own. */
+@container (max-width: 20rem) {
+  .figure-gems {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    margin-top: 8px;
+  }
+}
+.figure-socket[data-filled]:not([data-asleep]) .figure-word {
+  color: var(--app-text);
+  font-weight: 600;
+}
+.figure-socket:focus-visible {
+  outline: none;
+}
+.figure-socket:focus-visible .figure-ring {
+  outline: 3px solid var(--app-focus);
+  outline-offset: 3px;
+}
+@media (hover: hover) {
+  .figure-socket:hover .figure-word {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+@media (forced-colors: active) {
+  .figure-ring {
+    border: 1px solid ButtonBorder;
+  }
+}

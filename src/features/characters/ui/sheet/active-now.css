@@ -1,0 +1,29 @@
+.active-now ul {
+  margin: 0;
+  padding: 0;
+  border-block: 1px solid var(--rule);
+  list-style: none;
+}
+.active-now li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 46%);
+  align-items: baseline;
+  gap: 0 14px;
+  padding: 7px 0;
+}
+.active-now li + li {
+  border-top: 1px solid var(--hairline);
+}
+.active-now b {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.active-now span {
+  color: var(--app-muted);
+  text-align: end;
+  font-size: var(--fs-meta);
+  overflow-wrap: anywhere;
+}
+.active-now [data-against] b {
+  color: var(--danger);
+}

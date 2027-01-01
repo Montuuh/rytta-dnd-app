@@ -324,7 +324,8 @@ describe('stat breakdowns and origin drafts', () => {
       'off_hand',
     )
     const monkWithShield = acBreakdown(monk, new Map([['off_hand', shield]]))
-    expect(monkWithShield).toMatchObject({ total: 15, formula: '10+3+2', modified: true })
+    // A monk is not trained in shields: it ends the unarmored defense and gives nothing (RYT-290).
+    expect(monkWithShield).toMatchObject({ total: 13 })
 
     const barbarian = {
       ...emptyBuild(),

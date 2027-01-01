@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '@/features/auth'
-import { initiativeBonus, sheetQuery } from '@/features/characters'
+import { sheetQuery } from '@/features/characters'
+import { inventoryQuery } from '@/features/inventory'
 import {
   createAttemptBook,
   reRollApplied,
@@ -11,6 +12,7 @@ import {
 } from '@/features/dice'
 import { newRequestId } from '@/shared/lib/request-id'
 import { isLive, type Combatant, type EncounterStatus } from '../domain/combat'
+import { sheetInitiative } from '../domain/sheet-initiative'
 import type { Run } from './helpers'
 
 /**
@@ -73,12 +75,11 @@ export function useResetInitiative(
         let sheetBonus: number | null = null
         if (!inForce) {
           try {
-            const sheet = await cache.fetchQuery(
-              sheetQuery(state.user!.id, campaignId, characterId),
-            )
-            sheetBonus = sheet?.sheet.build
-              ? initiativeBonus(sheet.sheet.build, sheet.sheet.level)
-              : null
+            const [sheet, inventory] = await Promise.all([
+              cache.fetchQuery(sheetQuery(state.user!.id, campaignId, characterId)),
+              cache.fetchQuery(inventoryQuery(state.user!.id, campaignId, characterId)),
+            ])
+            sheetBonus = sheetInitiative(sheet, inventory)
           } catch {
             sheetBonus = null
           }

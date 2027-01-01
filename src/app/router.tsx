@@ -42,6 +42,7 @@ import {
   CharacterParty,
   CharacterRosterPage,
   CharacterSheetPage,
+  equipmentSlot,
   PartyFace,
 } from '@/features/characters'
 import { QuestsPage } from '@/features/quests'
@@ -493,7 +494,12 @@ export function AppRouter() {
                                         <Route path="items" element={<ItemsRedirect />} />
                                         <Route
                                           path="inventory"
-                                          element={<InventoryPage stash={stashSlot} />}
+                                          element={
+                                            <InventoryPage
+                                              stash={stashSlot}
+                                              equipment={equipmentSlot}
+                                            />
+                                          }
                                         />
                                         <Route path="shops" element={<ShopsPage />} />
                                         <Route path="quests" element={<QuestsPage />} />

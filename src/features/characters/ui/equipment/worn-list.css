@@ -1,0 +1,11 @@
+.worn-list .gem {
+  margin-inline: auto 6px;
+}
+.worn-against .rows-name {
+  color: var(--danger);
+}
+.worn-none {
+  margin: 0;
+  padding-block: 12px;
+  color: var(--app-muted);
+}

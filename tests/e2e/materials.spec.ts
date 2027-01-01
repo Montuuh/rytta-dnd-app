@@ -196,6 +196,7 @@ test('RYT-271 a strip of filters that does not fit fades where more of it waits'
     stacks.push({ ...stacks[0]!, id: id.replace(/^8/, '9'), definition_id: id } as never)
   }
   await page.goto(`${home}/inventory`)
+  await page.getByRole('button', { name: 'Buscar y filtrar' }).click()
   const strip = page.getByRole('group', { name: 'Filtrar por categoría' })
   await expect(strip).toBeVisible()
   expect(await strip.evaluate((row) => row.scrollWidth > row.clientWidth + 1)).toBe(true)

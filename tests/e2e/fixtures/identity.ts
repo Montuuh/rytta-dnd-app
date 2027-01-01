@@ -1048,7 +1048,16 @@ export async function identityFixture(
     current.outcome = restParty().map((c) => {
       const vote = restVotes.get(c.id)
       const effect = restEffect(c.id, current.kind, vote?.dice_spent ?? 0, vote?.dice_roll ?? null)
-      const shown = strip(effect)
+      // RYT-290: the attunement that waited is done with the rest.
+      const waiting = strip(effect).can_rest
+        ? inventory.stacks.find((s) => s.character_id === c.id && s.attunement === 'pending')
+        : undefined
+      if (waiting) waiting.attunement = 'attuned'
+      const item = inventory.definitions.find((d) => d.id === waiting?.definition_id)
+      const shown = {
+        ...strip(effect),
+        ...(item && { attuned: { name: item.name, translations: item.translations ?? null } }),
+      }
       effect.apply()
       return {
         id: c.id,
@@ -1620,7 +1629,7 @@ export async function identityFixture(
       return 'error' in startReply
         ? respond({ message: startReply.error }, startReply.status ?? 400)
         : respond(startReply.data)
-    const inventoryResult = inventory.handle(method, body, eq, actor === dmId)
+    const inventoryResult = inventory.handle(method, body, eq, actor === dmId, url.searchParams)
     if (inventoryResult !== undefined)
       return inventoryResult instanceof Error
         ? respond({ message: inventoryResult.message }, 400)
@@ -1729,6 +1738,15 @@ export async function identityFixture(
               .map((c) => ({ character_id: c.id, portrait_path: portraitPath }))
           : [],
       )
+    if (method === 'set_character_training') {
+      const row = sheets.get(String(body.target_character))!
+      const training = { ...(row.build.training as Record<string, boolean> | undefined) }
+      if (body.known === null) delete training[String(body.training_key)]
+      else training[String(body.training_key)] = Boolean(body.known)
+      row.build = { ...row.build, training }
+      row.revision += 1
+      return respond(row.revision)
+    }
     if (method === 'save_character_sheet') {
       const row = sheets.get(String(body.target_character))!
       if (row.revision !== body.expected_revision)
@@ -2776,6 +2794,8 @@ export async function identityFixture(
     expireRest: () => {
       if (rest?.status === 'open') rest.expires_at = new Date(Date.now() - 1000).toISOString()
     },
+    /** RYT-290: a character's sheet as the server has it, to write on before the page opens. */
+    sheetOf: (character: string) => sheets.get(character),
     vitalsOf: (character: string) => vitals.get(character),
     resourcesOf: (character: string) =>
       characters.find((c) => c.id === character)!.character_resources,
@@ -3009,6 +3029,8 @@ type Stack = {
   revision: number
   custom_name?: string | null
   image_path?: string | null
+  /** RYT-290. */
+  attunement?: 'pending' | 'attuned' | null
 }
 type Event = {
   id: string
@@ -3375,6 +3397,7 @@ function inventoryState(
       body: Record<string, unknown>,
       eq: (name: string) => string | undefined,
       dm: boolean,
+      search?: URLSearchParams,
     ) {
       const actor = dm ? dmId : playerId
       if (method === 'item_definitions') {
@@ -3387,9 +3410,32 @@ function inventoryState(
         return image ? own.filter((d) => d.image_path === image) : own
       }
       if (method === 'inventory_items')
-        return stacks.filter((row) => row.character_id === eq('character_id') && row.quantity > 0)
-      if (method === 'inventory_events')
-        return events.filter((event) => event.character_id === eq('character_id'))
+        // RYT-292: without a character, the DM reads the whole table.
+        return stacks.filter(
+          (row) =>
+            (eq('character_id') ? row.character_id === eq('character_id') : dm) && row.quantity > 0,
+        )
+      if (method === 'inventory_events') {
+        const of = events.filter((event) => event.character_id === eq('character_id'))
+        // RYT-292: the ledger asks for pages and for kinds.
+        const kinds = search
+          ?.get('kind')
+          ?.match(/^in\.\((.*)\)$/)?.[1]
+          ?.split(',')
+        const before = search?.get('or')?.match(/created_at\.lt\."([^"]+)".*id\.lt\.([0-9a-f-]+)/)
+        return of
+          .filter((event) => !kinds || kinds.includes(event.kind))
+          .sort(
+            (a, b) => Date.parse(b.created_at) - Date.parse(a.created_at) || (a.id < b.id ? 1 : -1),
+          )
+          .filter(
+            (event) =>
+              !before ||
+              Date.parse(event.created_at) < Date.parse(before[1]!) ||
+              (Date.parse(event.created_at) === Date.parse(before[1]!) && event.id < before[2]!),
+          )
+          .slice(0, Number(search?.get('limit') ?? 1000))
+      }
       if (method === 'set_item_image') {
         const item = definitions.find((d) => d.id === body.target_definition)
         if (!dm || !item) return new Error('Forbidden')
@@ -3953,6 +3999,59 @@ function inventoryState(
         target.equipped_slot = String(body.target_slot)
         target.revision += 1
         return record(target, actor, 'equip', 0)
+      }
+      // RYT-290: one step, and what was there goes back to the satchel.
+      if (method === 'wear_item') {
+        if (!row || row.revision !== body.expected_revision) return new Error('Stale revision')
+        const kind = (s: Stack) => definitions.find((d) => d.id === s.definition_id)?.slot_kind
+        const slot = String(body.target_slot)
+        const away: string[] = []
+        for (const other of stacks) {
+          if (other.character_id !== row.character_id || !other.equipped_slot) continue
+          const goes =
+            other.equipped_slot === slot ||
+            (kind(row) === 'two_hands' && other.equipped_slot === 'off_hand') ||
+            (slot === 'off_hand' &&
+              other.equipped_slot === 'main_hand' &&
+              kind(other) === 'two_hands')
+          if (!goes) continue
+          other.equipped_slot = null
+          other.revision += 1
+          record(other, actor, 'unequip', 0)
+          away.push(other.definition_id)
+        }
+        let target = row
+        if (row.quantity > 1) {
+          row.quantity -= 1
+          row.revision += 1
+          target = stack(row.character_id, row.definition_id, 1)
+        }
+        target.equipped_slot = slot
+        target.revision += 1
+        return { ...record(target, actor, 'equip', 0), away }
+      }
+      if (method === 'set_attunement') {
+        if (!row || row.revision !== body.expected_revision) return new Error('Stale revision')
+        const step = String(body.step)
+        if (step === 'finish' && !dm) return new Error('Forbidden')
+        const mine = stacks.filter((s) => s.character_id === row.character_id && s.quantity > 0)
+        const same = mine.filter((s) => s.definition_id === row.definition_id)
+        if (
+          (step === 'ask' || step === 'finish') &&
+          new Set(mine.filter((s) => s.attunement === 'attuned').map((s) => s.definition_id))
+            .size >= 3
+        )
+          return new Error('Attunement full')
+        if (step === 'ask')
+          for (const s of mine) if (s.attunement === 'pending') s.attunement = null
+        if (step === 'end' || step === 'cancel') for (const s of same) s.attunement = null
+        else row.attunement = step === 'ask' ? 'pending' : 'attuned'
+        row.revision += 1
+        if (step === 'ask' || step === 'cancel')
+          return { item_id: row.id, event_id: null, revision: row.revision }
+        const result = record(row, actor, step === 'end' ? 'unequip' : 'equip', 0)
+        events[0]!.after_value.attunement = step === 'end' ? 'ended' : 'attuned'
+        return result
       }
       if (method === 'unequip_item') {
         if (!row || row.revision !== body.expected_revision) return new Error('Stale revision')

@@ -1380,6 +1380,34 @@ speaks only while it runs and only by its characters, so a draft, and a creature
 unassigned character that the DM hides in a fight and takes out of it does say 'fights', without saying who. There is no
 person in the rows: account deletion and export have nothing to do there.
 
+## What a character wears (RYT-290, ADR 089)
+
+Migration `20270312120000_worn_equipment_rules.sql`. Reads do not change: who could read a satchel or a sheet reads the
+new columns with it.
+
+| Caller                                                         | `wear_item`, `unequip_item`, `set_character_training` | `set_attunement`: ask, cancel, end | `set_attunement`: finish |
+| -------------------------------------------------------------- | ----------------------------------------------------- | ---------------------------------- | ------------------------ |
+| Anon                                                           | No execution                                          | No execution                       | No execution             |
+| Outsider, removed member, other Player, DM of another campaign | `Forbidden`                                           | `Forbidden`                        | `Forbidden`              |
+| Player                                                         | Their character in play                               | Their character in play            | `Forbidden`              |
+| DM (admin access included)                                     | Any character                                         | Any character                      | Any character            |
+
+- The effects of an item are a closed list with ranges, checked by `private.item_effects` whoever writes them: the DM, a
+  pack, the importer or a Player's proposal, which the DM accepts before it exists.
+- Nobody writes `inventory_items.attunement`, `character_sheets.equipment_hp` or `armor_class` from a browser. They come
+  from `private.recompute_worn` and the functions above.
+- The limit of three attunements is counted behind the lock of the campaign. An item that stops asking for one ends
+  those it had, so that asking again cannot pass the limit. Of two copies, one works.
+- No stored number can stop a rest, a roll or a save: item and sheet data are read with `private.rest_int`, and
+  `item_properties` refuses what is not whole or is out of range.
+- A rest keeps in `rest_requests.outcome` only which row was attuned. `private.rest_told` gives its name, without the
+  description, to its Player and the DM. Members lost the right to read the `outcome` column: it also held the hit
+  points of who does not share them. They keep the other columns, which realtime needs.
+- A connected assistant may put on, take off and end an attunement of its member's own character without approval, and
+  that can lower their maximum hit points. It is accepted: putting it on again gives back the same maximum, and the
+  ledger says so. Current hit points above the new maximum come down to it.
+- The initiative that a Player may send (`private.initiative_cap`) grows with what is worn, and with nothing else.
+
 ## The server kept awake (RYT-301)
 
 ADR 090, migration `20270311140000_first_answer.sql`. `public.awake()` answers true to anybody, also without a session: it reads nothing, and the

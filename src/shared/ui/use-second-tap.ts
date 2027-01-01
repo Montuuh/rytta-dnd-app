@@ -1,5 +1,5 @@
 import { useLayoutEffect } from 'react'
-import { ignoreSecondTap } from '@/shared/ui/second-tap'
+import { ignoreSecondTap } from './second-tap'
 
 /** Two taps of one hand are never further apart. */
 const pairMs = 500

@@ -7,6 +7,10 @@ export const CharacterParty = lazyPart(() =>
 export const CharacterRosterPage = lazyPart(() =>
   import('./ui/roster').then((module) => ({ default: module.CharacterRosterPage })),
 )
+/** RYT-292: what wearing something of the stash would change. */
+export const WearPreview = lazyPart(() =>
+  import('./ui/equipment/wear-preview').then((module) => ({ default: module.WearPreview })),
+)
 export const CharacterSheetPage = lazyPart(() =>
   import('./ui/sheet/character-sheet').then((module) => ({ default: module.CharacterSheetPage })),
 )

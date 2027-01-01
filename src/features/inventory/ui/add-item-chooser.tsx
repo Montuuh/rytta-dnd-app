@@ -10,6 +10,7 @@ import { catalogueQuery, useInventoryAction } from '../api'
 import type { ItemDefinition } from '../domain/item'
 import { DefinitionEditor, type GiveOutcome } from './definition-editor'
 import { PickList } from './pick-list'
+import { useBaseChoice } from './use-base-choice'
 import { WayRow, WayRows } from './way-rows'
 import { Stepper } from './stepper'
 import { newRequestId } from '@/shared/lib/request-id'
@@ -66,23 +67,26 @@ export function AddItemChooser({
       )
   }, [catalogue.data, search, i18n.language])
   const item = catalogue.data?.find((d) => d.id === picked && !d.archived) ?? null
+  const base = useBaseChoice(campaignId)
   const give = async () => {
     if (!item || action.isPending) return
+    const made = await base.resolve(item)
+    if (!made) return
     const quantity = amount ?? 1
-    const key = `${item.id}:${quantity}`
+    const key = `${made.id}:${quantity}`
     if (!requests.current.has(key)) requests.current.set(key, newRequestId())
     setFailed(false)
     try {
       await action.mutateAsync({
         kind: 'grant',
         characterId: character.id,
-        definitionId: item.id,
+        definitionId: made.id,
         amount: quantity,
         requestId: requests.current.get(key),
       })
       onDone(
         t('addItem.given', {
-          item: localizedName(item, i18n.language),
+          item: localizedName(made, i18n.language),
           amount: quantity,
           name: character.name,
         }),
@@ -123,6 +127,7 @@ export function AddItemChooser({
       closeButtonProps={{ 'aria-label': t('common.close'), size: 44 }}
       className="add-item-drawer"
     >
+      {base.dialog}
       {step === 'choose' && (
         <WayRows label={t('addItem.title', { name: character.name })}>
           <WayRow

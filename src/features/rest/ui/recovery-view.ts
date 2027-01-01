@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next'
+import { localizedName } from '@/shared/lib/translations'
 import type { RestEffect } from '../domain/rest'
 
 /** What a rest gives back, in a shape both the sheet preview and the panel can fill. */
@@ -12,6 +13,8 @@ export type RecoveryView = {
   healDice?: { left: number; die: number }
   /** RYT-134: a long rest ends the spell the character concentrates on. */
   concentration?: string
+  /** RYT-290: the item that is attuned with this rest. */
+  attuned?: string
 }
 
 export const isEmptyRecovery = (view: RecoveryView) =>
@@ -19,12 +22,13 @@ export const isEmptyRecovery = (view: RecoveryView) =>
   !view.dice &&
   !view.healDice &&
   !view.concentration &&
+  !view.attuned &&
   view.trackers.length === 0 &&
   view.slots.length === 0
 
 /** Maps the server preview of one character to the view; resource names use the class key. */
 export function useEffectView() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   return (effect: RestEffect): RecoveryView => ({
     hp:
       effect.hp_after !== effect.hp_before
@@ -52,5 +56,6 @@ export function useEffectView() {
     slots: effect.slots
       .map((count, index) => ({ level: index + 1, count }))
       .filter((slot) => slot.count > 0),
+    attuned: effect.attuned && localizedName(effect.attuned, i18n.language),
   })
 }

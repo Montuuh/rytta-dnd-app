@@ -37,6 +37,12 @@ describe('what each part is read for', () => {
     expect(reads(['vitals'], ['catalogue'])).toBe(false)
   })
   it('a thing that is given reads its satchel, and one that is made the storeroom too', () => {
+    // What is worn changes the numbers of the table.
+    for (const part of ['sheets', 'things', 'items'] as const) {
+      expect(reads([part], ['characters', 'equipment'])).toBe(true)
+      expect(reads([part], ['characters', 'party-passives'])).toBe(true)
+    }
+    expect(reads(['things'], ['inventory', who, 'ledger', 'all'])).toBe(true)
     expect(reads(['things'], ['inventory', who])).toBe(true)
     expect(reads(['things'], ['inventory', 'roster'])).toBe(false)
     expect(reads(['things'], ['catalogue'])).toBe(false)
@@ -57,6 +63,7 @@ describe('what each part is read for', () => {
       ['characters', 'lock', who],
       ['characters', 'sheet-summaries'],
       ['characters', 'party-passives'],
+      ['characters', 'equipment'],
       ['assignments'],
       ['portraits'],
     ])

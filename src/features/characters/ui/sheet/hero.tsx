@@ -13,6 +13,7 @@ import {
 } from '@mantine/core'
 import { Focus, Pencil, Sparkles, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { localizedName } from '@/shared/lib/translations'
 import { GlossaryTerm } from '@/features/glossary'
 import { PortraitPlate } from '@/features/inventory'
 import { FEET_PER_SQUARE } from '@/shared/lib/distance'
@@ -99,7 +100,7 @@ function StatPopover({
   write?: (size: number) => string
   children: ReactNode
 }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const [pinned, setPinned] = useState(false)
   const [hovered, setHovered] = useState(false)
   const opened = pinned || hovered
@@ -162,7 +163,11 @@ function StatPopover({
           <dl className="stat-breakdown-list">
             {breakdown.parts.map((part, index) => (
               <div key={part.key} className="stat-breakdown-row">
-                <dt className="user-copy">{part.label ?? t(part.labelKey as 'panel.mod.base')}</dt>
+                <dt className="user-copy">
+                  {part.item
+                    ? localizedName(part.item, i18n.language)
+                    : (part.label ?? t(part.labelKey as 'panel.mod.base'))}
+                </dt>
                 <dd>
                   {index === 0 && !signedBase
                     ? withMinus(write(part.value))

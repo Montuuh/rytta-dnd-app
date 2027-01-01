@@ -1,5 +1,11 @@
 import { useRef, useState } from 'react'
-import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  infiniteQueryOptions,
+  queryOptions,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query'
 import { useAuth } from '@/features/auth'
 import { firstRead } from '@/shared/lib/first-read'
 import {
@@ -17,6 +23,8 @@ import {
   type LootRequest,
   listLootPeople,
   listRoster,
+  listLedger,
+  listPricedOrders,
   loadInventory,
   portraitUrl,
   removePortrait,
@@ -56,8 +64,10 @@ import { packImageBlob } from '@/shared/api/pack-images'
 import { toItemImage } from './ui/item-image'
 import type { ImportItem } from './domain/catalogue'
 import type { InventoryAction } from './domain/item'
+import { bestSlot, displacedBy, equippedBySlot } from './domain/equipment'
 import { knownAfter, lootFailure } from './domain/loot-lines'
 import { campaignFollowed, followedPollMs, quietInterval } from '@/shared/lib/live-poll'
+import { ledgerPage, type LedgerCursor, type LedgerFilter } from './domain/ledger'
 import { newRequestId } from '@/shared/lib/request-id'
 
 export const inventoryQuery = (userId: string, campaignId: string, characterId: string) =>
@@ -72,6 +82,40 @@ export const inventoryQuery = (userId: string, campaignId: string, characterId: 
         }),
       ),
     refetchInterval: quietInterval(campaignId, 20_000),
+  })
+/** RYT-292: the ledger by pages, asked again as the satchel is. Under the satchel's key, so what refreshes
+ * one refreshes the other. */
+export const ledgerQuery = (
+  userId: string,
+  campaignId: string,
+  characterId: string,
+  filter: LedgerFilter,
+) =>
+  infiniteQueryOptions({
+    queryKey: [
+      'private',
+      userId,
+      'campaign',
+      campaignId,
+      'inventory',
+      characterId,
+      'ledger',
+      filter,
+    ],
+    queryFn: ({ signal, pageParam }) =>
+      listLedger(campaignId, characterId, filter, pageParam, signal),
+    initialPageParam: null as LedgerCursor | null,
+    getNextPageParam: (last) => {
+      const end = last.at(-1)
+      return end && last.length >= ledgerPage ? { at: end.created_at, id: end.id } : null
+    },
+    refetchInterval: quietInterval(campaignId, 20_000),
+  })
+export const pricedOrdersQuery = (userId: string, campaignId: string, characterId: string) =>
+  queryOptions({
+    queryKey: ['private', userId, 'campaign', campaignId, 'inventory', characterId, 'orders'],
+    queryFn: ({ signal }) => listPricedOrders(campaignId, characterId, signal),
+    staleTime: 60_000,
   })
 export const rosterQuery = (userId: string, campaignId: string) =>
   queryOptions({
@@ -92,6 +136,43 @@ export const campaignPortraitsQuery = (userId: string, campaignId: string) =>
     queryFn: ({ signal }) => listCampaignPortraits(campaignId, signal),
     refetchInterval: 60_000,
   })
+/**
+ * RYT-292 (L1): wears something that has just reached the satchel: a loose unit of it, found again since taking it
+ * says nothing of its row. Answers what went back to the satchel, or null when there was nothing to wear.
+ */
+export function useWearTaken(campaignId: string) {
+  const { state } = useAuth()
+  const cache = useQueryClient()
+  const action = useInventoryAction(campaignId)
+  const wear = async (characterId: string, definitionId: string, customName: string | null) => {
+    const satchel = await cache.fetchQuery({
+      ...inventoryQuery(state.user?.id ?? '', campaignId, characterId),
+      staleTime: 0,
+    })
+    if (!satchel) return null
+    const definitions = new Map(satchel.definitions.map((item) => [item.id, item]))
+    const stack = satchel.stacks.find(
+      (one) =>
+        one.definition_id === definitionId &&
+        !one.equipped_slot &&
+        one.quantity > 0 &&
+        (one.custom_name?.trim() || null) === customName,
+    )
+    const definition = definitions.get(definitionId)
+    const equipped = equippedBySlot(satchel.stacks, definitions)
+    const slot = definition && bestSlot(definition.slot_kind, equipped)
+    if (!stack || !slot) return null
+    const away = displacedBy(definition.slot_kind, slot, equipped)
+    await action.mutateAsync({
+      kind: 'wear',
+      itemId: stack.id,
+      expectedRevision: stack.revision,
+      slot,
+    })
+    return away.map((entry) => entry.definition)
+  }
+  return { wear, pending: action.isPending }
+}
 /** The portrait path of every face this viewer may see in a campaign, by character id: null for who
  * has none, undefined while that is not known. */
 export function useCampaignPortraits(campaignId: string) {

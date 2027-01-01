@@ -29,9 +29,15 @@ const pace = { gatherMs: 150, gapMs: 1_000, limitMs: 4_000 }
 function follower(cache: QueryClient, userId: string, campaignId: string) {
   const openedAt = Date.now()
   let seen: Stamps | undefined
-  const readAgain = (parts: readonly ChangePart[]) =>
-    cache.invalidateQueries({
-      queryKey: ['private', userId, 'campaign', campaignId],
+  const scope = ['private', userId, 'campaign', campaignId]
+  const readAgain = (parts: readonly ChangePart[]) => {
+    // A satchel joins the reading of the campaign's things that is on its way: one that left before this change
+    // would count as read after it.
+    const things = { queryKey: [...scope, 'catalogue'], exact: true }
+    if (parts.includes('items') && cache.getQueryData(things.queryKey))
+      void cache.cancelQueries(things)
+    return cache.invalidateQueries({
+      queryKey: scope,
       predicate: ({ queryKey }) => {
         const key = queryKey.slice(4)
         // The counters of the party show what is being sent before it is answered, and a reading made meanwhile
@@ -41,6 +47,7 @@ function follower(cache: QueryClient, userId: string, campaignId: string) {
         return reads(parts, key)
       },
     })
+  }
   return {
     /** Ends when what changed has been read. */
     async take(stamps: Stamps) {

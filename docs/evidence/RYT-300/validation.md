@@ -35,7 +35,7 @@ them once a minute: the campaigns, the rest, the trades, the news, what is being
   channel; the old interval when the stamps cannot be had, and quiet again when they can; what changed while the screen was opening; who
   is no longer the DM.
 - `src/shared/lib/rounds.test.ts`: signals that never stop neither starve the question nor multiply it.
-- `tests/e2e/live-changes.spec.ts`, eleven cases, here in Chromium and WebKit: a change that arrives in the middle of something. With the first
+- `tests/e2e/live-changes.spec.ts`, twelve cases, here in Chromium and WebKit: a change that arrives in the middle of something. With the first
   version of this delivery six of them fail; the others are of its repairs.
 
 ## Security review
@@ -67,6 +67,10 @@ screens did not expect it. Repaired:
 - Two characters pressed by turns still lost a press now and then. It was already so.
 - The first repair of the counters hid for five minutes what others changed just after a press, while any other reading was slow.
 - In English with large text, "Damage" did not fit its key. It was already so.
+
+- With a list of things that takes more than four seconds, the second of two renames was missed for five minutes.
+
+Left: with a health reading of six seconds and a blow every three, the sheet waits for the blows to stop, and is right seven seconds after.
 
 Two more belong to the inventory and go in its own delivery: a thing that is taken away while it is open closed without a word, and a
 note on one's own copy that was refused once was refused for ever.

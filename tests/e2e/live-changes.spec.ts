@@ -6,7 +6,7 @@ import { realtimeFixture } from './fixtures/realtime.ts'
  * RYT-300: a change of somebody else arrives the moment it is made, in the middle of whatever one is doing. Nothing
  * that was being written, pressed or sent is lost, and nothing old stays.
  */
-type Part = 'vitals' | 'purses'
+type Part = 'vitals' | 'purses' | 'items'
 const party = `./campaign/${campaignId}/party`
 const sheet = `${party}/${characterId}`
 
@@ -177,6 +177,32 @@ test('gold that changed while its editor was open is never written over', async 
   await gold.press('Enter')
   await expect(page.getByRole('dialog').getByRole('alert')).toContainText('ha actualizado')
   expect(f.resourcesOf(characterId).gold).toBe(70)
+})
+
+test('a thing renamed while the list of things is still coming has its last name', async ({
+  page,
+}) => {
+  const f = await identityFixture(page, { player: true, sheet: 'complete', inventory: true })
+  const { say, ready } = await listening(page)
+  await page.goto(`./campaign/${campaignId}/inventory`)
+  await ready()
+  const potion = f.inventory.definitions.find(({ name }) => name === 'Poción de curación')!
+  await expect(page.getByRole('button', { name: /^Poción de curación/ }).first()).toBeVisible()
+  // Each list is as it was when it was asked for, and takes long to come.
+  await page.route(/\/rest\/v1\/item_definitions/, async (route) => {
+    const now = structuredClone(f.inventory.definitions)
+    await new Promise((later) => setTimeout(later, 5_500))
+    await route.fulfill({ json: now })
+  })
+  await page.waitForTimeout(1_500)
+  potion.name = 'Poción turbia'
+  say('items')
+  await page.waitForTimeout(1_500)
+  potion.name = 'Poción dorada'
+  say('items')
+  await expect(page.getByRole('button', { name: /^Poción dorada/ }).first()).toBeVisible({
+    timeout: 20_000,
+  })
 })
 
 test('a blow that lands while one’s own change is on its way is on the sheet', async ({ page }) => {

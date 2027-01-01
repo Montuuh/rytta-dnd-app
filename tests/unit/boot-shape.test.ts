@@ -2,6 +2,7 @@ import { runInNewContext } from 'node:vm'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   askForSets,
+  awakeUrl,
   bootFilesMark,
   bootPath,
   bootScript,
@@ -53,7 +54,7 @@ describe('what the screen shows while the app opens', () => {
 })
 
 /** Runs the boot script as the page does; the build has written `files` in it. */
-async function runBoot(given: Opening, files?: object, lang = 'es') {
+async function runBoot(given: Opening, files?: object, lang = 'es', awake: string | null = null) {
   const stored = new Map(given.keys.map((key) => [key, 'x']))
   if (given.opened) stored.set(openedKey, '1')
   const dataset: Record<string, string> = {}
@@ -64,7 +65,8 @@ async function runBoot(given: Opening, files?: object, lang = 'es') {
     Object.create({ getItem: (key: string) => stored.get(key) ?? null }),
     Object.fromEntries(stored),
   )
-  const script = bootScript()
+  const asked: unknown[][] = []
+  const script = bootScript(awake)
     .replaceAll('%BASE_URL%', given.base)
     .replace(bootFilesMark, () => (files ? JSON.stringify(files) : bootFilesMark))
   runInNewContext(script, {
@@ -77,6 +79,11 @@ async function runBoot(given: Opening, files?: object, lang = 'es') {
       addEventListener: (type: string, run: () => void) => (later = { type, run }),
     },
     requestAnimationFrame: (run: () => void) => run(),
+    // Without signal: nothing may be left to say so.
+    fetch: (...call: unknown[]) => {
+      asked.push(call)
+      return Promise.reject(new Error('offline'))
+    },
   })
   const first = links.length
   const settled = () => new Promise((done) => setTimeout(done, 0))
@@ -86,7 +93,14 @@ async function runBoot(given: Opening, files?: object, lang = 'es') {
   const waiting = links.length
   for (const link of links) (link.onload as () => void)()
   await settled()
-  return { dataset, links, first, waiting, waitsFor: (later as { type: string } | null)?.type }
+  return {
+    dataset,
+    links,
+    first,
+    waiting,
+    asked,
+    waitsFor: (later as { type: string } | null)?.type,
+  }
 }
 
 describe('RYT-288 what an opening asks for before the app runs', () => {
@@ -149,6 +163,28 @@ describe('RYT-288 what an opening asks for before the app runs', () => {
     ;(link.onerror as () => void)()
     expect(marks).toEqual(['data-failed'])
     vi.unstubAllGlobals()
+  })
+})
+
+describe('RYT-301 the connections an opening asks for before the app runs', () => {
+  const awake = awakeUrl('https://x.supabase.co/', 'sb_publishable_k')
+
+  it('are six for whoever has a session, as plain requests', async () => {
+    const { asked, dataset } = await runBoot(facts(), undefined, 'es', awake)
+    expect(asked).toHaveLength(6)
+    expect(asked[0]).toEqual([
+      'https://x.supabase.co/rest/v1/rpc/awake?apikey=sb_publishable_k',
+      { cache: 'no-store', credentials: 'omit' },
+    ])
+    expect(dataset.boot).toBe('hub')
+  })
+  it('are none for a visitor, nor where there is no server', async () => {
+    expect((await runBoot(facts({ keys: ['rytta-theme'] }), undefined, 'es', awake)).asked).toEqual(
+      [],
+    )
+    expect((await runBoot(facts())).asked).toEqual([])
+    expect(awakeUrl(undefined, 'k')).toBeNull()
+    expect(awakeUrl('https://x.supabase.co', undefined)).toBeNull()
   })
 })
 

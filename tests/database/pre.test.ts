@@ -87,8 +87,8 @@ describe('public to pre bulk refresh', () => {
     // RYT-265 adds stash_signals and private.stashes, stash_lots and stash_moves.
     // RYT-266 adds show_signals and private.table_shows and table_show_people.
     // RYT-276 adds private.failure_settings, failures and failure_reports.
-    // RYT-300 adds campaign_changes.
-    expect(report.rows[0]!.result.tables).toHaveLength(149)
+    // RYT-300 adds campaign_changes, and RYT-301 private.awake_settings.
+    expect(report.rows[0]!.result.tables).toHaveLength(150)
     expect((await db.query("select to_regnamespace('pre') ns")).rows).toEqual([{ ns: null }])
     await db.exec('commit')
   })
@@ -315,6 +315,7 @@ describe('public to pre bulk refresh', () => {
         'private.news_settings',
         'private.next_sessions',
         'private.next_session_answers',
+        'private.awake_settings',
         'private.campaign_requests',
         'private.push_devices',
         'private.push_outbox',

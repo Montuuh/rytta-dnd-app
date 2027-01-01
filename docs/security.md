@@ -1067,8 +1067,8 @@ inside through admin access get nothing. Only an active DM gets the requests to 
   notices end there without trusting the browser. Without the table nothing is sent.
 - No function gives a person an address, a key or a list of devices. The export has the host of the push
   service only. An unsupported service leaves its host in the log and nothing else.
-- `push_pair`, `push_renew_keys`, `push_store_sender_keys` and `push_wake` are the only functions that name
-  `vault` or `net`. All are `security definer`; none is executable by `anon` or `authenticated`.
+- `push_pair`, `push_renew_keys`, `push_store_sender_keys`, `push_wake`, `failure_mail_wake` (RYT-276) and `keep_awake`
+  (RYT-301) are the only functions that name `vault` or `net`. All are `security definer`; none is executable by `anon` or `authenticated`.
 - The wake token travels in a header that `pg_net` stores. It only wakes: reading needs the service key too.
 - Rate: 60 notices an hour for a device, 40 for a device and campaign, counting those being sent; ten devices an account; requests to join, one each ten minutes for
   each campaign.
@@ -1379,3 +1379,11 @@ cannot read: an unassigned character, a thing of the storeroom, the health of so
 speaks only while it runs and only by its characters, so a draft, and a creature that joins or leaves, hidden or not, say nothing. An
 unassigned character that the DM hides in a fight and takes out of it does say 'fights', without saying who. There is no
 person in the rows: account deletion and export have nothing to do there.
+
+## The server kept awake (RYT-301)
+
+ADR 090, migration `20270311140000_first_answer.sql`. `public.awake()` answers true to anybody, also without a session: it reads nothing, and the
+page calls it six times as it starts to load, with the publishable key that the web already carries. `private.awake_settings` (the project's
+address, that key and how many calls) and `private.keep_awake()` belong to the owner: no role of the API has them. The table takes only
+a publishable key. A job calls `keep_awake()` every 25 seconds, and it asks for something only while there is a live subscription or a change
+of the last 15 minutes.

@@ -8540,6 +8540,31 @@
         "An independent security review before the migration reaches production"
       ],
       "evidence": ["docs/evidence/RYT-300/validation.md"]
+    },
+    {
+      "id": "RYT-301",
+      "title": "The first answer after a pause is as quick as the others",
+      "priority": "P1",
+      "owner": "backend",
+      "status": "review",
+      "dependsOn": ["RYT-300"],
+      "sources": [
+        "Production's own numbers, 1 January 2027: a list that takes 228 ms takes 718 after 40 seconds without use."
+      ],
+      "scope": "The API server lets go of its connections with the database after 30 seconds, and the next readings wait for new ones. The page asks for them as it starts to load, and the database keeps the server awake while somebody has Rytta open. Non-goals: renewing the session, which has a server of its own, and keeping anything awake with nobody in.",
+      "acceptance": [
+        "With a session, the page asks for the connections before the application runs; a visitor and the demo ask for nothing.",
+        "While somebody has Rytta open, or 15 minutes after the last change, the readings of a phone that wakes take what they take with the server awake.",
+        "With nobody in, nothing is called.",
+        "What is called gives nothing and reads nothing, and nobody but the owner sees or changes its settings."
+      ],
+      "validation": [
+        "npm run check, with tests/database/first-answer.test.ts",
+        "npm run test:e2e, with the opening in tests/e2e/network-budget.spec.ts",
+        "An independent security review before the migration reaches production",
+        "The times of the live application after applying it"
+      ],
+      "evidence": ["docs/evidence/RYT-301/validation.md"]
     }
   ]
 }

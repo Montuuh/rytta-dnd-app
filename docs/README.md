@@ -247,3 +247,5 @@ and [RYT-005 verification](evidence/RYT-005/validation.md).
 101.  [ADR 088: a campaign says what changed](decisions/088-a-campaign-says-what-changed.md): one signal for the
       sheets, the satchels, the party and the storeroom, a stamp for each part, and readings that ask by themselves only
       every five minutes (RYT-300).
+102.  [ADR 090: the first answer after a pause](decisions/090-the-first-answer-after-a-pause.md): connections asked for as the
+      page starts to load, and a server kept awake while somebody is in (RYT-301).

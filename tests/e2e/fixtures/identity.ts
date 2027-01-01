@@ -1318,6 +1318,8 @@ export async function identityFixture(
       failures.push(body.report as Record<string, unknown>)
       return respond({ accepted: true })
     }
+    // RYT-301: the page opens its connections before the app runs.
+    if (method === 'awake') return respond(true)
     calls.push({ method, body })
     if (newsMethods.has(method)) return newsRpc(page, method, body, actor, respond)
     // RYT-264: notices on the phone (fixtures/notices.ts); closed unless a spec installs them.

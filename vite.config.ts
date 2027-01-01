@@ -6,7 +6,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { parseConfig } from './src/shared/lib/env-schema.ts'
 import { mediaWorkerOrigin, paintingsBase } from './src/shared/lib/paintings.ts'
-import { bootFilesMark, bootScript, watchScript } from './src/shared/lib/boot-shape.ts'
+import { awakeUrl, bootFilesMark, bootScript, watchScript } from './src/shared/lib/boot-shape.ts'
 import {
   bootFiles,
   bootSources,
@@ -48,7 +48,7 @@ function absoluteShareUrls(siteUrl: string | undefined, base: string): Plugin {
  * RYT-262: writes into index.html what a device sees before the app runs: the decision for the boot
  * script and the page's shape, both from the app's own sources. The CSP hashes the built script.
  */
-function bootShapes(): Plugin {
+function bootShapes(server?: string, key?: string): Plugin {
   return {
     name: 'rytta-boot-shapes',
     transformIndexHtml: {
@@ -62,10 +62,21 @@ function bootShapes(): Plugin {
             resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
           },
         )
-        return html
-          .replace('/* boot-watch */', () => watchScript())
-          .replace('/* boot-shape */', () => bootScript())
-          .replace('<!-- boot-frames -->', () => module.bootFrames())
+        return (
+          html
+            .replace('/* boot-watch */', () => watchScript())
+            .replace('/* boot-shape */', () => bootScript(awakeUrl(server, key)))
+            .replace('<!-- boot-frames -->', () => module.bootFrames())
+            // RYT-301: the way to the server is open when the app asks for the first time.
+            .replace(
+              '<meta charset="UTF-8" />',
+              (charset) =>
+                charset +
+                (server
+                  ? `\n    <link rel="preconnect" href="${new URL(server).origin}" crossorigin />`
+                  : ''),
+            )
+        )
       },
     },
   }
@@ -237,7 +248,9 @@ export default defineConfig(({ mode, command }) => {
     plugins: [
       react(),
       tailwindcss(),
-      bootShapes(),
+      env.VITE_DATA_MODE === 'supabase'
+        ? bootShapes(env.VITE_SUPABASE_URL, env.VITE_SUPABASE_PUBLISHABLE_KEY)
+        : bootShapes(),
       bootFileNames(env.VITE_DATA_MODE === 'supabase'),
       buildVersion(buildId),
       offlineShell(buildId),

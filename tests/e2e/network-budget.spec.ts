@@ -376,6 +376,33 @@ test('RYT-300 who is no longer the DM does not keep what they read as one', asyn
     expect(reads(requests, call) - (before[call] ?? 0), call).toBeGreaterThanOrEqual(1)
 })
 
+test('RYT-301 the connections are asked for before the app runs, and only with a session', async ({
+  page,
+}) => {
+  const asked: string[] = []
+  page.on('request', (request) => {
+    const { pathname } = new URL(request.url())
+    if (pathname.endsWith('/rpc/awake')) asked.push(request.method())
+    else if (request.url().startsWith(origin) || /\/assets\/index-/.test(pathname))
+      asked.push(pathname.split('/').at(-1)!)
+  })
+  await identityFixture(page, { player: true })
+  await page.goto('./')
+  await expect(page.getByRole('heading', { level: 2 }).first()).toBeVisible()
+  // Plain requests: a GET with nothing that the server has to allow first.
+  expect(asked.filter((name) => name === 'GET')).toHaveLength(6)
+  const first = asked.findIndex((name) => /^(?!GET)(?!index-)/.test(name))
+  expect(asked.lastIndexOf('GET')).toBeLessThan(first)
+
+  await page.evaluate(() => localStorage.clear())
+  asked.length = 0
+  await page.goto('about:blank')
+  await page.addInitScript(() => localStorage.clear())
+  await page.goto('./')
+  await page.waitForLoadState('networkidle')
+  expect(asked.filter((name) => name === 'GET')).toEqual([])
+})
+
 test('RYT-254 the hub reads the news counts of every campaign once', async ({ page }) => {
   await identityFixture(page, { player: true })
   const requests = counter(page)

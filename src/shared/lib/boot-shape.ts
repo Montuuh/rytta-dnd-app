@@ -17,7 +17,7 @@ export type BootFacts = {
 export const openedKey = 'rytta-opened'
 
 /*
- * The build copies the next five functions into the boot script of index.html (vite.config.ts), so
+ * The build copies the next six functions into the boot script of index.html (vite.config.ts), so
  * each uses nothing from outside its own body.
  */
 
@@ -206,11 +206,29 @@ export function watchEntry(mark: string) {
 /** The statement that starts it, before anything else of the page. */
 export const watchScript = () => `;(${watchEntry.toString()})('rytta-started-again')`
 
+/**
+ * RYT-301: the server lets go of its connections with the database after half a minute without use, and the first
+ * readings after a pause waited for new ones: three times as long. Whoever has a session will ask for their data as
+ * soon as the app runs, so the connections are asked for now. Plain requests: they need no permission beforehand.
+ */
+export function openConnections(awake: string, keys: readonly string[]) {
+  if (!keys.some((key) => /^sb-.+-auth-token$/.test(key))) return
+  // As many as an opening reads at once. Nothing waits for them, and without signal nothing is lost.
+  for (let asked = 0; asked < 6; asked++)
+    fetch(awake, { cache: 'no-store', credentials: 'omit' }).catch(() => {})
+}
+
+/** Where the page asks for a connection: nothing in the demo, which has no server. */
+export const awakeUrl = (server: string | undefined, key: string | undefined) =>
+  server && key
+    ? `${new URL(server).origin}/rest/v1/rpc/awake?apikey=${encodeURIComponent(key)}`
+    : null
+
 /** Where the build writes the names of the files (scripts/lib/boot-files.mts). */
 export const bootFilesMark = '/* boot-files */ null'
 
 /** The statements the boot script runs; Vite fills in %BASE_URL%. */
-export const bootScript = () => `const bootPath = ${bootPath.toString()}
+export const bootScript = (awake: string | null) => `const bootPath = ${bootPath.toString()}
         const bootShape = ${bootShape.toString()}
         const bootSets = ${bootSets.toString()}
         const askForSets = ${askForSets.toString()}
@@ -219,7 +237,11 @@ export const bootScript = () => `const bootPath = ${bootPath.toString()}
           keys: Object.keys(localStorage),
           path: bootPath(location, '%BASE_URL%'),
         }
-        document.documentElement.dataset.boot = bootShape(facts)
+        document.documentElement.dataset.boot = bootShape(facts)${
+          awake
+            ? `\n        ;(${openConnections.toString()})(${JSON.stringify(awake)}, facts.keys)`
+            : ''
+        }
         const files = ${bootFilesMark}
         // The first frame waits for the styles, and nothing competes with them. Then the texts, which
         // say that the app is loading, and once they are here and it runs, all the rest.

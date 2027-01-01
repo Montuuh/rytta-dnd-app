@@ -127,6 +127,7 @@ export const economyEn = {
   'economy.accepted.revoke': 'Revoke',
   'economy.accepted.revokeAria': 'Revoke: {{what}}',
   'economy.accepted.revoked': 'Acceptance revoked: the finding is back in the list.',
+  'economy.accepted.revokedOnly': 'Acceptance revoked.',
   'economy.accepted.orphan': '{{kind}}: no longer detected',
   'economy.accepted.error': 'It could not be revoked. Try again when you are online.',
 

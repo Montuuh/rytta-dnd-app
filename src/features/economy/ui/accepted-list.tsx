@@ -1,10 +1,12 @@
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 import { Alert, Button } from '@mantine/core'
 import { TriangleAlert } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { useRevoke } from '../api'
+import { focusWhenReady } from '@/shared/ui/focus-when-ready'
+import type { useRevoke } from '../api'
 import { classOf, type Finding, type RuleId } from '../domain/findings'
 import type { Acknowledgement } from '../domain/snapshot'
+import { inDialog } from './in-dialog'
 import { useFindingText } from './use-finding-text'
 
 /**
@@ -12,32 +14,39 @@ import { useFindingText } from './use-finding-text'
  * rule raises any more still has its row, so the acceptance can be revoked.
  */
 export function AcceptedList({
-  campaignId,
+  revoke,
   accepted,
   orphans,
   onRevoked,
 }: {
-  campaignId: string
+  /** The panel's: this list goes with its fold, and the answer must still be heard. */
+  revoke: ReturnType<typeof useRevoke>
   accepted: Finding[]
   orphans: Acknowledgement[]
-  /** The row that leaves, and the finding that comes back; null where no rule raises it any more. */
-  onRevoked: (row: Element | null, findingKey: string | null) => void
+  /** The finding that comes back is null where no rule raises it any more. */
+  onRevoked: (revoked: { id: string; findingKey: string | null; button: HTMLElement }) => void
 }) {
   const { t } = useTranslation()
   const { text } = useFindingText()
-  const revoke = useRevoke(campaignId)
   const attempts = useRef(new Map<string, string>())
+  const [failed, setFailed] = useState(false)
   const total = accepted.length + orphans.length
   if (total === 0) return null
-  const run = (id: string, row: Element | null, findingKey: string | null) => {
+  const run = (id: string, findingKey: string | null, button: HTMLElement) => {
     const requestId = attempts.current.get(id) ?? crypto.randomUUID()
     attempts.current.set(id, requestId)
+    setFailed(false)
     revoke.mutate(
       { id, requestId },
       {
         onSuccess: () => {
           attempts.current.delete(id)
-          onRevoked(row, findingKey)
+          onRevoked({ id, findingKey, button })
+        },
+        onError: () => {
+          setFailed(true)
+          // Disabled while it waited, it lost the keyboard; whoever has moved on keeps it.
+          if (!inDialog()) focusWhenReady(() => button, { from: button })
         },
       },
     )
@@ -51,7 +60,7 @@ export function AcceptedList({
       <h3 id="tr-accepted" className="eco-h">
         {t('economy.accepted.title', { count: total })}
       </h3>
-      {revoke.isError && (
+      {failed && (
         <Alert color="red" role="alert" icon={<TriangleAlert size={18} aria-hidden="true" />}>
           {t('economy.accepted.error')}
         </Alert>
@@ -71,7 +80,7 @@ export function AcceptedList({
                 aria-label={t('economy.accepted.revokeAria', { what: headline })}
                 onClick={({ currentTarget }) =>
                   finding.acknowledgementId &&
-                  run(finding.acknowledgementId, currentTarget.closest('li'), finding.key)
+                  run(finding.acknowledgementId, finding.key, currentTarget)
                 }
               >
                 {t('economy.accepted.revoke')}
@@ -91,7 +100,7 @@ export function AcceptedList({
                 variant="subtle"
                 loading={revoke.isPending && revoke.variables?.id === ack.id}
                 aria-label={t('economy.accepted.revokeAria', { what })}
-                onClick={({ currentTarget }) => run(ack.id, currentTarget.closest('li'), null)}
+                onClick={({ currentTarget }) => run(ack.id, null, currentTarget)}
               >
                 {t('economy.accepted.revoke')}
               </Button>

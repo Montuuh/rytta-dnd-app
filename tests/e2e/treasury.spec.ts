@@ -258,6 +258,104 @@ test('RYT-208 a finding of a purse goes back to its purse, and the keyboard with
   await expect(intended).toBeFocused()
 })
 
+/** One finding accepted and its "Revocar" in sight. */
+async function acceptMoneyMachine(
+  page: Page,
+  onRevoke: () => Promise<boolean | void>,
+  alone = false,
+) {
+  await identityFixture(page, { modules: ['party'] })
+  const server = economyServer({ onRevoke })
+  if (alone) {
+    // One new Player with little gold and nothing to tidy: no other line in the fold.
+    const world = server.rows()
+    world.campaign = { ...world.campaign, party_level: 1, suggested_level: 1 }
+    world.characters = world.characters
+      .filter(({ name }) => name === 'Bera')
+      .map((bera) => ({ ...bera, level: 1, gold: 100 }))
+    world.definitions = world.definitions.filter(({ value_gp }) => value_gp !== null)
+  }
+  await server.install(page)
+  await page.goto(panel)
+  const treasury = region(page)
+  const slip = treasury.getByRole('article', { name: /Bera gana 5 po/ })
+  await slip.getByRole('button', { name: /Es intencionado/ }).click()
+  const dialog = page.getByRole('dialog', { name: 'Aceptar como intencionado' })
+  await dialog.getByRole('button', { name: 'Aceptar', exact: true }).click()
+  await expect(slip).toHaveCount(0)
+  await treasury.locator('.tr-more-toggle').click()
+  const revoke = treasury.getByRole('button', { name: /Revocar.*Bera gana 5 po/ })
+  return { treasury, slip, dialog, revoke }
+}
+
+test('RYT-208 a slow revoke never takes the keyboard from whoever has gone on', async ({
+  page,
+}) => {
+  let answer = () => {}
+  const asked = new Promise<void>((resolve) => (answer = resolve))
+  const { treasury, slip, dialog, revoke } = await acceptMoneyMachine(page, () => asked)
+  await revoke.click()
+  await treasury
+    .getByRole('article', { name: /Espada larga \+2/ })
+    .getByRole('button', { name: /Es intencionado/ })
+    .click()
+  const note = dialog.getByLabel('Nota para ti (opcional)')
+  await expect(note).toBeFocused()
+  await page.keyboard.type('Arin heredó ')
+  answer()
+  await expect(slip).toBeAttached()
+  await page.waitForTimeout(500)
+  await page.keyboard.type('la espada')
+  await expect(note).toHaveValue('Arin heredó la espada')
+})
+
+test('RYT-208 a revoke that fails gives the keyboard back to what retries', async ({ page }) => {
+  let refused = 0
+  const { treasury, slip, revoke } = await acceptMoneyMachine(page, async () => {
+    await new Promise((later) => setTimeout(later, 300))
+    return ++refused > 1
+  })
+  await revoke.focus()
+  await page.keyboard.press('Enter')
+  await expect(treasury.getByRole('alert')).toBeVisible()
+  await expect(revoke).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(slip.getByRole('button').first()).toBeFocused()
+  await expect(treasury.getByRole('alert')).toHaveCount(0)
+})
+
+test('RYT-208 revoking what no rule raises any more stays at the fold and says only that', async ({
+  page,
+}) => {
+  await identityFixture(page, { modules: ['party'] })
+  await economyServer({ orphan: true }).install(page)
+  await page.goto(panel)
+  const treasury = region(page)
+  const fold = treasury.locator('.tr-more-toggle')
+  await fold.click()
+  await treasury.getByRole('button', { name: /Revocar/ }).click()
+  await expect(treasury.getByRole('region', { name: /Aceptados/ })).toHaveCount(0)
+  await expect(fold).toBeFocused()
+  await expect(treasury.locator('.tr-live')).toHaveText('Aceptación revocada.')
+})
+
+test('RYT-208 a fold closed during the revoke leaves with the keyboard in the finding', async ({
+  page,
+}) => {
+  let answer = () => {}
+  const asked = new Promise<void>((resolve) => (answer = resolve))
+  const { treasury, slip, revoke } = await acceptMoneyMachine(page, () => asked, true)
+  await revoke.click()
+  const fold = treasury.locator('.tr-more-toggle')
+  await fold.focus()
+  await page.keyboard.press('Enter')
+  await expect(fold).toHaveAttribute('aria-expanded', 'false')
+  answer()
+  await expect(slip).toBeVisible()
+  await expect(fold).toHaveCount(0)
+  await expect(slip.getByRole('button').first()).toBeFocused()
+})
+
 test('RYT-208 an accepted finding whose inputs moved comes back saying so', async ({ page }) => {
   await identityFixture(page, { modules: ['party'] })
   await economyServer({ changedAck: true }).install(page)

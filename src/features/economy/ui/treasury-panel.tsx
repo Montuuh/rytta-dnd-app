@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState, type ComponentProps } from 'react'
 import { Alert, Button } from '@mantine/core'
 import { TriangleAlert } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -14,13 +14,14 @@ import {
 } from '@/shared/ui/kit/empty'
 import { Skeleton } from '@/shared/ui/kit/skeleton'
 import { focusWhenReady } from '@/shared/ui/focus-when-ready'
-import { useTreasuryAnalysis } from '../api'
+import { useRevoke, useTreasuryAnalysis } from '../api'
 import type { Finding } from '../domain/findings'
 import { AcceptDialog } from './accept-dialog'
 import { AcceptedList } from './accepted-list'
 import { CharterLine } from './charter-line'
 import { CharterSheet } from './charter-sheet'
 import { FindingGroup, FindingsList } from './findings-list'
+import { inDialog } from './in-dialog'
 import { LevelBudget } from './level-budget'
 import { MarketSection } from './market/market-section'
 import { MagicAllotment } from './magic-allotment'
@@ -47,6 +48,12 @@ export function TreasuryPanel({ campaignId }: { campaignId: string }) {
   const [announce, setAnnounce] = useState('')
   const acceptTrigger = useRef<HTMLElement | null>(null)
   const charterTrigger = useRef<HTMLButtonElement | null>(null)
+  const revoke = useRevoke(campaignId)
+  /** What the accepted list on screen was drawn from: an answer can come before it is drawn again. */
+  const drawn = useRef(analysis)
+  useLayoutEffect(() => {
+    drawn.current = analysis
+  }, [analysis])
   const levelHref = partyLevelHref(campaignId)
 
   const head = (
@@ -105,14 +112,40 @@ export function TreasuryPanel({ campaignId }: { campaignId: string }) {
   // is visually hidden), the next slip's action first, then the fold, then the title.
   const stayInPanel = () =>
     document.querySelector<HTMLElement>('.tr-panel .tr-slip-actions button') ??
-    document.querySelector<HTMLElement>('.tr-panel .tr-more-toggle') ??
+    foldLine() ??
     document.getElementById('dm-treasury-title')
-  const actionOf = (findingKey: string | null) =>
-    findingKey === null
-      ? null
-      : document.querySelector<HTMLElement>(
-          `.tr-panel [data-key="${CSS.escape(findingKey)}"] .tr-slip-actions button`,
+  const foldLine = () => document.querySelector<HTMLElement>('.tr-panel .tr-more-toggle')
+  const onRevoked: ComponentProps<typeof AcceptedList>['onRevoked'] = ({
+    id,
+    findingKey,
+    button,
+  }) => {
+    setAnnounce(
+      t(findingKey === null ? 'economy.accepted.revokedOnly' : 'economy.accepted.revoked'),
+    )
+    const closed = !button.isConnected
+    // They went on to a dialog, or closed the fold by touch: nothing to give back.
+    if (inDialog() || (closed && document.activeElement !== foldLine())) return
+    focusWhenReady(
+      () => {
+        // The line of a closed fold keeps the keyboard, unless it goes with its last row.
+        if (closed && document.activeElement === foldLine()) return foldLine()
+        const rows = [
+          ...(drawn.current?.accepted ?? []).map((finding) => finding.acknowledgementId),
+          ...(drawn.current?.orphans ?? []).map((ack) => ack.id),
+        ]
+        // Until the row has gone, the first action on screen is another finding's.
+        if (rows.includes(id)) return null
+        if (findingKey === null) return foldLine() ?? stayInPanel()
+        return (
+          document.querySelector<HTMLElement>(
+            `.tr-panel [data-key="${CSS.escape(findingKey)}"] .tr-slip-actions button`,
+          ) ?? stayInPanel()
         )
+      },
+      { from: button },
+    )
+  }
   const accept = (finding: Finding, trigger: HTMLElement) => {
     acceptTrigger.current = trigger
     setAccepting(finding)
@@ -193,17 +226,10 @@ export function TreasuryPanel({ campaignId }: { campaignId: string }) {
                     />
                   )}
                   <AcceptedList
-                    campaignId={campaignId}
+                    revoke={revoke}
                     accepted={analysis.accepted}
                     orphans={analysis.orphans}
-                    onRevoked={(row, findingKey) => {
-                      setAnnounce(t('economy.accepted.revoked'))
-                      // On a slow device the answer comes before the list is drawn again: until the
-                      // row has gone, the first action on screen is another finding's.
-                      focusWhenReady(() =>
-                        row?.isConnected ? null : (actionOf(findingKey) ?? stayInPanel()),
-                      )
-                    }}
+                    onRevoked={onRevoked}
                   />
                 </>
               }

@@ -89,12 +89,23 @@ export async function askForFailedParts(): Promise<boolean> {
 const known = () => failed.size + failedStyles.size > 0
 /** An import may be refused a moment before the browser says which file it was that did not come. */
 const saidAfterMs = 50
+/**
+ * RYT-289: the errors already waited for. WebKit answers a second import with the same error, and
+ * `PartBoundary` knows by it that only the page is left: a wait would draw the part in between, and
+ * the reader would be asked twice.
+ */
+const waitedFor = new WeakSet<object>()
+const firstSeen = (error: unknown) => {
+  if (typeof error !== 'object' || error === null || waitedFor.has(error)) return false
+  waitedFor.add(error)
+  return true
+}
 
 /** Loads a part of the app, once more when what failed before can be had now. */
 export const loadPart = <T>(load: () => Promise<T>): Promise<T> =>
   load().catch(async (error: unknown) => {
     noteLoadError(error)
-    if (!known()) await new Promise((later) => setTimeout(later, saidAfterMs))
+    if (firstSeen(error) && !known()) await new Promise((later) => setTimeout(later, saidAfterMs))
     if (known() && (await askForFailedParts()))
       return load().catch((again: unknown) => {
         noteLoadError(again)

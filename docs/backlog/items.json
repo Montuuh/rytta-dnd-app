@@ -8499,7 +8499,7 @@
       "title": "On an iPhone a lost file asks for one press at most, and never leaves an empty page",
       "priority": "P1",
       "owner": "frontend",
-      "status": "planned",
+      "status": "review",
       "dependsOn": ["RYT-288"],
       "sources": [
         "UI review of RYT-288, 31 December 2026, findings 15 and 16, in WebKit with lost requests."
@@ -8514,7 +8514,7 @@
         "npm run check",
         "npm run test:e2e with the lost files in WebKit, by interception and with a server that cuts the connection"
       ],
-      "evidence": []
+      "evidence": ["docs/evidence/RYT-289/validation.md"]
     }
   ]
 }

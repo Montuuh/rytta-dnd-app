@@ -666,6 +666,7 @@ main h3 {
   font-weight: 400;
   font-size: var(--fs-h1);
   max-width: 20ch;
+  text-wrap: balance;
 }
 .fatal-error p {
   max-width: 30rem;

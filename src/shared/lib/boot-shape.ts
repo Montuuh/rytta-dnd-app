@@ -17,7 +17,7 @@ export type BootFacts = {
 export const openedKey = 'rytta-opened'
 
 /*
- * The build copies the next four functions into the boot script of index.html (vite.config.ts), so
+ * The build copies the next five functions into the boot script of index.html (vite.config.ts), so
  * each uses nothing from outside its own body.
  */
 
@@ -93,6 +93,118 @@ export function askForSets(
     ),
   )
 }
+
+/**
+ * RYT-289: nothing of the app has run when one of the files index.html itself loads is lost, so the
+ * page watches over them. WebKit answers even a reload from the failure it remembers: the file is
+ * read past the cache first. A style is put again in its place; without a script only the page can
+ * start again, and when that does not help either it says so and offers Retry.
+ */
+export function watchEntry(mark: string) {
+  /** The page's own files that did not come: without them nothing starts. */
+  const lost = new Set<string>()
+  /** Those the boot script asked for early. The app can have them later: they hold nothing back. */
+  const early = new Set<string>()
+  const wait = (ms: number) => new Promise((later) => setTimeout(later, ms))
+  /**
+   * Whether the file came; null without any answer in ten seconds. One that is refused is asked for
+   * once more: on a poor connection a dozen files seldom come all at the first attempt.
+   */
+  const readAgain = async (href: string, more = true): Promise<boolean | null> => {
+    const late = new AbortController()
+    const clock = setTimeout(() => late.abort(), 10_000)
+    try {
+      const { ok } = await fetch(href, { cache: 'reload', signal: late.signal })
+      if (ok) for (const files of [lost, early]) files.delete(href)
+      return ok
+    } catch {
+      if (!more || late.signal.aborted) return null
+      await wait(300)
+      return readAgain(href, false)
+    } finally {
+      clearTimeout(clock)
+    }
+  }
+  const tries = new Map<string, number>()
+  const styleAgain = async (link: HTMLLinkElement): Promise<void> => {
+    const before = tries.get(link.href) ?? 0
+    tries.set(link.href, before + 1)
+    if (before) await wait(1000 * Math.min(before, 8))
+    // The app may have put it there meanwhile (failed-parts.ts).
+    if (!link.isConnected) return
+    if (await readAgain(link.href)) link.replaceWith(link.cloneNode())
+    else await styleAgain(link)
+  }
+  /** Three times at most until the app runs: a page that starts again for ever could not be left. */
+  const mayStartAgain = () => {
+    try {
+      const times = Number(sessionStorage.getItem(mark))
+      sessionStorage.setItem(mark, String(times + 1))
+      return times < 3
+    } catch {
+      return false
+    }
+  }
+  const sayIt = async (script: string) => {
+    if (document.readyState === 'loading')
+      await new Promise((parsed) => document.addEventListener('DOMContentLoaded', parsed))
+    const words = document.querySelector<HTMLTemplateElement>(
+      `template[data-for="lost-${document.documentElement.lang}"]`,
+    )!
+    const root = document.getElementById('root')!
+    root.replaceChildren(words.content.cloneNode(true))
+    const retry = root.querySelector('button')!
+    const label = retry.textContent
+    retry.onclick = async () => {
+      if (retry.hasAttribute('aria-disabled')) return
+      retry.setAttribute('aria-disabled', 'true')
+      retry.textContent = retry.dataset.busy!
+      const [came] = await Promise.all([
+        Promise.all([...lost, script].map((href) => readAgain(href))),
+        // Without signal the answer is immediate, and the press would show nothing.
+        wait(400),
+      ])
+      // A file that is no longer there is named by an older page: a new one brings the right names.
+      if (!came.includes(null)) {
+        // WebKit forgets that these failed once they are read, and the app opens without asking. On a
+        // slow line they would take the place of what is needed: after it, and not for long.
+        await Promise.race([Promise.all([...early].map((href) => readAgain(href))), wait(2000)])
+        return location.reload()
+      }
+      retry.removeAttribute('aria-disabled')
+      retry.textContent = label
+    }
+  }
+  const failed = async ({ target }: Event) => {
+    if (target instanceof HTMLLinkElement && /^(?:modulepreload|stylesheet)$/.test(target.rel)) {
+      // The boot script waits for its own links; index.html does not.
+      ;(target.onerror ? early : lost).add(target.href)
+      if (target.rel === 'stylesheet') await styleAgain(target)
+    }
+    if (!(target instanceof HTMLScriptElement) || target.type !== 'module') return
+    // The script may fail a moment before the browser says which file it was that did not come.
+    await wait(50)
+    const came = await Promise.all([...lost, target.src].map((href) => readAgain(href)))
+    if (came.every(Boolean) && mayStartAgain()) location.reload()
+    else await sayIt(target.src)
+  }
+  const ran = ({ target }: Event) => {
+    if (!(target instanceof HTMLScriptElement) || target.type !== 'module') return
+    // From here on the app looks after its own files (failed-parts.ts).
+    document.removeEventListener('error', failed, true)
+    document.removeEventListener('load', ran, true)
+    try {
+      sessionStorage.removeItem(mark)
+    } catch {
+      // A blocked storage kept nothing.
+    }
+  }
+  document.addEventListener('error', failed, true)
+  document.addEventListener('load', ran, true)
+}
+
+/** The statement that starts it, before anything else of the page. */
+export const watchScript = () => `;(${watchEntry.toString()})('rytta-started-again')`
 
 /** Where the build writes the names of the files (scripts/lib/boot-files.mts). */
 export const bootFilesMark = '/* boot-files */ null'

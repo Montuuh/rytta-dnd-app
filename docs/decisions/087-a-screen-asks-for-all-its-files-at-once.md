@@ -62,6 +62,10 @@ open, the first time and after every release. Three causes, none of them the siz
 - What is asked for early is imported with `loadPart` or `lazyPart`: WebKit remembers a failed preload and answers the import
   from it, even after a reload, and without a second attempt one lost request kept Rytta shut on an iPhone.
   `tests/unit/boot-files.test.ts` looks at every import of those files.
+- Nothing of the application has run when one of the files of index.html itself is lost, so the page watches over them
+  (`watchEntry` in `boot-shape.ts`, RYT-289). It reads the file past the cache and, for a style, puts it again in its place;
+  for a script it starts again, three times at most until the application runs. When that does not help, it says so with
+  words and a button that are in index.html, with their own styles, because those of the application may be what is missing.
 - A new screen of a campaign needs a line in `bootSources` to open as fast as the others. Without it, it works and waits.
 - The pieces of a screen are many small files (some 130). The host serves them over one connection; a host without
   HTTP/2 would need them joined.

@@ -93,6 +93,14 @@ describe('a part of the app that failed to load', () => {
     await expect(loading).resolves.toBe('here')
     expect(asked).toHaveBeenCalledWith('/late.js', { cache: 'reload' })
   })
+  it('RYT-289 waits once for each error: the same one again is said at once', async () => {
+    const error = new Error('part')
+    const load = () => Promise.reject(error)
+    await expect(loadPart(load)).rejects.toBe(error)
+    const again = loadPart(load).catch(() => 'said')
+    const later = new Promise((late) => setTimeout(late, 20, 'late'))
+    expect(await Promise.race([again, later])).toBe('said')
+  })
   it('RYT-288 comes with its styles when they were what failed', async () => {
     report({ target: new FakeLink('/screens.css', 'stylesheet') })
     answers.set('/screens.css', true)

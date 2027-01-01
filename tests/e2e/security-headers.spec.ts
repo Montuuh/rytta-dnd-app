@@ -77,15 +77,18 @@ test('the headers and the hashed boot script reach the browser as generated', as
   expect(route.status()).toBe(200)
   expect(route.headers()['content-type']).toContain('text/html')
 
-  // The boot script still sets the theme before the app runs: block every bundle and look.
-  await page.route('**/assets/**', (route) => route.abort())
+  // The boot script still sets the theme before the app runs: its scripts are on their way, and look.
+  let lost = false
+  await page.route('**/assets/**', (route) =>
+    lost || !route.request().url().endsWith('.js') ? route.abort() : undefined,
+  )
   await page.addInitScript(() => {
     localStorage.setItem('rytta-theme', 'druid')
     localStorage.setItem('rytta-opened', '1')
     localStorage.setItem('sb-rytta-test-auth-token', '{}')
   })
   const violations = await watch(page)
-  await page.goto('./')
+  await page.goto('./', { waitUntil: 'commit' })
   await expect(page.locator('html')).toHaveAttribute('data-rytta-theme', 'druid')
   await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#0c110b')
   expect(
@@ -94,6 +97,10 @@ test('the headers and the hashed boot script reach the browser as generated', as
   // RYT-262: and it decides what this device sees while the app opens.
   await expect(page.locator('html')).toHaveAttribute('data-boot', 'hub')
   await expect(page.locator('.page-shape-card')).toHaveCount(2)
+  // RYT-289: and when they do not come it asks for them again and says so, inside the policy.
+  lost = true
+  await page.goto('./')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('No se ha podido abrir Rytta.')
   expect(violations).toEqual([])
 })
 

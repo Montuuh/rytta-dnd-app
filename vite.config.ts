@@ -6,7 +6,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { parseConfig } from './src/shared/lib/env-schema.ts'
 import { mediaWorkerOrigin, paintingsBase } from './src/shared/lib/paintings.ts'
-import { bootFilesMark, bootScript } from './src/shared/lib/boot-shape.ts'
+import { bootFilesMark, bootScript, watchScript } from './src/shared/lib/boot-shape.ts'
 import {
   bootFiles,
   bootSources,
@@ -63,6 +63,7 @@ function bootShapes(): Plugin {
           },
         )
         return html
+          .replace('/* boot-watch */', () => watchScript())
           .replace('/* boot-shape */', () => bootScript())
           .replace('<!-- boot-frames -->', () => module.bootFrames())
       },

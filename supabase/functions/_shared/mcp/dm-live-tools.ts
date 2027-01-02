@@ -102,6 +102,29 @@ async function namedLines(
   return out
 }
 
+/**
+ * RYT-293: what hides something is neither given nor sold from here, where whoever gets it would see what it is: the DM
+ * chooses in Rytta what they see.
+ */
+async function openly(context: ToolContext, campaignId: string, item: string) {
+  const [notes, [definition]] = await Promise.all([
+    context.db.rpc('get_storeroom_notes', { target_campaign: campaignId }),
+    context.db.select(
+      'item_definitions',
+      'id,properties',
+      { campaign_id: campaignId, id: item },
+      1,
+    ),
+  ])
+  const faces = isRecord(notes) && isRecord(notes.faces) ? notes.faces : {}
+  const face = faces[item]
+  const properties = isRecord(definition?.properties) ? definition.properties : {}
+  if ((isRecord(face) && face.hidden === true) || isRecord(properties.curse))
+    throw new ToolError(
+      'That item hides something from whoever gets it (it is unidentified or cursed). The DM gives or sells it in Rytta, where they choose what is seen of it.',
+    )
+}
+
 export const liveTools: ToolDefinition[] = [
   {
     name: 'combat_details',
@@ -534,6 +557,7 @@ export const liveTools: ToolDefinition[] = [
         1,
       )
       if (!item) throw new ToolError('No such item in the storeroom.')
+      await openly(context, campaign(args), String(args.item_id))
       const price = typeof args.price === 'number' ? args.price : item.value_gp
       if (typeof price !== 'number' || price <= 0)
         throw new ToolError('This item has no value: give it a price.')
@@ -697,6 +721,7 @@ export const liveTools: ToolDefinition[] = [
     target: (args) => `character:${String(args.character_id)}`,
     run: async (context, args) => {
       const character = await characterOf(context, campaign(args), String(args.character_id))
+      await openly(context, campaign(args), String(args.item_id))
       return queue(
         context,
         'grant_item',

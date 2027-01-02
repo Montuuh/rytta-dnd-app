@@ -1,21 +1,26 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { Alert, Button, UnstyledButton, type ButtonProps } from '@mantine/core'
 import { ArrowLeft, ChevronDown } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { GlossaryTerm } from '@/features/glossary'
 import {
   attunedTo,
+  CurseNote,
   displacedBy,
+  isSealed,
   ItemPlate,
   ItemThing,
   maxAttuned,
   stackImage,
   stackName,
+  Study,
+  withoutCurse,
   wornWith,
   type Equipped,
   type EquipmentSlot,
   type ItemDefinition,
   type ItemStack,
+  type StudyStep,
   type TrainingKey,
 } from '@/features/inventory'
 import { localizedDescription, localizedName } from '@/shared/lib/translations'
@@ -70,6 +75,8 @@ export function SlotSheet({
   onTakeOff,
   onAttune,
   onKnow,
+  onStudy,
+  secret,
   onClose,
 }: {
   place: Place
@@ -91,9 +98,14 @@ export function SlotSheet({
   /** `instead` is broken first, when three are already in use. */
   onAttune: (entry: Equipped, step: AttuneStep, instead?: ItemDefinition) => void
   onKnow: (key: TrainingKey, known: boolean | null) => void
+  /** RYT-293: what its Player does about something unidentified. */
+  onStudy: (entry: Equipped, step: StudyStep) => void
+  /** RYT-293, the DM: what the piece in this place hides. */
+  secret?: (entry: Equipped) => ReactNode
   onClose: () => void
 }) {
   const { t, i18n } = useTranslation()
+  const nothing = error === t('secret.error.nothingFound')
   const phone = usePhone()
   const readId = useId()
   const { gives, penalty } = useWornText()
@@ -225,7 +237,8 @@ export function SlotSheet({
             ? current.definition.properties.armorType
             : current.definition.properties.proficiency),
     )
-  const description = current && localizedDescription(current.definition, i18n.language)
+  const whole = current && localizedDescription(current.definition, i18n.language)
+  const description = current?.definition.properties.curse ? withoutCurse(whole!) : whole
 
   return (
     <Drawer
@@ -241,7 +254,7 @@ export function SlotSheet({
       }}
       classNames={{ body: 'slot-sheet' }}
     >
-      {error && (
+      {error && !nothing && (
         <Alert color="red" role="alert" ref={alert}>
           {error}
         </Alert>
@@ -301,6 +314,7 @@ export function SlotSheet({
                 >
                   <h3 className="slot-name user-copy">{nameOf(current)}</h3>
                   <ul className="slot-gives">
+                    {isSealed(current.definition) && <li>{t('secret.unidentified')}</li>}
                     {gives(current).map((line) => (
                       <li key={line}>{line}</li>
                     ))}
@@ -308,6 +322,7 @@ export function SlotSheet({
                   {state(current)}
                 </ItemPlate>
               </div>
+              <CurseNote item={current.definition} />
               {against.map((one) => {
                 const { what, how } = penalty(one)
                 return (
@@ -337,6 +352,18 @@ export function SlotSheet({
                   </Act>
                 </div>
               )}
+              {canEdit && (
+                <Study
+                  dm={dm}
+                  item={current.definition}
+                  stack={current.stack}
+                  name={nameOf(current)}
+                  pending={pending}
+                  nothing={nothing}
+                  onStep={(step) => onStudy(current, step)}
+                />
+              )}
+              {secret?.(current)}
               {canEdit && (
                 <div className="slot-acts">
                   {attuning(current)}
@@ -427,6 +454,9 @@ export function SlotSheet({
                         {face}
                         <span className="rows-words">
                           <span className="rows-name user-copy">{nameOf(entry)}</span>
+                          {isSealed(definition) && (
+                            <span className="rows-note">{t('secret.unidentified')}</span>
+                          )}
                           <WearLines
                             definition={definition}
                             before={numbers}

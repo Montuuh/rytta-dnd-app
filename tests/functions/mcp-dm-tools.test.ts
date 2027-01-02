@@ -231,11 +231,36 @@ describe('DM live-play tools always wait (RYT-236)', () => {
     await run(name, db, args)
     const write = calls.find((c) => c.name === 'mcp_queue')
     const direct = calls.filter(
-      (c) => !['mcp_queue', 'list_quests', 'list_item_proposals'].includes(c.name),
+      (c) =>
+        !['mcp_queue', 'list_quests', 'list_item_proposals', 'get_storeroom_notes'].includes(
+          c.name,
+        ),
     )
     expect(direct, name).toEqual([])
     return write!.args as { kind: string; call: Record<string, unknown> }
   }
+
+  it('gives nothing that hides something: the DM chooses in Rytta what is seen of it (RYT-293)', async () => {
+    const give = { character_id: id(2), item_id: id(4) }
+    const face = fakeDb(tables, {
+      ...rpcs,
+      get_storeroom_notes: { faces: { [id(4)]: { hidden: true, name: 'Old rope' } } },
+    })
+    await expect(run('give_item', face.db, give)).rejects.toThrow(/hides something/)
+    const cursed = fakeDb(
+      {
+        ...tables,
+        item_definitions: [{ id: id(4), campaign_id: campaign, properties: { curse: {} } }],
+      },
+      rpcs,
+    )
+    await expect(run('give_item', cursed.db, give)).rejects.toThrow(/hides something/)
+    const sell = { shop_id: id(3), item_id: id(4), price: 5 }
+    for (const { db } of [face, cursed])
+      await expect(run('sell_in_shop', db, sell)).rejects.toThrow(/hides something/)
+    for (const { calls } of [face, cursed])
+      expect(calls.some((call) => call.name === 'mcp_queue')).toBe(false)
+  })
 
   it('queues gold, items, reveals and deletions and never calls their RPC', async () => {
     for (const [name, args, kind] of [

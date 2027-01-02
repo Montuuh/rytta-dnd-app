@@ -144,6 +144,7 @@ export type StashReason =
   | 'forbidden'
   | 'unavailable'
   | 'nothing'
+  | 'cursed'
   /** Nothing was sent. */
   | 'offline'
   /** It left and no answer came: it may have been done. Only the same request may follow. */
@@ -153,6 +154,7 @@ const reasons: [string, StashReason][] = [
   ['Nothing to return', 'nothing'],
   ['Item unavailable', 'gone'],
   ['Item equipped', 'gone'],
+  ['Cursed', 'cursed'],
   ['Insufficient quantity', 'less'],
   ['Insufficient gold', 'gold'],
   ['Stale revision', 'stale'],

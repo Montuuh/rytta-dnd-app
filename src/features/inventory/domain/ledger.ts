@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { attunementMark, type InventoryEvent } from './item'
+import { attunementMark, revealMark, type InventoryEvent } from './item'
 import { ledgerRows, type LedgerRow } from './starting-kit'
 
 /** RYT-292 (B1): the ledger by days, by what one looks for, and with the changes of equipment together. */
@@ -36,7 +36,9 @@ export type LedgerDay = { day: string; rows: DayRow[] }
 /** Changes of equipment by the same hand with less than this between them are one change. */
 const togetherMs = 10 * 60 * 1000
 const isWearing = (event: InventoryEvent) =>
-  (event.kind === 'equip' || event.kind === 'unequip') && attunementMark(event) === null
+  (event.kind === 'equip' || event.kind === 'unequip') &&
+  attunementMark(event) === null &&
+  revealMark(event) === null
 const timeOf = (row: DayRow) =>
   Date.parse(row.type === 'event' ? row.event.created_at : row.events[0]!.created_at)
 

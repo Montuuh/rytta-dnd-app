@@ -1,7 +1,7 @@
 import type { ReactNode, Ref } from 'react'
 import { UnstyledButton } from '@mantine/core'
 import { useTranslation } from 'react-i18next'
-import { LyingThing } from '@/features/inventory'
+import { LyingThing, rarityWord } from '@/features/inventory'
 import { thingName, type Thing } from '../domain/things'
 
 /** From this many things on, looking for one needs a field. */
@@ -40,7 +40,7 @@ export function ThingTile({
   const label = t('inventory.tileLabel', {
     name,
     quantity: thing.quantity,
-    rarity: t(`inventory.rarity.${thing.definition.rarity}`),
+    rarity: t(rarityWord(thing.definition)),
   })
   return (
     <UnstyledButton

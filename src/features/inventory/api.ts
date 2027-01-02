@@ -14,6 +14,11 @@ import {
   loadDefinitionImpact,
   syncListingPrices,
   loadCatalogue,
+  disguiseItem,
+  faceCurse,
+  listReveals,
+  saveItemFace,
+  seeReveals,
   itemImageTtlSeconds,
   itemImageUrl,
   listCampaignPortraits,
@@ -63,7 +68,8 @@ import { chunks } from './domain/pack-choice'
 import { packImageBlob } from '@/shared/api/pack-images'
 import { toItemImage } from './ui/item-image'
 import type { ImportItem } from './domain/catalogue'
-import type { InventoryAction } from './domain/item'
+import type { InventoryAction, ItemDefinition } from './domain/item'
+import type { Face } from './domain/secrets'
 import { bestSlot, displacedBy, equippedBySlot } from './domain/equipment'
 import { knownAfter, lootFailure } from './domain/loot-lines'
 import { campaignFollowed, followedPollMs, quietInterval } from '@/shared/lib/live-poll'
@@ -210,10 +216,20 @@ export function useInventoryAction(campaignId: string) {
     networkMode: 'always',
     mutationFn: async (action: InventoryAction) => {
       if (!current()) throw new Error('unavailable')
-      return changeInventory(campaignId, action)
+      try {
+        return await changeInventory(campaignId, action)
+      } catch (failure) {
+        // RYT-293: a curse that refuses something is told with the refusal.
+        if (failure instanceof Error && failure.message === 'cursed' && 'itemId' in action)
+          await faceCurse(campaignId, action.itemId).catch(() => undefined)
+        throw failure
+      }
     },
     onSettled: async (_data, error) => {
-      if (!current() || (error && !['stale', 'conflict', 'occupied'].includes(error.message)))
+      if (
+        !current() ||
+        (error && !['stale', 'conflict', 'occupied', 'cursed'].includes(error.message))
+      )
         return
       // Equipment moves AC on the sheet, so refresh the whole campaign character scope.
       await Promise.all([
@@ -258,6 +274,56 @@ export function usePortraitRemove(campaignId: string, characterId: string) {
       await cache.invalidateQueries({ queryKey: ['private', userId, 'campaign', campaignId] })
     },
   })
+}
+
+/** RYT-293: what was found out of the reader's own things and they have not seen yet. */
+export const revealsQuery = (userId: string, campaignId: string) =>
+  queryOptions({
+    queryKey: ['private', userId, 'campaign', campaignId, 'reveals'],
+    queryFn: ({ signal }) => listReveals(campaignId, signal),
+    refetchInterval: quietInterval(campaignId, 30_000),
+  })
+export function useSeeReveals(campaignId: string) {
+  const { userId, current } = useGuard()
+  const cache = useQueryClient()
+  return async (ids: string[]) => {
+    const key = revealsQuery(userId ?? '', campaignId).queryKey
+    // Seen once it has been on the screen: an answer that does not come shows it again another time, no more.
+    cache.setQueryData(key, (now) => now?.filter((one) => !ids.includes(one.id)))
+    if (current()) await seeReveals(campaignId, ids).catch(() => undefined)
+  }
+}
+/** RYT-293, the DM: what the storeroom remembers that an item seems. */
+export function useItemFace(campaignId: string) {
+  const { userId, current } = useGuard()
+  const cache = useQueryClient()
+  return useMutation({
+    retry: false,
+    networkMode: 'always',
+    mutationFn: async (input: { definitionId: string; face: Face | null }) => {
+      if (!current()) throw new Error('unavailable')
+      await saveItemFace(campaignId, input.definitionId, input.face)
+    },
+    onSuccess: () =>
+      cache.invalidateQueries({ queryKey: catalogueQuery(userId ?? '', campaignId).queryKey }),
+  })
+}
+/** RYT-293, the DM: the definition to give so that its Player sees what it seems. */
+export function useDisguise(campaignId: string) {
+  const { userId, current } = useGuard()
+  const cache = useQueryClient()
+  return async (item: ItemDefinition, face: Face): Promise<ItemDefinition> => {
+    if (!current()) throw new Error('unavailable')
+    const id = await disguiseItem(campaignId, item.id, face)
+    if (id === item.id) return item
+    const after = await cache.fetchQuery({
+      ...catalogueQuery(userId ?? '', campaignId),
+      staleTime: 0,
+    })
+    const made = after.find((one) => one.id === id)
+    if (!made) throw new Error('unavailable')
+    return made
+  }
 }
 
 export const catalogueQuery = (userId: string, campaignId: string) =>
@@ -441,9 +507,9 @@ export const campaignItemCatalogueQuery = (userId: string, campaignId: string) =
     },
     staleTime: 5 * 60_000,
   })
-export function useCampaignItemCatalogue(campaignId: string) {
+export function useCampaignItemCatalogue(campaignId: string, enabled = true) {
   const { state } = useAuth()
-  return useQuery(campaignItemCatalogueQuery(state.user?.id ?? '', campaignId))
+  return useQuery({ ...campaignItemCatalogueQuery(state.user?.id ?? '', campaignId), enabled })
 }
 
 /**

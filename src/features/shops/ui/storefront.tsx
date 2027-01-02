@@ -39,6 +39,7 @@ import { showsData, StaleLine, useCampaign, useCampaignView } from '@/features/c
 import { useFaceEmblems } from '@/features/characters'
 import {
   EmptyPanel,
+  isSealed,
   ItemThing,
   itemCategories,
   PayeeChoice,
@@ -910,7 +911,11 @@ function SellPanel({
     .filter((row): row is { definition: ItemDefinition; available: number } => !!row.definition)
   // Items the shop pays nothing for are named, never offered as a zero-gold sale.
   const rows = owned.filter(({ definition }) => (shop.buyback[definition.id] ?? 0) > 0)
-  const worthless = owned.filter(({ definition }) => (shop.buyback[definition.id] ?? 0) === 0)
+  // RYT-293 (V1): a shop buys nothing without knowing what it is, and says so.
+  const unknown = owned.filter(({ definition }) => isSealed(definition))
+  const worthless = owned.filter(
+    ({ definition }) => (shop.buyback[definition.id] ?? 0) === 0 && !isSealed(definition),
+  )
   const chosen = rows
     .map(({ definition }) => ({
       definitionId: definition.id,
@@ -930,11 +935,26 @@ function SellPanel({
       setToStash(false)
     setAmounts((prior) => ({ ...prior, [definitionId]: quantity }))
   }
+  const asks = unknown.length > 0 && (
+    <ul className="rows">
+      {unknown.map(({ definition }) => (
+        <li className="rows-line" key={definition.id}>
+          <ItemThing item={definition} size={52} />
+          <div className="rows-words">
+            <span className="rows-name user-copy">{nameOf(definition)}</span>
+            <span className="rows-note">{t('secret.shopAsks')}</span>
+          </div>
+        </li>
+      ))}
+    </ul>
+  )
   if (rows.length === 0)
     return (
-      <EmptyNote icon={HandCoins}>
-        {t(owned.length === 0 ? 'sell.nothing' : 'sell.nothingWorth')}
-      </EmptyNote>
+      asks || (
+        <EmptyNote icon={HandCoins}>
+          {t(owned.length === 0 ? 'sell.nothing' : 'sell.nothingWorth')}
+        </EmptyNote>
+      )
     )
   return (
     <Stack gap="md">
@@ -987,6 +1007,7 @@ function SellPanel({
           </li>
         ))}
       </ul>
+      {asks}
       {worthless.length > 0 && (
         <Text size="sm" c="dimmed" className="user-copy">
           {t('sell.notBought', {

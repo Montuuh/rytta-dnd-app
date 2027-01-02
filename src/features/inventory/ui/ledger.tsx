@@ -14,6 +14,7 @@ import { tabRow } from '@/shared/ui/tab-row'
 import { ledgerQuery, pricedOrdersQuery } from '../api'
 import {
   attunementMark,
+  revealMark,
   stashSide,
   undoRemainingMs,
   type InventoryEvent,
@@ -177,6 +178,7 @@ export function Ledger({
     const definition = definitionId ? definitions.get(definitionId) : undefined
     const side = stashSide(event)
     const mark = attunementMark(event)
+    const found = revealMark(event)
     const remaining = undoRemainingMs(event, now, dm, userId)
     const name = named(definitionId)
     const price = priceOf(event, orders.data ?? [])
@@ -196,20 +198,25 @@ export function Ledger({
         </span>
         <div className="rows-words log-words">
           <Text size="sm" className="user-copy">
-            {mark
-              ? t(
-                  mark === 'ended'
-                    ? 'ledger.attunementEnded'
-                    : event.after_value.rested
-                      ? 'ledger.attunedRest'
-                      : 'ledger.attuned',
-                  { actor: actorName(event.actor_id), name },
-                )
-              : t(side ? `stash.ledger.${side}` : `inventory.ledger.${event.kind}`, {
-                  actor: actorName(event.actor_id),
+            {found
+              ? t(`ledger.reveal.${found}`, {
                   name,
-                  amount: Math.abs(event.quantity_delta),
-                })}
+                  was: named(String(event.after_value.was ?? '')),
+                })
+              : mark
+                ? t(
+                    mark === 'ended'
+                      ? 'ledger.attunementEnded'
+                      : event.after_value.rested
+                        ? 'ledger.attunedRest'
+                        : 'ledger.attuned',
+                    { actor: actorName(event.actor_id), name },
+                  )
+                : t(side ? `stash.ledger.${side}` : `inventory.ledger.${event.kind}`, {
+                    actor: actorName(event.actor_id),
+                    name,
+                    amount: Math.abs(event.quantity_delta),
+                  })}
             {event.undone_by && (
               <span className="log-undone"> · {t('inventory.ledger.undone')}</span>
             )}

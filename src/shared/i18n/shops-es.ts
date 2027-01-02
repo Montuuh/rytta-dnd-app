@@ -15,6 +15,9 @@ export const shopsEs = {
   'commerce.error.unavailable_shop': 'Esta tienda ya no está disponible.',
   'commerce.error.shop_closed': 'La tienda está cerrada ahora mismo.',
   'commerce.error.shop_not_buying': 'Esta tienda no compra objetos.',
+  'commerce.error.cursed':
+    'La maldición no te deja soltarlo. Hace falta el conjuro Levantar maldición.',
+  'commerce.error.unidentified': 'La tienda no compra nada sin saber qué es.',
   'commerce.error.insufficient_items':
     'El personaje ya no tiene suficientes unidades de ese objeto.',
   'commerce.error.invalid_state': 'El pedido cambió mientras tanto. Ya ves su estado actual.',

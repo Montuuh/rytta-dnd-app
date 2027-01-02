@@ -389,7 +389,13 @@ export async function listPartyEquipment(campaignId: string, signal: AbortSignal
         portraitPath: sheet?.portrait_path ?? null,
         // Null until the sheet is begun: there is nothing to count with.
         sheet: sheet?.build
-          ? { build: sheet.build, level: sheet.level, armorClass: sheet.armor_class }
+          ? {
+              build: sheet.build,
+              level: sheet.level,
+              armorClass: sheet.armor_class,
+              maxHp: sheet.max_hp,
+              equipmentHp: sheet.equipment_hp,
+            }
           : null,
         stacks: stacks.filter((stack) => stack.character_id === person.id),
       }

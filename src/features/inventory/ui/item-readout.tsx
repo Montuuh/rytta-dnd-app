@@ -3,7 +3,9 @@ import { useTranslation } from 'react-i18next'
 import { localizedDescription, localizedName } from '@/shared/lib/translations'
 import { RarityMark } from '@/shared/ui/rarity-mark'
 import type { ItemDefinition } from '../domain/item'
+import { isSealed, withoutCurse } from '../domain/secrets'
 import { ItemThing } from './item-thing'
+import { CurseNote } from './seal'
 import { useItemText } from './item-text'
 import '@/shared/ui/wood.css'
 import './item-readout.css'
@@ -61,7 +63,9 @@ export function ItemReadout({
   const name = text.nameOf(item)
   const other = i18n.language.startsWith('en') ? 'es' : 'en'
   const second = localizedName(item, other)
-  const description = localizedDescription(item, i18n.language)
+  const whole = localizedDescription(item, i18n.language)
+  // RYT-293: a curse is read apart, in its own ink.
+  const description = item.properties.curse ? withoutCurse(whole) : whole
   const facts = text.facts(item)
   return (
     <div className="item-readout">
@@ -76,7 +80,7 @@ export function ItemReadout({
           <p className="item-sheet-line">
             {t(`inventory.category.${item.category}`)}
             {' · '}
-            <RarityMark rarity={item.rarity} />
+            <RarityMark rarity={item.rarity} sealed={isSealed(item)} />
             {item.slot_kind !== 'none' && ` · ${t(`inventory.slotKind.${item.slot_kind}`)}`}
             {item.is_template ? ` · ${t('items.template.mark')}` : ''}
             {origin && (
@@ -104,6 +108,7 @@ export function ItemReadout({
       {description && (
         <p className="item-sheet-description user-copy preserve-lines">{description}</p>
       )}
+      <CurseNote item={item} />
       {facts.length > 0 && (
         <ul className="item-sheet-facts" aria-label={t('store.properties')}>
           {facts.map((fact) => (

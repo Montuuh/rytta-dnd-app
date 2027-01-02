@@ -105,7 +105,7 @@ test('RYT-156 no item definition read asks the table for value_gp; values come f
     const url = new URL(request.url())
     if (url.pathname.endsWith('/rest/v1/item_definitions'))
       selects.push(url.searchParams.get('select') ?? '')
-    if (url.pathname.endsWith('/rpc/get_item_values')) valueReads++
+    if (url.pathname.endsWith('/rpc/get_storeroom_notes')) valueReads++
   })
   await identityFixture(page, { player: true, sheet: 'complete', inventory: true })
   await page.goto(url)

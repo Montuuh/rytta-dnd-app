@@ -1,10 +1,13 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/features/auth'
 import { showsData, StaleLine } from '@/features/campaigns'
 import {
+  inTruth,
   inventoryQuery,
+  layersOf,
+  SecretLayers,
   SheetAttacks,
   stackName,
   useInventoryAction,
@@ -13,12 +16,15 @@ import {
   type EquipmentSlot,
   type ItemDefinition,
   type ItemStack,
+  type StudyStep,
   type TrainingKey,
 } from '@/features/inventory'
+import { localizedName } from '@/shared/lib/translations'
 import { focusWhenReady } from '@/shared/ui/focus-when-ready'
 import { LoadError } from '@/shared/ui/load-error'
 import { sheetQuery, useTraining } from '../../api'
 import { numberChanges, wornNumbers, type WornNumbers } from '../../domain/equipment-numbers'
+import { Changes } from './changes'
 import { Figure } from './figure'
 import type { Place } from './places'
 import { NumberStrip } from './number-strip'
@@ -137,6 +143,9 @@ export function EquipmentView({
           insufficient: 'inventory.error.insufficient',
           forbidden: 'inventory.error.forbidden',
           attunementFull: 'worn.error.full',
+          cursed: 'secret.error.cursed',
+          nothingFound: 'secret.error.nothingFound',
+          curseText: 'secret.error.curseText',
         } as const
       )[code as 'stale'] ?? 'inventory.error.unavailable',
     )
@@ -226,10 +235,88 @@ export function EquipmentView({
       ) + (instead ? ` ${t('worn.attune.ended', { name: gone })}` : ''),
     )
   }
+  const unveil = (entry: Equipped, step: StudyStep | 'tell' | 'lift', done: string) =>
+    act(
+      () =>
+        action.mutateAsync({
+          kind: 'unveil',
+          itemId: entry.stack.id,
+          expectedRevision: entry.stack.revision,
+          step,
+        }),
+      done,
+      // What was lifted may have come off, and its layers went with it: the keyboard stays in the place.
+      () =>
+        focusWhenReady(
+          () =>
+            document.querySelector<HTMLElement>('.secret-layers') ??
+            document
+              .querySelector('.slot-sheet')
+              ?.closest('[role="dialog"]')
+              ?.querySelector<HTMLElement>('button'),
+          // The place stays open: nothing is leaving, and whoever moves on is let go.
+          { leaving: null },
+        ),
+    )
+  const study = (entry: Equipped, step: StudyStep) =>
+    unveil(
+      entry,
+      step,
+      step === 'sip'
+        ? ''
+        : t(step === 'study' ? 'secret.studyAsked' : 'worn.attune.cancelled', {
+            name: nameOf(entry),
+          }),
+    )
+  const secret = (entry: Equipped) => {
+    const { definition, stack } = entry
+    const told = layersOf(definition, definitions)[1] ?? definition
+    return (
+      <Suspense fallback={null}>
+        <SecretLayers
+          key={stack.id}
+          campaignId={campaignId}
+          definition={definition}
+          definitions={definitions}
+          attuned={stack.attunement === 'attuned'}
+          worn={stack.equipped_slot !== null}
+          pending={busy}
+          error={error}
+          onStep={(step) =>
+            void unveil(
+              entry,
+              step,
+              t(step === 'tell' ? 'secret.dm.told' : 'secret.dm.lifted', {
+                name: localizedName(told, i18n.language),
+              }),
+            )
+          }
+          onHide={(face, done) =>
+            void act(
+              () =>
+                action.mutateAsync({
+                  kind: 'hide',
+                  itemId: stack.id,
+                  expectedRevision: stack.revision,
+                  face,
+                }),
+              t('secret.dm.hidden', { name: localizedName(face, i18n.language) }),
+              done,
+            )
+          }
+        />
+      </Suspense>
+    )
+  }
   const know = (key: TrainingKey, known: boolean | null) =>
     act(() => training.mutateAsync({ key, known }), t('worn.known'))
 
   const manual = build.acOverride
+  // RYT-293 (I2): what its Player does not know counts for nobody, and the DM reads beside it what it would.
+  const truth = dm && stacks.some((stack) => definitions.get(stack.definition_id)?.hidden)
+  const hidden = truth
+    ? numberChanges(numbers, measure(inTruth(stacks, definitions)) ?? numbers)
+    : []
   const changes = before ? numberChanges(before, numbers) : []
   return (
     <div className="equipment">
@@ -247,6 +334,11 @@ export function EquipmentView({
       <div className="equipment-figure">
         <NumberStrip numbers={numbers} ac={manual ?? undefined} changes={changes} />
         {manual !== null && <p className="equipment-manual">{t('worn.manualAc')}</p>}
+        {hidden.length > 0 && (
+          <p className="equipment-manual">
+            {t('secret.dm.withHidden')} <Changes changes={hidden} />
+          </p>
+        )}
         <Figure
           numbers={numbers}
           stacks={stacks}
@@ -289,6 +381,8 @@ export function EquipmentView({
           onTakeOff={(entry) => void takeOff(entry)}
           onAttune={(...args) => void attune(...args)}
           onKnow={(...args) => void know(...args)}
+          onStudy={(entry, step) => void study(entry, step)}
+          secret={dm ? secret : undefined}
           onClose={close}
         />
       )}

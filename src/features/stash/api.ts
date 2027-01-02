@@ -8,7 +8,7 @@ import {
   useQueryClient,
 } from '@tanstack/react-query'
 import { useAuth } from '@/features/auth'
-import { inventoryQuery } from '@/features/inventory'
+import { faceCurse, inventoryQuery } from '@/features/inventory'
 import { liveChannelUp, livePollInterval } from '@/shared/lib/live-poll'
 import { newRequestId } from '@/shared/lib/request-id'
 import {
@@ -168,13 +168,17 @@ export function useStashAction(campaignId: string) {
         if (mounted.current) done?.(answer)
       } catch (failure) {
         const left = failure instanceof StashError && failure.left
+        // RYT-293: a curse that refuses something is told with the refusal.
+        if (reasonOf(failure) === 'cursed' && next.action.kind === 'leave')
+          for (const line of next.action.lines)
+            await faceCurse(campaignId, line.item_id).catch(() => undefined)
         const after = failed(next, reasonOf(failure), left)
         if (after.state === 'refused') doubts.delete(key)
         else if (left) doubts.set(key, { id: next.id, at: Date.now() })
         put(after)
       }
     },
-    [doubtOf, mutateAsync, put],
+    [campaignId, doubtOf, mutateAsync, put],
   )
   const send = useCallback(
     (action: StashAction, done?: Done) => {

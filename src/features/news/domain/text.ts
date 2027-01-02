@@ -140,6 +140,11 @@ export function newsLines(row: NewsRow, options: NewsTextOptions): NewsLines {
           : null,
       )
     }
+    case 'item_revealed':
+      return lines(
+        title ? line('news.item.revealed', { item: title }) : line('news.item.revealedGone'),
+        moduleLine(row.module),
+      )
     case 'stash_left': {
       const left = deliveryLeft(row)
       const [first] = left.items
@@ -378,6 +383,7 @@ export function shortSubject(row: NewsRow, options: NewsTextOptions): NewsText {
     }
     case 'gold_changed':
       return line('news.gold.amount', { amount: signedGold(row.payload.delta, options.language) })
+    case 'item_revealed':
     case 'quest_revealed':
     case 'quest_changed':
     case 'shop_opened':

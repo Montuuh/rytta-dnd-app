@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { QuantityTag } from '@/shared/ui/quantity-tag'
 import { RarityMark } from '@/shared/ui/rarity-mark'
 import type { ItemDefinition } from '../domain/item'
+import { isSealed } from '../domain/secrets'
 import { ItemThing } from './item-thing'
 import './lying-thing.css'
 
@@ -42,7 +43,8 @@ export function LyingThing({
       {line ?? (
         <RarityMark
           rarity={item.rarity}
-          iconOnly={small || item.rarity === 'common'}
+          sealed={isSealed(item)}
+          iconOnly={small || (item.rarity === 'common' && !isSealed(item))}
           className="lying-rarity"
         />
       )}

@@ -5,7 +5,7 @@ import { usePhone } from '@/shared/ui/use-viewport'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/features/auth'
-import { GpInput, useBaseChoice, type ItemDefinition } from '@/features/inventory'
+import { GpInput, useBaseChoice, useHowSeen, type ItemDefinition } from '@/features/inventory'
 import { shopAdminQuery, useShopAction } from '../api'
 import { newRequestId } from '@/shared/lib/request-id'
 import { localizedName } from '@/shared/lib/translations'
@@ -40,6 +40,7 @@ export function CatalogueShopPicker({
   const [attempted, setAttempted] = useState(false)
   // RYT-291: a magic weapon without a type is sold as the one it is; a retry sells the same.
   const base = useBaseChoice(campaignId)
+  const secret = useHowSeen(campaignId, t('catalogue.addToShop'))
   const [sold, setSold] = useState<ItemDefinition | null>(null)
   const shops = (data.data?.shops ?? []).filter(
     (s) => !s.listings.some((l) => l.definition_id === item.id),
@@ -55,6 +56,7 @@ export function CatalogueShopPicker({
       closeButtonProps={{ 'aria-label': t('common.close'), size: 44 }}
     >
       {base.dialog}
+      {secret.dialog}
       <Stack>
         <Text fw={600} className="user-copy">
           {localizedName(sold ?? item, i18n.language)}
@@ -103,7 +105,8 @@ export function CatalogueShopPicker({
           onClick={async () => {
             if (action.isPending || !shop || typeof price !== 'number' || typeof stock !== 'number')
               return
-            const made = sold ?? (await base.resolve(item))
+            const typed = sold ?? (await base.resolve(item))
+            const made = sold ?? (typed && (await secret.ask(typed)))
             if (!made) return
             setSold(made)
             setAttempted(true)

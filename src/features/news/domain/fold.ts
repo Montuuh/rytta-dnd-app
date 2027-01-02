@@ -19,7 +19,7 @@ export const initialNotice: NoticeState = { since: null, arrivals: [], open: fal
 export type Notice = { kind: 'one'; row: NewsRow } | { kind: 'many'; count: number; text: NewsText }
 
 /** Kinds that already raise their own toast in their feature: one notice, not two. */
-export const kindsWithOwnToast: readonly NewsKind[] = ['trade_invited']
+export const kindsWithOwnToast: readonly NewsKind[] = ['trade_invited', 'item_revealed']
 
 const later = (a: string, b: string) => Date.parse(a) > Date.parse(b)
 

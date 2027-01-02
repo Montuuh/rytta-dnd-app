@@ -87,7 +87,14 @@ export async function shopsFixture(
     noShops?: boolean
   } = {},
 ) {
-  const { stacks, definitions, events } = fixture.inventory
+  const { stacks, definitions, events, secrets } = fixture.inventory
+  /** RYT-293: for the DM, what something on sale is in truth. */
+  const hides = (id: string) => {
+    let root = id
+    while (secrets.layers.has(root)) root = secrets.layers.get(root)!.next
+    const truth = root === id ? undefined : definitions.find((d) => d.id === root)
+    return truth && { hides: { name: truth.name, translations: truth.translations ?? null } }
+  }
   let counter = 100
   const next = (group: string) => uuid(group, counter++)
   let gold = options.gold ?? 120
@@ -506,6 +513,7 @@ export async function shopsFixture(
               origin: d.origin,
               basic_key: d.basic_key ?? null,
               is_template: Boolean(d.is_template),
+              ...hides(d.id),
             })),
           shops: shops
             .filter((s) => !archived.has(s.id))

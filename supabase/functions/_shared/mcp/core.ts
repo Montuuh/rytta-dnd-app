@@ -190,6 +190,8 @@ export function failure(message: string | undefined): string {
     'Not attunable',
     'Not attuned',
     'Wrong slot',
+    'Cursed',
+    'Unidentified',
   ]
   const hit = known.find((text) => message?.includes(text))
   return hit ? `Rytta refused the request: ${hit}.` : 'Rytta could not complete the request.'

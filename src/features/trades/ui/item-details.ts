@@ -25,7 +25,9 @@ export function lookOf(item: TradeItem, details?: Map<string, CatalogueItem>) {
     icon: item.icon,
     category: item.category as ItemCategory,
     rarity: item.rarity,
+    slot_kind: item.slot_kind,
     basic_key: known?.basic_key ?? null,
     image_path: item.image_path ?? known?.image_path ?? null,
+    properties: { unidentified: item.unidentified, looks: item.looks ?? undefined },
   }
 }

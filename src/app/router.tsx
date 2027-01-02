@@ -44,6 +44,7 @@ import {
   CharacterSheetPage,
   equipmentSlot,
   PartyFace,
+  RevealLayer,
 } from '@/features/characters'
 import { QuestsPage } from '@/features/quests'
 import { ChroniclesPage, ChronicleLiveLayer, LastTime } from '@/features/chronicles'
@@ -456,6 +457,7 @@ export function AppRouter() {
                                       <>
                                         <CheatSheetBridge />
                                         <LootCart />
+                                        <RevealLayer />
                                         <SearchLayer />
                                       </>
                                     }

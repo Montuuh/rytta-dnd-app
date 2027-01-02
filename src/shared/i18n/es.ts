@@ -2,6 +2,7 @@ import { charactersEs } from './characters-es'
 import { sheetEs } from './sheet-es'
 import { inventoryEs } from './inventory-es'
 import { wornEs } from './worn-es'
+import { secretsEs } from './secrets-es'
 import { shopsEs } from './shops-es'
 import type { en } from './en'
 import { identityEs } from './identity-es'
@@ -117,6 +118,7 @@ export const es = {
   ...sheetEs,
   ...inventoryEs,
   ...wornEs,
+  ...secretsEs,
   ...shopsEs,
   ...designEs,
   ...storeEs,

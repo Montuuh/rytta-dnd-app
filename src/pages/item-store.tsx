@@ -50,6 +50,7 @@ import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/features/auth'
 import {
   catalogueQuery,
+  kept,
   DefinitionEditor,
   DeleteItemDialog,
   filterCount,
@@ -380,7 +381,7 @@ export function ItemStore({ campaignId }: { campaignId: string }) {
     setOrderState(next)
     remember(orderKey, JSON.stringify(next))
   }
-  const all = useMemo(() => (query.data ?? []).filter((item) => !item.archived), [query.data])
+  const all = useMemo(() => kept(query.data ?? []).filter((item) => !item.archived), [query.data])
   // RYT-257: `?item=` opens one item. The address drops it first and the sheet opens after, so Back
   // closes the sheet (never opens it again) and the same link works twice.
   const askedItem = params.get('item')
@@ -511,7 +512,9 @@ export function ItemStore({ campaignId }: { campaignId: string }) {
   }
   const saved = (item: ItemDefinition, outcome?: GiveOutcome, repriced?: number) => {
     closeEditor()
-    if (repriced)
+    if (outcome?.kept)
+      setNotice({ tone: 'ok', text: t('secret.store.kept', { name: nameOf(item) }) })
+    else if (repriced)
       setNotice({
         tone: 'ok',
         text: t('lifecycle.syncDone', { name: nameOf(item), count: repriced }),

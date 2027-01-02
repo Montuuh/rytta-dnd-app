@@ -1,6 +1,7 @@
 import { UnstyledButton } from '@mantine/core'
 import { useTranslation } from 'react-i18next'
 import {
+  isSealed,
   ItemThing,
   equipmentSlots,
   stackImage,
@@ -82,6 +83,7 @@ export function WornList({
                   {stackName(entry.stack, entry.definition, i18n.language)}
                 </span>
                 <span className="rows-note">
+                  {isSealed(entry.definition) && `${t('secret.unidentified')} · `}
                   {entry.works === false
                     ? t(
                         mark === 'pending'

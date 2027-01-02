@@ -38,7 +38,10 @@ import {
   type ItemDefinition,
   type ItemStack,
 } from '../domain/item'
+import { isSealed, withoutCurse } from '../domain/secrets'
 import { useEffectText } from './effect-text'
+import { CurseNote } from './seal'
+import { Study, type StudyStep } from './study'
 import { useWeightFormat } from './use-weight'
 import { HoldSeal } from './hold-seal'
 import { ItemPlate } from './item-readout'
@@ -66,6 +69,8 @@ export type CardActions = {
   personalize?: () => void
   /** RYT-224, Players: propose a change of the item to the DM. */
   proposeChange?: () => void
+  /** RYT-293: what its Player does about something unidentified. */
+  study: (step: StudyStep) => void
 }
 
 /** One stack, read and acted on. What it says is one level deep; its one filled action uses or wears it. */
@@ -82,6 +87,7 @@ export function ItemCard({
   error,
   undo,
   leave,
+  secret,
   onClose,
 }: {
   stack: ItemStack
@@ -107,6 +113,8 @@ export function ItemCard({
   } | null
   /** RYT-265: the row that leaves it in the group's stash, over "Discard"; one panel open at a time. */
   leave?: (panel: { open: boolean; onOpenChange: (open: boolean) => void }) => ReactNode
+  /** RYT-293, the DM: what it hides, layer by layer. */
+  secret?: ReactNode
   onClose: () => void
 }) {
   const { t, i18n } = useTranslation()
@@ -139,7 +147,11 @@ export function ItemCard({
   const original = localizedName(definition, i18n.language)
   const name = stackName(stack, definition, i18n.language)
   const image = stackImage(stack, definition)
-  const description = localizedDescription(definition, i18n.language)
+  const whole = localizedDescription(definition, i18n.language)
+  // RYT-293: a curse is read apart, in its own ink.
+  const description = props.curse ? withoutCurse(whole) : whole
+  const sealed = isSealed(definition)
+  const nothing = error === t('secret.error.nothingFound')
   const facts: [string, ReactNode][] = [
     [t('inventory.card.weight'), format(unitPounds(definition), 3)],
     [t('inventory.card.category'), t(`inventory.category.${definition.category}`)],
@@ -438,7 +450,7 @@ export function ItemCard({
                 )}
               </p>
               <p className="item-card-rarity">
-                <RarityMark rarity={definition.rarity} />
+                <RarityMark rarity={definition.rarity} sealed={sealed} />
               </p>
               {name !== original && (
                 <p className="item-card-original user-copy">
@@ -453,6 +465,7 @@ export function ItemCard({
                 <GlossaryText text={description} />
               </Text>
             )}
+            <CurseNote item={definition} />
             {stack.notes && (
               <div className="item-card-notes">
                 <Text size="sm" fw={600}>
@@ -463,13 +476,22 @@ export function ItemCard({
                 </Text>
               </div>
             )}
-            {error && (
+            {error && !nothing && (
               <Alert color="red" role="alert" mb="sm">
                 {error}
               </Alert>
             )}
             {canEdit && (
               <div className="item-card-actions">
+                <Study
+                  dm={dm}
+                  item={definition}
+                  stack={stack}
+                  name={name}
+                  pending={pending}
+                  nothing={nothing}
+                  onStep={actions.study}
+                />
                 {usable && (
                   <p className="item-card-effect">
                     {effect && <span className="user-copy">{effect}</span>}
@@ -478,6 +500,7 @@ export function ItemCard({
                 )}
                 {usable && (
                   <HoldSeal
+                    quiet={sealed}
                     label={t('inventory.card.useLabel', {
                       name,
                       left: stack.quantity - 1,
@@ -502,7 +525,7 @@ export function ItemCard({
                     size="md"
                     fullWidth
                     // One main action: with something to use, wearing it comes second.
-                    variant={usable ? 'default' : 'filled'}
+                    variant={usable || sealed ? 'default' : 'filled'}
                     leftSection={<Hand size={20} aria-hidden="true" />}
                     aria-disabled={pending || undefined}
                     onClick={() => !pending && actions.equip()}
@@ -642,6 +665,7 @@ export function ItemCard({
                     </Button>
                   </section>
                 )}
+                {secret}
                 {dm && (
                   <>
                     {discardControls}
@@ -654,13 +678,16 @@ export function ItemCard({
                       >
                         {t('inventory.card.giveMore', { amount: count })}
                       </Button>
-                      <Button
-                        variant="default"
-                        leftSection={<Pencil size={16} aria-hidden="true" />}
-                        onClick={actions.edit}
-                      >
-                        {t('inventory.card.edit')}
-                      </Button>
+                      {/* What only seems something is written in its own place, above. */}
+                      {!definition.hidden && (
+                        <Button
+                          variant="default"
+                          leftSection={<Pencil size={16} aria-hidden="true" />}
+                          onClick={actions.edit}
+                        >
+                          {t('inventory.card.edit')}
+                        </Button>
+                      )}
                     </div>
                   </>
                 )}

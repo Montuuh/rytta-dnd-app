@@ -110,6 +110,14 @@ describe('RYT-080 group rest domain', () => {
       named({ name: 'Ring', translations: { es: { name: 'Anillo', description: '' } } })
         ?.translations?.es?.name,
     ).toBe('Anillo')
+    // RYT-293: what was examined, and what it is only when it was found out.
+    const studied = (one: object) =>
+      state([person({ effect: { ...effect, studied: one } as never })]).participants[0]!.effect!
+        .studied
+    expect(studied({ was: { name: 'Cobre' }, found: false })?.now).toBeUndefined()
+    expect(
+      studied({ was: { name: 'Cobre' }, found: true, now: { name: 'Anillo' } })?.now?.name,
+    ).toBe('Anillo')
   })
 
   it('accepts no request and rejects malformed effects', () => {

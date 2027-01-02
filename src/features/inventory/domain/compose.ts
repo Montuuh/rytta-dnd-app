@@ -48,7 +48,8 @@ export function composeItem(
         }
       : null,
     slot_kind: base.slot_kind,
-    properties: { ...base.properties, ...magic },
+    // It has the picture of its type: the generic one has none.
+    properties: { ...base.properties, looks: base.key, ...magic },
   }
 }
 

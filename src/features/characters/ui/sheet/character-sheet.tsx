@@ -89,10 +89,11 @@ import {
   attunedTo,
   trainedAs,
   wornBuild,
+  actingCurses,
   wornOf,
   type Worn,
 } from '../../domain/worn'
-import { EquipmentView } from '../equipment/equipment-view'
+import { WornView } from '../equipment/parts'
 import { Gems } from '../equipment/gems'
 import { classDefFor } from '../../domain/class-catalog'
 import { missingItems } from '../../domain/missing'
@@ -1121,7 +1122,7 @@ function SheetPanel({
       </>
     ),
     equipment: (
-      <EquipmentView
+      <WornView
         campaignId={campaign.id}
         characterId={character.id}
         canEdit={canEdit && !editing}
@@ -1369,7 +1370,15 @@ function SheetPanel({
           <div className="panel-side">
             {canEdit && !editing && <DiceModeChoice campaignId={campaign.id} />}
             <AbilityStrip {...props} />
-            {!editing && <ActiveNow build={full} raw={build} worn={worn} level={shown.level} />}
+            {!editing && (
+              <ActiveNow
+                build={full}
+                raw={build}
+                worn={worn}
+                level={shown.level}
+                curses={actingCurses(stacks ?? [], definitions)}
+              />
+            )}
             {open === null && <RollResultSlot where="page" />}
             <RecentRolls campaignId={campaign.id} names={rollerNames} />
             <section className="panel-tiles-wrap page-card" aria-labelledby="panel-tiles-title">

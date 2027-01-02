@@ -719,7 +719,9 @@ describe('RYT-034 player trades', () => {
         )
       ).rows
       expect(columns.length).toBeGreaterThan(10)
-      for (const { name, ok } of columns) expect([name, ok]).toEqual([name, name !== 'value_gp'])
+      // RYT-293: nor when it was made, which tells two faces of one thing.
+      for (const { name, ok } of columns)
+        expect([name, ok]).toEqual([name, !['value_gp', 'created_at'].includes(name)])
       expect(
         (
           await one<{ t: boolean }>(

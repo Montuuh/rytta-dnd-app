@@ -394,3 +394,29 @@
   justify-self: start;
   min-height: 44px;
 }
+
+/* RYT-293: what a curse does and does not let do. */
+.forge-curse,
+.forge-curse-keeps {
+  display: grid;
+  gap: 12px;
+}
+.forge-curse {
+  margin-top: 12px;
+}
+.forge-curse-known {
+  margin: 0;
+  color: var(--app-muted);
+  font-size: var(--fs-15);
+}
+.forge-curse-keeps {
+  gap: 0;
+}
+.forge-curse-keeps .mantine-Checkbox-body {
+  align-items: center;
+}
+.forge-curse-keeps label {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+}

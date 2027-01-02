@@ -8,6 +8,8 @@
 // bases     what a weapon or armour without a type may be: `anyWeapon`, `anyMelee`, `anyArmor`, or keys
 // props     mechanics over those of the base: attackBonus, damageBonus, acBonus
 // fx        the effects, as src/features/inventory/domain/effects.ts reads them
+// curse     RYT-293: what it does not let do until it is lifted, and what the item is called until it is told. Its text
+//           is the paragraph of the description that begins with "Curse." and what follows it
 
 const plus = (n) => ({ attackBonus: n, damageBonus: n })
 const swords = ['glaive', 'greatsword', 'longsword', 'rapier', 'scimitar', 'shortsword']
@@ -32,8 +34,18 @@ export const magicEffects = {
   'armor-plus3': { bases: 'anyArmor', props: { acBonus: 3 } },
   'armor-of-invulnerability': { fx: { resistances: ['bludgeoning', 'piercing', 'slashing'] } },
   'armor-of-resistance': { bases: 'anyArmor' },
-  'armor-of-vulnerability': { bases: 'anyArmor' },
-  'demon-armor': { bases: 'anyArmor', props: { acBonus: 1 } },
+  'armor-of-vulnerability': {
+    bases: 'anyArmor',
+    curse: {
+      keeps: ['attunement'],
+      as: { en: 'Armor of Resistance', es: 'Armadura de resistencia' },
+    },
+  },
+  'demon-armor': {
+    bases: 'anyArmor',
+    props: { acBonus: 1 },
+    curse: { keeps: ['doff'], as: { en: 'Clawed Armor', es: 'Armadura con garras' } },
+  },
   'dragon-scale-mail': { props: { acBonus: 1 } },
   'dwarven-plate': { bases: ['halfPlate', 'plate'], props: { acBonus: 2 } },
   'elven-chain': { bases: ['chainMail', 'chainShirt'], props: { acBonus: 1 } },
@@ -45,6 +57,12 @@ export const magicEffects = {
   'shield-plus1': { props: { acBonus: 3 } },
   'shield-plus2': { props: { acBonus: 4 } },
   'shield-plus3': { props: { acBonus: 5 } },
+  'shield-of-missile-attraction': {
+    curse: {
+      keeps: ['attunement'],
+      as: { en: 'Shield against Missiles', es: 'Escudo contra proyectiles' },
+    },
+  },
   'shield-of-the-cavalier': { fx: { acBonus: 2 } },
   'spellguard-shield': { fx: { advantage: ['saves.spells'] } },
   // Weapons
@@ -52,6 +70,7 @@ export const magicEffects = {
     bases: ['battleaxe', 'greataxe', 'halberd'],
     props: plus(1),
     fx: { hpPerLevel: 1 },
+    curse: { keeps: ['attunement', 'part'], as: { en: 'Axe of Vigor', es: 'Hacha del vigor' } },
   },
   'dagger-of-venom': { props: plus(1) },
   'dancing-sword': { bases: ['greatsword', 'longsword', 'rapier', 'scimitar', 'shortsword'] },
@@ -216,6 +235,7 @@ export function withEffects(key, index, subtitle, mundane) {
     ...(/requires attunement/i.test(subtitle) && { attunement: true }),
     ...(found.fx && Object.keys(found.fx).length > 0 && { effects: found.fx }),
     ...(bases && { bases }),
+    ...(found.curse && { curse: found.curse }),
   }
   return {
     ...index,

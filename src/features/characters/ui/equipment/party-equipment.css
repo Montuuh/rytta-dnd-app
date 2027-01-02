@@ -9,6 +9,33 @@
   font-size: var(--fs-h3);
   font-weight: 600;
 }
+.party-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 20px;
+}
+/* RYT-293: what somebody carries without knowing it hangs from their line. */
+.party-member {
+  flex-wrap: wrap;
+}
+.party-member > .outfit-line {
+  flex: 1 0 100%;
+}
+.party-hidden {
+  flex: 1 0 100%;
+  min-width: 0;
+  padding-inline-start: 20px;
+  border-inline-start: 2px solid var(--wax);
+  margin-block-end: 14px;
+}
+.party-hidden > .rows {
+  border-block: 0;
+}
+.party-hidden-curse {
+  color: var(--curse);
+}
 .outfit-line.rows-press {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto auto;

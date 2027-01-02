@@ -24,6 +24,44 @@
   font-size: var(--fs-meta);
   overflow-wrap: anywhere;
 }
+.active-now [data-curse] {
+  display: block;
+  padding: 0;
+}
+.active-now [data-curse] summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 46%) auto;
+  align-items: center;
+  gap: 0 14px;
+  min-height: 44px;
+  cursor: pointer;
+  list-style: none;
+}
+.active-now [data-curse] summary {
+  margin-inline: -8px;
+  padding-inline: 8px;
+}
+.active-now [data-curse] summary:focus-visible {
+  outline-offset: -3px;
+}
+.active-now [data-curse] .curse-note {
+  padding-block-start: 6px;
+}
+.active-now [data-curse] summary::-webkit-details-marker {
+  display: none;
+}
+.active-now [data-curse] summary > b {
+  color: var(--curse);
+}
+.active-now [data-curse] summary > svg {
+  color: var(--app-muted);
+}
+.active-now [data-curse] details[open] summary > svg {
+  rotate: 180deg;
+}
+.active-now [data-curse] .curse-note {
+  padding-block-end: 12px;
+}
 .active-now [data-against] b {
   color: var(--danger);
 }

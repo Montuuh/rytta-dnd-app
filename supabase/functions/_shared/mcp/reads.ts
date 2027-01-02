@@ -76,6 +76,9 @@ export interface Stack {
   category: string | null
   /** Only for an item that asks for it: none yet, waiting for the next rest, or attuned. */
   attunement?: 'needed' | 'pending' | 'attuned'
+  /** RYT-293: its carrier does not know what it is; `studying`, the next rest examines it. */
+  unidentified?: true
+  studying?: true
   revision: number
 }
 
@@ -114,6 +117,8 @@ export async function ownStacks(db: Db, campaignId: string, characterId: string)
       ...(properties.attunement === true
         ? { attunement: marks.get(text(stack.definition_id)) ?? ('needed' as const) }
         : {}),
+      ...(properties.unidentified === true ? { unidentified: true as const } : {}),
+      ...(stack.attunement === 'study' ? { studying: true as const } : {}),
       revision: num(stack.revision) ?? 0,
     }
   })

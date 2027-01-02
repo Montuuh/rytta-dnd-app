@@ -5,7 +5,10 @@ import { useAuth } from '@/features/auth'
 import {
   ItemIcon,
   lacksDamage,
+  isSealed,
+  pictureKey,
   portraitQuery,
+  Seal,
   slotGlyphs,
   stackImage,
   stackName,
@@ -117,7 +120,12 @@ export function Figure({
                         : mark === 'twin'
                           ? 'worn.socket.twin'
                           : 'worn.socket.asleep',
-                    { slot: label, name },
+                    {
+                      slot: label,
+                      name: isSealed(entry.definition)
+                        ? `${name}, ${t('secret.unidentified').toLowerCase()}`
+                        : name,
+                    },
                   )
                 : both
                   ? t('worn.socket.bothHands', {
@@ -136,13 +144,14 @@ export function Figure({
                 icon={(entry ?? first)!.definition.icon}
                 imagePath={stackImage((entry ?? first)!.stack, (entry ?? first)!.definition)}
                 category={(entry ?? first)!.definition.category}
-                basicKey={(entry ?? first)!.definition.basic_key}
+                basicKey={pictureKey((entry ?? first)!.definition)}
                 size={large ? 60 : 44}
                 frame="figure-worn"
               />
             ) : (
               <Glyph size={large ? 32 : 24} aria-hidden="true" />
             )}
+            {entry && isSealed(entry.definition) && <Seal />}
             {mark && (
               <span className="figure-gem">
                 <Gem state={mark} />

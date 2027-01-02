@@ -252,3 +252,5 @@ and [RYT-005 verification](evidence/RYT-005/validation.md).
       and nothing forbidden that the rules allow (RYT-290).
 103.  [ADR 090: the first answer after a pause](decisions/090-the-first-answer-after-a-pause.md): connections asked for as the
       page starts to load, and a server kept awake while somebody is in (RYT-301).
+104.  [ADR 091: what an item hides is another item](decisions/091-what-an-item-hides.md): a satchel that only points
+      to what an item seems, its layers for the DM alone, and a curse held at the end of each operation (RYT-293).

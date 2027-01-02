@@ -30,6 +30,8 @@ import { OneDestination, toStash } from './destinations'
 import { ItemReadout } from './item-readout'
 import { NoCharacters } from './no-characters'
 import { useBaseChoice } from './use-base-choice'
+import { SeemsLine } from './seems-line'
+import { useSecretChoice } from './use-secret-choice'
 import { useItemText } from './item-text'
 import { Stepper } from './stepper'
 import { GiftGlyph } from '@/shared/ui/glyphs/drawings/gift'
@@ -113,6 +115,9 @@ export function ItemSheet({
   const base = useBaseChoice(campaignId)
   const [made, setMade] = useState<ItemDefinition | null>(null)
   const gift = made ?? item
+  const secret = useSecretChoice(campaignId, gift)
+  const [disguised, setDisguised] = useState<{ face: string; item: ItemDefinition } | null>(null)
+  const [unmade, setUnmade] = useState<'addItem.error' | 'secret.error.curseText' | null>(null)
   const name = text.nameOf(step === 'give' ? gift : item)
   const characters = roster.data ?? []
   // Exactly one character: nothing to choose, so it is already chosen.
@@ -143,7 +148,20 @@ export function ItemSheet({
 
   const give = async () => {
     if (!receiver || !target) return
-    const units = { definition_id: gift.id, quantity: quantity ?? 1, revision: gift.revision }
+    // RYT-293: what goes unidentified is given as what it seems. A retry gives the same one.
+    const face = `${gift.id} ${JSON.stringify(secret.face)}`
+    let sent = disguised?.face === face ? disguised.item : null
+    setUnmade(null)
+    if (!sent)
+      try {
+        sent = await secret.resolve(gift)
+        setDisguised({ face, item: sent })
+      } catch (error) {
+        return setUnmade(
+          (error as Error).message === 'curseText' ? 'secret.error.curseText' : 'addItem.error',
+        )
+      }
+    const units = { definition_id: sent.id, quantity: quantity ?? 1, revision: sent.revision }
     const allocations = [
       character ? { character_id: character.id, ...units } : { stash: true as const, ...units },
     ]
@@ -254,6 +272,7 @@ export function ItemSheet({
     <Stack gap="md">
       {placement === 'pane' && actions}
       <ItemReadout item={item} />
+      <SeemsLine campaignId={campaignId} item={item} />
       {reference}
       {placement !== 'pane' && actions}
     </Stack>
@@ -298,6 +317,12 @@ export function ItemSheet({
               }}
             />
           </div>
+        )}
+        {!locked && secret.node}
+        {unmade && (
+          <Alert color="red" role="alert">
+            {t(unmade)}
+          </Alert>
         )}
         {failure && (
           <Alert ref={failureLine} tabIndex={-1} color="red" role="alert">

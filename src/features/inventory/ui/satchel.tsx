@@ -24,6 +24,7 @@ import {
   type ItemStack,
 } from '../domain/item'
 import { satchelGroups, type SatchelGroup } from '../domain/satchel'
+import { isSealed, rarityWord } from '../domain/secrets'
 import { Balance } from './balance'
 import { EmptyPanel } from './empty-panel'
 import { ItemThing } from './item-thing'
@@ -172,7 +173,7 @@ export function Satchel({
           aria-label={t('inventory.tileLabel', {
             name,
             quantity: total,
-            rarity: t(`inventory.rarity.${definition.rarity}`),
+            rarity: t(rarityWord(definition)),
           })}
           onClick={(event) => onOpen(stack, event.currentTarget)}
         >
@@ -204,7 +205,7 @@ export function Satchel({
             name,
             kind,
             quantity: total,
-            rarity: t(`inventory.rarity.${definition.rarity}`),
+            rarity: t(rarityWord(definition)),
           })}
           onClick={(event) => onOpen(stack, event.currentTarget)}
         >
@@ -216,7 +217,12 @@ export function Satchel({
             <span className="rows-note">{kind}</span>
           </span>
           <QuantityTag value={total} />
-          <RarityMark rarity={definition.rarity} iconOnly className="satchel-rarity" />
+          <RarityMark
+            rarity={definition.rarity}
+            sealed={isSealed(definition)}
+            iconOnly
+            className="satchel-rarity"
+          />
         </UnstyledButton>
       </li>
     )

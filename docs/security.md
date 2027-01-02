@@ -1408,6 +1408,32 @@ new columns with it.
   ledger says so. Current hit points above the new maximum come down to it.
 - The initiative that a Player may send (`private.initiative_cap`) grows with what is worn, and with nothing else.
 
+## What an item hides (RYT-293)
+
+ADR 091, migration `20270313120000_hidden_items.sql`. The satchel of a character points to what an item seems. What it is stays in
+`private.item_layers`, `item_faces`, `item_past` and `item_reveals`, which no role of the API reads.
+
+| Caller                                           | `disguise_item`, `save_item_face`, `hide_item` | `unveil_item`: study, cancel, sip, face | `unveil_item`: tell, lift | `get_storeroom_notes` | `get_item_reveals`, `see_item_reveals` |
+| ------------------------------------------------ | ---------------------------------------------- | --------------------------------------- | ------------------------- | --------------------- | -------------------------------------- |
+| Anon                                             | No execution                                   | No execution                            | No execution              | No execution          | No execution                           |
+| Outsider, removed member, DM of another campaign | `Forbidden`                                    | `Forbidden`                             | `Forbidden`               | `Forbidden`           | `Forbidden`                            |
+| Player                                           | `Forbidden`                                    | Their character in play                 | `Forbidden`               | Null                  | Their own                              |
+| DM (admin access included)                       | Campaign                                       | Any character                           | Any character             | Campaign              | None of their own                      |
+
+- What seems ordinary must not be told from what is. Its columns are those of an item that the DM writes, its errors are the same and
+  no list changes when something is hidden. `item_definitions.created_at` is closed to everybody, as `value_gp` is: two faces of one
+  thing are made at the same moment. The seal (`properties.unidentified`) is the one mark, and only when the DM leaves it.
+- A curse is enforced by the trigger `curse_holds` at the end of each operation, for the Player and for whoever acts for them. Its
+  refusal is `Cursed` only for who plays that character; anybody else reads `Insufficient quantity`. What is attuned
+  leaves the trading table, cursed or not, and who had accepted looks again.
+- The step `face` tells a curse only to who is held by it already, so it is no way to ask about one.
+- A name or a text that still names the curse is refused (`Curse in text`) before it is given.
+- The assistant of a Player reads the seal and nothing under it. The DM's reads what is hidden, and can neither give nor sell such an
+  item: it would arrive as it is.
+- On sale it is a listing as any other. `get_shop_admin`, which only the DM reads, says what it is.
+- Accepted: after the DM hides something already given, the ledger and the item point to different definitions. It tells that
+  something changed, not what. Who was DM and is no longer goes on reading the items they wrote, as before.
+
 ## The server kept awake (RYT-301)
 
 ADR 090, migration `20270311140000_first_answer.sql`. `public.awake()` answers true to anybody, also without a session: it reads nothing, and the

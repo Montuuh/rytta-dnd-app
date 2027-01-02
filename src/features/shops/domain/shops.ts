@@ -79,6 +79,8 @@ export const adminItemSchema = shopItemSchema.extend({
   // A Player-made item enters the economy once the DM priced it (RYT-105).
   origin: z.enum(['dm', 'srd', 'player']),
   is_template: z.boolean().optional(),
+  /** RYT-293: it only makes something seem another thing, and this is what it is. */
+  hides: z.object({ name: z.string(), translations: translationsSchema.catch(null) }).optional(),
 })
 export type AdminItem = z.infer<typeof adminItemSchema>
 export const adminListingSchema = z.object({
@@ -334,6 +336,8 @@ export const shopErrorCodes = [
   'shop_closed',
   'shop_not_buying',
   'insufficient_items',
+  'cursed',
+  'unidentified',
   'invalid_state',
   'open_orders',
   'forbidden',
@@ -353,6 +357,8 @@ const messageCodes: [string, ShopErrorCode][] = [
   ['Shop closed', 'shop_closed'],
   ['Shop does not buy', 'shop_not_buying'],
   ['Insufficient items', 'insufficient_items'],
+  ['Cursed', 'cursed'],
+  ['Unidentified', 'unidentified'],
   ['Invalid state', 'invalid_state'],
   ['Open orders', 'open_orders'],
   ['Forbidden', 'forbidden'],

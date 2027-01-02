@@ -195,7 +195,7 @@ test('RYT-114 a DM tab idle for five minutes reads members once a minute', async
 
 /** RYT-300: what the screens that stay open show, and who tells them that it changed. */
 const shown =
-  /^(characters|character_sheets|character_vitals|character_resources|inventory_items|inventory_events|item_definitions|rpc\/(get_item_values|list_item_proposals|get_party_overview|get_character_play_lock))$/
+  /^(characters|character_sheets|character_vitals|character_resources|inventory_items|inventory_events|item_definitions|rpc\/(get_storeroom_notes|get_item_reveals|list_item_proposals|get_party_overview|get_character_play_lock))$/
 const sum = (counts: Record<string, number>) => Object.values(counts).reduce((a, b) => a + b, 0)
 const openScreens = {
   'the satchel': { url: inventoryUrl, here: /Poción de curación, cantidad 3/ },

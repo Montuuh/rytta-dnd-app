@@ -30,6 +30,13 @@ export type ItemFunctions = {
   search_campaign_items: Call<{ search_query: string; max_results?: number }>
   // RYT-156 (20261214120000): definition id to value_gp for the campaign DM, {} for other members.
   get_item_values: Call<Record<never, never>>
+  // RYT-293: what only the DM knows of the storeroom (values, layers, faces), null for anyone else.
+  get_storeroom_notes: Call<Record<never, never>>
+  disguise_item: Call<Keyed & { target_definition: string; face: Json }>
+  save_item_face: Call<{ target_definition: string; face: Json | null }>
+  hide_item: Call<Keyed & { target_item: string; expected_revision: number; face: Json }>
+  get_item_reveals: Call<Record<never, never>>
+  see_item_reveals: Call<{ seen: string[] }>
   propose_item: Call<Keyed & { target_character: string; draft: Json; quantity: number }>
   // include_closed defaults to false: pending first, then the 50 latest closed ones.
   list_item_proposals: Call<{ target_character?: string | null; include_closed?: boolean }>

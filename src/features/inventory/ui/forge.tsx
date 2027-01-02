@@ -59,6 +59,8 @@ import { ItemIcon } from './item-icon'
 import { ItemNote } from './item-note'
 import { ItemThing } from './item-thing'
 import { categoryGlyphs, categoryIcons } from './item-visuals'
+import { CurseFields } from './curse-fields'
+import { LooksSelect } from './looks-select'
 import { MagicFields } from './magic-fields'
 import { Stepper } from './stepper'
 import { useWeightFormat } from './use-weight'
@@ -451,7 +453,7 @@ export function Forge({
   const shows = definition ?? storedPicture
   const stored: StoredPicture = {
     image_path: image === null ? null : (shows?.image_path ?? null),
-    basic_key: shows?.basic_key ?? null,
+    basic_key: shows?.basic_key ?? p.looks ?? null,
   }
   const otherLabel = t(other === 'en' ? 'items.language.en' : 'items.language.es')
   const giveBlock = dm && targets.length > 0 && (
@@ -679,7 +681,8 @@ export function Forge({
                 name={`${id}-category`}
                 value={category}
                 checked={draft.category === category}
-                onChange={() =>
+                onChange={() => {
+                  setProps({ looks: undefined })
                   set({
                     category,
                     slot_kind: defaultSlot[category] ?? 'none',
@@ -689,7 +692,7 @@ export function Forge({
                         ? categoryIcons[category]
                         : draft.icon,
                   })
-                }
+                }}
               />
               <CategoryGlyph category={category} />
               <span>{t(`inventory.category.${category}`)}</span>
@@ -749,8 +752,19 @@ export function Forge({
           value: kind,
           label: t(`inventory.slotKind.${kind}`),
         }))}
-        onChange={(event) => set({ slot_kind: event.currentTarget.value as SlotKind })}
+        onChange={(event) => {
+          set({ slot_kind: event.currentTarget.value as SlotKind })
+          setProps({ looks: undefined })
+        }}
       />
+      {dm && !shows?.basic_key && (
+        <LooksSelect
+          campaignId={campaignId}
+          item={draft}
+          value={p.looks ?? null}
+          onChange={(looks) => setProps({ looks: looks ?? undefined })}
+        />
+      )}
       {draft.category === 'armor' && (
         <fieldset className="plain-fieldset forge-props">
           <legend>
@@ -979,6 +993,24 @@ export function Forge({
           magic={p}
           weapon={draft.category === 'weapon'}
           onChange={(magic) => setProps(magic)}
+        />
+      )}
+      {dm && (
+        <CurseFields
+          curse={p.curse}
+          item={draft}
+          known={Boolean(definition && !definition.properties.curse)}
+          texts={[
+            { language, description: texts.description },
+            // A second language is kept only with its name.
+            ...(texts.otherName.trim()
+              ? [{ language: other, description: texts.otherDescription }]
+              : []),
+          ]}
+          onChange={({ curse, descriptions: [description = '', second] }) => {
+            setProps({ curse })
+            setText({ description, ...(second !== undefined && { otherDescription: second }) })
+          }}
         />
       )}
     </Stack>

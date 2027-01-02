@@ -365,6 +365,7 @@ describe('MCP server in process (RYT-233)', () => {
       row('s3', 'ring', { equipped_slot: 'ring_1' }),
       row('s4', 'ring', { attunement: 'pending' }),
       row('s5', 'cloak'),
+      row('s6', 'odd', { attunement: 'study' }),
     ]
     const asks = { attunement: true }
     const db: Db = {
@@ -383,6 +384,12 @@ describe('MCP server in process (RYT-233)', () => {
                 { id: 'shield', name: 'Shield', slot_kind: 'shield', properties: {} },
                 { id: 'ring', name: 'Ring of Protection', slot_kind: 'ring', properties: asks },
                 { id: 'cloak', name: 'Cloak of Protection', slot_kind: 'cloak', properties: asks },
+                {
+                  id: 'odd',
+                  name: 'Odd boots',
+                  slot_kind: 'feet',
+                  properties: { unidentified: true },
+                },
               ],
     }
     const run = (name: string, args: Record<string, unknown>) =>
@@ -390,7 +397,7 @@ describe('MCP server in process (RYT-233)', () => {
         .find((t) => t.name === name)!
         .run({ db, campaigns: [astyr], action: 'a1' }, { campaign_id: campaign, ...args })
     const { items } = (await run('my_inventory', {})) as {
-      items: { item_id: string; attunement?: string }[]
+      items: { item_id: string; attunement?: string; unidentified?: boolean; studying?: boolean }[]
     }
     expect(items.map((item) => item.attunement)).toEqual([
       undefined,
@@ -398,6 +405,12 @@ describe('MCP server in process (RYT-233)', () => {
       'pending',
       'pending',
       'needed',
+      undefined,
+    ])
+    // RYT-293: that it hides something, and that the next rest examines it. What it is, the server never sends.
+    expect(items.map((item) => [item.unidentified, item.studying]).slice(-2)).toEqual([
+      [undefined, undefined],
+      [true, true],
     ])
     expect(await run('equip_item', { item_id: 's1', slot: 'main_hand' })).toEqual({
       equipped: 'Greatsword',

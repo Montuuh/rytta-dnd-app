@@ -473,7 +473,14 @@
               "chainMail",
               "splint",
               "plate"
-            ]
+            ],
+            "curse": {
+              "keeps": ["attunement"],
+              "as": {
+                "en": "Armor of Resistance",
+                "es": "Armadura de resistencia"
+              }
+            }
           },
           "rarity": "rare",
           "costCp": 400000
@@ -728,7 +735,14 @@
             "effects": {
               "hpPerLevel": 1
             },
-            "bases": ["battleaxe", "greataxe", "halberd"]
+            "bases": ["battleaxe", "greataxe", "halberd"],
+            "curse": {
+              "keeps": ["attunement", "part"],
+              "as": {
+                "en": "Axe of Vigor",
+                "es": "Hacha del vigor"
+              }
+            }
           },
           "rarity": "rare",
           "costCp": 400000
@@ -737,7 +751,7 @@
           "description": "Weapon (Battleaxe, Greataxe, or Halberd), Rare (Requires Attunement)\n\nYou gain a +1 bonus to attack rolls and damage rolls made with this magic weapon. In addition, while you are attuned to this weapon, your Hit Point maximum increases by 1 for each level you have attained.\n\nCurse. This weapon is cursed, and becoming attuned to it extends the curse to you. As long as you remain cursed, you are unwilling to part with the weapon, keeping it within reach at all times. You also have Disadvantage on attack rolls with weapons other than this one.\n\nWhenever another creature damages you while the weapon is in your possession, you must succeed on a DC 15 Wisdom saving throw or go berserk. This berserk state ends when you start your turn and there are no creatures within 60 feet of you that you can see or hear.\n\nWhile berserk, you regard the creature nearest to you that you can see or hear as your enemy. If there are multiple possible creatures, choose one at random. On each of your turns, you must move as close to the creature as possible and take the Attack action, targeting the creature. If you’re unable to get close enough to the creature to attack it with the weapon, your turn ends after you’ve used up all your available movement. If the creature dies or can no longer be seen or heard by you, the next nearest creature that you can see or hear becomes your new target."
         },
         "es": {
-          "description": "Arma (alabarda, hacha a dos manos o hacha de guerra), rara (requiere sintonización)\n\nRecibes un bonificador de +1 a las tiradas de ataque y de daño que hagas con esta arma mágica. Además, mientras tengas sintonización con ella, tus puntos de golpe máximos aumentan en 1 por cada nivel que hayas alcanzado.\n\nMaldición. Esta arma está maldita y, al sintonizarte con ella, te afectará la maldición. Mientras sufras la maldición, no querrás deshacerte voluntariamente del arma y la mantendrás siempre a tu alcance. También tendrás desventaja en las tiradas de ataque con otras armas.\n\nSiempre que otra criatura te haga daño, si tienes el arma en tu posesión, deberás superar una tirada de salvación de Sabiduría con CD 15 o sucumbirás a una furia berserk. Este estado termina cuando comiences tu turno y no haya criaturas que puedas ver u oír a 18 m o menos de ti.\n\nMientras estés bajo los efectos de la furia b erserk, considerarás a la criatura más cercana a ti que puedas ver u oír como tu enemigo. Si hay varias criaturas posibles, elige una al azar. Durante cada uno de tus turnos, debes acercarte todo lo posible a la criatura y emplear la acción de atacar contra ella. Si no puedes acercarte lo suficiente a la criatura como para atacarla con el arma, tu turno termina cuando hayas gastado todo tu movimiento disponible. Si la criatura muere o dejas de verla u oírla, la siguiente criatura más cercana que puedas ver u oír será tu nuevo objetivo."
+          "description": "Arma (alabarda, hacha a dos manos o hacha de guerra), rara (requiere sintonización)\n\nRecibes un bonificador de +1 a las tiradas de ataque y de daño que hagas con esta arma mágica. Además, mientras tengas sintonización con ella, tus puntos de golpe máximos aumentan en 1 por cada nivel que hayas alcanzado.\n\nMaldición. Esta arma está maldita y, al sintonizarte con ella, te afectará la maldición. Mientras sufras la maldición, no querrás deshacerte voluntariamente del arma y la mantendrás siempre a tu alcance. También tendrás desventaja en las tiradas de ataque con otras armas.\n\nSiempre que otra criatura te haga daño, si tienes el arma en tu posesión, deberás superar una tirada de salvación de Sabiduría con CD 15 o sucumbirás a una furia berserk. Este estado termina cuando comiences tu turno y no haya criaturas que puedas ver u oír a 18 m o menos de ti.\n\nMientras estés bajo los efectos de la furia berserk, considerarás a la criatura más cercana a ti que puedas ver u oír como tu enemigo. Si hay varias criaturas posibles, elige una al azar. Durante cada uno de tus turnos, debes acercarte todo lo posible a la criatura y emplear la acción de atacar contra ella. Si no puedes acercarte lo suficiente a la criatura como para atacarla con el arma, tu turno termina cuando hayas gastado todo tu movimiento disponible. Si la criatura muere o dejas de verla u oírla, la siguiente criatura más cercana que puedas ver u oír será tu nuevo objetivo."
         }
       }
     },
@@ -1710,7 +1724,14 @@
               "chainMail",
               "splint",
               "plate"
-            ]
+            ],
+            "curse": {
+              "keeps": ["doff"],
+              "as": {
+                "en": "Clawed Armor",
+                "es": "Armadura con garras"
+              }
+            }
           },
           "rarity": "very_rare",
           "costCp": 4000000
@@ -5708,7 +5729,14 @@
           "weightLb": 6,
           "properties": {
             "acBonus": 2,
-            "attunement": true
+            "attunement": true,
+            "curse": {
+              "keeps": ["attunement"],
+              "as": {
+                "en": "Shield against Missiles",
+                "es": "Escudo contra proyectiles"
+              }
+            }
           },
           "rarity": "rare",
           "costCp": 401000

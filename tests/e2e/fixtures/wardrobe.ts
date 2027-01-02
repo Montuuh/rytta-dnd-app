@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import type { Page } from '@playwright/test'
 import { campaignId, characterId, identityFixture } from './identity.ts'
+import type { Face } from './secrets.ts'
 import { localPaintings, stashFixture } from './stash.ts'
 
 /** RYT-290: a character with the real things of the rules: what each one is and does comes from the SRD files. */
@@ -112,7 +113,8 @@ export async function wardrobe(
       id: `9${String(next++).padStart(7, '0')}-0000-4000-8000-000000000000`,
       campaign_id: campaignId,
       character_id: who,
-      definition_id: definition.id,
+      definition_id: definition.id as string,
+      attunement: null as string | null,
       quantity: 1,
       equipped_slot: slot,
       source: 'dm',
@@ -123,5 +125,24 @@ export async function wardrobe(
     stacks.push(stack as never)
     return { definition, stack }
   }
-  return { fixture, sheet, define, put, stash: () => stashFixture(page) }
+  /** RYT-293: the same, given as something else. */
+  const hide = (key: string, face: Partial<Face>, over: Parameters<typeof put>[1] = {}) => {
+    const { definition: truth, stack } = put(key, over)
+    const { secrets } = fixture.inventory
+    const seems: Face = {
+      hidden: true,
+      name: 'Cosa',
+      description: '',
+      translations: null,
+      looks: null,
+      value_gp: null,
+      sealed: true,
+      by_rest: true,
+      curse: 'acts',
+      ...face,
+    }
+    stack.definition_id = secrets.hide(truth as never, seems).id
+    return { truth, stack }
+  }
+  return { fixture, sheet, define, put, hide, stash: () => stashFixture(page) }
 }

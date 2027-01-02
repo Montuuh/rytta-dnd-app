@@ -485,7 +485,7 @@ describe('RYT-257 sources: what is requested', () => {
         'inventory_events',
         'character_sheets',
         'character_resources',
-        'get_item_values',
+        'get_storeroom_notes',
         'list_quests',
         'get_chronicles',
         'get_storefront',
@@ -502,7 +502,7 @@ describe('RYT-257 sources: what is requested', () => {
     expect([...cold.requests].sort()).toEqual(
       [
         'item_definitions',
-        'get_item_values',
+        'get_storeroom_notes',
         'list_quests',
         'get_chronicles',
         'get_shop_admin',

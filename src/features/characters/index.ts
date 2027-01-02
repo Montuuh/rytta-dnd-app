@@ -30,6 +30,8 @@ export {
 export { PartyFace } from './ui/party-face'
 // RYT-291: what characters wear, which the app places in the inventory page.
 export { equipmentSlot } from './ui/equipment/slot'
+// RYT-293: what is found out of one's things, over any screen of the campaign.
+export { RevealLayer } from './ui/reveal-layer'
 export { WearPreview } from './screens'
 
 export {

@@ -223,6 +223,17 @@ export type CharacterFunctions = {
     }
     Returns: Json
   }
+  /** RYT-293: a step of an item's secret, the Player's or the DM's. */
+  unveil_item: {
+    Args: {
+      target_campaign: string
+      target_item: string
+      expected_revision: number
+      step: string
+      request_id: string
+    }
+    Returns: Json
+  }
   set_character_training: {
     Args: {
       target_campaign: string

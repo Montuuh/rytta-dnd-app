@@ -14,6 +14,9 @@ export const shopsEn = {
   'commerce.error.unavailable_shop': 'This shop is no longer available.',
   'commerce.error.shop_closed': 'The shop is closed right now.',
   'commerce.error.shop_not_buying': 'This shop does not buy items.',
+  'commerce.error.cursed':
+    'The curse does not let you part with it. It takes the Remove Curse spell.',
+  'commerce.error.unidentified': 'The shop buys nothing without knowing what it is.',
   'commerce.error.insufficient_items': 'The character no longer has enough of that item.',
   'commerce.error.invalid_state': 'This order changed meanwhile. The latest state is loaded.',
   'commerce.error.open_orders': 'Resolve the pending requests of this shop before archiving it.',

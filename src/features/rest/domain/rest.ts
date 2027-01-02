@@ -8,6 +8,7 @@ export const restStatuses = ['open', 'done', 'rejected', 'cancelled', 'expired']
 export type RestStatus = (typeof restStatuses)[number]
 
 const count = z.number().int().min(0).max(100_000)
+const namedSchema = z.object({ name: z.string(), translations: translationsSchema.optional() })
 const effectSchema = z.object({
   can_rest: z.boolean(),
   max_hp: count,
@@ -33,7 +34,11 @@ const effectSchema = z.object({
     .max(30),
   slots: z.array(count).length(9),
   /** RYT-290: the attunement that waited for this rest. */
-  attuned: z.object({ name: z.string(), translations: translationsSchema.optional() }).optional(),
+  attuned: namedSchema.optional(),
+  /** RYT-293: what waited to be examined, and what it is when the rest was enough to find out. */
+  studied: z
+    .object({ was: namedSchema, found: z.boolean(), now: namedSchema.optional() })
+    .optional(),
 })
 export type RestEffect = z.infer<typeof effectSchema>
 

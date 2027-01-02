@@ -5,6 +5,7 @@ import {
   categoryIconDefaults,
   itemCategories,
   itemPropertiesSchema,
+  CurseFields,
   MagicFields,
   packItemIndexSchema,
   rarities,
@@ -126,15 +127,17 @@ export function ItemFields({
       if (value === undefined || value === '' || value === false) delete next[key]
     setIndex({ properties: next })
   }
-  const setDescription = (language: ContentLanguage, description: string) => {
-    const body: Data = { ...(bodyOf(entry.data, language) ?? {}) }
+  const described = (from: Data, language: ContentLanguage, description: string) => {
+    const body: Data = { ...(bodyOf(from, language) ?? {}) }
     if (description) body.description = description
     else delete body.description
-    const data: Data = { ...entry.data }
+    const data: Data = { ...from }
     if (Object.keys(body).length) data[language] = body
     else delete data[language]
-    onChange({ ...entry, data })
+    return data
   }
+  const setDescription = (language: ContentLanguage, description: string) =>
+    onChange({ ...entry, data: described(entry.data, language, description) })
   const check = packItemIndexSchema.safeParse(index)
   const invalid = new Set(
     check.success ? [] : check.error.issues.map((issue) => issue.path.join('.')),
@@ -342,6 +345,29 @@ export function ItemFields({
           magic={itemPropertiesSchema.catch({}).parse(properties)}
           weapon={category === 'weapon'}
           onChange={(magic) => setProps(magic)}
+        />
+      )}
+      {category && (
+        <CurseFields
+          curse={itemPropertiesSchema.catch({}).parse(properties).curse}
+          item={{
+            slot_kind: str(index.slot_kind) || 'none',
+            properties: itemPropertiesSchema.catch({}).parse(properties),
+          }}
+          texts={(['es', 'en'] as const).map((language) => ({
+            language,
+            description: str(bodyOf(entry.data, language)?.description),
+          }))}
+          onChange={({ curse, descriptions: [es = '', en = ''] }) => {
+            const { curse: _, ...others } = properties
+            onChange({
+              ...entry,
+              data: {
+                ...described(described(entry.data, 'es', es), 'en', en),
+                index: { ...index, properties: curse ? { ...others, curse } : others },
+              },
+            })
+          }}
         />
       )}
       {(['es', 'en'] as const).map((language) => (

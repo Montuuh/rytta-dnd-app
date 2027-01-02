@@ -1,3 +1,4 @@
+import { secretsOf, type Face } from './secrets.ts'
 import type { Page } from '@playwright/test'
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
@@ -3030,7 +3031,7 @@ type Stack = {
   custom_name?: string | null
   image_path?: string | null
   /** RYT-290. */
-  attunement?: 'pending' | 'attuned' | null
+  attunement?: 'pending' | 'attuned' | 'study' | null
 }
 type Event = {
   id: string
@@ -3287,6 +3288,7 @@ function inventoryState(
         : null,
   })
   const stacks: Stack[] = []
+  const secrets = secretsOf(definitions)
   const events: Event[] = []
   const stack = (
     characterId: string,
@@ -3387,6 +3389,8 @@ function inventoryState(
   return {
     stacks,
     definitions,
+    secrets,
+    lootBatches,
     events,
     handOut,
     proposals,
@@ -3485,6 +3489,68 @@ function inventoryState(
                 .map((d) => [d.id, d.value_gp]),
             )
           : {}
+      // RYT-293: what only the DM knows of the storeroom, and what a Player finds out.
+      if (method === 'get_storeroom_notes')
+        return dm
+          ? {
+              values: Object.fromEntries(
+                definitions
+                  .filter((d) => d.value_gp !== null && d.value_gp !== undefined)
+                  .map((d) => [d.id, d.value_gp]),
+              ),
+              layers: Object.fromEntries(secrets.layers),
+              faces: Object.fromEntries(secrets.faces),
+              sold: secrets.sold,
+            }
+          : null
+      if (method === 'get_item_reveals') return dm ? [] : secrets.reveals
+      if (method === 'see_item_reveals') {
+        const seen = body.seen as string[]
+        secrets.reveals = secrets.reveals.filter((one) => !seen.includes(one.id))
+        return null
+      }
+      if (method === 'save_item_face') {
+        if (!dm) return new Error('Forbidden')
+        if (body.face) secrets.faces.set(String(body.target_definition), body.face as Face)
+        else secrets.faces.delete(String(body.target_definition))
+        return body.face ?? null
+      }
+      if (method === 'disguise_item') {
+        if (!dm) return new Error('Forbidden')
+        const face = body.face as Face
+        const truth = definitions.find((d) => d.id === body.target_definition)
+        if (!truth) return new Error('Item unavailable')
+        secrets.faces.set(truth.id, face)
+        return { definition_id: secrets.hide(truth, face).id, face }
+      }
+      if (method === 'hide_item' || method === 'unveil_item') {
+        const held = stacks.find((s) => s.id === body.target_item)
+        if (!held || held.revision !== body.expected_revision) return new Error('Stale revision')
+        const step = method === 'hide_item' ? 'hide' : String(body.step)
+        if (['hide', 'tell', 'lift'].includes(step) && !dm) return new Error('Forbidden')
+        const layer = secrets.layers.get(held.definition_id)
+        if (step === 'hide') {
+          let root = definitions.find((d) => d.id === held.definition_id)!
+          while (secrets.layers.has(root.id))
+            root = definitions.find((d) => d.id === secrets.layers.get(root.id)!.next)!
+          held.definition_id = secrets.hide(root, body.face as Face).id
+        } else if (step === 'study' || step === 'cancel') {
+          for (const s of stacks)
+            if (s.character_id === held.character_id && s.attunement !== 'attuned')
+              s.attunement = null
+          if (step === 'study') held.attunement = 'study'
+        } else if (step === 'lift') {
+          secrets.open(held, true)
+          held.attunement = null
+          held.equipped_slot = null
+        } else {
+          if (step === 'sip' && !layer?.by_rest) return new Error('Nothing found')
+          if (!layer) return new Error('Not hidden')
+          secrets.open(held, step === 'face')
+        }
+        held.revision += 1
+        return { item_id: held.id, event_id: null, revision: held.revision }
+      }
       // RYT-104/105 catalogue RPCs (the shops fixture layers its own import on top).
       if (method === 'search_campaign_items') {
         const needle = String(body.search_query ?? '')
@@ -4034,6 +4100,7 @@ function inventoryState(
         if (!row || row.revision !== body.expected_revision) return new Error('Stale revision')
         const step = String(body.step)
         if (step === 'finish' && !dm) return new Error('Forbidden')
+        if (!dm && step === 'end' && secrets.holds(row, 'attunement')) return new Error('Cursed')
         const mine = stacks.filter((s) => s.character_id === row.character_id && s.quantity > 0)
         const same = mine.filter((s) => s.definition_id === row.definition_id)
         if (
@@ -4055,6 +4122,7 @@ function inventoryState(
       }
       if (method === 'unequip_item') {
         if (!row || row.revision !== body.expected_revision) return new Error('Stale revision')
+        if (!dm && secrets.holds(row, 'doff')) return new Error('Cursed')
         row.equipped_slot = null
         row.revision += 1
         return record(row, actor, 'unequip', 0)

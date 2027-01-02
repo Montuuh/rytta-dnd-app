@@ -15,6 +15,8 @@ export type RecoveryView = {
   concentration?: string
   /** RYT-290: the item that is attuned with this rest. */
   attuned?: string
+  /** RYT-293: what was examined with this rest, and what was found out. */
+  studied?: string
 }
 
 export const isEmptyRecovery = (view: RecoveryView) =>
@@ -23,6 +25,7 @@ export const isEmptyRecovery = (view: RecoveryView) =>
   !view.healDice &&
   !view.concentration &&
   !view.attuned &&
+  !view.studied &&
   view.trackers.length === 0 &&
   view.slots.length === 0
 
@@ -57,5 +60,11 @@ export function useEffectView() {
       .map((count, index) => ({ level: index + 1, count }))
       .filter((slot) => slot.count > 0),
     attuned: effect.attuned && localizedName(effect.attuned, i18n.language),
+    studied:
+      effect.studied &&
+      t(effect.studied.now ? 'secret.rest.found' : 'secret.rest.nothing', {
+        was: localizedName(effect.studied.was, i18n.language),
+        now: effect.studied.now && localizedName(effect.studied.now, i18n.language),
+      }),
   })
 }

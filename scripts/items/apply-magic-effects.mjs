@@ -22,5 +22,5 @@ if (process.argv.includes('--check')) {
 } else writeFileSync(file, after)
 const has = (pick) => pack.entries.filter((e) => pick(e.data.index)).length
 console.log(
-  `${pack.entries.length} items: ${has((i) => i.properties.attunement)} ask for attunement, ${has((i) => i.properties.effects)} have effects, ${has((i) => i.properties.bases)} need a base.`,
+  `${pack.entries.length} items: ${has((i) => i.properties.attunement)} ask for attunement, ${has((i) => i.properties.effects)} have effects, ${has((i) => i.properties.bases)} need a base, ${has((i) => i.properties.curse)} are cursed.`,
 )

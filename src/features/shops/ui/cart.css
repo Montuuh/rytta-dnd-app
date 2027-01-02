@@ -1,11 +1,12 @@
-.cart-line {
+/* Inside its own list: the loot has a cart of its own, and both styles may be on the page. */
+.cart-line-list > .cart-line {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: 0.25rem 0.75rem;
   padding: 0.625rem 0;
 }
-.cart-line + .cart-line {
+.cart-line-list > .cart-line + .cart-line {
   border-top: 1px solid var(--hairline);
 }
 .cart-line-what {

@@ -11,6 +11,7 @@ import type { ItemDefinition } from '../domain/item'
 import { DefinitionEditor, type GiveOutcome } from './definition-editor'
 import { PickList } from './pick-list'
 import { useBaseChoice } from './use-base-choice'
+import { useSecretChoice } from './use-secret-choice'
 import { WayRow, WayRows } from './way-rows'
 import { Stepper } from './stepper'
 import { newRequestId } from '@/shared/lib/request-id'
@@ -47,7 +48,7 @@ export function AddItemChooser({
   const [search, setSearch] = useState('')
   const [picked, setPicked] = useState<string | null>(null)
   const [amount, setAmount] = useState<number | null>(1)
-  const [failed, setFailed] = useState(false)
+  const [failed, setFailed] = useState<'addItem.error' | 'secret.error.curseText' | null>(null)
   const requests = useRef(new Map<string, string>())
   const items = useMemo(() => {
     const needle = search.trim().toLocaleLowerCase()
@@ -55,6 +56,7 @@ export function AddItemChooser({
       .filter(
         (item) =>
           !item.archived &&
+          !item.hidden &&
           [item.name, localizedName(item, i18n.language)].some((name) =>
             name.toLocaleLowerCase().includes(needle),
           ),
@@ -68,14 +70,28 @@ export function AddItemChooser({
   }, [catalogue.data, search, i18n.language])
   const item = catalogue.data?.find((d) => d.id === picked && !d.archived) ?? null
   const base = useBaseChoice(campaignId)
+  const secret = useSecretChoice(campaignId, item)
+  // What the last press made to be given: a retry gives the same.
+  const ready = useRef<{ from: string; face: string; made: ItemDefinition } | null>(null)
   const give = async () => {
     if (!item || action.isPending) return
-    const made = await base.resolve(item)
-    if (!made) return
+    const whole = await base.resolve(item)
+    if (!whole) return
+    setFailed(null)
+    const face = JSON.stringify(secret.face)
+    let made = ready.current?.made
+    if (!made || ready.current?.from !== whole.id || ready.current.face !== face)
+      try {
+        made = await secret.resolve(whole)
+      } catch (error) {
+        return setFailed(
+          (error as Error).message === 'curseText' ? 'secret.error.curseText' : 'addItem.error',
+        )
+      }
+    ready.current = { from: whole.id, face, made }
     const quantity = amount ?? 1
     const key = `${made.id}:${quantity}`
     if (!requests.current.has(key)) requests.current.set(key, newRequestId())
-    setFailed(false)
     try {
       await action.mutateAsync({
         kind: 'grant',
@@ -92,7 +108,7 @@ export function AddItemChooser({
         }),
       )
     } catch {
-      setFailed(true)
+      setFailed('addItem.error')
     }
   }
   if (step === 'create')
@@ -189,7 +205,7 @@ export function AddItemChooser({
               disabled={action.isPending}
               onPick={(id) => {
                 setPicked(id)
-                setFailed(false)
+                setFailed(null)
               }}
               entries={items.map((entry) => ({
                 id: entry.id,
@@ -210,9 +226,10 @@ export function AddItemChooser({
                 disabled={action.isPending}
               />
             )}
+            {secret.node}
             {failed && (
               <Alert color="red" role="alert" my="xs">
-                {t('addItem.error')}
+                {t(failed)}
               </Alert>
             )}
             <Button

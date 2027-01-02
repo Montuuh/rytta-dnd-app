@@ -1,4 +1,4 @@
-import { ArrowLeftRight, ArrowUp, CircleCheck, CircleX, PackageMinus } from 'lucide-react'
+import { ArrowLeftRight, ArrowUp, CircleCheck, CircleX, Eye, PackageMinus } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router'
 import { useTranslation } from 'react-i18next'
@@ -26,6 +26,8 @@ function KindGlyph({ row }: { row: NewsRow }) {
       return <ChestGlyph {...drawn} />
     case 'stash_left':
       return <SackGlyph {...drawn} />
+    case 'item_revealed':
+      return <Eye {...line} />
     case 'item_removed':
     case 'kit_undone':
       return <PackageMinus {...line} />
@@ -63,8 +65,13 @@ function useRowThing(row: NewsRow, campaignId: string) {
   })
   const path = row.subject?.picture_path ?? null
   if (row.kind === 'stash_left') return row.subject?.things[0] ?? null
-  if (row.kind !== 'item_received' && row.kind !== 'proposal_decided') return null
-  const id = row.kind === 'item_received' ? deliveryLeft(row).items[0]?.definition_id : null
+  if (!['item_received', 'item_revealed', 'proposal_decided'].includes(row.kind)) return null
+  const id =
+    row.kind === 'item_received'
+      ? deliveryLeft(row).items[0]?.definition_id
+      : row.kind === 'item_revealed'
+        ? satchel.data?.stacks.find((stack) => stack.id === row.subject_id)?.definition_id
+        : null
   const definition = satchel.data?.definitions.find((entry) => entry.id === id)
   if (path) return { icon: 'package', category: 'gear' as const, basic_key: null, image_path: path }
   return definition ?? null

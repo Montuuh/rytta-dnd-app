@@ -1,4 +1,5 @@
 import {
+  Suspense,
   useCallback,
   useEffect,
   useMemo,
@@ -49,6 +50,8 @@ import { LoadError } from '@/shared/ui/load-error'
 import './inventory-page.css'
 import { Satchel } from './satchel'
 import { UndoFuse, type FuseEntry } from './undo-fuse'
+import { isSealed, layersOf, truthOf } from '../domain/secrets'
+import { SecretLayers } from './secret-parts'
 import { useBaseChoice } from './use-base-choice'
 import { localizedName } from '@/shared/lib/translations'
 
@@ -64,6 +67,7 @@ export type EquipmentSlotPart = {
     characterId: string
     canEdit: boolean
     dm: boolean
+    onPlaceOpen?: (open: boolean) => void
   }>
   /** RYT-292 (D1): what the whole table wears, for the DM; a line opens its character. */
   Party: ComponentType<{ campaignId: string; onOpen: (characterId: string) => void }>
@@ -288,6 +292,9 @@ export function InventoryPage({
           insufficient: 'inventory.error.insufficient',
           forbidden: 'inventory.error.forbidden',
           attunementFull: 'worn.error.full',
+          cursed: 'secret.error.cursed',
+          nothingFound: 'secret.error.nothingFound',
+          curseText: 'secret.error.curseText',
           tooMany: 'items.propose.tooMany',
           cents: 'inventory.error.cents',
         } as const
@@ -649,7 +656,74 @@ export function InventoryPage({
             setError(null)
             restoreFocus()
           }}
+          secret={
+            dm && !playerPreview ? (
+              <Suspense fallback={null}>
+                <SecretLayers
+                  key={openStack.id}
+                  campaignId={campaign.id}
+                  definition={definitions.get(openStack.definition_id)!}
+                  definitions={definitions}
+                  attuned={openStack.attunement === 'attuned'}
+                  worn={openStack.equipped_slot !== null}
+                  pending={action.isPending || held !== null}
+                  error={error}
+                  onStep={(step) => {
+                    const after = layersOf(definitions.get(openStack.definition_id)!, definitions)
+                    const told = localizedName(after[1] ?? after[0]!, i18n.language)
+                    run(
+                      {
+                        kind: 'unveil',
+                        itemId: openStack.id,
+                        expectedRevision: openStack.revision,
+                        step,
+                      },
+                      () =>
+                        setNotice(
+                          t(step === 'tell' ? 'secret.dm.told' : 'secret.dm.lifted', {
+                            name: told,
+                          }),
+                        ),
+                    )
+                  }}
+                  onHide={(face, done) =>
+                    run(
+                      {
+                        kind: 'hide',
+                        itemId: openStack.id,
+                        expectedRevision: openStack.revision,
+                        face,
+                      },
+                      () => {
+                        done()
+                        setNotice(
+                          t('secret.dm.hidden', { name: localizedName(face, i18n.language) }),
+                        )
+                      },
+                    )
+                  }
+                />
+              </Suspense>
+            ) : undefined
+          }
           actions={{
+            study: (step) =>
+              run(
+                {
+                  kind: 'unveil',
+                  itemId: openStack.id,
+                  expectedRevision: openStack.revision,
+                  step,
+                },
+                () => {
+                  if (step !== 'sip')
+                    setNotice(
+                      t(step === 'study' ? 'secret.studyAsked' : 'worn.attune.cancelled', {
+                        name: nameOf(openStack),
+                      }),
+                    )
+                },
+              ),
             use: () =>
               run(
                 {
@@ -759,17 +833,20 @@ export function InventoryPage({
                     setError(null)
                     setCopying(openStack)
                   },
-                  proposeChange: () => {
-                    setCard(null)
-                    setError(null)
-                    setProposing({
-                      name: '',
-                      change: {
-                        stack: openStack,
-                        definition: definitions.get(openStack.definition_id)!,
+                  // What nobody knows what it is has nothing to be changed yet.
+                  proposeChange: isSealed(definitions.get(openStack.definition_id)!)
+                    ? undefined
+                    : () => {
+                        setCard(null)
+                        setError(null)
+                        setProposing({
+                          name: '',
+                          change: {
+                            stack: openStack,
+                            definition: definitions.get(openStack.definition_id)!,
+                          },
+                        })
                       },
-                    })
-                  },
                 }
               : {}),
           }}
@@ -794,7 +871,8 @@ export function InventoryPage({
       {forge && dm && !playerPreview && (
         <DefinitionEditor
           campaignId={campaign.id}
-          definition={forge.definition}
+          // RYT-293: what it is, not what it seems: that is changed where the DM reads both.
+          definition={forge.definition && truthOf(forge.definition, definitions)}
           onClose={() => {
             setForge(null)
             restoreFocus()

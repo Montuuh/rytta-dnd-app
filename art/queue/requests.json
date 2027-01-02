@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2027-01-01T20:04:26.718Z",
+  "updatedAt": "2027-01-02T01:37:10.042Z",
   "batches": [
     {
       "id": "basic-items-pilot",
@@ -239,6 +239,13 @@
       "style": "Style: painterly oil still life, visible soft brushwork, warm amber lantern light from the upper left on deep umber, near-black umber ground (#140F0B), muted leather browns, dull iron and aged brass; no text, no letters, no numbers, no frame, no people, no faces, no hands, no watermark.",
       "notes": "",
       "createdAt": "2027-01-01T19:59:43.119Z"
+    },
+    {
+      "id": "unidentified-things",
+      "title": "Unidentified things: what is worn, plain",
+      "style": "Style: original painterly dark-fantasy still life, rich oil-paint brushwork, a single subject centred with generous margin on a very dark warm umber background (#140F0B) that fades to near-black at every edge, soft warm amber rim light from the upper left, restrained palette of oak brown, iron grey, cream, muted red, ochre and moss. No text, no letters, no numbers, no logos, no watermark, no frame, no border, no people, no faces, no hands.",
+      "notes": "",
+      "createdAt": "2027-01-02T01:24:26.015Z"
     }
   ],
   "requests": [
@@ -53185,6 +53192,627 @@
         }
       ],
       "importedAt": "2027-01-01T20:04:26.717Z"
+    },
+    {
+      "id": "IMG-755",
+      "title": "Ring without a name",
+      "set": "interface",
+      "ticket": "RYT-293",
+      "batch": "unidentified-things",
+      "purpose": "Picture of an item that is worn there and has none of its own (key plainRing): what an unidentified thing looks like, and any item that a DM writes without a picture, instead of the backpack of its category.",
+      "status": "imported",
+      "prompt": "Create a square (1:1) image. Item icon: a single plain copper finger ring, a smooth unadorned band slightly tarnished, seen at a three-quarter angle standing on its edge, no gem. Bold simple silhouette that reads clearly at thumbnail size.",
+      "aspect": "1:1",
+      "minSide": 720,
+      "background": "opaque",
+      "crop": true,
+      "path": "art/generated/items/basic/plainRing.png",
+      "acceptance": [
+        "Shows only a single plain copper finger ring, recognisable at 40px.",
+        "Ordinary on purpose: nothing glows, no gem, rune or ornament that suggests magic.",
+        "Same look as the other item paintings: one centred subject, dark umber ground fading to near-black, warm amber rim light from the upper left.",
+        "No text, letters, runes, frame, border, hands or people."
+      ],
+      "notes": "",
+      "createdAt": "2027-01-02T01:24:26.017Z",
+      "updatedAt": "2027-01-02T01:37:10.042Z",
+      "attempts": [
+        {
+          "n": 1,
+          "prompt": "Create a square (1:1) image. Item icon: a single plain copper finger ring, a smooth unadorned band slightly tarnished, seen at a three-quarter angle standing on its edge, no gem. Bold simple silhouette that reads clearly at thumbnail size.",
+          "savedAt": "2027-01-02T01:36:06.599Z",
+          "source": "cli",
+          "sha256": "81b42808a1d6f51ef5b2784eb232fa52f46af5ab5234dfb323ffb2e0faa6673a",
+          "width": 2048,
+          "height": 2048,
+          "provenance": {
+            "c2pa": false,
+            "names": [
+              "Google Gemini"
+            ]
+          },
+          "checks": [
+            {
+              "key": "file",
+              "level": "ok",
+              "message": "PNG."
+            },
+            {
+              "key": "size",
+              "level": "ok",
+              "message": "2048×2048."
+            },
+            {
+              "key": "aspect",
+              "level": "ok",
+              "message": "Proporción 1:1."
+            },
+            {
+              "key": "provenance",
+              "level": "ok",
+              "message": "Descarga convertida de Google Gemini."
+            }
+          ],
+          "review": {
+            "verdict": "approved",
+            "reason": "Looked at full size and at 40px on a contact sheet: one plain subject, near-black edges, warm rim light from the left, no text, glow, gem or hands.",
+            "at": "2027-01-02T01:36:13.878Z"
+          }
+        }
+      ],
+      "importedAt": "2027-01-02T01:37:10.041Z"
+    },
+    {
+      "id": "IMG-756",
+      "title": "Amulet without a name",
+      "set": "interface",
+      "ticket": "RYT-293",
+      "batch": "unidentified-things",
+      "purpose": "Picture of an item that is worn there and has none of its own (key plainAmulet): what an unidentified thing looks like, and any item that a DM writes without a picture, instead of the backpack of its category.",
+      "status": "imported",
+      "prompt": "Create a square (1:1) image. Item icon: a plain round pewter disc pendant with a smooth blank face on a simple leather cord, the cord loosely coiled above it, no gem and no engraving. Bold simple silhouette that reads clearly at thumbnail size.",
+      "aspect": "1:1",
+      "minSide": 720,
+      "background": "opaque",
+      "crop": true,
+      "path": "art/generated/items/basic/plainAmulet.png",
+      "acceptance": [
+        "Shows only a plain round pewter disc pendant with a smooth blank face on a simple leather cord, recognisable at 40px.",
+        "Ordinary on purpose: nothing glows, no gem, rune or ornament that suggests magic.",
+        "Same look as the other item paintings: one centred subject, dark umber ground fading to near-black, warm amber rim light from the upper left.",
+        "No text, letters, runes, frame, border, hands or people."
+      ],
+      "notes": "",
+      "createdAt": "2027-01-02T01:24:26.017Z",
+      "updatedAt": "2027-01-02T01:37:10.042Z",
+      "attempts": [
+        {
+          "n": 1,
+          "prompt": "Create a square (1:1) image. Item icon: a plain round pewter disc pendant with a smooth blank face on a simple leather cord, the cord loosely coiled above it, no gem and no engraving. Bold simple silhouette that reads clearly at thumbnail size.",
+          "savedAt": "2027-01-02T01:36:07.044Z",
+          "source": "cli",
+          "sha256": "bdd7ca4976cd828ba38b31d1ec776a5ae642d8a4479bd17357c1fffb74d6b272",
+          "width": 2048,
+          "height": 2048,
+          "provenance": {
+            "c2pa": false,
+            "names": [
+              "Google Gemini"
+            ]
+          },
+          "checks": [
+            {
+              "key": "file",
+              "level": "ok",
+              "message": "PNG."
+            },
+            {
+              "key": "size",
+              "level": "ok",
+              "message": "2048×2048."
+            },
+            {
+              "key": "aspect",
+              "level": "ok",
+              "message": "Proporción 1:1."
+            },
+            {
+              "key": "provenance",
+              "level": "ok",
+              "message": "Descarga convertida de Google Gemini."
+            }
+          ],
+          "review": {
+            "verdict": "approved",
+            "reason": "Looked at full size and at 40px on a contact sheet: one plain subject, near-black edges, warm rim light from the left, no text, glow, gem or hands.",
+            "at": "2027-01-02T01:36:14.339Z"
+          }
+        }
+      ],
+      "importedAt": "2027-01-02T01:37:10.042Z"
+    },
+    {
+      "id": "IMG-757",
+      "title": "Cloak without a name",
+      "set": "interface",
+      "ticket": "RYT-293",
+      "batch": "unidentified-things",
+      "purpose": "Picture of an item that is worn there and has none of its own (key plainCloak): what an unidentified thing looks like, and any item that a DM writes without a picture, instead of the backpack of its category.",
+      "status": "imported",
+      "prompt": "Create a square (1:1) image. Item icon: a plain grey-brown wool travelling cloak hanging empty from an unseen peg, simple round iron clasp at the neck, soft heavy folds, no pattern. Bold simple silhouette that reads clearly at thumbnail size.",
+      "aspect": "1:1",
+      "minSide": 720,
+      "background": "opaque",
+      "crop": true,
+      "path": "art/generated/items/basic/plainCloak.png",
+      "acceptance": [
+        "Shows only a plain grey-brown wool travelling cloak hanging empty from an unseen peg, recognisable at 40px.",
+        "Ordinary on purpose: nothing glows, no gem, rune or ornament that suggests magic.",
+        "Same look as the other item paintings: one centred subject, dark umber ground fading to near-black, warm amber rim light from the upper left.",
+        "No text, letters, runes, frame, border, hands or people."
+      ],
+      "notes": "",
+      "createdAt": "2027-01-02T01:24:26.017Z",
+      "updatedAt": "2027-01-02T01:37:10.042Z",
+      "attempts": [
+        {
+          "n": 1,
+          "prompt": "Create a square (1:1) image. Item icon: a plain grey-brown wool travelling cloak hanging empty from an unseen peg, simple round iron clasp at the neck, soft heavy folds, no pattern. Bold simple silhouette that reads clearly at thumbnail size.",
+          "savedAt": "2027-01-02T01:36:07.514Z",
+          "source": "cli",
+          "sha256": "36bd22f0a64951a4be83759486508d1b3f961e85410e5a16c0ec2c1d2c862976",
+          "width": 2048,
+          "height": 2048,
+          "provenance": {
+            "c2pa": false,
+            "names": [
+              "Google Gemini"
+            ]
+          },
+          "checks": [
+            {
+              "key": "file",
+              "level": "ok",
+              "message": "PNG."
+            },
+            {
+              "key": "size",
+              "level": "ok",
+              "message": "2048×2048."
+            },
+            {
+              "key": "aspect",
+              "level": "ok",
+              "message": "Proporción 1:1."
+            },
+            {
+              "key": "provenance",
+              "level": "ok",
+              "message": "Descarga convertida de Google Gemini."
+            }
+          ],
+          "review": {
+            "verdict": "approved",
+            "reason": "Looked at full size and at 40px on a contact sheet: one plain subject, near-black edges, warm rim light from the left, no text, glow, gem or hands.",
+            "at": "2027-01-02T01:36:14.814Z"
+          }
+        }
+      ],
+      "importedAt": "2027-01-02T01:37:10.042Z"
+    },
+    {
+      "id": "IMG-758",
+      "title": "Headpiece without a name",
+      "set": "interface",
+      "ticket": "RYT-293",
+      "batch": "unidentified-things",
+      "purpose": "Picture of an item that is worn there and has none of its own (key plainHood): what an unidentified thing looks like, and any item that a DM writes without a picture, instead of the backpack of its category.",
+      "status": "imported",
+      "prompt": "Create a square (1:1) image. Item icon: an empty plain leather cap with short ear flaps and a worn brow band, seen at a three-quarter angle, no metal and no ornament. Bold simple silhouette that reads clearly at thumbnail size.",
+      "aspect": "1:1",
+      "minSide": 720,
+      "background": "opaque",
+      "crop": true,
+      "path": "art/generated/items/basic/plainHood.png",
+      "acceptance": [
+        "Shows only an empty plain leather cap with short ear flaps and a worn brow band, recognisable at 40px.",
+        "Ordinary on purpose: nothing glows, no gem, rune or ornament that suggests magic.",
+        "Same look as the other item paintings: one centred subject, dark umber ground fading to near-black, warm amber rim light from the upper left.",
+        "No text, letters, runes, frame, border, hands or people."
+      ],
+      "notes": "",
+      "createdAt": "2027-01-02T01:24:26.017Z",
+      "updatedAt": "2027-01-02T01:37:10.042Z",
+      "attempts": [
+        {
+          "n": 1,
+          "prompt": "Create a square (1:1) image. Item icon: an empty plain leather cap with short ear flaps and a worn brow band, seen at a three-quarter angle, no metal and no ornament. Bold simple silhouette that reads clearly at thumbnail size.",
+          "savedAt": "2027-01-02T01:36:07.983Z",
+          "source": "cli",
+          "sha256": "8023d2ff4d975a6787693b526b9b9913f4e413d0ff33d9abde48a67785997619",
+          "width": 2048,
+          "height": 2048,
+          "provenance": {
+            "c2pa": false,
+            "names": [
+              "Google Gemini"
+            ]
+          },
+          "checks": [
+            {
+              "key": "file",
+              "level": "ok",
+              "message": "PNG."
+            },
+            {
+              "key": "size",
+              "level": "ok",
+              "message": "2048×2048."
+            },
+            {
+              "key": "aspect",
+              "level": "ok",
+              "message": "Proporción 1:1."
+            },
+            {
+              "key": "provenance",
+              "level": "ok",
+              "message": "Descarga convertida de Google Gemini."
+            }
+          ],
+          "review": {
+            "verdict": "approved",
+            "reason": "Looked at full size and at 40px on a contact sheet: one plain subject, near-black edges, warm rim light from the left, no text, glow, gem or hands.",
+            "at": "2027-01-02T01:36:15.248Z"
+          }
+        }
+      ],
+      "importedAt": "2027-01-02T01:37:10.042Z"
+    },
+    {
+      "id": "IMG-759",
+      "title": "Gloves without a name",
+      "set": "interface",
+      "ticket": "RYT-293",
+      "batch": "unidentified-things",
+      "purpose": "Picture of an item that is worn there and has none of its own (key plainGloves): what an unidentified thing looks like, and any item that a DM writes without a picture, instead of the backpack of its category.",
+      "status": "imported",
+      "prompt": "Create a square (1:1) image. Item icon: a pair of empty worn brown leather gloves, one laid over the other, plain stitching, lying flat. Bold simple silhouette that reads clearly at thumbnail size.",
+      "aspect": "1:1",
+      "minSide": 720,
+      "background": "opaque",
+      "crop": true,
+      "path": "art/generated/items/basic/plainGloves.png",
+      "acceptance": [
+        "Shows only a pair of empty worn brown leather gloves, recognisable at 40px.",
+        "Ordinary on purpose: nothing glows, no gem, rune or ornament that suggests magic.",
+        "Same look as the other item paintings: one centred subject, dark umber ground fading to near-black, warm amber rim light from the upper left.",
+        "No text, letters, runes, frame, border, hands or people."
+      ],
+      "notes": "",
+      "createdAt": "2027-01-02T01:24:26.017Z",
+      "updatedAt": "2027-01-02T01:37:10.042Z",
+      "attempts": [
+        {
+          "n": 1,
+          "prompt": "Create a square (1:1) image. Item icon: a pair of empty worn brown leather gloves, one laid over the other, plain stitching, lying flat. Bold simple silhouette that reads clearly at thumbnail size.",
+          "savedAt": "2027-01-02T01:36:08.452Z",
+          "source": "cli",
+          "sha256": "6b51b56401aa62a65c936f1dfaec4f1edafb1cda4bc1da138ac0732889812cac",
+          "width": 2048,
+          "height": 2048,
+          "provenance": {
+            "c2pa": false,
+            "names": [
+              "Google Gemini"
+            ]
+          },
+          "checks": [
+            {
+              "key": "file",
+              "level": "ok",
+              "message": "PNG."
+            },
+            {
+              "key": "size",
+              "level": "ok",
+              "message": "2048×2048."
+            },
+            {
+              "key": "aspect",
+              "level": "ok",
+              "message": "Proporción 1:1."
+            },
+            {
+              "key": "provenance",
+              "level": "ok",
+              "message": "Descarga convertida de Google Gemini."
+            }
+          ],
+          "review": {
+            "verdict": "approved",
+            "reason": "Looked at full size and at 40px on a contact sheet: one plain subject, near-black edges, warm rim light from the left, no text, glow, gem or hands.",
+            "at": "2027-01-02T01:36:15.690Z"
+          }
+        }
+      ],
+      "importedAt": "2027-01-02T01:37:10.042Z"
+    },
+    {
+      "id": "IMG-760",
+      "title": "Belt without a name",
+      "set": "interface",
+      "ticket": "RYT-293",
+      "batch": "unidentified-things",
+      "purpose": "Picture of an item that is worn there and has none of its own (key plainBelt): what an unidentified thing looks like, and any item that a DM writes without a picture, instead of the backpack of its category.",
+      "status": "imported",
+      "prompt": "Create a square (1:1) image. Item icon: a plain wide brown leather belt rolled into a loose coil with a simple square iron buckle in front. Bold simple silhouette that reads clearly at thumbnail size.",
+      "aspect": "1:1",
+      "minSide": 720,
+      "background": "opaque",
+      "crop": true,
+      "path": "art/generated/items/basic/plainBelt.png",
+      "acceptance": [
+        "Shows only a plain wide brown leather belt rolled into a loose coil with a simple square iron buckle in front, recognisable at 40px.",
+        "Ordinary on purpose: nothing glows, no gem, rune or ornament that suggests magic.",
+        "Same look as the other item paintings: one centred subject, dark umber ground fading to near-black, warm amber rim light from the upper left.",
+        "No text, letters, runes, frame, border, hands or people."
+      ],
+      "notes": "",
+      "createdAt": "2027-01-02T01:24:26.018Z",
+      "updatedAt": "2027-01-02T01:37:10.042Z",
+      "attempts": [
+        {
+          "n": 1,
+          "prompt": "Create a square (1:1) image. Item icon: a plain wide brown leather belt rolled into a loose coil with a simple square iron buckle in front. Bold simple silhouette that reads clearly at thumbnail size.",
+          "savedAt": "2027-01-02T01:36:08.923Z",
+          "source": "cli",
+          "sha256": "9271d2b0ec5eb418a10fb29bc4bfed3f55196c5bafa439064654040477d47ce1",
+          "width": 2048,
+          "height": 2048,
+          "provenance": {
+            "c2pa": false,
+            "names": [
+              "Google Gemini"
+            ]
+          },
+          "checks": [
+            {
+              "key": "file",
+              "level": "ok",
+              "message": "PNG."
+            },
+            {
+              "key": "size",
+              "level": "ok",
+              "message": "2048×2048."
+            },
+            {
+              "key": "aspect",
+              "level": "ok",
+              "message": "Proporción 1:1."
+            },
+            {
+              "key": "provenance",
+              "level": "ok",
+              "message": "Descarga convertida de Google Gemini."
+            }
+          ],
+          "review": {
+            "verdict": "approved",
+            "reason": "Looked at full size and at 40px on a contact sheet: one plain subject, near-black edges, warm rim light from the left, no text, glow, gem or hands.",
+            "at": "2027-01-02T01:36:16.157Z"
+          }
+        }
+      ],
+      "importedAt": "2027-01-02T01:37:10.042Z"
+    },
+    {
+      "id": "IMG-761",
+      "title": "Boots without a name",
+      "set": "interface",
+      "ticket": "RYT-293",
+      "batch": "unidentified-things",
+      "purpose": "Picture of an item that is worn there and has none of its own (key plainBoots): what an unidentified thing looks like, and any item that a DM writes without a picture, instead of the backpack of its category.",
+      "status": "imported",
+      "prompt": "Create a square (1:1) image. Item icon: a pair of empty worn brown leather travelling boots standing side by side, plain laces, scuffed toes. Bold simple silhouette that reads clearly at thumbnail size.",
+      "aspect": "1:1",
+      "minSide": 720,
+      "background": "opaque",
+      "crop": true,
+      "path": "art/generated/items/basic/plainBoots.png",
+      "acceptance": [
+        "Shows only a pair of empty worn brown leather travelling boots standing side by side, recognisable at 40px.",
+        "Ordinary on purpose: nothing glows, no gem, rune or ornament that suggests magic.",
+        "Same look as the other item paintings: one centred subject, dark umber ground fading to near-black, warm amber rim light from the upper left.",
+        "No text, letters, runes, frame, border, hands or people."
+      ],
+      "notes": "",
+      "createdAt": "2027-01-02T01:24:26.018Z",
+      "updatedAt": "2027-01-02T01:37:10.042Z",
+      "attempts": [
+        {
+          "n": 1,
+          "prompt": "Create a square (1:1) image. Item icon: a pair of empty worn brown leather travelling boots standing side by side, plain laces, scuffed toes. Bold simple silhouette that reads clearly at thumbnail size.",
+          "savedAt": "2027-01-02T01:36:09.393Z",
+          "source": "cli",
+          "sha256": "b4bb2d4808dba877352a2b7f1c983b78c923a9271535baa6019165a8dbb1e611",
+          "width": 2048,
+          "height": 2048,
+          "provenance": {
+            "c2pa": false,
+            "names": [
+              "Google Gemini"
+            ]
+          },
+          "checks": [
+            {
+              "key": "file",
+              "level": "ok",
+              "message": "PNG."
+            },
+            {
+              "key": "size",
+              "level": "ok",
+              "message": "2048×2048."
+            },
+            {
+              "key": "aspect",
+              "level": "ok",
+              "message": "Proporción 1:1."
+            },
+            {
+              "key": "provenance",
+              "level": "ok",
+              "message": "Descarga convertida de Google Gemini."
+            }
+          ],
+          "review": {
+            "verdict": "approved",
+            "reason": "Looked at full size and at 40px on a contact sheet: one plain subject, near-black edges, warm rim light from the left, no text, glow, gem or hands.",
+            "at": "2027-01-02T01:36:16.581Z"
+          }
+        }
+      ],
+      "importedAt": "2027-01-02T01:37:10.042Z"
+    },
+    {
+      "id": "IMG-762",
+      "title": "Something wrapped",
+      "set": "interface",
+      "ticket": "RYT-293",
+      "batch": "unidentified-things",
+      "purpose": "Picture of an item that is worn there and has none of its own (key plainBundle): what an unidentified thing looks like, and any item that a DM writes without a picture, instead of the backpack of its category.",
+      "status": "imported",
+      "prompt": "Create a square (1:1) image. Item icon: a small bundle the size of a fist, something unknown wrapped in coarse cream linen and tied crosswise with brown twine, the knot on top, its shape hidden. Bold simple silhouette that reads clearly at thumbnail size.",
+      "aspect": "1:1",
+      "minSide": 720,
+      "background": "opaque",
+      "crop": true,
+      "path": "art/generated/items/basic/plainBundle.png",
+      "acceptance": [
+        "Shows only a small bundle the size of a fist, recognisable at 40px.",
+        "Ordinary on purpose: nothing glows, no gem, rune or ornament that suggests magic.",
+        "Same look as the other item paintings: one centred subject, dark umber ground fading to near-black, warm amber rim light from the upper left.",
+        "No text, letters, runes, frame, border, hands or people."
+      ],
+      "notes": "",
+      "createdAt": "2027-01-02T01:24:26.018Z",
+      "updatedAt": "2027-01-02T01:37:10.042Z",
+      "attempts": [
+        {
+          "n": 1,
+          "prompt": "Create a square (1:1) image. Item icon: a small bundle the size of a fist, something unknown wrapped in coarse cream linen and tied crosswise with brown twine, the knot on top, its shape hidden. Bold simple silhouette that reads clearly at thumbnail size.",
+          "savedAt": "2027-01-02T01:36:09.860Z",
+          "source": "cli",
+          "sha256": "96c21d277a706038462ead5406d3ee044603e6a63a7e8e3dcfbb2df867bb3640",
+          "width": 2048,
+          "height": 2048,
+          "provenance": {
+            "c2pa": false,
+            "names": [
+              "Google Gemini"
+            ]
+          },
+          "checks": [
+            {
+              "key": "file",
+              "level": "ok",
+              "message": "PNG."
+            },
+            {
+              "key": "size",
+              "level": "ok",
+              "message": "2048×2048."
+            },
+            {
+              "key": "aspect",
+              "level": "ok",
+              "message": "Proporción 1:1."
+            },
+            {
+              "key": "provenance",
+              "level": "ok",
+              "message": "Descarga convertida de Google Gemini."
+            }
+          ],
+          "review": {
+            "verdict": "approved",
+            "reason": "Looked at full size and at 40px on a contact sheet: one plain subject, near-black edges, warm rim light from the left, no text, glow, gem or hands.",
+            "at": "2027-01-02T01:36:17.025Z"
+          }
+        }
+      ],
+      "importedAt": "2027-01-02T01:37:10.042Z"
+    },
+    {
+      "id": "IMG-763",
+      "title": "Bracers without a name",
+      "set": "interface",
+      "ticket": "RYT-293",
+      "batch": "unidentified-things",
+      "purpose": "Picture of an item that is worn there and has none of its own (key plainBracers): what an unidentified thing looks like, and any item that a DM writes without a picture, instead of the backpack of its category.",
+      "status": "imported",
+      "prompt": "Create a square (1:1) image. Item icon: a pair of plain worn brown leather bracers, one standing and one lying, laced with cord. Bold simple silhouette that reads clearly at thumbnail size.",
+      "aspect": "1:1",
+      "minSide": 720,
+      "background": "opaque",
+      "crop": true,
+      "path": "art/generated/items/basic/plainBracers.png",
+      "acceptance": [
+        "Shows only a pair of plain leather bracers, recognisable at 40px.",
+        "Ordinary on purpose: nothing glows, no gem, rune or ornament that suggests magic.",
+        "Same look as the other item paintings: one centred subject, dark umber ground fading to near-black, warm amber rim light from the upper left.",
+        "No text, letters, runes, frame, border, hands or people."
+      ],
+      "notes": "",
+      "createdAt": "2027-01-02T01:31:47.700Z",
+      "updatedAt": "2027-01-02T01:37:10.042Z",
+      "attempts": [
+        {
+          "n": 1,
+          "prompt": "Create a square (1:1) image. Item icon: a pair of plain worn brown leather bracers, one standing and one lying, laced with cord. Bold simple silhouette that reads clearly at thumbnail size.",
+          "savedAt": "2027-01-02T01:36:10.319Z",
+          "source": "cli",
+          "sha256": "a8b7f13b17023bc5cf0c3dd2c41f175cfc15d447faf55f7cedd4d1e5e0ec8ce1",
+          "width": 2048,
+          "height": 2048,
+          "provenance": {
+            "c2pa": false,
+            "names": [
+              "Google Gemini"
+            ]
+          },
+          "checks": [
+            {
+              "key": "file",
+              "level": "ok",
+              "message": "PNG."
+            },
+            {
+              "key": "size",
+              "level": "ok",
+              "message": "2048×2048."
+            },
+            {
+              "key": "aspect",
+              "level": "ok",
+              "message": "Proporción 1:1."
+            },
+            {
+              "key": "provenance",
+              "level": "ok",
+              "message": "Descarga convertida de Google Gemini."
+            }
+          ],
+          "review": {
+            "verdict": "approved",
+            "reason": "Looked at full size and at 40px on a contact sheet: one plain subject, near-black edges, warm rim light from the left, no text, glow, gem or hands.",
+            "at": "2027-01-02T01:36:17.456Z"
+          }
+        }
+      ],
+      "importedAt": "2027-01-02T01:37:10.042Z"
     }
   ]
 }

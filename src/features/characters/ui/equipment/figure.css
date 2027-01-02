@@ -103,6 +103,7 @@
   text-align: center;
 }
 .figure-ring {
+  --thing-size: 50px;
   position: relative;
   display: grid;
   place-items: center;
@@ -115,7 +116,14 @@
     var(--hollow-shadow);
   color: var(--leather-edge);
 }
+/* Large enough to see its eye at arm's length. */
+.figure-ring > .item-seal {
+  --seal-size: 26px;
+  right: -6px;
+  bottom: -6px;
+}
 .figure-socket[data-large] .figure-ring {
+  --thing-size: 68px;
   width: 68px;
   height: 68px;
 }

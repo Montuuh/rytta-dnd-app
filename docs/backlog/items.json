@@ -8586,18 +8586,22 @@
       "title": "Unidentified and cursed items",
       "priority": "P2",
       "owner": "fullstack",
-      "status": "planned",
+      "status": "review",
       "dependsOn": ["RYT-290"],
       "sources": [
-        "docs/evidence/RYT-290/design.md: the owner's request and answers of 1 January 2027."
+        "docs/evidence/RYT-290/design.md: the owner's request and answers of 1 January 2027.",
+        "docs/evidence/RYT-293/design.md: the owner's nine answers of 2 January 2027."
       ],
-      "scope": "Decision D2, left for later by the owner: the DM gives an item whose magic the Player does not see until it is identified, and one whose curse is told when it is due. It needs its own options page: what the Player sees meanwhile, how it is identified and what a curse holds on to.",
+      "scope": "The nine decisions of the design record: what an item seems and its seal, what counts meanwhile, how it is examined, the moment of finding out, curses and what they hold, how the DM prepares, gives and tells them, the group's equipment with both faces, and the shops. Nine plain pictures come through the image queue.",
       "acceptance": [
         "The options page is answered by the owner before anything is built.",
-        "What the DM hides never reaches the Player's browser, in the data, the cache or the numbers."
+        "What the DM hides never reaches the Player's browser, in the data, the cache or the numbers, and nothing tells an item that hides something from one that does not.",
+        "A curse holds by every way of letting go, and the DM is always free.",
+        "Each decision of the design record is built as written, on phone and tablet; any difference is written in the validation record.",
+        "Keyboard, focus, 150% text, both themes and languages and axe clean on every changed screen; UI review passes."
       ],
       "validation": ["npm run check", "PGlite denial tests", "security review", "UI review"],
-      "evidence": []
+      "evidence": ["docs/evidence/RYT-293/design.md", "docs/evidence/RYT-293/validation.md"]
     },
     {
       "id": "RYT-294",

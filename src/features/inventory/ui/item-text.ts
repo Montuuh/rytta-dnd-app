@@ -3,6 +3,7 @@ import { signedChange } from '@/shared/lib/signed'
 import { formatGp } from '@/shared/lib/money'
 import { localizedName } from '@/shared/lib/translations'
 import { unitPounds, type ItemDefinition } from '../domain/item'
+import { rarityWord } from '../domain/secrets'
 import { useEffectText } from './effect-text'
 import { useWeightFormat } from './use-weight'
 
@@ -23,7 +24,7 @@ export function useItemText() {
       ? t('store.noValue')
       : t('store.value', { value: formatGp(item.value_gp, i18n.language) })
   const kind = (item: ItemDefinition) =>
-    [t(`inventory.category.${item.category}`), t(`inventory.rarity.${item.rarity}`)].join(' · ')
+    [t(`inventory.category.${item.category}`), t(rarityWord(item))].join(' · ')
   const meta = (item: ItemDefinition) => [kind(item), weight(item)].filter(Boolean).join(' · ')
   const facts = (item: ItemDefinition) => {
     const p = item.properties

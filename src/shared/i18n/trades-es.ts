@@ -82,6 +82,8 @@ export const tradesEs = {
   'trade.error.gold': 'No tienes tanto oro.',
   'trade.error.quantity': 'Alguien ya no tiene esa cantidad. Revisad la oferta.',
   'trade.error.equipped': 'Quítate el objeto antes de comerciarlo.',
+  'trade.error.cursed':
+    'La maldición no te deja soltarlo. Hace falta el conjuro Levantar maldición.',
   'trade.error.item': 'Ese objeto ya no está en tu inventario.',
   'trade.error.busy': 'Ya tienes un trueque en marcha.',
   'trade.error.partnerBusy': 'Ese personaje ya está comerciando.',

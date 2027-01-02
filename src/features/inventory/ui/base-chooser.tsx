@@ -51,7 +51,8 @@ export function BaseChooser({
     const draft = composeItem(definition, base, language)
     const store = await cache.fetchQuery(catalogueQuery(userId, campaignId))
     const made = store.find(
-      (item) => !item.archived && item.name === draft.name && item.rarity === draft.rarity,
+      (item) =>
+        !item.archived && !item.hidden && item.name === draft.name && item.rarity === draft.rarity,
     )
     if (made) return onChosen(made)
     const saved = await action.mutateAsync({

@@ -23,6 +23,7 @@ import {
   runTool,
   TOOL_RESULT_CHARS,
   type Db,
+  itemForOracle,
 } from '../../supabase/functions/_shared/ai/tools.ts'
 
 // RYT-192 to RYT-195: the Forge, the Oracle and Rytta's read-only tools, runtime-free.
@@ -624,6 +625,23 @@ describe('Oracle campaign tools as the asker sees them (RYT-199)', () => {
       },
       { name: 'Bera', class: 'Clériga', level: 3 },
     ])
+  })
+
+  it('reads that something is not identified, and only from the DM what it is (RYT-293)', () => {
+    const seems = {
+      item: 'Cobre',
+      quantity: 1,
+      equipped: null,
+      properties: { unidentified: true, looks: 'plainRing' },
+    }
+    expect(itemForOracle(seems, 'es', true)).toMatchObject({ item: 'Cobre', unidentified: true })
+    expect(itemForOracle(seems, 'es', true)).not.toHaveProperty('in_truth.item')
+    expect(JSON.stringify(itemForOracle(seems, 'es', true))).not.toContain('plainRing')
+    const dm = { ...seems, hides: { item: 'Ring of Protection', properties: { attunement: true } } }
+    expect(itemForOracle(dm, 'es', true).in_truth).toMatchObject({
+      item: 'Ring of Protection',
+      properties: { attunement: true },
+    })
   })
 
   it('reads the own sheet in full and a teammate only basic, with totals and short features (RYT-225)', async () => {

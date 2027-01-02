@@ -9,7 +9,9 @@ import {
   eventSchema,
   stackSchema,
   type InventoryAction,
+  type ItemDefinition,
 } from '../domain/item'
+import { revealSchema, storeroomNotesSchema, type Face } from '../domain/secrets'
 import {
   importResultSchema,
   mergeResultSchema,
@@ -76,22 +78,41 @@ const gold = (row: unknown) => {
 }
 
 /**
- * RYT-156: item values come from a DM-only read (an empty object for anyone else), never from the
- * table select, so the column can be closed to Players. Each definition row gets its value here.
+ * What only the DM knows of the storeroom comes from a reading of their own (null for anyone else), never from
+ * the table: the value of each thing (RYT-156) and what it hides (RYT-293). Each row gets its part here.
  */
-const valuesSchema = z.record(z.string(), z.coerce.number().pipe(gpAmount))
-async function withValues(
+async function withNotes(
   db: Awaited<ReturnType<typeof client>>,
   campaign: string,
   rows: unknown[],
   signal?: AbortSignal,
-) {
-  let call = db.rpc('get_item_values', { target_campaign: campaign })
+): Promise<ItemDefinition[]> {
+  let call = db.rpc('get_storeroom_notes', { target_campaign: campaign })
   if (signal) call = call.abortSignal(signal)
   const result = await call
   if (result.error) throw result.error
-  const values = valuesSchema.parse(result.data ?? {})
-  return (rows as { id: string }[]).map((row) => ({ ...row, value_gp: values[row.id] ?? null }))
+  const notes = storeroomNotesSchema.parse(result.data)
+  return definitionSchema
+    .array()
+    .parse(
+      (rows as { id: string }[]).map((row) => ({
+        ...row,
+        value_gp: notes?.values[row.id] ?? null,
+      })),
+    )
+    .map((item) => {
+      const hidden = notes?.layers[item.id]
+      const face = notes?.faces[item.id]
+      const sold = (notes?.sold ?? [])
+        .filter((sale) => sale.definition_id === item.id)
+        .map((sale) => sale.character_id)
+      return {
+        ...item,
+        ...(hidden && { hidden }),
+        ...(face && { face }),
+        ...(sold.length > 0 && { sold: [...new Set(sold)] }),
+      }
+    })
 }
 
 /** `catalogue`: the campaign's things (`loadCatalogue`), those at hand or read now. */
@@ -222,6 +243,13 @@ const errorCode = (message: string) =>
     ['Undo conflict', 'conflict'],
     ['Slot occupied', 'occupied'],
     ['Attunement full', 'attunementFull'],
+    // RYT-293
+    ['Cursed', 'cursed'],
+    ['Curse in text', 'curseText'],
+    ['Unidentified', 'unidentified'],
+    ['Nothing found', 'nothingFound'],
+    ['Not hidden', 'stale'],
+    ['Already hidden', 'stale'],
     ['Already attuned', 'stale'],
     ['Insufficient', 'insufficient'],
     ['Forbidden', 'forbidden'],
@@ -304,6 +332,24 @@ export async function changeInventory(campaignId: string, action: InventoryActio
         request_id,
       })
       break
+    case 'unveil':
+      result = await db.rpc('unveil_item', {
+        target_campaign,
+        target_item: z.uuid().parse(action.itemId),
+        expected_revision: action.expectedRevision,
+        step: action.step,
+        request_id,
+      })
+      break
+    case 'hide':
+      result = await db.rpc('hide_item', {
+        target_campaign,
+        target_item: z.uuid().parse(action.itemId),
+        expected_revision: action.expectedRevision,
+        face: action.face as unknown as Json,
+        request_id,
+      })
+      break
     case 'unequip':
       result = await db.rpc('unequip_item', {
         target_campaign,
@@ -324,6 +370,67 @@ export async function changeInventory(campaignId: string, action: InventoryActio
   return action.kind === 'define'
     ? { definitionId: z.object({ id: z.uuid() }).parse(result.data).id }
     : actionResultSchema.parse(result.data)
+}
+
+/** RYT-293: makes what an item will seem and answers the definition to give in its place. */
+export async function disguiseItem(campaignId: string, definitionId: string, face: Face) {
+  const db = await client()
+  const { data, error } = await db.rpc('disguise_item', {
+    target_campaign: z.uuid().parse(campaignId),
+    target_definition: z.uuid().parse(definitionId),
+    face: face as unknown as Json,
+    request_id: newRequestId(),
+  })
+  if (error) throw failure(error)
+  return z.object({ definition_id: z.uuid() }).parse(data).definition_id
+}
+/** What the storeroom remembers that an item seems; null forgets it. */
+export async function saveItemFace(campaignId: string, definitionId: string, face: Face | null) {
+  const db = await client()
+  const { error } = await db.rpc('save_item_face', {
+    target_campaign: z.uuid().parse(campaignId),
+    target_definition: z.uuid().parse(definitionId),
+    face: face as unknown as Json,
+  })
+  if (error) throw failure(error)
+}
+/** What the reader's own characters found out and they have not seen yet. */
+export async function listReveals(campaignId: string, signal: AbortSignal) {
+  const db = await client()
+  const { data, error } = await db
+    .rpc('get_item_reveals', { target_campaign: z.uuid().parse(campaignId) })
+    .abortSignal(signal)
+  if (error) throw error
+  return revealSchema.array().parse(data)
+}
+export async function seeReveals(campaignId: string, seen: string[]) {
+  const db = await client()
+  const { error } = await db.rpc('see_item_reveals', {
+    target_campaign: z.uuid().parse(campaignId),
+    seen: z.uuid().array().parse(seen),
+  })
+  if (error) throw failure(error)
+}
+/**
+ * After a curse has refused something: its Player is told which, if they did not know. Whoever offers, leaves or
+ * sells it calls this with the item; what the server answers is read again by the satchel.
+ */
+export async function faceCurse(campaignId: string, itemId: string) {
+  const db = await client()
+  const row = await db
+    .from('inventory_items')
+    .select('revision')
+    .eq('campaign_id', z.uuid().parse(campaignId))
+    .eq('id', z.uuid().parse(itemId))
+    .maybeSingle()
+  if (row.error || !row.data) return
+  await db.rpc('unveil_item', {
+    target_campaign: campaignId,
+    target_item: itemId,
+    expected_revision: z.object({ revision: z.number() }).parse(row.data).revision,
+    step: 'face',
+    request_id: newRequestId(),
+  })
 }
 
 const portraitTypes = ['image/webp', 'image/png', 'image/jpeg']
@@ -523,7 +630,7 @@ export async function loadCatalogue(campaignId: string, signal?: AbortSignal) {
     rows.push(...result.data)
     if (result.data.length < cataloguePageSize) break
   }
-  return definitionSchema.array().parse(await withValues(db, campaign, rows, signal))
+  return withNotes(db, campaign, rows, signal)
 }
 
 /** Signed item pictures stay valid this long; the cache re-signs them well before expiry. */

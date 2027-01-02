@@ -24,6 +24,15 @@ const event = (
 })
 
 describe('RYT-292 the ledger by days', () => {
+  it('RYT-293 never counts what was found out as a change of equipment', () => {
+    const days = ledgerDays([
+      event('equip', 32, { definition_id: 'sword' }),
+      event('equip', 32, { definition_id: 'ring', reveal: 'identity', was: 'copper' }),
+      event('unequip', 31, { definition_id: 'mail', curse: 'lifted' }),
+      event('unequip', 31, { definition_id: 'shield' }),
+    ])
+    expect(days[0]!.rows.map((row) => row.type)).toEqual(['worn', 'event', 'event', 'worn'])
+  })
   it('puts together the changes of equipment of one hand', () => {
     const days = ledgerDays([
       event('equip', 32, { definition_id: 'great' }),

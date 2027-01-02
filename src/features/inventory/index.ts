@@ -156,7 +156,34 @@ export { stackImage } from './domain/copy'
 export { definitionSchema, definitionToDraft, equipmentSlots, stackSchema } from './domain/item'
 export { alikeWeapon } from './domain/compose'
 export { useBaseChoice } from './ui/use-base-choice'
+// RYT-293: what an item hides.
+export {
+  isPotion,
+  isSealed,
+  keepsOf,
+  kept,
+  layersOf,
+  mayHide,
+  pictureKey,
+  rarityWord,
+  inTruth,
+  truthOf,
+  withCurse,
+  withoutCurse,
+  curseText,
+  type Face,
+  type Reveal,
+} from './domain/secrets'
+export { BrokenSeal, CurseNote, Seal } from './ui/seal'
+export { Study, type StudyStep } from './ui/study'
+export { useSecretChoice } from './ui/use-secret-choice'
+export { SecretLayers } from './ui/secret-parts'
+export { useHowSeen } from './ui/use-how-seen'
+export { useArmed } from './ui/use-armed'
+export { faceCurse } from './data/repository'
+export { revealsQuery, useSeeReveals, useItemFace } from './api'
 export { MagicFields } from './ui/magic-fields'
+export { CurseFields } from './ui/curse-fields'
 // RYT-191: the importer saves items as storeroom definitions.
 export type { DefinitionDraft } from './domain/item'
 // RYT-247: the DM takes back a starting kit from the Bitácora or the gold journal.

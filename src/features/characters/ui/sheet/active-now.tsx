@@ -1,4 +1,6 @@
+import { ChevronDown } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { CurseNote, type ItemDefinition } from '@/features/inventory'
 import { signed } from '@/shared/lib/signed'
 import type { Build } from '../../domain/sheet'
 import {
@@ -21,6 +23,7 @@ export function ActiveNow({
   raw,
   worn,
   level,
+  curses,
 }: {
   /** With everything on. */
   build: WornBuild
@@ -28,6 +31,8 @@ export function ActiveNow({
   raw: Build
   worn: Worn
   level: number
+  /** RYT-293: the curses that are told and act, also when their item is not on. */
+  curses: ItemDefinition[]
 }) {
   const { t } = useTranslation()
   const { penalty, active, names } = useWornText()
@@ -39,13 +44,25 @@ export function ActiveNow({
       Boolean(effects?.hpPerLevel || effects?.abilitySet?.con || effects?.abilityBonus?.con),
     )
   const good = activeEffects(worn)
-  if (against.length === 0 && good.length === 0 && hp === 0) return null
+  if (against.length + good.length + curses.length === 0 && hp === 0) return null
   return (
     <section className="active-now" aria-labelledby="active-now-title">
       <h2 id="active-now-title" className="panel-section-title">
         {t('worn.now')}
       </h2>
       <ul>
+        {curses.map((item) => (
+          <li key={`curse-${item.id}`} data-curse>
+            <details>
+              <summary>
+                <b>{t('secret.curse')}</b>
+                <span>{names([item])}</span>
+                <ChevronDown size={18} aria-hidden="true" />
+              </summary>
+              <CurseNote item={item} titled={false} />
+            </details>
+          </li>
+        ))}
         {against.map((one) => {
           const { what, how } = penalty(one)
           return (

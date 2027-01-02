@@ -137,6 +137,13 @@ describe('turn, loot and requests', () => {
       title: 'There is loot in the stash',
       body: 'La Puerta de Sal',
     })
+    // RYT-293: what was found out is read inside, not on a phone that anybody sees.
+    const reveal: Facts = { kind: 'gift', character_id: characterId, reveal: true }
+    expect(text(reveal, 'es', eve)).toEqual({
+      title: 'Has averiguado qué es un objeto',
+      body: 'La Puerta de Sal',
+    })
+    expect(text(reveal, 'en', eve).title).toBe('You found out what an item is')
     expect(text({ kind: 'join' }, 'es', eve)).toEqual({
       title: 'Alguien quiere unirse',
       body: 'La Puerta de Sal',

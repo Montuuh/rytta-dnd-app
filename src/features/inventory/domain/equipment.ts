@@ -34,10 +34,16 @@ export type Equipped = {
 type Definitions = Map<string, ItemDefinition>
 
 /** Nobody is attuned to two copies of an item, so any of its rows answers for all of them. */
-export const attunementOf = (stacks: ItemStack[], definitionId: string) =>
-  stacks.find(
+export const attunementOf = (
+  stacks: ItemStack[],
+  definitionId: string,
+): 'pending' | 'attuned' | null => {
+  const mark = stacks.find(
     (stack) => stack.definition_id === definitionId && stack.quantity > 0 && stack.attunement,
-  )?.attunement ?? null
+  )?.attunement
+  // RYT-293: what waits to be examined is not waiting to be attuned to.
+  return mark === 'study' ? null : (mark ?? null)
+}
 export const maxAttuned = 3
 /** The items a character is attuned to, of those that ask for it. */
 export const attunedTo = (stacks: ItemStack[], definitions: Definitions) =>
@@ -81,6 +87,7 @@ export function carriedMagic(stacks: ItemStack[], definitions: Definitions): Equ
     return definition?.slot_kind === 'none' &&
       definition.properties.attunement &&
       stack.quantity > 0 &&
+      stack.equipped_slot === null &&
       stack.attunement === 'attuned'
       ? [{ stack, definition, works: true }]
       : []

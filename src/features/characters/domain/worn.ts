@@ -35,6 +35,22 @@ export const wornOf = (stacks: ItemStack[], definitions: Map<string, ItemDefinit
 })
 export const nothingWorn: Worn = { slots: new Map(), carried: [] }
 
+/** RYT-293: the told curses that act now: of what is attuned, or worn if it asks for no attunement or cannot be taken off. */
+export const actingCurses = (stacks: ItemStack[], definitions: Map<string, ItemDefinition>) => [
+  ...new Set(
+    stacks.flatMap((stack) => {
+      const definition = definitions.get(stack.definition_id)
+      const curse = definition?.properties.curse
+      if (!definition || !curse || stack.quantity < 1) return []
+      const worn = stack.equipped_slot !== null
+      return stack.attunement === 'attuned' ||
+        (worn && (!definition.properties.attunement || curse.keeps.includes('doff')))
+        ? [definition]
+        : []
+    }),
+  ),
+]
+
 /** What gives its magic now, in the order of the body. */
 export const working = ({ slots, carried }: Worn) =>
   [...slots.values(), ...carried].filter((entry) => entry.works !== false)

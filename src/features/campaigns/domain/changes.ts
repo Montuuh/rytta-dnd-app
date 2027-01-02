@@ -66,6 +66,8 @@ const shows: Record<string, readonly ChangePart[]> = {
   // they no longer carry they had already read: giving and taking does not bring the whole list again.
   catalogue: ['items'],
   proposals: ['proposals', 'things', 'items'],
+  // What was found out of one's things: it is written with them.
+  reveals: ['things'],
   // With an interval of their own: a fight that hides somebody, or an invitation, changes them and says nothing.
   'characters/claimable': ['sheets'],
   portraits: ['sheets'],

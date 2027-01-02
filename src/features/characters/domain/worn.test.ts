@@ -11,7 +11,15 @@ import {
   speedBreakdown,
   spellcasting,
 } from './rules'
-import { abilityChanges, activeEffects, penalties, wornBuild, wornHitPoints, wornOf } from './worn'
+import {
+  abilityChanges,
+  activeEffects,
+  actingCurses,
+  penalties,
+  wornBuild,
+  wornHitPoints,
+  wornOf,
+} from './worn'
 import { buildSchema, type Build } from './sheet'
 
 let n = 0
@@ -190,4 +198,29 @@ describe('RYT-290 what is worn on the sheet', () => {
     expect(buildSchema.parse(full)).not.toHaveProperty('worn')
     expect(buildSchema.parse(full).training).toEqual({ shield: true })
   })
+})
+
+describe('RYT-293 the curses that act', () => {
+  const acting = (...pieces: ReturnType<typeof at>[]) =>
+    actingCurses(
+      pieces.map((p) => p.stack),
+      new Map(pieces.map((p) => [p.definition.id, p.definition])),
+    ).map((one) => one.name)
+  const shield = item('Shield', 'shield', { attunement: true, curse: { keeps: ['attunement'] } })
+  const armor = item('Armor', 'body', { attunement: true, curse: { keeps: ['doff'] } })
+  const band = item('Band', 'ring', { curse: { keeps: [] } })
+  it('follow who is attuned, also with the thing in the satchel', () => {
+    expect(acting(at(shield, null))).toEqual(['Shield'])
+    expect(acting(at(shield, 'off_hand', false))).toEqual([])
+  })
+  it('hold who puts on what cannot be taken off, or what asks for no attunement', () => {
+    expect(acting(at(armor, 'body', false), at(band, 'ring_1'))).toEqual(['Armor', 'Band'])
+    expect(acting(at(armor, null, false), at(band, null))).toEqual([])
+  })
+})
+
+it('counts once what is attuned, worn and of no kind', () => {
+  const axe = item('Axe', 'none', { attunement: true, effects: { hpPerLevel: 1 } }, 'weapon')
+  expect(wear(at(axe, 'main_hand')).carried).toEqual([])
+  expect(wear(at(axe, null)).carried).toHaveLength(1)
 })

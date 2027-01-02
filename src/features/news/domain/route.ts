@@ -21,6 +21,7 @@ export function newsRoute(campaignId: string, row: NewsRow): string {
   switch (row.kind) {
     case 'item_received':
     case 'item_removed':
+    case 'item_revealed':
       return at('inventory', { character, item: subject })
     case 'stash_left':
       return at('inventory', { view: 'stash' })

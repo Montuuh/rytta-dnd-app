@@ -427,6 +427,8 @@ span.sheet-inspiration {
 }
 .sheet-hp-action {
   flex: 1 1 0;
+  /* As wide as its word at least, with large text too. */
+  min-width: min-content;
   min-height: 50px;
   padding-inline: 6px;
   line-height: 1.15;

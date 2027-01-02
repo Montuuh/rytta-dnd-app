@@ -13,6 +13,8 @@ returns (P3 A).
 - What it keeps: `index.html`, the manifest and the build files under `<base>assets/` (hashed),
   plus the brand, icon and empty-state images. The first visit hands over the files it loaded
   before the worker took control; later ones are kept as they are fetched.
+- It keeps the frame of the app too (RYT-288), which the boot script asks for on every opening. A build file is taken from the
+  browser's own copy, which the page has just fetched, and asked of the server again only when that copy is not the file.
 - What it never keeps: anything from another origin (Supabase data, Auth, Storage, Realtime),
   `version.json`, legal pages, art and any request with a query string. No private campaign data
   is stored by the worker; the app's own session storage is unchanged.
@@ -31,6 +33,9 @@ returns (P3 A).
   when it activates. Navigations never come from the cache while online, so a stale shell cannot
   load.
 - The same worker shows the notices on the phone (next section). They leave nothing in its caches.
+- Where the worker is not yet in charge, a file of the page that is lost is asked for again by the page itself, and by itself
+  (RYT-289, ADR 087). Without an answer in ten seconds it says "No se ha podido abrir Rytta." with its Retry.
+  A screen or a sheet that is lost later has the same ten seconds for its second reading (`failed-parts.ts`).
 - Development servers never register the worker. Browser tests block it except
   `tests/e2e/offline-shell.spec.ts`.
 

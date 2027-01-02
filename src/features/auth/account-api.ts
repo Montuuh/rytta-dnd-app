@@ -1,5 +1,6 @@
 import type { QueryClient } from '@tanstack/react-query'
 import { config } from '@/shared/lib/config'
+import { loadPart } from '@/shared/lib/failed-parts'
 import {
   AccountError,
   type AccountBlocker,
@@ -9,10 +10,9 @@ import {
 
 // RYT-115: account export and deletion for the settings screen. Supabase is loaded on demand.
 async function connect() {
-  const [{ getSupabase, activeSchema }, { createSupabaseAccountRepository }] = await Promise.all([
-    import('@/shared/api/supabase'),
-    import('./data/account-repository'),
-  ])
+  const [{ getSupabase, activeSchema }, { createSupabaseAccountRepository }] = await loadPart(() =>
+    Promise.all([import('@/shared/api/supabase'), import('./data/account-repository')]),
+  )
   const client = getSupabase(config.VITE_SUPABASE_URL!, config.VITE_SUPABASE_PUBLISHABLE_KEY!)
   return { client, repository: createSupabaseAccountRepository(client, activeSchema()) }
 }

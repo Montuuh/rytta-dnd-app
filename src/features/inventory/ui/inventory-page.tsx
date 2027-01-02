@@ -1,4 +1,5 @@
 import {
+  Suspense,
   useCallback,
   useEffect,
   useMemo,
@@ -22,11 +23,12 @@ import {
 } from '@/features/campaigns'
 import { NoteSlot } from '@/shared/ui/note-slot'
 import { EmptyPage } from '@/shared/ui/empty-page'
+import { WhenGone } from '@/shared/ui/when-gone'
 import { PageHead } from '@/shared/ui/page-head'
 import { useClassEmblemsFor } from '@/shared/ui/use-class-emblems'
 import { inventoryQuery, proposalsQuery, rosterQuery, useInventoryAction } from '../api'
 import { isPersonal, stackName } from '../domain/copy'
-import { canEquip, equippedBySlot, slotsFor } from '../domain/equipment'
+import { bestSlot, displacedBy, equippedBySlot, needsBase, wornStrength } from '../domain/equipment'
 import type { InventoryEvent, ItemDefinition, ItemStack, Supplies } from '../domain/item'
 import { AddItemChooser } from './add-item-chooser'
 import { DefinitionEditor } from './definition-editor'
@@ -37,7 +39,6 @@ import { CopyEditor } from './copy-editor'
 import { ItemCard } from './item-card'
 import { ItemReadout } from './item-readout'
 import { Ledger } from './ledger'
-import { PaperDoll } from './paper-doll'
 import { Sack } from './destinations'
 import { CharacterPortrait } from './portrait'
 import { PurseBar } from './purse-bar'
@@ -49,11 +50,28 @@ import { LoadError } from '@/shared/ui/load-error'
 import './inventory-page.css'
 import { Satchel } from './satchel'
 import { UndoFuse, type FuseEntry } from './undo-fuse'
+import { isSealed, layersOf, truthOf } from '../domain/secrets'
+import { SecretLayers } from './secret-parts'
+import { useBaseChoice } from './use-base-choice'
+import { localizedName } from '@/shared/lib/translations'
 
-type View = 'satchel' | 'equipment' | 'stash' | 'ledger'
+type View = 'satchel' | 'equipment' | 'stash' | 'ledger' | 'party'
 const viewIcons = { satchel: BackpackGlyph, equipment: LeatherArmorGlyph, ledger: OpenBookGlyph }
 const viewOf = (asked: string | null, stash: boolean): View | null =>
-  asked === 'equipment' ? 'equipment' : asked === 'stash' && stash ? 'stash' : null
+  asked === 'equipment' || asked === 'ledger' ? asked : asked === 'stash' && stash ? 'stash' : null
+
+/** RYT-291: what characters wear, which the app places here: it reads the sheet, and this feature does not. */
+export type EquipmentSlotPart = {
+  View: ComponentType<{
+    campaignId: string
+    characterId: string
+    canEdit: boolean
+    dm: boolean
+    onPlaceOpen?: (open: boolean) => void
+  }>
+  /** RYT-292 (D1): what the whole table wears, for the DM; a line opens its character. */
+  Party: ComponentType<{ campaignId: string; onOpen: (characterId: string) => void }>
+}
 
 /** RYT-265: the group's stash, which the app places here: this feature does not know it. */
 export type StashSlot = {
@@ -90,7 +108,13 @@ export type StashSlot = {
   }>
 }
 
-export function InventoryPage({ stash }: { stash?: StashSlot }) {
+export function InventoryPage({
+  stash,
+  equipment,
+}: {
+  stash?: StashSlot
+  equipment?: EquipmentSlotPart
+}) {
   const { t, i18n } = useTranslation()
   const { state } = useAuth()
   const userId = state.user!.id
@@ -119,6 +143,7 @@ export function InventoryPage({ stash }: { stash?: StashSlot }) {
     enabled: Boolean(characterId),
   })
   const action = useInventoryAction(campaign.id)
+  const base = useBaseChoice(campaign.id)
   const askedView = viewOf(params.get('view'), Boolean(stash))
   // RYT-273 (A2): the DM looks at the group's things first, unless a link asks for somebody's.
   const [view, setView] = useState<View>(
@@ -133,7 +158,7 @@ export function InventoryPage({ stash }: { stash?: StashSlot }) {
     if (askedView) setView(askedView)
     else if (dm && params.get('character')) {
       setSelected(params.get('character'))
-      if (view === 'stash') setView('satchel')
+      if (view === 'stash' || view === 'party') setView('satchel')
     }
   }
   // RYT-161: the shelf's own query, read here (same cache entry) so one line covers the screen.
@@ -266,6 +291,10 @@ export function InventoryPage({ stash }: { stash?: StashSlot }) {
           occupied: 'inventory.error.occupied',
           insufficient: 'inventory.error.insufficient',
           forbidden: 'inventory.error.forbidden',
+          attunementFull: 'worn.error.full',
+          cursed: 'secret.error.cursed',
+          nothingFound: 'secret.error.nothingFound',
+          curseText: 'secret.error.curseText',
           tooMany: 'items.propose.tooMany',
           cents: 'inventory.error.cents',
         } as const
@@ -285,7 +314,7 @@ export function InventoryPage({ stash }: { stash?: StashSlot }) {
   }
   const withFuse =
     (message: string, usedStack?: string) =>
-    (result: { event_id?: string } | { definitionId: string }) => {
+    (result: { event_id?: string | null } | { definitionId: string }) => {
       if ('event_id' in result && result.event_id)
         setFuse({
           eventId: result.event_id,
@@ -316,25 +345,26 @@ export function InventoryPage({ stash }: { stash?: StashSlot }) {
           .filter(Boolean)
           .join(' ')
       : ''
-  const equip = (stack: ItemStack, slot?: ItemStack['equipped_slot']) => {
+  // RYT-291: what was in its place goes back to the satchel in the same step.
+  const equip = (stack: ItemStack) => {
     const definition = definitions.get(stack.definition_id)
-    if (!definition) return
     const equipped = equippedBySlot(stacks, definitions)
-    const target =
-      slot ??
-      slotsFor(definition.slot_kind).find((s) => canEquip(definition.slot_kind, s, equipped))
-    if (!target) {
-      setCard(null)
-      setView('equipment')
-      setNotice(t('inventory.error.occupied'))
-      return
-    }
-    run({ kind: 'equip', itemId: stack.id, expectedRevision: stack.revision, slot: target }, () => {
+    const slot = definition && bestSlot(definition.slot_kind, equipped)
+    if (!definition || !slot) return
+    const away = displacedBy(definition.slot_kind, slot, equipped)
+    run({ kind: 'wear', itemId: stack.id, expectedRevision: stack.revision, slot }, () => {
       setCard(null)
       setNotice(
-        t('inventory.equipped', { name: nameOf(stack), slot: t(`inventory.slot.${target}`) }),
+        away.length > 0
+          ? t('worn.doneAway', {
+              name: nameOf(stack),
+              names: new Intl.ListFormat(i18n.language).format(
+                away.map((entry) => nameOf(entry.stack)),
+              ),
+            })
+          : t('inventory.equipped', { name: nameOf(stack), slot: t(`inventory.slot.${slot}`) }),
       )
-      if (!slot) restoreFocus(stack.quantity === 1)
+      restoreFocus(stack.quantity === 1)
     })
   }
   // RYT-115: deleting an account sets its audit actor to null; inventory writes always have an actor.
@@ -350,7 +380,7 @@ export function InventoryPage({ stash }: { stash?: StashSlot }) {
   const views: View[] =
     stash && !dm ? ['satchel', 'equipment', 'stash', 'ledger'] : ['satchel', 'equipment', 'ledger']
   // The stash is the group's: for the DM no character stands over it.
-  const nobodys = view === 'stash' && dm
+  const nobodys = (view === 'stash' || view === 'party') && dm
 
   return (
     <Stack
@@ -377,7 +407,7 @@ export function InventoryPage({ stash }: { stash?: StashSlot }) {
         <div ref={tabRow} className="key-strip" role="group" aria-label={t('inventory.roster')}>
           {stash && (
             <UnstyledButton
-              aria-pressed={nobodys}
+              aria-pressed={view === 'stash'}
               className="inventory-roster-key"
               onClick={() => {
                 setView('stash')
@@ -389,6 +419,20 @@ export function InventoryPage({ stash }: { stash?: StashSlot }) {
                 <Sack />
               </span>
               <span>{t('stash.title')}</span>
+            </UnstyledButton>
+          )}
+          {equipment && (
+            <UnstyledButton
+              aria-pressed={view === 'party'}
+              className="inventory-roster-key"
+              onClick={() => {
+                setView('party')
+                setNotice(null)
+                setLeft(null)
+              }}
+            >
+              <LeatherArmorGlyph size={26} aria-hidden="true" />
+              <span>{t('worn.party.short')}</span>
             </UnstyledButton>
           )}
           {visibleRoster.map((c) => (
@@ -432,13 +476,15 @@ export function InventoryPage({ stash }: { stash?: StashSlot }) {
             setLeft(null)
           }}
           data={views.map((value) => {
-            const Icon = value === 'stash' ? stash!.Icon : viewIcons[value]
+            const Icon = value === 'stash' ? stash!.Icon : viewIcons[value as 'satchel']
             return {
               value,
               label: (
                 <span className="view-switch-label">
                   <Icon size={18} aria-hidden="true" />
-                  <span>{t(value === 'stash' ? 'stash.title' : `inventory.view.${value}`)}</span>
+                  <span>
+                    {t(value === 'stash' ? 'stash.title' : `inventory.view.${value as 'satchel'}`)}
+                  </span>
                 </span>
               ),
             }
@@ -461,15 +507,27 @@ export function InventoryPage({ stash }: { stash?: StashSlot }) {
         </Alert>
       )}
       {stash && view === 'stash' && <stash.View canAct={!playerPreview} Readout={ItemReadout} />}
-      {view !== 'stash' && inventory.isPending && <Text role="status">{t('common.loading')}</Text>}
-      {view !== 'stash' && !showsData(inventory) && (
+      {equipment && view === 'party' && dm && (
+        <equipment.Party
+          campaignId={campaign.id}
+          onOpen={(id) => {
+            setSelected(id)
+            setView('equipment')
+            restoreFocus(true, true)
+          }}
+        />
+      )}
+      {!nobodys && view !== 'stash' && inventory.isPending && (
+        <Text role="status">{t('common.loading')}</Text>
+      )}
+      {!nobodys && view !== 'stash' && !showsData(inventory) && (
         <LoadError error={inventory.error} onRetry={() => void inventory.refetch()} />
       )}
       {data && view === 'satchel' && (
         <Satchel
           stacks={stacks}
           definitions={definitions}
-          strength={data.holder.str}
+          strength={wornStrength(data.holder.str, data.stacks, definitions)}
           canAdd={canEdit}
           onOpen={(stack, target) => {
             opener.current = target
@@ -493,30 +551,17 @@ export function InventoryPage({ stash }: { stash?: StashSlot }) {
           canCancel={canEdit && !(dm && !playerPreview)}
         />
       )}
-      {data && view === 'equipment' && (
-        <PaperDoll
-          stacks={stacks}
-          definitions={definitions}
-          effectiveAc={data.holder.armorClass}
-          dexterity={data.holder.dex}
-          strength={data.holder.str}
-          level={data.holder.level}
-          monkLevel={data.holder.monkLevel}
+      {equipment && view === 'equipment' && (
+        <equipment.View
+          key={character.id}
+          campaignId={campaign.id}
+          characterId={character.id}
           canEdit={canEdit}
-          pending={action.isPending}
-          portrait={portrait(112)}
-          onEquip={(stack, slot) => equip(stack, slot)}
-          onUnequip={(stack, done) =>
-            run({ kind: 'unequip', itemId: stack.id, expectedRevision: stack.revision }, () => {
-              setNotice(t('inventory.unequipped', { name: nameOf(stack) }))
-              done?.()
-            })
-          }
+          dm={dm && !playerPreview}
         />
       )}
       {data && view === 'ledger' && (
         <Ledger
-          events={data.events}
           stacks={stackById}
           definitions={definitions}
           dm={dm && !playerPreview}
@@ -530,6 +575,16 @@ export function InventoryPage({ stash }: { stash?: StashSlot }) {
           character={{ campaignId: campaign.id, id: character.id, name: character.name }}
         />
       )}
+      <WhenGone
+        id={card}
+        name={openStack ? nameOf(openStack) : null}
+        busy={action.isPending || held !== null || !data}
+        onGone={(name) => {
+          setCard(null)
+          setNotice(t('inventory.gone', { name }))
+          restoreFocus(true)
+        }}
+      />
       {openStack && definitions.get(openStack.definition_id) && (
         <ItemCard
           stack={openStack}
@@ -601,7 +656,74 @@ export function InventoryPage({ stash }: { stash?: StashSlot }) {
             setError(null)
             restoreFocus()
           }}
+          secret={
+            dm && !playerPreview ? (
+              <Suspense fallback={null}>
+                <SecretLayers
+                  key={openStack.id}
+                  campaignId={campaign.id}
+                  definition={definitions.get(openStack.definition_id)!}
+                  definitions={definitions}
+                  attuned={openStack.attunement === 'attuned'}
+                  worn={openStack.equipped_slot !== null}
+                  pending={action.isPending || held !== null}
+                  error={error}
+                  onStep={(step) => {
+                    const after = layersOf(definitions.get(openStack.definition_id)!, definitions)
+                    const told = localizedName(after[1] ?? after[0]!, i18n.language)
+                    run(
+                      {
+                        kind: 'unveil',
+                        itemId: openStack.id,
+                        expectedRevision: openStack.revision,
+                        step,
+                      },
+                      () =>
+                        setNotice(
+                          t(step === 'tell' ? 'secret.dm.told' : 'secret.dm.lifted', {
+                            name: told,
+                          }),
+                        ),
+                    )
+                  }}
+                  onHide={(face, done) =>
+                    run(
+                      {
+                        kind: 'hide',
+                        itemId: openStack.id,
+                        expectedRevision: openStack.revision,
+                        face,
+                      },
+                      () => {
+                        done()
+                        setNotice(
+                          t('secret.dm.hidden', { name: localizedName(face, i18n.language) }),
+                        )
+                      },
+                    )
+                  }
+                />
+              </Suspense>
+            ) : undefined
+          }
           actions={{
+            study: (step) =>
+              run(
+                {
+                  kind: 'unveil',
+                  itemId: openStack.id,
+                  expectedRevision: openStack.revision,
+                  step,
+                },
+                () => {
+                  if (step !== 'sip')
+                    setNotice(
+                      t(step === 'study' ? 'secret.studyAsked' : 'worn.attune.cancelled', {
+                        name: nameOf(openStack),
+                      }),
+                    )
+                },
+              ),
             use: () =>
               run(
                 {
@@ -643,6 +765,53 @@ export function InventoryPage({ stash }: { stash?: StashSlot }) {
                 },
               ),
             equip: () => equip(openStack),
+            ...(dm && !playerPreview && needsBase(definitions.get(openStack.definition_id)!)
+              ? {
+                  chooseBase: () => {
+                    const generic = openStack
+                    void base.resolve(definitions.get(generic.definition_id)!).then((made) => {
+                      if (!made) return
+                      run(
+                        {
+                          kind: 'grant',
+                          characterId: character.id,
+                          definitionId: made.id,
+                          amount: 1,
+                        },
+                        () =>
+                          run(
+                            {
+                              kind: 'remove',
+                              itemId: generic.id,
+                              expectedRevision: generic.revision,
+                              amount: 1,
+                            },
+                            () => {
+                              setCard(null)
+                              setNotice(
+                                t('worn.base.made', { name: localizedName(made, i18n.language) }),
+                              )
+                              restoreFocus(true)
+                            },
+                          ),
+                      )
+                    })
+                  },
+                }
+              : {}),
+            unequip: () =>
+              run(
+                {
+                  kind: 'unequip',
+                  itemId: openStack.id,
+                  expectedRevision: openStack.revision,
+                },
+                () => {
+                  setCard(null)
+                  setNotice(t('inventory.unequipped', { name: nameOf(openStack) }))
+                  restoreFocus(true)
+                },
+              ),
             grant: (amount) =>
               run(
                 {
@@ -664,22 +833,26 @@ export function InventoryPage({ stash }: { stash?: StashSlot }) {
                     setError(null)
                     setCopying(openStack)
                   },
-                  proposeChange: () => {
-                    setCard(null)
-                    setError(null)
-                    setProposing({
-                      name: '',
-                      change: {
-                        stack: openStack,
-                        definition: definitions.get(openStack.definition_id)!,
+                  // What nobody knows what it is has nothing to be changed yet.
+                  proposeChange: isSealed(definitions.get(openStack.definition_id)!)
+                    ? undefined
+                    : () => {
+                        setCard(null)
+                        setError(null)
+                        setProposing({
+                          name: '',
+                          change: {
+                            stack: openStack,
+                            definition: definitions.get(openStack.definition_id)!,
+                          },
+                        })
                       },
-                    })
-                  },
                 }
               : {}),
           }}
         />
       )}
+      {base.dialog}
       {adding && dm && !playerPreview && (
         <AddItemChooser
           campaignId={campaign.id}
@@ -698,7 +871,8 @@ export function InventoryPage({ stash }: { stash?: StashSlot }) {
       {forge && dm && !playerPreview && (
         <DefinitionEditor
           campaignId={campaign.id}
-          definition={forge.definition}
+          // RYT-293: what it is, not what it seems: that is changed where the DM reads both.
+          definition={forge.definition && truthOf(forge.definition, definitions)}
           onClose={() => {
             setForge(null)
             restoreFocus()
@@ -734,6 +908,7 @@ export function InventoryPage({ stash }: { stash?: StashSlot }) {
         <CopyEditor
           campaignId={campaign.id}
           stack={copying}
+          current={stackById.get(copying.id)}
           definition={definitions.get(copying.definition_id)!}
           onSaved={(message) => {
             setCopying(null)

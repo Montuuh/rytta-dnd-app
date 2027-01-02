@@ -1,5 +1,12 @@
 import { z } from 'zod'
-import { buildSchema, skillBonus, spellcasting, type PartyMember } from '@/features/characters'
+import {
+  buildSchema,
+  skillBonus,
+  spellcasting,
+  wornBuild,
+  type PartyMember,
+  type Worn,
+} from '@/features/characters'
 
 /** What says who notices without asking for a roll. */
 export const passiveKeys = ['perception', 'insight', 'investigation'] as const
@@ -26,11 +33,12 @@ export type Numbers = {
 type SheetGist = { portrait: string | null; numbers: Numbers | null }
 export type PartySheets = ReadonlyMap<string, SheetGist>
 
-function numbersOf(row: unknown): Numbers | null {
+function numbersOf(row: unknown, worn?: Worn): Numbers | null {
   const read = numbersSchema.safeParse(row)
   if (!read.success) return null
   const { level, base, bonuses, skills, caster, ability } = read.data
-  const build = { baseAbilities: base, bonuses, skills, casterKind: caster, spellAbility: ability }
+  const own = { baseAbilities: base, bonuses, skills, casterKind: caster, spellAbility: ability }
+  const build = worn ? wornBuild(own, worn) : own
   const passive = (skill: PassiveKey) => 10 + skillBonus(build, level, skill)
   return {
     passive: {
@@ -42,7 +50,8 @@ function numbersOf(row: unknown): Numbers | null {
   }
 }
 
-export const readSheets = (rows: unknown): PartySheets =>
+/** `worn`: what each character has on, which counts as it does on their sheet (RYT-290). */
+export const readSheets = (rows: unknown, worn?: ReadonlyMap<string, Worn>): PartySheets =>
   new Map(
     z
       .array(z.unknown())
@@ -51,7 +60,12 @@ export const readSheets = (rows: unknown): PartySheets =>
         const read = rowSchema.safeParse(row)
         if (!read.success) return []
         const { character_id, portrait_path } = read.data
-        return [[character_id, { portrait: portrait_path, numbers: numbersOf(row) }] as const]
+        return [
+          [
+            character_id,
+            { portrait: portrait_path, numbers: numbersOf(row, worn?.get(character_id)) },
+          ] as const,
+        ]
       }),
   )
 

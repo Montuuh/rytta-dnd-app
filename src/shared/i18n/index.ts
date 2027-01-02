@@ -1,5 +1,6 @@
 import i18n, { type i18n as I18n } from 'i18next'
 import { initReactI18next } from 'react-i18next'
+import { loadPart } from '../lib/failed-parts'
 
 export const languageKey = 'rytta-language'
 export type Language = 'es' | 'en'
@@ -22,8 +23,9 @@ function savedLanguage(): Language {
  */
 type Loader = () => Promise<Record<string, string>>
 const catalogues: Record<Language, Loader> = {
-  es: () => import('./es').then((module) => module.es),
-  en: () => import('./en').then((module) => module.en),
+  // The boot script has asked for it: WebKit would answer from a failure of that request.
+  es: () => loadPart(() => import('./es')).then((module) => module.es),
+  en: () => loadPart(() => import('./en')).then((module) => module.en),
 }
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
 

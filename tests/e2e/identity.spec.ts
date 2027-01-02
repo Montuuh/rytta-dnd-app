@@ -154,7 +154,7 @@ test('a DM copies invitation instructions and a player accepts from a separate b
     await expect(player.getByRole('heading', { name: 'Mis campañas' })).toBeVisible()
     await player.getByRole('button', { name: 'Aceptar invitación' }).click()
     // RYT-246 (F-005): accepting lands inside the campaign.
-    await expect(player).toHaveURL(new RegExp(`/campaign/${campaignId}$`))
+    await expect(player).toHaveURL(new RegExp(`/campaign/${campaignId}(?:/party)?$`))
     expect(fixture.calls.filter(({ method }) => method === 'token')).toHaveLength(1)
 
     await dm.reload()
@@ -1523,11 +1523,12 @@ test('J1-03 a pending invitation sits above the campaigns and speaks to the Play
 
 // RYT-246 (F-005): the next step is always on screen, so accepting lands inside the campaign.
 const amberRoad = '20000000-0000-4000-8000-000000000003'
+// A Player goes on from the campaign's address to its party.
 test('J1-05 accepting an invitation lands inside the campaign', async ({ page }) => {
   await identityFixture(page, { player: true })
   await page.goto('./')
   await page.getByRole('button', { name: 'Aceptar invitación a The Amber Road' }).click()
-  await expect(page).toHaveURL(new RegExp(`/campaign/${amberRoad}$`))
+  await expect(page).toHaveURL(new RegExp(`/campaign/${amberRoad}(?:/party)?$`))
   await expect(page.getByText('Esta campaña no está disponible para tu cuenta.')).toHaveCount(0)
 })
 
@@ -1547,7 +1548,7 @@ test('J1-06 an offline accept sends nothing, says so and retries after reconnect
   await page.waitForTimeout(500)
   expect(f.calls.filter((c) => c.method === 'respond_campaign_invitation')).toHaveLength(0)
   await alert.getByRole('button', { name: 'Reintentar' }).click()
-  await expect(page).toHaveURL(new RegExp(`/campaign/${amberRoad}$`))
+  await expect(page).toHaveURL(new RegExp(`/campaign/${amberRoad}(?:/party)?$`))
   expect(f.calls.filter((c) => c.method === 'respond_campaign_invitation')).toHaveLength(1)
 })
 
@@ -2039,6 +2040,34 @@ test('RYT-262 an opening that takes too long says so once and offers a way out',
   await page.addStyleTag({ content: 'html { font-size: 150%; }' })
   await axeClean(page)
   await capture(page, info.outputPath('boot-slow.png'), { fullPage: false })
+})
+
+test('RYT-288 the way out of a slow opening counts from the opening, not from its first words', async ({
+  page,
+}) => {
+  await visitedBefore(page)
+  await page.clock.install()
+  await identityFixture(page)
+  await page.route('**/assets/router-*.js', () => {
+    /* Never answered. */
+  })
+  let words = () => {}
+  const held = new Promise<void>((done) => (words = done))
+  await page.route('**/catalogue-es-*.js', async (route) => {
+    await held
+    await route.fallback()
+  })
+  await page.goto('./', { waitUntil: 'commit' })
+  // The installed clock also runs by itself: what the browser really takes adds to this.
+  await page.clock.runFor(4_500)
+  words()
+  const status = page.getByRole('status')
+  await expect(status).toHaveText('Cargando…')
+  await page.clock.runFor(3_600)
+  // At once: counted from its first words it would still have some four seconds to go.
+  await expect(status).toHaveText('Está tardando más de lo normal. Recarga o vuelve al inicio.', {
+    timeout: 1_500,
+  })
 })
 
 test('RYT-123 the campaign hub uses two columns on a tablet and one on a phone', async ({

@@ -547,7 +547,9 @@ test('Grupo ends with the stash, and Inventario starts with it', async ({ page }
   await expect(page.getByRole('radiogroup')).toHaveCount(0)
   await expect(page.getByRole('heading', { name: 'Alijo' })).toBeVisible()
   await audit(page, info, 'inventory-stash', roster)
-  await roster.getByRole('button').nth(1).click()
+  // RYT-292: what everybody wears is beside it, and then each character.
+  await expect(roster.getByRole('button').nth(1)).toHaveText('Equipo')
+  await roster.getByRole('button').nth(2).click()
   await expect(page.getByRole('radio', { name: 'Mochila' })).toBeChecked()
   await expect(page.getByRole('radio', { name: 'Alijo' })).toHaveCount(0)
   await audit(page, info, 'inventory-character', roster)

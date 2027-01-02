@@ -2,6 +2,7 @@ import { notifyManager, queryOptions, useMutation, useQueryClient } from '@tanst
 import { useAuth } from '@/features/auth'
 import { config } from '@/shared/lib/config'
 import { slowPollMs } from '@/shared/lib/live-poll'
+import { loadPart } from '@/shared/lib/failed-parts'
 import type {
   Campaign,
   CampaignCover,
@@ -18,10 +19,9 @@ import { CampaignSettingsError, type DiceSettings } from './domain/settings'
 async function repository(): Promise<CampaignRepository> {
   if (config.VITE_DATA_MODE === 'demo')
     return (await import('./data/demo-repository')).demoCampaignRepository
-  const [{ getSupabase }, { createSupabaseCampaignRepository }] = await Promise.all([
-    import('@/shared/api/supabase'),
-    import('./data/supabase-repository'),
-  ])
+  const [{ getSupabase }, { createSupabaseCampaignRepository }] = await loadPart(() =>
+    Promise.all([import('@/shared/api/supabase'), import('./data/supabase-repository')]),
+  )
   return createSupabaseCampaignRepository(
     getSupabase(config.VITE_SUPABASE_URL!, config.VITE_SUPABASE_PUBLISHABLE_KEY!),
   )
@@ -94,7 +94,7 @@ export const dmHomeQuery = (userId: string, campaignId: string) =>
   queryOptions({
     queryKey: ['private', userId, 'campaign', campaignId, 'dm-home'],
     queryFn: async ({ signal }) =>
-      (await import('./data/dm-home-repository')).getDmHome(campaignId, signal),
+      (await loadPart(() => import('./data/dm-home-repository'))).getDmHome(campaignId, signal),
     refetchInterval: 30_000,
     refetchIntervalInBackground: false,
     refetchOnWindowFocus: true,

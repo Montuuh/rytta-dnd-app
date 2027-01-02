@@ -5,7 +5,8 @@ import { useQuery } from '@tanstack/react-query'
 import { Check } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/features/auth'
-import { initiativeBonus, sheetQuery } from '@/features/characters'
+import { sheetQuery } from '@/features/characters'
+import { inventoryQuery } from '@/features/inventory'
 import {
   DiceModeChoice,
   attemptFor,
@@ -24,8 +25,12 @@ import {
   isInitiativeTotal,
   type Combatant,
 } from '../domain/combat'
+import { sheetInitiative } from '../domain/sheet-initiative'
 import { InitiativeKeypad } from './amount-dialog'
 import { DiceGlyph } from '@/shared/ui/glyphs/drawings/dice'
+
+/** What is worn cannot be read: the sheet alone never gives a bonus that the server refuses for it. */
+const nothing = { stacks: [], definitions: [] }
 
 /**
  * RYT-042: the Player's own row in the table view opens into this entry while initiative is
@@ -58,10 +63,13 @@ export function InitiativeEntry({
     ...sheetQuery(auth.user!.id, campaignId, combatant.character_id ?? 'none'),
     enabled: Boolean(combatant.character_id),
   })
-  const build = sheet.data?.sheet.build
-  // The sheet's level counts (Alert adds the proficiency bonus of the level): the server caps a
-  // Player's modifier at the same value (RYT-142).
-  const bonus = build ? initiativeBonus(build, sheet.data?.sheet.level ?? 1) : null
+  const inventory = useQuery({
+    ...inventoryQuery(auth.user!.id, campaignId, combatant.character_id ?? 'none'),
+    enabled: Boolean(combatant.character_id),
+  })
+  // The sheet's level and what is worn count (Alert adds the proficiency bonus of the level): the
+  // server caps a Player's modifier at the same value (RYT-142, RYT-290).
+  const bonus = sheetInitiative(sheet.data, inventory.isError ? nothing : inventory.data)
   const [typed, setAmount] = useState<number | string>(combatant.initiative ?? '')
   const [rolling, setRolling] = useState(false)
   const [rolled, setRolled] = useState('')
@@ -151,9 +159,8 @@ export function InitiativeEntry({
         // try. A changed bonus means a fresh roll can pass; the same one means only the DM can
         // set this total, so no retry is offered that would fail again.
         attempt.current = null
-        const fresh = await sheet.refetch()
-        const build = fresh.data?.sheet.build
-        const next = build ? initiativeBonus(build, fresh.data?.sheet.level ?? 1) : null
+        const [fresh, on] = await Promise.all([sheet.refetch(), inventory.refetch()])
+        const next = sheetInitiative(fresh.data, on.data)
         setRefusedBonus(next)
         setRollFailure(next !== null && next !== bonus ? 'bonus-updated' : 'bonus-too-high')
       } else setRollFailure(reason)

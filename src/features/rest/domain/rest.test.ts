@@ -85,6 +85,41 @@ describe('RYT-080 group rest domain', () => {
     expect(() => hitDiceResetSchema.parse({ superseded_roll: null })).toThrow()
   })
 
+  it('RYT-290 reads the attunement that a rest completes, with or without translations', () => {
+    const effect = {
+      can_rest: true,
+      max_hp: 20,
+      hp_before: 20,
+      hp_after: 20,
+      temp_before: 0,
+      temp_after: 0,
+      hit_die: 8,
+      con_mod: 1,
+      dice_left_before: 3,
+      dice_left_after: 3,
+      dice_spent: 0,
+      trackers: [],
+      slots: Array(9).fill(0),
+    }
+    const named = (attuned?: object) =>
+      state([person({ effect: { ...effect, ...(attuned && { attuned }) } as never })])
+        .participants[0]!.effect!.attuned
+    expect(named()).toBeUndefined()
+    expect(named({ name: 'Anillo', translations: null })?.name).toBe('Anillo')
+    expect(
+      named({ name: 'Ring', translations: { es: { name: 'Anillo', description: '' } } })
+        ?.translations?.es?.name,
+    ).toBe('Anillo')
+    // RYT-293: what was examined, and what it is only when it was found out.
+    const studied = (one: object) =>
+      state([person({ effect: { ...effect, studied: one } as never })]).participants[0]!.effect!
+        .studied
+    expect(studied({ was: { name: 'Cobre' }, found: false })?.now).toBeUndefined()
+    expect(
+      studied({ was: { name: 'Cobre' }, found: true, now: { name: 'Anillo' } })?.now?.name,
+    ).toBe('Anillo')
+  })
+
   it('accepts no request and rejects malformed effects', () => {
     expect(restStateSchema.parse(null)).toBeNull()
     expect(() => state([person({ effect: { can_rest: true } as never })])).toThrow()

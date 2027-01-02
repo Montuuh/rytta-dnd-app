@@ -3,7 +3,15 @@ import { Button, UnstyledButton } from '@mantine/core'
 import { Plus, Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/features/auth'
-import { CharacterPortrait, ItemThing, Sack, Stepper, type LootPerson } from '@/features/inventory'
+import {
+  CharacterPortrait,
+  ItemThing,
+  Sack,
+  Stepper,
+  truthOf,
+  type LootPerson,
+} from '@/features/inventory'
+import { localizedName } from '@/shared/lib/translations'
 import { PursePicture } from '@/features/stash'
 import { CoinsGlyph } from '@/shared/ui/glyphs/drawings/coins'
 import { ChestGlyph } from '@/shared/ui/glyphs/drawings/chest'
@@ -79,7 +87,7 @@ export function CartList({
   onTaken: () => void
   children?: ReactNode
 }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const gp = useGp()
   const { nameOf, whoOf } = useNames(shelf)
   const line = ({ to, quantity, thing }: CartLine) => {
@@ -110,6 +118,13 @@ export function CartList({
         <span className="cart-line-words">
           <span className="cart-line-name user-copy">{name}</span>
           {'pile' in thing && <span className="cart-line-note">{t('lootCart.fromStash')}</span>}
+          {item?.hidden && (
+            <span className="cart-line-note">
+              {t('secret.party.is', {
+                name: localizedName(truthOf(item, shelf.items), i18n.language),
+              })}
+            </span>
+          )}
           {change && <span className="cart-line-gone">{change}</span>}
         </span>
         <Stepper

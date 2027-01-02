@@ -86,6 +86,7 @@ export function ItemPicker({
                       <span className="rows-name user-copy">{nameOf(item)}</span>
                       <ItemNote
                         rarity={item.rarity}
+                        sealed={item.unidentified}
                         parts={[
                           t('trade.picker.have', { quantity: item.quantity }),
                           inOffer ? t('trade.picker.inOffer', { quantity: inOffer }) : null,

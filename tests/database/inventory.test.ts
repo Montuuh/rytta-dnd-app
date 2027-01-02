@@ -367,9 +367,10 @@ describe('RYT-004 inventory', () => {
     await equip(c, r.item_id, r.revision, 'ring_1')
     expect(await ac()).toBe(18) // +1 ring
 
-    // Shield disables Monk Unarmored Defense: falls back to 10 + DEX 3 + Shield 2 + Ring 1 + acBonus 1 = 17
+    // A shield ends Monk Unarmored Defense, and gives nothing to who is not trained in it (RYT-290):
+    // 10 + DEX 3 + Ring 1 + acBonus 1 = 15
     const heldShield = await equip(c, s.item_id, s.revision, 'off_hand')
-    expect(await ac()).toBe(17)
+    expect(await ac()).toBe(15)
 
     // Switch to Barbarian with Fighting Style: Defense not active unarmored -> 10 + DEX 3 + CON 1 + Shield 2 + Ring 1 + acBonus 1 = 18
     await db.query('select public.save_character_sheet($1,$2,$3,5,45,10,$4,true,$5)', [

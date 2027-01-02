@@ -31,6 +31,7 @@ export function Thing({
   print = false,
   glow,
   viewable,
+  corner,
   className,
 }: {
   image: ThingImage | null
@@ -43,6 +44,8 @@ export function Thing({
   glow?: RarityKey
   /** Its name: an uploaded picture is then a button that opens it large. Not inside a control. */
   viewable?: string
+  /** A mark over its corner. */
+  corner?: ReactNode
   className?: string
 }) {
   const { t } = useTranslation()
@@ -83,6 +86,7 @@ export function Thing({
       ) : (
         (picture ?? glyph)
       )}
+      {corner}
     </span>
   )
 }

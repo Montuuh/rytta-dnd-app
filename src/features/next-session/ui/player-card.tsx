@@ -157,8 +157,12 @@ export function PlayerCard({
     setSaid(written ? `${word}. ${t('next.quoted', { note: written })}` : word)
     setProblem(null)
     onEditing(false)
-    // Not once a failure has opened it again: then the keyboard goes back to what was pressed.
-    focusWhenReady(() => (card.current?.dataset.controls === 'edit' ? null : spot('change')))
+    // Not once a failure has opened it again: then the keyboard goes back to what was pressed. Nor
+    // while it is about to: on "Cambiar", it would look like moved by the person and stay nowhere.
+    let undone = false
+    focusWhenReady(() =>
+      undone || card.current?.dataset.controls === 'edit' ? null : spot('change'),
+    )
     mutate(
       {
         session: { id: next.id, day_revision: next.day_revision },
@@ -168,6 +172,7 @@ export function PlayerCard({
       },
       {
         onError: ({ reason }) => {
+          undone = true
           setSaid('')
           setProblem(reason)
           const refused = reason === 'stale' || reason === 'closed'
@@ -175,8 +180,10 @@ export function PlayerCard({
             failed.current = intent
             if (wasEditing) onEditing(true)
           }
-          // Whoever has gone on to something else is not pulled back.
-          if (focusLost() || document.activeElement === spot('change'))
+          // Whoever has gone on to something else is not pulled back. WebKit never focuses a pressed
+          // button: the keyboard is on the card until "Cambiar" has it.
+          const at = document.activeElement
+          if (focusLost() || at === card.current || at === spot('change'))
             focusWhenReady(() => (refused ? (spot('yes') ?? card.current) : spot(pressed)))
         },
       },

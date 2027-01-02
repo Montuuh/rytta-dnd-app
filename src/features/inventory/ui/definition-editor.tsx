@@ -17,13 +17,19 @@ import { useAiTools } from '@/shared/ui/ai-tools-context'
 import type { DefinitionDraft, ItemDefinition } from '../domain/item'
 import { Forge, type EditorStart, type ForgeExtra } from './forge'
 import { ItemThing } from './item-thing'
+import { useHowSeen } from './use-how-seen'
 import { CharacterPortrait } from './portrait'
 import { PriceSyncDialog } from './price-sync'
 import { newRequestId } from '@/shared/lib/request-id'
 import { useItemImage } from './item-image'
 import { ItemImageField } from './item-image-field'
 
-export type GiveOutcome = { given: string[]; failed: string[] }
+export type GiveOutcome = {
+  given: string[]
+  failed: string[]
+  /** RYT-293: it is in the storeroom and nobody was given it, as the DM preferred when asked. */
+  kept?: boolean
+}
 type PendingSync = {
   item: ItemDefinition
   outcome?: GiveOutcome
@@ -75,6 +81,8 @@ export function DefinitionEditor({
     amount: 1,
   })
   const grantRequests = useRef(new Map<string, string>())
+  const secret = useHowSeen(campaignId, t('store.give'))
+  const givenAs = useRef<ItemDefinition | null>(null)
   // RYT-192 (P1 A): a new item can start from a Forge draft, which fills the form.
   const ForgePanel = useAiTools()?.ForgePanel
   const [seed, setSeed] = useState<{ draft: DefinitionDraft; serial: number } | null>(null)
@@ -118,15 +126,19 @@ export function DefinitionEditor({
     // Grants run after the definition exists; each target keeps a stable idempotency key so a
     // retry after a partial failure never doubles an already granted stack.
     const outcome: GiveOutcome = { given: [], failed: [] }
+    // RYT-293 (D1): what has a secret is given as what it seems, and that is asked before anybody has it.
+    const gives = pendingGive.current.characterIds.length > 0
+    const made = gives ? (givenAs.current ?? (await secret.ask(item))) : null
+    givenAs.current = made
     const nameOf = (id: string) => roster.data?.find((c) => c.id === id)?.name ?? id
-    for (const characterId of pendingGive.current.characterIds) {
-      const key = `${item.id}:${characterId}`
+    for (const characterId of made ? pendingGive.current.characterIds : []) {
+      const key = `${made!.id}:${characterId}`
       if (!grantRequests.current.has(key)) grantRequests.current.set(key, newRequestId())
       try {
         await action.mutateAsync({
           kind: 'grant',
           characterId,
-          definitionId: item.id,
+          definitionId: made!.id,
           amount: pendingGive.current.amount,
           requestId: grantRequests.current.get(key),
         })
@@ -142,7 +154,10 @@ export function DefinitionEditor({
       image_path: path,
       revision: item.revision + (image !== undefined ? 1 : 0),
     }
-    const given = outcome.given.length || outcome.failed.length ? outcome : undefined
+    // Asked how it would be seen, they thought better of giving it.
+    if (gives && !made) outcome.kept = true
+    const given =
+      outcome.given.length || outcome.failed.length || outcome.kept ? outcome : undefined
     // A changed value offers to reprice the shops that still sell the item (RYT-032). A failed
     // check never blocks the save that already happened.
     if (definition && final.value_gp !== null && final.value_gp !== definition.value_gp) {
@@ -226,6 +241,8 @@ export function DefinitionEditor({
         }}
       />
     )
+  // What is asked about it stands alone: under it there is nothing left to do.
+  if (saved && secret.dialog) return secret.dialog
   if (saved)
     return (
       <Drawer

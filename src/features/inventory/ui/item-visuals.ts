@@ -16,6 +16,7 @@ import { PendantGlyph } from '@/shared/ui/glyphs/drawings/pendant'
 import { CloakGlyph } from '@/shared/ui/glyphs/drawings/cloak'
 import { CuirassGlyph } from '@/shared/ui/glyphs/drawings/cuirass'
 import { GlovesGlyph } from '@/shared/ui/glyphs/drawings/gloves'
+import { ChainGlyph as BracersGlyph } from '@/shared/ui/glyphs/drawings/chain'
 import { BeltGlyph } from '@/shared/ui/glyphs/drawings/belt'
 import { BootGlyph } from '@/shared/ui/glyphs/drawings/boot'
 import { RingGlyph } from '@/shared/ui/glyphs/drawings/ring'
@@ -49,6 +50,7 @@ export const slotGlyphs: Record<EquipmentSlot, GlyphIcon> = {
   neck: PendantGlyph,
   cloak: CloakGlyph,
   body: CuirassGlyph,
+  wrists: BracersGlyph,
   hands: GlovesGlyph,
   belt: BeltGlyph,
   feet: BootGlyph,

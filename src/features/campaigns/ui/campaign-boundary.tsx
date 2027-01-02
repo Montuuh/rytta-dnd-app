@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useLayoutEffect, useRef } from 'react'
 import { Alert, Button, Stack } from '@mantine/core'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, Outlet, useParams } from 'react-router'
@@ -7,6 +7,7 @@ import { useAuth } from '@/features/auth'
 import { campaignPackImagesOptions, packImagesOf } from '@/shared/api/pack-images'
 import { PackImagesContext } from '@/shared/ui/pack-images-context'
 import { campaignsQuery } from '../api'
+import { FollowChanges } from '../changes-api'
 import { CampaignContext } from '../campaign-context'
 import { recordCampaignVisit } from '../domain/recent-campaign'
 import { CampaignShellSection } from './campaign-shell'
@@ -47,6 +48,16 @@ export function CampaignBoundary({
       client.removeQueries({ queryKey })
     }
   }, [client, userId, campaignId, campaign?.role])
+  // RYT-300: what was read as the DM is not kept for the Player they are now, nor the other way round.
+  const role = campaign?.role
+  const readAs = useRef({ campaignId, role })
+  useLayoutEffect(() => {
+    if (!role) return
+    const before = readAs.current
+    readAs.current = { campaignId, role }
+    if (before.campaignId === campaignId && before.role && before.role !== role)
+      void client.resetQueries({ queryKey: ['private', userId, 'campaign', campaignId] })
+  }, [client, userId, campaignId, role])
   useEffect(
     () => () => {
       void client.cancelQueries({ queryKey: ['private', userId, 'campaign', campaignId] })
@@ -84,6 +95,7 @@ export function CampaignBoundary({
   return (
     <CampaignContext.Provider value={campaign}>
       <PackImagesContext.Provider value={packImagesOf(packImages)}>
+        <FollowChanges key={`${userId}:${campaign.id}`} userId={userId} campaignId={campaign.id} />
         <Outlet key={`${userId}:${campaign.id}:${campaign.role}`} />
         {/* RYT-245 (I6 B): "<name> quiere unirse" wherever the DM is in the campaign. */}
         <JoinRequestNotices campaign={campaign} />

@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { QuantityTag } from '@/shared/ui/quantity-tag'
 import { RarityMark } from '@/shared/ui/rarity-mark'
 import type { ItemDefinition } from '../domain/item'
+import { isSealed } from '../domain/secrets'
 import { ItemThing } from './item-thing'
 import './lying-thing.css'
 
@@ -16,6 +17,7 @@ export function LyingThing({
   quantity,
   corner,
   line,
+  small = false,
 }: {
   item: ItemDefinition
   /** The copy's own picture, over the item's. */
@@ -27,6 +29,8 @@ export function LyingThing({
   corner?: ReactNode
   /** Said for a while in the place of the rarity. */
   line?: ReactNode
+  /** Too narrow for the word of its rarity: its mark alone, which whoever names the button says. */
+  small?: boolean
 }) {
   return (
     <>
@@ -39,7 +43,8 @@ export function LyingThing({
       {line ?? (
         <RarityMark
           rarity={item.rarity}
-          iconOnly={item.rarity === 'common'}
+          sealed={isSealed(item)}
+          iconOnly={small || (item.rarity === 'common' && !isSealed(item))}
           className="lying-rarity"
         />
       )}

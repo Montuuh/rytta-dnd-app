@@ -1,0 +1,88 @@
+/* RYT-293: something is not known yet. Wax over the corner of its picture, with an eye that does not see. */
+.item-seal {
+  --seal-size: clamp(18px, calc(var(--thing-size, 104px) * 0.34), 40px);
+  position: absolute;
+  right: -3%;
+  bottom: -3%;
+  display: grid;
+  place-items: center;
+  width: var(--seal-size);
+  height: var(--seal-size);
+  border: 1px solid var(--wax-lip);
+  border-radius: 50%;
+  background: var(--wax-body);
+  box-shadow: var(--wax-shadow);
+  color: var(--wax-ink);
+}
+.item-seal > svg {
+  width: 58%;
+  height: 58%;
+}
+.item-seal[data-alone] {
+  position: static;
+}
+/* Broken in two as it is found out. */
+.seal-broken {
+  position: absolute;
+  right: -10px;
+  bottom: -10px;
+  width: 54px;
+  height: 54px;
+}
+.seal-broken > .item-seal {
+  --seal-size: 54px;
+  position: absolute;
+  inset: 0;
+}
+.seal-broken > :first-child {
+  clip-path: polygon(0 0, 58% 0, 44% 34%, 60% 62%, 42% 100%, 0 100%);
+  translate: -9px 5px;
+  rotate: -14deg;
+}
+.seal-broken > :last-child {
+  clip-path: polygon(58% 0, 100% 0, 100% 100%, 42% 100%, 60% 62%, 44% 34%);
+  translate: 10px 9px;
+  rotate: 17deg;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .seal-broken > * {
+    animation: seal-breaks 0.5s 0.25s both cubic-bezier(0.2, 0.8, 0.3, 1);
+  }
+}
+@keyframes seal-breaks {
+  from {
+    translate: 0 0;
+    rotate: 0deg;
+  }
+}
+/* A curse, in its own ink: what it keeps from doing and what it does. */
+.curse-note {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.35rem 0.6rem;
+  margin: 0;
+}
+.curse-note[data-plain] {
+  grid-template-columns: minmax(0, 1fr);
+}
+.curse-note > svg,
+.curse-note strong,
+.curse-keeps {
+  color: var(--curse);
+}
+.curse-note > svg {
+  margin-top: 0.15rem;
+}
+.curse-keeps {
+  font-weight: 600;
+}
+.curse-note > div {
+  display: grid;
+  gap: 0.35rem;
+}
+.curse-note p {
+  margin: 0;
+}
+.curse-note strong {
+  font-weight: 650;
+}

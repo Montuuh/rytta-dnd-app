@@ -513,6 +513,9 @@ cross-campaign DM, plus the guarded PRE mirror.
 - `get_campaign_rule_packs` and `get_campaign_rule_pack` are read only, for every active member of
   the campaign (Players use spells, class features and rules on their sheets). They serve only packs
   still offered that the campaign has a row for, and only at its pinned version.
+- `get_campaign_rule_indexes` (RYT-288) answers in one request the index of every pack that
+  `get_campaign_rule_packs` lists, under the same check of the member and of the offer. No texts, and
+  8 MB in all at most.
 - Hidden entries are served with the pack and listed by id, so characters that already have them
   keep their texts (owner choice P2 A); hiding is about what the campaign offers, not secrecy.
   Packs turned off are served too, for the same reason. Players can see which ids the DM hid and
@@ -523,7 +526,7 @@ cross-campaign DM, plus the guarded PRE mirror.
 - Glossary ids are `<kind>.<key>` for the SRD and `<kind>.<ref>--<key>` for other packs. The server
   does not validate the glossary ids stored in character builds (format only, as before).
 - One read is capped at 8 MB (`Too large`), checked on the entries' size before the answer is
-  built. Reads are not paginated; pack size at publish time is not capped yet.
+  built and on the answer itself. Reads are not paginated; pack size at publish time is not capped yet.
 
 ## Pack items and private packs (RYT-166, RYT-163)
 
@@ -1064,8 +1067,8 @@ inside through admin access get nothing. Only an active DM gets the requests to 
   notices end there without trusting the browser. Without the table nothing is sent.
 - No function gives a person an address, a key or a list of devices. The export has the host of the push
   service only. An unsupported service leaves its host in the log and nothing else.
-- `push_pair`, `push_renew_keys`, `push_store_sender_keys` and `push_wake` are the only functions that name
-  `vault` or `net`. All are `security definer`; none is executable by `anon` or `authenticated`.
+- `push_pair`, `push_renew_keys`, `push_store_sender_keys`, `push_wake`, `failure_mail_wake` (RYT-276) and `keep_awake`
+  (RYT-301) are the only functions that name `vault` or `net`. All are `security definer`; none is executable by `anon` or `authenticated`.
 - The wake token travels in a header that `pg_net` stores. It only wakes: reading needs the service key too.
 - Rate: 60 notices an hour for a device, 40 for a device and campaign, counting those being sent; ten devices an account; requests to join, one each ten minutes for
   each campaign.
@@ -1355,3 +1358,86 @@ grants of `get_tabletop`, `change_tabletop_fog` and `set_tabletop_live` stay as 
 - `setting` of a scene (RYT-284, `20270310120000_map_setting.sql`) gives Players and the table the kind and theme of a
   generated map, for its doors. Only the generator's own words go out; the seed, the secrets switch, the rooms and
   anything else in the recipe stay with the DM.
+
+## What changed in a campaign (RYT-300)
+
+ADR 088, migration `20270311130000_campaign_changes.sql`. `public.campaign_changes` holds the campaign, one of eight parts ('people',
+'sheets', 'vitals', 'purses', 'things', 'items', 'proposals', 'fights') and the moment. Never which row, who or what. Triggers
+write it, one row for each part and operation, and the nightly run deletes those of more than a day.
+`get_campaign_stamps(target_campaign)` answers with a stamp and an age for each part.
+
+| Who                                                        | May                                                                |
+| ---------------------------------------------------------- | ------------------------------------------------------------------ |
+| Anon                                                       | No execution; no rows                                              |
+| OAuth token (MCP)                                          | `Forbidden`; the restrictive policy hides the rows                 |
+| Outsider, removed member, member or DM of another campaign | `Forbidden`; no rows                                               |
+| Active member, Player or DM                                | The stamps of their campaign, and its rows of the last minute      |
+| Anybody                                                    | Never writes: no grant, and the trigger function is not executable |
+
+What a Player learns is that a part changed, when, and how many operations have touched it since the last cleanup, also by something they
+cannot read: an unassigned character, a thing of the storeroom, the health of somebody who does not share it. A fight
+speaks only while it runs and only by its characters, so a draft, and a creature that joins or leaves, hidden or not, say nothing. An
+unassigned character that the DM hides in a fight and takes out of it does say 'fights', without saying who. There is no
+person in the rows: account deletion and export have nothing to do there.
+
+## What a character wears (RYT-290, ADR 089)
+
+Migration `20270312120000_worn_equipment_rules.sql`. Reads do not change: who could read a satchel or a sheet reads the
+new columns with it.
+
+| Caller                                                         | `wear_item`, `unequip_item`, `set_character_training` | `set_attunement`: ask, cancel, end | `set_attunement`: finish |
+| -------------------------------------------------------------- | ----------------------------------------------------- | ---------------------------------- | ------------------------ |
+| Anon                                                           | No execution                                          | No execution                       | No execution             |
+| Outsider, removed member, other Player, DM of another campaign | `Forbidden`                                           | `Forbidden`                        | `Forbidden`              |
+| Player                                                         | Their character in play                               | Their character in play            | `Forbidden`              |
+| DM (admin access included)                                     | Any character                                         | Any character                      | Any character            |
+
+- The effects of an item are a closed list with ranges, checked by `private.item_effects` whoever writes them: the DM, a
+  pack, the importer or a Player's proposal, which the DM accepts before it exists.
+- Nobody writes `inventory_items.attunement`, `character_sheets.equipment_hp` or `armor_class` from a browser. They come
+  from `private.recompute_worn` and the functions above.
+- The limit of three attunements is counted behind the lock of the campaign. An item that stops asking for one ends
+  those it had, so that asking again cannot pass the limit. Of two copies, one works.
+- No stored number can stop a rest, a roll or a save: item and sheet data are read with `private.rest_int`, and
+  `item_properties` refuses what is not whole or is out of range.
+- A rest keeps in `rest_requests.outcome` only which row was attuned. `private.rest_told` gives its name, without the
+  description, to its Player and the DM. Members lost the right to read the `outcome` column: it also held the hit
+  points of who does not share them. They keep the other columns, which realtime needs.
+- A connected assistant may put on, take off and end an attunement of its member's own character without approval, and
+  that can lower their maximum hit points. It is accepted: putting it on again gives back the same maximum, and the
+  ledger says so. Current hit points above the new maximum come down to it.
+- The initiative that a Player may send (`private.initiative_cap`) grows with what is worn, and with nothing else.
+
+## What an item hides (RYT-293)
+
+ADR 091, migration `20270313120000_hidden_items.sql`. The satchel of a character points to what an item seems. What it is stays in
+`private.item_layers`, `item_faces`, `item_past` and `item_reveals`, which no role of the API reads.
+
+| Caller                                           | `disguise_item`, `save_item_face`, `hide_item` | `unveil_item`: study, cancel, sip, face | `unveil_item`: tell, lift | `get_storeroom_notes` | `get_item_reveals`, `see_item_reveals` |
+| ------------------------------------------------ | ---------------------------------------------- | --------------------------------------- | ------------------------- | --------------------- | -------------------------------------- |
+| Anon                                             | No execution                                   | No execution                            | No execution              | No execution          | No execution                           |
+| Outsider, removed member, DM of another campaign | `Forbidden`                                    | `Forbidden`                             | `Forbidden`               | `Forbidden`           | `Forbidden`                            |
+| Player                                           | `Forbidden`                                    | Their character in play                 | `Forbidden`               | Null                  | Their own                              |
+| DM (admin access included)                       | Campaign                                       | Any character                           | Any character             | Campaign              | None of their own                      |
+
+- What seems ordinary must not be told from what is. Its columns are those of an item that the DM writes, its errors are the same and
+  no list changes when something is hidden. `item_definitions.created_at` is closed to everybody, as `value_gp` is: two faces of one
+  thing are made at the same moment. The seal (`properties.unidentified`) is the one mark, and only when the DM leaves it.
+- A curse is enforced by the trigger `curse_holds` at the end of each operation, for the Player and for whoever acts for them. Its
+  refusal is `Cursed` only for who plays that character; anybody else reads `Insufficient quantity`. What is attuned
+  leaves the trading table, cursed or not, and who had accepted looks again.
+- The step `face` tells a curse only to who is held by it already, so it is no way to ask about one.
+- A name or a text that still names the curse is refused (`Curse in text`) before it is given.
+- The assistant of a Player reads the seal and nothing under it. The DM's reads what is hidden, and can neither give nor sell such an
+  item: it would arrive as it is.
+- On sale it is a listing as any other. `get_shop_admin`, which only the DM reads, says what it is.
+- Accepted: after the DM hides something already given, the ledger and the item point to different definitions. It tells that
+  something changed, not what. Who was DM and is no longer goes on reading the items they wrote, as before.
+
+## The server kept awake (RYT-301)
+
+ADR 090, migration `20270311140000_first_answer.sql`. `public.awake()` answers true to anybody, also without a session: it reads nothing, and the
+page calls it six times as it starts to load, with the publishable key that the web already carries. `private.awake_settings` (the project's
+address, that key and how many calls) and `private.keep_awake()` belong to the owner: no role of the API has them. The table takes only
+a publishable key. A job calls `keep_awake()` every 25 seconds, and it asks for something only while there is a live subscription or a change
+of the last 15 minutes.

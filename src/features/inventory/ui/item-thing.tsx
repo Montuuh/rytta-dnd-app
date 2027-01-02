@@ -1,9 +1,12 @@
 import { Thing } from '@/shared/ui/thing'
 import type { ItemDefinition } from '../domain/item'
+import { isSealed, pictureKey } from '../domain/secrets'
 import { ItemGlyph } from './item-glyph'
+import { Seal } from './seal'
 import { useItemPainting } from './use-item-painting'
 
-type Pictured = Pick<ItemDefinition, 'icon' | 'category' | 'basic_key' | 'image_path'>
+type Pictured = Pick<ItemDefinition, 'icon' | 'category' | 'basic_key' | 'image_path'> &
+  Partial<Pick<ItemDefinition, 'properties' | 'slot_kind'>>
 
 /**
  * An item lying on wood or on the page, without a frame: the picture `ItemIcon` would show, drawn by
@@ -32,7 +35,7 @@ export function ItemThing({
 }) {
   const { src, kind, standIn, waiting, onError } = useItemPainting({
     imagePath: image ?? item.image_path,
-    basicKey: item.basic_key,
+    basicKey: pictureKey(item),
     category: item.category,
     size: size ?? 104,
   })
@@ -50,6 +53,7 @@ export function ItemThing({
       glow={glow ? item.rarity : undefined}
       print={print}
       viewable={viewable}
+      corner={isSealed(item) ? <Seal /> : undefined}
       className={className}
     />
   )

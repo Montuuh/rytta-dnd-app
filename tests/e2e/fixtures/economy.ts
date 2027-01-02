@@ -128,6 +128,10 @@ export function economyServer(
     partial?: string[]
     /** The money machine was accepted earlier, at inputs that have since moved. */
     changedAck?: boolean
+    /** Accepted earlier, and no rule raises it any more. */
+    orphan?: boolean
+    /** Awaited before each revoke is answered; false refuses it. */
+    onRevoke?: () => Promise<boolean | void>
     /** RYT-210: Arin's purse is low, so the party sits below the curve and the reward has coin. */
     below?: boolean
     /** RYT-210: the server's count of reward moments since the level-up. */
@@ -162,6 +166,16 @@ export function economyServer(
         },
       ]
     : []
+  if (options.orphan)
+    acknowledgements.push({
+      id: id('e', 2),
+      rule: 'M1',
+      subject: `shop:${forgeShopId}|listing:${id('b', 99)}`,
+      fingerprint: 'gone',
+      rules_version: 1,
+      note: 'Ya no se vende',
+      created_at: '2026-11-28T10:00:00Z',
+    })
   let stale = options.stale ?? options.staleOther ?? false
   let failing = options.failing ?? false
   // RYT-209: the rows a fix changes live here, so the next read shows them (revisions move by one).
@@ -344,6 +358,7 @@ export function economyServer(
             ]
             return respond(saved)
           }
+          if ((await options.onRevoke?.()) === false) return respond({ message: 'boom' }, 500)
           acknowledgements = acknowledgements.filter(
             (ack) => ack.id !== body.target_acknowledgement,
           )

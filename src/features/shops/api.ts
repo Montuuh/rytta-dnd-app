@@ -3,7 +3,7 @@ import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/r
 import { useAuth } from '@/features/auth'
 import { useCampaign, useCampaignView } from '@/features/campaigns'
 import { charactersQuery } from '@/features/characters'
-import { carriedTenths, inventoryQuery } from '@/features/inventory'
+import { carriedTenths, inventoryQuery, wornStrength } from '@/features/inventory'
 import {
   changeShop,
   getShopAdmin,
@@ -148,7 +148,7 @@ export function useHoldings(characterId: string | undefined) {
     definitions,
     stacks: data?.stacks ?? [],
     tenths: data ? carriedTenths(data.stacks, definitions) : 0,
-    strength: data?.holder.str ?? null,
+    strength: data ? wornStrength(data.holder.str, data.stacks, definitions) : null,
   }
 }
 

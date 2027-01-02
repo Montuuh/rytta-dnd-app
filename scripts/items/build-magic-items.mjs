@@ -4,6 +4,7 @@
 // https://creativecommons.org/licenses/by/4.0/legalcode.
 // Usage: node scripts/items/build-magic-items.mjs <raw-dir>   (see README.md)
 import { readFileSync, writeFileSync } from 'node:fs'
+import { withEffects } from './data/magic-effects.mjs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { magicItemNames } from './data/magic-item-names.mjs'
@@ -164,7 +165,8 @@ function add({ nameEn, nameEs, subtitleEn, subtitleEs, textEn, textEs, rarity, p
     name_en: nameEn,
     name_es: nameEs,
     data: {
-      index: { key, ...index, rarity, costCp },
+      // RYT-290: what it does to who wears it, and the attunement its subtitle asks for.
+      index: withEffects(entryKeyOf(key), { key, ...index, rarity, costCp }, subtitleEn, mundane),
       en: { description: description.en },
       es: { description: description.es },
     },

@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { Badge, Button, CloseButton, Group, Loader, Stack, Tabs, Text, Title } from '@mantine/core'
 import { Modal } from '@/shared/ui/overlays'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { AlertTriangle, Check, ChevronDown, EyeOff, Lock, Plus, Trash2, Users } from 'lucide-react'
 import { focusWhenReady } from '@/shared/ui/focus-when-ready'
 import { Link, useSearchParams } from 'react-router'
@@ -9,7 +9,7 @@ import { EmptyPage } from '@/shared/ui/empty-page'
 import { PageHead } from '@/shared/ui/page-head'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/features/auth'
-import { catalogueQuery, DefinitionEditor } from '@/features/inventory'
+import { catalogueQuery, DefinitionEditor, useBaseChoice, useHowSeen } from '@/features/inventory'
 import { showsData, StaleLine, useCampaign } from '@/features/campaigns'
 import { shopAdminQuery, useShopAction } from '../api'
 import {
@@ -53,6 +53,9 @@ export function ShopAdminPanel({ playersSeeShops }: { playersSeeShops: boolean }
   const campaign = useCampaign()
   const admin = useQuery(shopAdminQuery(state.user!.id, campaign.id))
   const action = useShopAction(campaign.id)
+  const cache = useQueryClient()
+  const base = useBaseChoice(campaign.id)
+  const secret = useHowSeen(campaign.id, t('catalogue.addToShop'))
   const [params, setParams] = useSearchParams()
   const [dialog, setDialogState] = useState<Dialog>(null)
   const [status, setStatus] = useState<SaveStatus | null>(null)
@@ -282,21 +285,43 @@ export function ShopAdminPanel({ playersSeeShops }: { playersSeeShops: boolean }
           }}
         />
       )}
+      {base.dialog}
+      {secret.dialog}
       {data && dialog?.kind === 'add' && (
         <AddItemsDrawer
           opened
           shop={data.shops.find((shop) => shop.id === dialog.shop.id) ?? dialog.shop}
           error={addError}
-          items={data.items}
+          items={data.items.filter((item) => !item.hides)}
           campaignId={campaign.id}
           busy={adding}
           onClose={() => setDialog(null)}
-          onAdd={async (items) => {
+          onAdd={async (picked) => {
             // One idempotent request per item; stop at the first failure and report it.
             setAdding(true)
             setAddError(null)
             setNotice(null)
             try {
+              // RYT-291: a magic weapon without a type is sold as the one it is, asked one by one.
+              const store = await cache.fetchQuery(catalogueQuery(state.user!.id, campaign.id))
+              const items: typeof picked = []
+              for (const item of picked) {
+                const whole = store.find((one) => one.id === item.id)
+                const typed = whole ? await base.resolve(whole) : null
+                // RYT-293: and what has a secret, as what it seems.
+                const made = typed && (await secret.ask(typed))
+                if (!whole || made === whole) items.push(item)
+                else if (made)
+                  items.push({
+                    ...item,
+                    id: made.id,
+                    name: made.name,
+                    // The price of what it is would tell it: without one of its own it enters hidden.
+                    value_gp: made.value_gp,
+                  })
+              }
+              // They thought better of all of it: the choice is still there.
+              if (items.length === 0) return
               for (const item of items) {
                 const requestKey = `${dialog.shop.id}/${item.id}`
                 const request =

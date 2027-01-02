@@ -33,7 +33,8 @@ Dashed connections are future tickets.
 - features/name/domain: pure contracts, validation and invariants.
 - features/name/data: external adapters and error mapping.
 - features/name/api.ts: query/mutation options and use cases.
-- features/name/index.ts: public API for other modules.
+- features/name/index.ts: public API for other modules. Its screens come from `screens.ts`, already lazy (ADR 087): an index is
+  never fetched on demand.
 - shared: generic API client, config and UI primitives.
 
 Shared cannot import features/app/pages. Features cannot import app/pages. Cross-feature
@@ -63,6 +64,11 @@ signal or an operation says "read it again" with `invalidateQueries`. The librar
 a screen when it is told so, although that reading may have left before the change; this client follows it
 with one more, however many signals there were, and with none when nothing had left yet.
 
+The sheets, the satchels, the party, the storeroom and the lists of characters share one signal (ADR 088, RYT-300).
+Triggers write in `campaign_changes` which part of a campaign changed; `FollowChanges`, in the campaign's frame, asks
+`get_campaign_stamps` which ones moved and reads again only what shows them (`campaigns/domain/changes.ts`). Their
+interval is `quietInterval`: five minutes while the campaign is followed, their own when it is not.
+
 ## Routing and auth
 
 Routes are plain paths under the Vite base (ADR 061). Pages answers unknown paths with
@@ -81,7 +87,7 @@ locks the campaign row; the last active DM is protected. Inactive membership pre
 characters while RLS denies access. Creator attribution has no permanent privileges.
 
 RYT-003 adds a characters feature with validated adapters, identity/campaign query keys,
-20-second resource polling and explicit refresh. DM forms call revision-checked SQL RPCs;
+20-second resource polling (since RYT-300 only when its changes cannot be followed) and explicit refresh. DM forms call revision-checked SQL RPCs;
 Player views never offer writes. Realtime remains RYT-013. Campaign exit only navigates
 home and clears scoped queries; leaving membership is a separate confirmed action.
 The account home is the default signed-in landing route; deep links remain reloadable.

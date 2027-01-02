@@ -57,6 +57,8 @@ export const newsEn = {
   'news.item.received': '{{actor}} gave you {{item}}',
   'news.item.receivedMore_one': '{{actor}} gave you {{item}} and {{count}} more thing',
   'news.item.receivedMore_other': '{{actor}} gave you {{item}} and {{count}} more things',
+  'news.item.revealed': 'You found out something about {{item}}',
+  'news.item.revealedGone': 'You found out what an item was',
   'news.item.partUndone_one': '{{count}} thing undone',
   'news.item.partUndone_other': '{{count}} things undone',
   'news.item.removed': '{{actor}} took {{item}}',

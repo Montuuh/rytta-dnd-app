@@ -25,13 +25,17 @@
 
 import { pushWorkerSource } from './push-worker.mts'
 
-/** Same-origin URLs the shell needs: index.html, its scripts, styles and preloads, the manifest. */
-export function shellUrls(html: string, base: string): string[] {
+/**
+ * Same-origin URLs the shell needs: index.html, its scripts, styles and preloads, the manifest and
+ * the frame of the app (RYT-288), so that Reload after a release opens with it already here.
+ */
+export function shellUrls(html: string, base: string, frame: readonly string[] = []): string[] {
   const found = new Set<string>([base, `${base}manifest.webmanifest`])
   for (const match of html.matchAll(/\b(?:src|href)="([^"]+)"/g)) {
     const url = match[1] ?? ''
     if (url.startsWith(`${base}assets/`)) found.add(url)
   }
+  for (const file of frame) found.add(`${base}assets/${file}`)
   return [...found]
 }
 
@@ -96,12 +100,20 @@ const SHELL = ${JSON.stringify(options.shell)}
 const route = ${route.toString()}
 const storable = ${storable.toString()}
 
+// A build file never changes under its name, and the page has just fetched most of them: the
+// browser's copy serves, unless it is not the file (RYT-288). The page itself is always asked for.
+const fresh = (url) => fetch(url, { cache: 'reload' })
+const shellFile = (url) =>
+  url.startsWith(BASE + 'assets/')
+    ? fetch(url).then((response) => (storable(url, response) ? response : fresh(url)))
+    : fresh(url)
+
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE).then((cache) =>
       Promise.all(
         SHELL.map((url) =>
-          fetch(url, { cache: 'reload' }).then((response) => {
+          shellFile(url).then((response) => {
             if (!storable(url, response)) throw new Error('Shell file not ready: ' + url)
             return cache.put(url, response)
           }),

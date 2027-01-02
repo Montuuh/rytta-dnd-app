@@ -144,3 +144,20 @@
 .ability-strip[data-editing] .ability-name {
   min-width: 3.5ch;
 }
+/* RYT-291: a score that something worn changes, and under the strip which thing. */
+.ability-medal[data-worn] .ability-score {
+  color: var(--success);
+  font-weight: 700;
+}
+.ability-worn {
+  margin: 8px 0 0;
+  padding: 0;
+  color: var(--app-muted);
+  font-size: var(--fs-meta);
+  list-style: none;
+}
+.ability-worn b {
+  color: var(--success);
+  font-variant-numeric: lining-nums;
+  font-weight: 600;
+}

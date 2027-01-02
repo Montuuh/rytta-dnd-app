@@ -10,6 +10,7 @@ const keys = {
   character: 'stash.error.character',
   forbidden: 'stash.error.forbidden',
   nothing: 'stash.error.nothing',
+  cursed: 'secret.error.cursed',
   offline: 'stash.error.offline',
   lost: 'stash.error.lost',
   unavailable: 'stash.error.move',

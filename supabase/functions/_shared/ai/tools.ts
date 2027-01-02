@@ -650,6 +650,9 @@ const num = (value: unknown) => (typeof value === 'number' && Number.isFinite(va
 const list = (value: unknown) => (Array.isArray(value) ? value.filter(isRecord) : [])
 const abilityNames = ['str', 'dex', 'con', 'int', 'wis', 'cha'] as const
 
+/** RYT-293: that it is not identified is said apart, and whose picture it has is for the screens. */
+const hiddenKeys = new Set(['unidentified', 'looks'])
+
 /**
  * One carried stack as the model reads it: what the item is, in the reader's language. With
  * `detail` the description comes in full (up to 1,200 characters); without it only magic items
@@ -659,7 +662,7 @@ export function itemForOracle(
   stack: Record<string, unknown>,
   language: 'es' | 'en',
   detail: boolean,
-) {
+): Record<string, unknown> {
   const translated = isRecord(stack.translations) ? stack.translations[language] : null
   const own = isRecord(translated) ? translated : {}
   const name = text(own.name).trim() || text(stack.item) || text(stack.name) || 'item'
@@ -670,7 +673,12 @@ export function itemForOracle(
   const properties = isRecord(stack.properties)
     ? Object.fromEntries(
         Object.entries(stack.properties).filter(
-          ([, value]) => value !== null && value !== undefined && value !== false && value !== '',
+          ([key, value]) =>
+            !hiddenKeys.has(key) &&
+            value !== null &&
+            value !== undefined &&
+            value !== false &&
+            value !== '',
         ),
       )
     : {}
@@ -679,6 +687,10 @@ export function itemForOracle(
     item: name,
     quantity: stack.quantity,
     equipped: stack.equipped ?? undefined,
+    // Its carrier does not know what it is. What it is in truth comes to the DM alone.
+    unidentified:
+      (isRecord(stack.properties) && stack.properties.unidentified === true) || undefined,
+    in_truth: isRecord(stack.hides) ? itemForOracle(stack.hides, language, detail) : undefined,
     category: text(stack.category) || undefined,
     rarity: magic ? rarity : undefined,
     properties: Object.keys(properties).length ? properties : undefined,

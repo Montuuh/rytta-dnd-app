@@ -33,7 +33,7 @@ once: 21.5 minutes from start to end, against 47 to 51 in the last three rounds.
   2,000 documents in under 8 ms and that machine took 9.3. On GitHub the limit is now 16 ms; the check
   that runs before each push keeps 8.
 
-## Left
+## On main
 
-- The `tested` job runs only on main, so it has not run yet: the next release is its first time. Its
-  script gave the right answer for the last merges, above. If it fails, the browser tests run.
+The release of 31 December 2026 was the first time of the `tested` job there: it found the round of the pull request on the
+same files, and the browser tests and Safari's were skipped. The merge took 75 seconds to be live.

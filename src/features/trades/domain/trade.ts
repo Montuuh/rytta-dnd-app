@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { rarities } from '@/features/inventory'
+import { rarities, slotKinds } from '@/features/inventory'
 import { livePollInterval, liveStatePollMs } from '@/shared/lib/live-poll'
 import { gpAmount } from '@/shared/lib/money'
 import { descriptionLimit, translationsSchema } from '@/shared/lib/translations'
@@ -30,6 +30,10 @@ export const tradeItemSchema = z.object({
   /** RYT-109: what both members of the trade may see of an item on the table. */
   image_path: z.string().max(300).nullable().optional(),
   description: z.string().max(descriptionLimit).nullable().optional(),
+  /** RYT-293: it hides something, and the basic item whose picture it has. */
+  unidentified: z.boolean().optional(),
+  looks: z.string().nullable().optional(),
+  slot_kind: z.enum(slotKinds).optional().catch(undefined),
 })
 export type TradeItem = z.infer<typeof tradeItemSchema>
 
@@ -114,6 +118,7 @@ export const tradeErrorCodes = [
   'gold',
   'quantity',
   'equipped',
+  'cursed',
   'item',
   'busy',
   'partnerBusy',
@@ -130,6 +135,7 @@ export function tradeErrorCode(message: string): TradeErrorCode {
     ['Insufficient gold', 'gold'],
     ['Insufficient quantity', 'quantity'],
     ['Item equipped', 'equipped'],
+    ['Cursed', 'cursed'],
     ['Item unavailable', 'item'],
     ['Partner busy', 'partnerBusy'],
     ['Trade busy', 'busy'],

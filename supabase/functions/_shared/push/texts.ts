@@ -182,6 +182,11 @@ function compose(facts: Facts, c: Context): Text {
     }
     case 'gift':
       // Neither says what it is nor how much: a lock screen is read by anybody.
+      if (facts.reveal)
+        return {
+          title: es ? 'Has averiguado qué es un objeto' : 'You found out what an item is',
+          body: c.camp,
+        }
       if (facts.stash)
         return { title: es ? 'Hay botín en el alijo' : 'There is loot in the stash', body: c.camp }
       return { title: es ? 'Tienes botín nuevo' : 'You have new loot', body: c.camp }

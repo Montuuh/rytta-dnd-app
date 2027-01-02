@@ -1,0 +1,28 @@
+.worn-changes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 14px;
+  font-size: var(--fs-15);
+  font-variant-numeric: lining-nums tabular-nums;
+  font-weight: 600;
+}
+.worn-changes [data-way='up'] {
+  color: var(--success);
+}
+.worn-changes [data-way='down'] {
+  color: var(--danger);
+}
+.worn-warns {
+  color: var(--danger);
+  font-size: var(--fs-meta);
+  overflow-wrap: anywhere;
+}
+.wear-preview {
+  display: grid;
+  gap: 2px;
+}
+.wear-preview p {
+  margin: 0;
+  color: var(--app-muted);
+  font-size: var(--fs-meta);
+}

@@ -35,7 +35,9 @@ export function PartnerItemSheet({
           <Text size="sm" c="dimmed">
             {t('trade.window.partnerItemAmount', {
               quantity,
-              rarity: t(`inventory.rarity.${item.rarity}`),
+              rarity: t(
+                item.unidentified ? 'secret.unidentified' : `inventory.rarity.${item.rarity}`,
+              ),
             })}
           </Text>
         </Group>

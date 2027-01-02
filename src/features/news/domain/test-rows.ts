@@ -45,6 +45,7 @@ const payloads: Record<NewsKind, Record<string, unknown>> = {
   chronicle_revealed: { subjects: [{ type: 'person', id: id(500) }] },
   level_available: { level: 4 },
   rest_resolved: { rest_kind: 'long', status: 'done' },
+  item_revealed: {},
   stash_left: {
     items: [
       { event_id: id(720), item_id: id(721), definition_id: id(722), name: 'Farol', quantity: 1 },
@@ -70,6 +71,7 @@ const modules: Record<NewsKind, string> = {
   level_available: 'party',
   rest_resolved: 'party',
   stash_left: 'inventory',
+  item_revealed: 'inventory',
 }
 
 /** A raw row as `list_my_news` answers it. */

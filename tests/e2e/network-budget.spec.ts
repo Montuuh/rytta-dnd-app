@@ -1,5 +1,6 @@
+import { randomUUID } from 'node:crypto'
 import { test, expect, type Page } from '@playwright/test'
-import { campaignId, identityFixture } from './fixtures/identity.ts'
+import { campaignId, characterId, identityFixture } from './fixtures/identity.ts'
 import { realtimeFixture } from './fixtures/realtime.ts'
 import { searchTable } from './fixtures/table-search.ts'
 
@@ -192,6 +193,225 @@ test('RYT-114 a DM tab idle for five minutes reads members once a minute', async
   expect(counts.shows ?? 0).toBeLessThanOrEqual(6)
 })
 
+/** RYT-300: what the screens that stay open show, and who tells them that it changed. */
+const shown =
+  /^(characters|character_sheets|character_vitals|character_resources|inventory_items|inventory_events|item_definitions|rpc\/(get_storeroom_notes|get_item_reveals|list_item_proposals|get_party_overview|get_character_play_lock))$/
+const sum = (counts: Record<string, number>) => Object.values(counts).reduce((a, b) => a + b, 0)
+const openScreens = {
+  'the satchel': { url: inventoryUrl, here: /Poción de curación, cantidad 3/ },
+  'the party': { url: `./campaign/${campaignId}/party`, here: null },
+  'the sheet': { url: `./campaign/${campaignId}/party/${characterId}`, here: null },
+}
+for (const [name, { url, here }] of Object.entries(openScreens))
+  test(`RYT-300 ${name}, open and untouched for five minutes, hardly asks`, async ({
+    page,
+  }, info) => {
+    test.setTimeout(120_000)
+    const realtime = await realtimeFixture(page)
+    await prepare(page)
+    const requests = counter(page)
+    let bytes = 0
+    page.on('response', async (response) => {
+      if (response.url().startsWith(origin))
+        bytes += (await response.body().catch(() => Buffer.alloc(0))).length
+    })
+    await page.goto(url)
+    await expect(
+      here ? page.getByRole('button', { name: here }) : page.getByText('Arin').first(),
+    ).toBeVisible()
+    await page.waitForTimeout(800)
+    const loaded = requests.raw()
+    bytes = 0
+    await idle(page, minutes * 60_000)
+    const asked = Object.fromEntries(
+      Object.entries(requests.raw())
+        .map(([call, count]) => [call, count - (loaded[call] ?? 0)] as const)
+        .filter(([, count]) => count > 0),
+    )
+    const readings = Object.fromEntries(Object.entries(asked).filter(([call]) => shown.test(call)))
+    await info.attach('idle', { body: JSON.stringify({ asked, bytes }, null, 2) })
+    console.log(
+      `${name}, idle 5 min: ${sum(asked)} requests, ${bytes} bytes`,
+      JSON.stringify(asked),
+    )
+    expect(joined(realtime.joins, 'changes')).toBe(true)
+    expect(asked['rpc/get_campaign_stamps'] ?? 0).toBeLessThanOrEqual(6)
+    // What it shows is known to be right since the last question, not since the last reading.
+    const stamp = page.locator('.refresh-stamp')
+    if ((await stamp.count()) > 0) await expect(stamp.first()).not.toContainText(/hace [2-9]/)
+    // Once more in all that time, in case a change was never told: three readings ask for the characters.
+    for (const [call, count] of Object.entries(readings))
+      expect(count, call).toBeLessThanOrEqual(call === 'characters' ? 3 : 2)
+  })
+
+const reads = (requests: ReturnType<typeof counter>, call: string) => requests.raw()[call] ?? 0
+/** The satchel of a Player, open, with what its server keeps and every request it gets. */
+async function openSatchel(page: Page) {
+  const fixture = await identityFixture(page, { player: true, sheet: 'complete', inventory: true })
+  const requests = counter(page)
+  await page.goto(inventoryUrl)
+  await expect(page.getByRole('button', { name: /Poción de curación, cantidad 3/ })).toBeVisible()
+  const potion = fixture.inventory.stacks.find((stack) => stack.quantity === 3)!
+  return { inventory: fixture.inventory, requests, potion }
+}
+const change = { campaign_id: campaignId, part: 'things' }
+
+test('RYT-300 what the DM gives is at once in the open satchel, without the rest of the campaign', async ({
+  page,
+}) => {
+  const realtime = await realtimeFixture(page)
+  const { inventory, requests, potion } = await openSatchel(page)
+  await expect.poll(() => joined(realtime.joins, 'changes')).toBe(true)
+  await expect.poll(() => reads(requests, 'rpc/get_campaign_stamps')).toBeGreaterThanOrEqual(2)
+  await page.waitForTimeout(400)
+  const before = requests.raw()
+  potion.quantity = 5
+  // One operation says each part it touched: they are gathered.
+  for (let said = 0; said < 3; said++) realtime.push('campaign_changes', change, 'INSERT')
+  await expect(page.getByRole('button', { name: /Poción de curación, cantidad 5/ })).toBeVisible({
+    timeout: 3_000,
+  })
+  await page.waitForTimeout(400)
+  const asked = (call: string) => reads(requests, call) - (before[call] ?? 0)
+  expect(asked('rpc/get_campaign_stamps')).toBe(1)
+  expect(asked('inventory_items')).toBe(1)
+  expect(asked('item_definitions')).toBe(0)
+  expect(asked('character_vitals')).toBe(0)
+
+  // Made and given in one go: this one is not among the things at hand.
+  const lamp = { ...inventory.definitions[0]!, id: randomUUID(), name: 'Farol de la sal' }
+  inventory.definitions.push(lamp)
+  inventory.stacks.push({ ...potion, id: randomUUID(), definition_id: lamp.id, quantity: 1 })
+  realtime.push('campaign_changes', change, 'INSERT')
+  await expect(page.getByRole('button', { name: /Farol de la sal/ }).first()).toBeVisible({
+    timeout: 3_000,
+  })
+  expect(asked('item_definitions')).toBe(1)
+})
+
+test('RYT-300 without the live channel a change is there in ten seconds', async ({ page }) => {
+  await realtimeFixture(page, { up: false })
+  await page.clock.install()
+  const { requests, potion } = await openSatchel(page)
+  await idle(page, 30_000)
+  const quiet = requests.raw()
+  potion.quantity = 2
+  await idle(page, 15_000)
+  await expect(page.getByRole('button', { name: /Poción de curación, cantidad 2/ })).toBeVisible()
+  expect(reads(requests, 'inventory_items') - (quiet['inventory_items'] ?? 0)).toBe(1)
+  expect(quiet['inventory_items'] ?? 0).toBeLessThanOrEqual(1)
+})
+
+test('RYT-300 when nobody can say what changed, the screens ask as often as before', async ({
+  page,
+}) => {
+  await realtimeFixture(page)
+  await page.clock.install()
+  let down = true
+  const { requests, potion } = await openSatchel(page)
+  await page.route(/\/rpc\/get_campaign_stamps$/, (route) =>
+    down ? route.fulfill({ status: 404, json: { message: 'not found' } }) : route.fallback(),
+  )
+  await idle(page, 70_000)
+  const before = requests.raw()
+  potion.quantity = 2
+  await idle(page, 90_000)
+  await expect(page.getByRole('button', { name: /Poción de curación, cantidad 2/ })).toBeVisible()
+  // Every 20 seconds; each answer starts the wait again, so a slow one may leave out a turn.
+  expect(
+    reads(requests, 'inventory_items') - (before['inventory_items'] ?? 0),
+  ).toBeGreaterThanOrEqual(3)
+
+  // Back again: after its next answer they are quiet.
+  down = false
+  await idle(page, 90_000)
+  const back = requests.raw()
+  await idle(page, 120_000)
+  expect(reads(requests, 'inventory_items') - (back['inventory_items'] ?? 0)).toBeLessThanOrEqual(1)
+})
+
+test('RYT-300 what changed while the screen was opening is read once more', async ({ page }) => {
+  await realtimeFixture(page)
+  await identityFixture(page, { player: true, sheet: 'complete', inventory: true })
+  const potion = page.getByRole('button', { name: /Poción de curación, cantidad 3/ })
+  let age = 0
+  await page.route(/\/rpc\/get_campaign_stamps$/, async (route) => {
+    // The satchel is on screen before anybody says what changed.
+    await expect(potion).toBeVisible()
+    await route.fulfill({ json: { things: { stamp: '4@1', age } } })
+  })
+  const requests = counter(page)
+  for (const [changed, readings] of [
+    [2, 2],
+    [900, 1],
+  ] as const) {
+    age = changed
+    const before = reads(requests, 'inventory_items')
+    await page.goto('about:blank')
+    await page.goto(inventoryUrl)
+    await expect(potion).toBeVisible()
+    await page.waitForTimeout(1_200)
+    expect(reads(requests, 'inventory_items') - before, `${changed} s ago`).toBe(readings)
+  }
+})
+
+test('RYT-300 who is no longer the DM does not keep what they read as one', async ({ page }) => {
+  await realtimeFixture(page)
+  await prepare(page, true)
+  const list = /\/rpc\/list_my_campaigns_with_modules$/
+  const first = page.waitForResponse(list)
+  const requests = counter(page)
+  await page.goto(`./campaign/${campaignId}/party`)
+  const campaigns = (await (await first).json()) as { id: string; role: string }[]
+  await expect(page.getByText('Arin').first()).toBeVisible()
+  await idle(page, 30_000)
+  const before = requests.raw()
+  await page.route(list, (route) =>
+    route.fulfill({
+      json: campaigns.map((c) => (c.id === campaignId ? { ...c, role: 'player' } : c)),
+    }),
+  )
+  await idle(page, 45_000)
+  for (const call of ['characters', 'rpc/get_party_overview'])
+    expect(reads(requests, call) - (before[call] ?? 0), call).toBeGreaterThanOrEqual(1)
+})
+
+test('RYT-301 the connections are asked for before the app runs, and only with a session', async ({
+  page,
+  baseURL,
+}) => {
+  const asked: string[] = []
+  page.on('request', (request) => {
+    const { pathname } = new URL(request.url())
+    if (pathname.endsWith('/rpc/awake')) asked.push(request.method())
+    else if (request.url().startsWith(origin) || /\/assets\/index-/.test(pathname))
+      asked.push(pathname.split('/').at(-1)!)
+  })
+  await identityFixture(page, { player: true })
+  // The same build at an address of its own: on this computer nothing but PRE is called.
+  const { origin: here, pathname: base } = new URL(baseURL!)
+  const site = 'https://rytta.example'
+  await page.route(`${site}/**`, async (route) =>
+    route.fulfill({
+      response: await route.fetch({ url: route.request().url().replace(site, here) }),
+    }),
+  )
+  await page.goto(site + base)
+  await expect(page.getByRole('heading', { level: 2 }).first()).toBeVisible()
+  // Plain requests: a GET with nothing that the server has to allow first.
+  expect(asked.filter((name) => name === 'GET')).toHaveLength(6)
+  const first = asked.findIndex((name) => /^(?!GET)(?!index-)/.test(name))
+  expect(asked.lastIndexOf('GET')).toBeLessThan(first)
+
+  await page.evaluate(() => localStorage.clear())
+  asked.length = 0
+  await page.goto('about:blank')
+  await page.addInitScript(() => localStorage.clear())
+  await page.goto(site + base)
+  await page.waitForLoadState('networkidle')
+  expect(asked.filter((name) => name === 'GET')).toEqual([])
+})
+
 test('RYT-254 the hub reads the news counts of every campaign once', async ({ page }) => {
   await identityFixture(page, { player: true })
   const requests = counter(page)
@@ -251,4 +471,116 @@ test('RYT-257 the closed search asks for nothing, and open it reads once and nev
   await idle(page, minutes * 60_000)
   const later = requests.raw()
   for (const call of searchReads) expect(later[call] ?? 0, `${call}, left open`).toBe(1)
+})
+
+test.describe('RYT-288 a screen opens with its files asked for together', () => {
+  const partyUrl = `./campaign/${campaignId}/party`
+  const files = (page: Page) => {
+    const asked: string[] = []
+    page.on('request', (request) => {
+      const name = /\/assets\/(.+)-[\w-]{8}(\.(?:js|css))$/.exec(new URL(request.url()).pathname)
+      if (name) asked.push(name[1]! + name[2]!)
+    })
+    return asked
+  }
+  const part = [
+    'party',
+    'trade-layer',
+    'glossary-layer',
+    'ai-layer',
+    'pending-layer',
+    'live-layer',
+  ].map((name) => `${name}.js`)
+
+  test('the layers and the page are on their way before the frame has come', async ({ page }) => {
+    await identityFixture(page, { player: true })
+    const asked = files(page)
+    const scripts: string[] = []
+    page.on('request', (request) => {
+      if (/\/assets\/.+\.js$/.test(request.url())) scripts.push(request.url())
+    })
+    let release = () => {}
+    const held = new Promise<void>((done) => (release = done))
+    await page.route('**/assets/router-*.js', async (route) => {
+      await held
+      await route.fallback()
+    })
+    await page.goto(partyUrl, { waitUntil: 'commit' })
+    for (const name of ['catalogue-es.js', 'supabase.js', 'screens.css', ...part])
+      await expect.poll(() => asked, name).toContain(name)
+    // Only what this screen shows.
+    for (const other of ['catalogue-en', 'character-sheet', 'inventory-page', 'combat-page'])
+      expect(asked).not.toContain(`${other}.js`)
+    release()
+    await expect(page.getByText('Arin').first()).toBeVisible()
+    // Each once: the app takes what was asked for, it does not ask again.
+    const twice = scripts.filter((url, at) => scripts.indexOf(url) !== at)
+    expect(twice).toEqual([])
+  })
+
+  test('a file that fails on its way is asked for again, and nobody notices', async ({ page }) => {
+    await identityFixture(page, { player: true })
+    let refused = 0
+    await page.route('**/assets/party-*.js', (route) =>
+      refused++ ? route.fallback() : route.abort(),
+    )
+    await page.goto(partyUrl)
+    await expect(page.getByText('Arin').first()).toBeVisible()
+    expect(refused).toBeGreaterThan(1)
+    await expect(page.locator('#main-content').getByRole('alert')).toHaveCount(0)
+  })
+
+  test('My campaigns fetches a campaign in advance, and opening it asks for no layer', async ({
+    page,
+  }) => {
+    await identityFixture(page, { player: true })
+    const asked = files(page)
+    await page.goto('./')
+    await expect(page.getByRole('heading', { name: 'Mis campañas', exact: true })).toBeVisible()
+    for (const name of part) await expect.poll(() => asked, name).toContain(name)
+    const before = asked.length
+    await page
+      .getByRole('link', { name: /The Sunken Coast/ })
+      .first()
+      .click()
+    await expect(page.getByText('Arin').first()).toBeVisible()
+    expect(asked.slice(before).filter((name) => part.includes(name))).toEqual([])
+  })
+
+  test('a table that loses the signal goes to a screen it had not opened', async ({
+    page,
+    context,
+  }) => {
+    await identityFixture(page, { player: true, sheet: 'complete', inventory: true })
+    const asked = files(page)
+    await page.goto(partyUrl)
+    await expect(page.getByText('Arin').first()).toBeVisible()
+    for (const name of ['character-sheet.js', 'inventory-page.js', 'combat-page.js'])
+      await expect.poll(() => asked, { message: name, timeout: 20_000 }).toContain(name)
+    await page.waitForLoadState('networkidle')
+    await context.setOffline(true)
+    const nav = page.locator('nav.bottom-nav, nav.nav-tabs').filter({ visible: true }).first()
+    await nav.getByRole('link', { name: 'Inventario' }).click()
+    await expect(page).toHaveURL(/\/inventory$/)
+    // The screen is there and waits for what it reads; none of its files is missing.
+    await expect(page.locator('#main-content')).toContainText('Cargando…')
+    await page.waitForTimeout(500)
+    await expect(page.locator('.part-failure')).toHaveCount(0)
+    await context.setOffline(false)
+    await expect(page.getByRole('button', { name: /Poción de curación/ }).first()).toBeVisible()
+  })
+
+  test('an opening reads the rules of its packs at once, and not the content library', async ({
+    page,
+  }) => {
+    await identityFixture(page)
+    const requests = counter(page)
+    await page.goto(membersUrl)
+    await expect(page.locator('.member-list')).toBeVisible()
+    await page.waitForLoadState('networkidle')
+    const raw = requests.raw()
+    expect(raw['rpc/get_content_library'] ?? 0).toBe(0)
+    expect(raw['rpc/get_campaign_rule_indexes']).toBe(1)
+    expect(raw['rpc/get_campaign_rule_pack'] ?? 0).toBe(0)
+  })
 })

@@ -11,6 +11,11 @@ import {
 import { forgeStep, forgeToEnd, giveItem, storeAction } from './fixtures/storeroom.ts'
 
 const url = `./campaign/${campaignId}/inventory`
+/** The fixture's sheet sets its armour class by hand; here it is a fighter's, of what they wear. */
+function ownArmorClass({ sheetOf }: Awaited<ReturnType<typeof identityFixture>>) {
+  const sheet = sheetOf(characterId)!
+  sheet.build = { ...sheet.build, acOverride: null, classKey: 'fighter' }
+}
 async function audit(page: Page, path: string) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   expect(
@@ -37,7 +42,12 @@ for (const [language, scheme] of [
       },
       { language, scheme },
     )
-    await identityFixture(page, { player: true, sheet: 'complete', inventory: true })
+    const fixture = await identityFixture(page, {
+      player: true,
+      sheet: 'complete',
+      inventory: true,
+    })
+    ownArmorClass(fixture)
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await page.goto(url)
     const es = language === 'es'
@@ -75,9 +85,8 @@ for (const [language, scheme] of [
       .locator('.view-switch')
       .getByText(es ? 'Equipo' : 'Equipment', { exact: true })
       .click()
-    await expect(
-      page.getByRole('img', { name: es ? 'Clase de Armadura 14' : 'Armor Class 14' }),
-    ).toBeVisible()
+    // Leather and the sheet's Dexterity 14.
+    await expect(page.locator('.number-strip dd').first()).toHaveText('13')
     await audit(page, info.outputPath(`doll-${language}-${scheme}-150.png`))
     await page
       .locator('.view-switch')
@@ -96,7 +105,7 @@ test('RYT-156 no item definition read asks the table for value_gp; values come f
     const url = new URL(request.url())
     if (url.pathname.endsWith('/rest/v1/item_definitions'))
       selects.push(url.searchParams.get('select') ?? '')
-    if (url.pathname.endsWith('/rpc/get_item_values')) valueReads++
+    if (url.pathname.endsWith('/rpc/get_storeroom_notes')) valueReads++
   })
   await identityFixture(page, { player: true, sheet: 'complete', inventory: true })
   await page.goto(url)
@@ -108,10 +117,8 @@ test('RYT-156 no item definition read asks the table for value_gp; values come f
   expect(valueReads).toBeGreaterThan(0)
 })
 
-test('equipping through the card and the paper doll updates AC and attacks', async ({
-  page,
-}, info) => {
-  await identityFixture(page, { player: true, sheet: 'complete', inventory: true })
+test('equipping through the card and the figure updates AC and attacks', async ({ page }, info) => {
+  ownArmorClass(await identityFixture(page, { player: true, sheet: 'complete', inventory: true }))
   await page.goto(url)
   await page.getByRole('button', { name: /Espada larga, (cantidad|quantity) 1/ }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Equipar' }).click()
@@ -121,28 +128,34 @@ test('equipping through the card and the paper doll updates AC and attacks', asy
   await expect(page.getByRole('heading', { level: 1, name: 'Inventario' })).toBeFocused()
   await page.locator('.view-switch').getByText('Equipo', { exact: true }).click()
   await expect(page.locator('.attack-lines')).toContainText('Espada larga')
-  await expect(page.locator('.attack-lines')).toContainText('+5')
-  await page.getByRole('button', { name: 'Mano secundaria: vacío' }).click()
-  await page.getByRole('dialog').getByRole('button', { name: 'Escudo' }).click()
+  await expect(page.locator('.attack-lines')).toContainText('a dos manos')
+  await page.getByRole('button', { name: 'Mano secundaria: vacío, 1 objeto para ponerse' }).click()
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: /^Escudo/ })
+    .click()
   await expect(page.getByRole('button', { name: 'Mano secundaria: Escudo' })).toBeFocused()
-  await expect(page.getByRole('img', { name: 'Clase de Armadura 16' })).toBeVisible()
+  await expect(page.locator('.number-strip dd').first()).toHaveText(/15$/)
   await expect(page.locator('.attack-lines')).not.toContainText('a dos manos')
-  await page.getByRole('button', { name: 'Anillo izquierdo: vacío' }).click()
+  const ring = page.getByRole('button', { name: /^Anillo izquierdo: vacío/ })
+  await ring.click()
   await expect(
-    page.getByRole('dialog').getByRole('button', { name: 'Anillo de la marea' }),
+    page.getByRole('dialog').getByRole('button', { name: /^Anillo de la marea/ }),
   ).toBeVisible()
   await page.keyboard.press('Escape')
-  await expect(page.getByRole('button', { name: 'Anillo izquierdo: vacío' })).toBeFocused()
+  await expect(ring).toBeFocused()
   await capture(page, info.outputPath('doll-equipped.png'))
 })
 
-test('RYT-244 a satchel whose items are all equipped says so', async ({ page }, info) => {
+test('RYT-292 a satchel whose items are all worn shows them, in their own pile', async ({
+  page,
+}, info) => {
   const fixture = await identityFixture(page, { inventory: true, sheet: 'complete' })
   const worn = fixture.inventory.stacks.filter((stack) => stack.equipped_slot)
   fixture.inventory.stacks.splice(0, fixture.inventory.stacks.length, ...worn)
   await page.goto(`${url}?character=${characterId}`)
-  await expect(page.getByText('La mochila está vacía.')).toBeVisible()
-  await expect(page.getByText('Lo que llevas está equipado: míralo en Equipo.')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Puesto' })).toBeVisible()
+  await expect(page.locator('.item-tile')).toHaveCount(worn.length)
   await expect(page.getByText('Aún no llevas nada', { exact: false })).toHaveCount(0)
   await audit(page, info.outputPath('satchel-equipped.png'))
 })
@@ -340,7 +353,7 @@ test('RYT-098 item pictures open the viewer from the item and the slot; the tile
   await expect(card.getByRole('button', { name: /Ver la imagen/ })).toHaveCount(0)
   await page.keyboard.press('Escape')
 
-  // The equipped armour's picture sits beside the row that unequips it, never inside it.
+  // The worn armour's picture opens by itself, and comes back to its place.
   await page.locator('.view-switch').getByText('Equipo', { exact: true }).click()
   await page.getByRole('button', { name: 'Torso: Armadura de cuero' }).click()
   const slot = page.getByRole('dialog', { name: 'Torso' })
@@ -355,17 +368,20 @@ test('RYT-098 item pictures open the viewer from the item and the slot; the tile
   await audit(page, info.outputPath('slot-picture.png'))
 })
 
-test('RYT-271 the painting of what is worn is pressed with its line', async ({ page }) => {
+test('RYT-271 the painting of what can be worn is pressed with its line', async ({ page }) => {
   await identityFixture(page, { player: true, sheet: 'complete', inventory: true })
   await page.goto(url)
   await page.locator('.view-switch').getByText('Equipo', { exact: true }).click()
   await page.getByRole('button', { name: 'Torso: Armadura de cuero' }).click()
   const slot = page.getByRole('dialog', { name: 'Torso' })
-  const art = (await slot.locator('.thing').boundingBox())!
+  await slot.getByRole('button', { name: 'Quitar Armadura de cuero' }).click()
+  await expect(slot).toHaveCount(0)
+  await page.getByRole('button', { name: /^Torso: vacío/ }).click()
+  const line = slot.getByRole('button', { name: /^Armadura de cuero/ })
+  const art = (await line.locator('.thing').boundingBox())!
   await page.mouse.click(art.x + art.width / 2, art.y + art.height / 2)
   await expect(slot).toHaveCount(0)
-  await expect(page.getByRole('button', { name: /^Torso/ })).not.toContainText('Armadura')
-  await expect(page.getByRole('button', { name: 'Torso: Armadura de cuero' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Torso: Armadura de cuero' })).toBeVisible()
 })
 
 test('RYT-271 without a connection an item whose picture never came is not a hole', async ({
@@ -376,7 +392,7 @@ test('RYT-271 without a connection an item whose picture never came is not a hol
   fixture.inventory.definitions.find((d) => d.name === 'Espada larga')!.image_path =
     `pre/${campaignId}/items/sword.webp`
   await page.goto(`${url}?view=equipment`)
-  await expect(page.locator('.paper-doll')).toBeVisible()
+  await expect(page.locator('.figure')).toBeVisible()
   // The satchel, and the address of the picture, are asked for only now.
   await context.setOffline(true)
   await page.locator('.view-switch').getByText('Mochila', { exact: true }).click()
@@ -539,4 +555,73 @@ test('RYT-271 what is worn, what happened and what can be worn show the painting
   await expect(
     page.locator('.ledger-entry').filter({ hasText: 'Espada larga' }).first().locator('img'),
   ).toHaveAttribute('src', own)
+})
+
+test('RYT-292 what somebody takes away while it is open closes, and says so', async ({ page }) => {
+  const { inventory } = await identityFixture(page, {
+    player: true,
+    sheet: 'complete',
+    inventory: true,
+  })
+  await page.clock.install()
+  await page.goto(url)
+  await page.getByRole('button', { name: /^Espada larga/ }).click()
+  await expect(page.getByRole('dialog', { name: 'Espada larga' })).toBeVisible()
+  const sword = inventory.definitions.find((item) => item.name === 'Espada larga')!
+  inventory.stacks.find((stack) => stack.definition_id === sword.id)!.quantity = 0
+  // The next reading, without waiting for it.
+  await page.clock.fastForward('01:00')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(page.locator('.inventory-notice')).toHaveText(
+    'Espada larga ya no está en la mochila.',
+  )
+  await expect(page.getByRole('heading', { level: 1, name: 'Inventario' })).toBeFocused()
+})
+
+test('RYT-292 a copy that changed meanwhile is refused once, and then saved', async ({ page }) => {
+  const { inventory } = await identityFixture(page, {
+    player: true,
+    sheet: 'complete',
+    inventory: true,
+  })
+  const sword = inventory.definitions.find((item) => item.name === 'Espada larga')!
+  const stack = inventory.stacks.find((one) => one.definition_id === sword.id)!
+  const sent: number[] = []
+  page.on('request', (request) => {
+    if (request.url().endsWith('/rpc/set_item_copy'))
+      sent.push(request.postDataJSON().expected_revision as number)
+  })
+  await page.goto(url)
+  await page.getByRole('button', { name: /^Espada larga/ }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Personalizar' }).click()
+  const editor = page.getByRole('dialog')
+  await editor.getByRole('textbox', { name: 'Nombre' }).fill('Alba')
+  stack.revision += 1
+  const save = editor.getByRole('button', { name: /^Guardar/ })
+  await save.click()
+  await expect(editor.getByRole('alert')).toBeVisible()
+  await save.click()
+  await expect(editor).toHaveCount(0)
+  await expect(page.getByRole('button', { name: /^Alba/ })).toBeVisible()
+  expect(sent).toEqual([stack.revision - 2, stack.revision - 1])
+})
+
+test('RYT-292 a name is searched in one go, whichever piles it leaves', async ({ page }) => {
+  await identityFixture(page, { player: true, sheet: 'complete', inventory: true })
+  await page.goto(url)
+  const find = page.getByRole('button', { name: 'Buscar y filtrar' })
+  const before = (await find.boundingBox())!
+  await find.click()
+  const field = page.getByRole('textbox', { name: 'Buscar en la mochila' })
+  await expect(field).toBeFocused()
+  // The button stays where the finger left it.
+  expect((await find.boundingBox())!.y).toBeCloseTo(before.y, 0)
+  const at = (await field.boundingBox())!.y
+  await page.keyboard.type('espadas')
+  await expect(field).toHaveValue('espadas')
+  await expect(page.getByText('Nada coincide', { exact: false })).toBeVisible()
+  expect((await field.boundingBox())!.y).toBeCloseTo(at, 0)
+  await page.keyboard.press('Backspace')
+  await expect(page.locator('.item-tile')).toHaveCount(1)
+  await expect(field).toBeFocused()
 })

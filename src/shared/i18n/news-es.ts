@@ -60,6 +60,8 @@ export const newsEs = {
   'news.item.received': '{{actor}} te ha dado {{item}}',
   'news.item.receivedMore_one': '{{actor}} te ha dado {{item}} y {{count}} cosa más',
   'news.item.receivedMore_other': '{{actor}} te ha dado {{item}} y {{count}} cosas más',
+  'news.item.revealed': 'Has averiguado algo de {{item}}',
+  'news.item.revealedGone': 'Has averiguado qué era un objeto',
   'news.item.partUndone_one': '{{count}} cosa deshecha',
   'news.item.partUndone_other': '{{count}} cosas deshechas',
   'news.item.removed': '{{actor}} te ha quitado {{item}}',

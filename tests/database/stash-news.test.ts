@@ -533,11 +533,12 @@ describe('the file', () => {
   })
 
   it('runs twice and changes nothing, and stops when a function it patches is not the one it knows', async () => {
+    // Not news_view, which this file writes whole and RYT-293 has added a kind to since.
     const bodies = () =>
       db.value(
         `select string_agg(pg_get_functiondef(p.oid), '' order by p.oid::regprocedure::text) result from pg_proc p
           where p.proname in ('news_payload_ok','news_summary','mark_news_seen','mark_news_card_shown','push_facts',
-            'push_from_news','get_economy_snapshot','news_view')`,
+            'push_from_news','get_economy_snapshot')`,
       )
     const before = await bodies()
     await db.asSystem()

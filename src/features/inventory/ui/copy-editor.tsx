@@ -24,12 +24,16 @@ const errorKeys = {
 export function CopyEditor({
   campaignId,
   stack,
+  current,
   definition,
   onSaved,
   onClose,
 }: {
   campaignId: string
+  /** As it was when it was opened. */
   stack: ItemStack
+  /** As it is now. */
+  current?: ItemStack
   definition: ItemDefinition
   onSaved: (message: string) => void
   onClose: () => void
@@ -44,6 +48,9 @@ export function CopyEditor({
   const [error, setError] = useState<string | null>(null)
   const picture = useItemImage(() => setError(t('catalogue.imageInvalid')))
   const request = useRef({ payload: '', id: newRequestId() })
+  // Once it was refused for having changed, the person has read it: the next try is over what there is now.
+  const [refused, setRefused] = useState(false)
+  const over = (refused && current) || stack
   const busy = save.isPending || picture.converting
   const changed =
     customName.trim() !== (stack.custom_name ?? '') ||
@@ -59,24 +66,32 @@ export function CopyEditor({
 
   const submit = () => {
     if (busy || !changed) return
-    const key = JSON.stringify([customName.trim(), notes.trim(), picture.preview, picture.image])
+    const key = JSON.stringify([
+      customName.trim(),
+      notes.trim(),
+      picture.preview,
+      picture.image,
+      over.revision,
+    ])
     if (request.current.payload !== key) request.current = { payload: key, id: newRequestId() }
     setError(null)
     save.mutate(
       {
-        stack: { id: stack.id, revision: stack.revision, image_path: stack.image_path },
+        stack: { id: stack.id, revision: over.revision, image_path: over.image_path },
         customName,
         notes,
         image: picture.image,
         requestId: request.current.id,
       },
       {
-        onError: (failure) =>
+        onError: (failure) => {
+          if (failure.message === 'stale') setRefused(true)
           setError(
             t(
               errorKeys[failure.message as keyof typeof errorKeys] ?? 'inventory.error.unavailable',
             ),
-          ),
+          )
+        },
         onSuccess: (saved) =>
           onSaved(t('items.copy.saved', { name: saved.custom_name ?? original })),
       },

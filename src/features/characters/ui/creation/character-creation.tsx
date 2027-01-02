@@ -23,7 +23,7 @@ import { useTranslation } from 'react-i18next'
 import { CopyArtPrompt } from '@/shared/ui/copy-art-prompt'
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router'
 import { useAuth } from '@/features/auth'
-import { useCampaign, useCampaignView, useIsRealDm } from '@/features/campaigns'
+import { showsData, useCampaign, useCampaignView, useIsRealDm } from '@/features/campaigns'
 import { useSrdLibrary } from '@/features/glossary'
 import { classDefFor } from '../../domain/class-catalog'
 import { useClassCatalog, useOriginCatalog } from '../class-catalog'
@@ -71,6 +71,7 @@ const fromRow = (sheet: SheetRow): SheetDraft =>
         level: sheet.level,
         maxHp: sheet.max_hp,
         armorClass: sheet.armor_class,
+        equipmentHp: sheet.equipment_hp,
       }
     : initialDraft()
 
@@ -119,7 +120,8 @@ export function CharacterCreationPage() {
         <Text role="status">{t('common.loading')}</Text>
       </Stack>
     )
-  if (query.isError)
+  // What is being written stays when a later reading fails.
+  if (!showsData(query))
     return (
       <Stack>
         {back}

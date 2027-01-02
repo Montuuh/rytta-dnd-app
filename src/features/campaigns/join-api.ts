@@ -3,6 +3,7 @@ import { queryOptions, useMutation, useQueryClient, type QueryClient } from '@ta
 import { useAuth } from '@/features/auth'
 import { config } from '@/shared/lib/config'
 import { liveChannelUp, livePollInterval, slowPollMs } from '@/shared/lib/live-poll'
+import { loadPart } from '@/shared/lib/failed-parts'
 import type { JoinRepository } from './data/join-repository'
 import { normalizeJoinCode } from './domain/join-code'
 import {
@@ -22,10 +23,9 @@ import {
  */
 async function repository(): Promise<JoinRepository> {
   if (config.VITE_DATA_MODE !== 'supabase') throw new JoinError('unavailable')
-  const [{ getSupabase }, { createJoinRepository }] = await Promise.all([
-    import('@/shared/api/supabase'),
-    import('./data/join-repository'),
-  ])
+  const [{ getSupabase }, { createJoinRepository }] = await loadPart(() =>
+    Promise.all([import('@/shared/api/supabase'), import('./data/join-repository')]),
+  )
   return createJoinRepository(
     getSupabase(config.VITE_SUPABASE_URL!, config.VITE_SUPABASE_PUBLISHABLE_KEY!),
   )

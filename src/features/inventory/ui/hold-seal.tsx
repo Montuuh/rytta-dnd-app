@@ -16,6 +16,7 @@ export function HoldSeal({
   onConfirm,
   children,
   duration = 600,
+  quiet = false,
 }: {
   label: string
   hint: string
@@ -24,6 +25,8 @@ export function HoldSeal({
   onConfirm: () => void
   children: ReactNode
   duration?: number
+  /** Something else is the thing to do here. */
+  quiet?: boolean
 }) {
   const hintId = useId()
   const [progress, setProgress] = useState(0)
@@ -57,6 +60,7 @@ export function HoldSeal({
       <UnstyledButton
         ref={seal}
         className="hold-seal"
+        data-quiet={quiet || undefined}
         aria-label={label}
         aria-describedby={hintId}
         aria-disabled={disabled || undefined}

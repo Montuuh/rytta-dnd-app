@@ -38,3 +38,19 @@ The owner accepted RYT-208 to RYT-212 as Done after the combined UI review passe
 and CI on `next` was green, without a check on a real iPhone or iPad or with VoiceOver. Those
 layers stay untested. A WebKit accessibility-tree read at 390 px named every finding, purse
 meter (value and status), section and dialog control.
+
+## 1 January 2027: the keyboard after "Revocar"
+
+On a slow device the answer comes before the lists are drawn again, and the focus went to the first finding on screen instead of the
+one that came back: in 34 of 36 runs in Chromium with the processor slowed six times, and in 2 of 24 in WebKit at full speed. Now it
+waits for the row to leave and goes to the finding that returns, also when it is told on a purse. `tests/e2e/treasury.spec.ts` provokes the
+order in both engines: 20 of 20 runs fail with the code before and 30 of 30 pass with the repair.
+
+The independent review of that repair found four more faults of the same button, all there before, and each has its case now (they fail
+in both engines with the code before):
+
+- With a slow answer the focus left the dialog one had opened meanwhile, in the middle of a word. Whoever has gone on keeps it.
+- A revoke that fails left the keyboard on the page. It goes back to "Revocar".
+- An acceptance that no rule raises any more sent the page up to another finding and said that the finding was back. The focus stays at
+  the line of the fold, and it says only "Aceptación revocada.".
+- With the fold closed before the answer came, nothing was said, and the focus was lost when the line of the fold went with it.

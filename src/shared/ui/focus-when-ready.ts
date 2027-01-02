@@ -49,7 +49,8 @@ export function focusWhenReady(
   // Focus that sits on the page, on the control that asked, on something removed, on a
   // dialog's own container, inside the closing overlay, or on a region around the target that
   // Tab never reaches (WebKit gives a clicked panel focus, and an overlay returns it there) has
-  // fallen back rather than been moved on purpose.
+  // fallen back rather than been moved on purpose. While the target's page is still on its way any
+  // such region may be the one around it: this waits, and decides when the target is there.
   const fallen = (active: Element | null, el: HTMLElement | null) =>
     !active ||
     active === document.body ||
@@ -57,7 +58,7 @@ export function focusWhenReady(
     !active.isConnected ||
     active.getAttribute('role') === 'dialog' ||
     leavingAll().some((overlay) => overlay.contains(active)) ||
-    (!!el && active !== el && active.contains(el) && (active as HTMLElement).tabIndex < 0)
+    (active !== el && (!el || active.contains(el)) && (active as HTMLElement).tabIndex < 0)
 
   const tick = () => {
     if (pressed) return stop()

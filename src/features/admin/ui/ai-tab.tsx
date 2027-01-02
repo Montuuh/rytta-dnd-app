@@ -14,6 +14,7 @@ import {
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/features/auth'
+import { McpUsagePanel } from '@/features/ai-connections'
 import { adminAiLogQuery, adminAiMonthQuery, useAiChanges } from '../api'
 import { projection, recentMonths, stripSegments, type AiMonth } from '../domain/ai'
 import { assistantName, useAiDate, useUsd } from './ai-format'
@@ -21,14 +22,8 @@ import { SpendWarning } from './ai-warning'
 import { AiCampaigns } from './ai-campaigns'
 import { AiLog } from './ai-log'
 import { AiLimitsPanel } from './ai-limits'
-import { lazyPart } from '@/shared/lib/failed-parts'
 import { PartBoundary } from '@/shared/ui/part-boundary'
 import './ai.css'
-
-// RYT-233: the AI connections feature loads on its own, never with the app shell.
-const McpUsagePanel = lazyPart(() =>
-  import('@/features/ai-connections').then((module) => ({ default: module.McpUsagePanel })),
-)
 
 type Month = AiMonth & { pre: boolean }
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)

@@ -1,5 +1,6 @@
-import { Text } from '@mantine/core'
-import { Feather, Info, Weight } from 'lucide-react'
+import { useId, useState } from 'react'
+import { Text, UnstyledButton } from '@mantine/core'
+import { ChevronDown, Feather, Info, Weight } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { localizedName } from '@/shared/lib/translations'
 import { useDistanceFormat } from '@/shared/lib/use-distance'
@@ -9,13 +10,12 @@ import { stackName } from '../domain/copy'
 import { heaviestItems } from '../domain/heaviest'
 import type { ItemDefinition, ItemStack } from '../domain/item'
 import { useWeightFormat } from './use-weight'
-import '@/shared/ui/page-card.css'
 import './balance.css'
 
 /**
- * The "Balanza": carried weight on a track notched at STR×5, ×10 and ×15, in the reader's unit.
- * Under it, past a threshold, what weighs most (RYT-262), and the container that lightens the
- * load (RYT-104).
+ * The "Balanza": carried weight in one line over a track notched at STR×5, ×10 and ×15, in the
+ * reader's unit. Pressed (RYT-292), it says the three limits, past a threshold what weighs most
+ * (RYT-262), and the container that lightens the load (RYT-104).
  */
 export function Balance({
   load,
@@ -29,6 +29,8 @@ export function Balance({
   definitions: Map<string, ItemDefinition>
 }) {
   const { t, i18n } = useTranslation()
+  const moreId = useId()
+  const [open, setOpen] = useState(false)
   const { unit, format } = useWeightFormat()
   const { format: distance } = useDistanceFormat()
   const state = encumbrance(Math.round(load.pounds * 10), strength)
@@ -47,19 +49,21 @@ export function Balance({
     stackName(stack, definitions.get(stack.definition_id)!, i18n.language),
   )
   return (
-    <section
-      className="balance page-card"
-      data-status={state.status}
-      aria-labelledby="balance-title"
-    >
-      <div className="balance-head">
-        <Text fw={600} id="balance-title">
+    <section className="balance" data-status={state.status} aria-labelledby="balance-title">
+      <UnstyledButton
+        className="balance-head"
+        aria-expanded={open}
+        aria-controls={moreId}
+        onClick={() => setOpen(!open)}
+      >
+        <span id="balance-title" className="balance-title">
           {t('inventory.load.title')}
-        </Text>
-        <Text size="sm" className="balance-summary" aria-live="polite">
+        </span>
+        <span className="balance-summary" aria-live="polite">
           {summary}
-        </Text>
-      </div>
+        </span>
+        <ChevronDown size={18} aria-hidden="true" />
+      </UnstyledButton>
       <div
         className="balance-track"
         role="meter"
@@ -92,51 +96,53 @@ export function Balance({
         ))}
         <span className="balance-token" style={{ left: at(load.pounds) }} />
       </div>
-      <div className="balance-legend" aria-hidden="true">
-        <span style={{ left: at(state.thresholds.encumbered) }}>
-          {shown(state.thresholds.encumbered)}
-        </span>
-        <span style={{ left: at(state.thresholds.heavy) }}>{shown(state.thresholds.heavy)}</span>
-        <span style={{ left: at(state.thresholds.max) }}>{shown(state.thresholds.max)}</span>
+      <div id={moreId} hidden={!open} className="balance-more">
+        <div className="balance-legend" aria-hidden="true">
+          <span style={{ left: at(state.thresholds.encumbered) }}>
+            {shown(state.thresholds.encumbered)}
+          </span>
+          <span style={{ left: at(state.thresholds.heavy) }}>{shown(state.thresholds.heavy)}</span>
+          <span style={{ left: at(state.thresholds.max) }}>{shown(state.thresholds.max)}</span>
+        </div>
+        {heaviest && names && (
+          <Text size="sm" className="balance-relief is-cause">
+            <Weight size={16} aria-hidden="true" />
+            <span className="user-copy">
+              {heaviest.outweighs
+                ? t('inventory.load.outweighs', { item: names[0] })
+                : t('inventory.load.heaviest', {
+                    items: new Intl.ListFormat(i18n.language).format(names),
+                  })}
+            </span>
+          </Text>
+        )}
+        {load.relief && (
+          <Text size="sm" className="balance-relief">
+            <Feather size={16} aria-hidden="true" />
+            <span>
+              {t('items.container.relief', {
+                name: reliefItem ? localizedName(reliefItem, i18n.language) : load.relief.name,
+                percent: load.relief.percent,
+                saved: format(load.relief.savedPounds, 1),
+                capacity: format(load.relief.capacityLb, 1),
+              })}
+            </span>
+          </Text>
+        )}
+        {load.unearned && (
+          <Text size="sm" className="balance-relief is-idle">
+            <Info size={16} aria-hidden="true" />
+            <span>
+              {t('items.container.unearned', {
+                name: localizedName(
+                  definitions.get(load.unearned.definitionId) ?? load.unearned,
+                  i18n.language,
+                ),
+              })}
+            </span>
+          </Text>
+        )}
       </div>
-      {heaviest && names && (
-        <Text size="sm" className="balance-relief is-cause">
-          <Weight size={16} aria-hidden="true" />
-          <span className="user-copy">
-            {heaviest.outweighs
-              ? t('inventory.load.outweighs', { item: names[0] })
-              : t('inventory.load.heaviest', {
-                  items: new Intl.ListFormat(i18n.language).format(names),
-                })}
-          </span>
-        </Text>
-      )}
-      {load.relief && (
-        <Text size="sm" className="balance-relief">
-          <Feather size={16} aria-hidden="true" />
-          <span>
-            {t('items.container.relief', {
-              name: reliefItem ? localizedName(reliefItem, i18n.language) : load.relief.name,
-              percent: load.relief.percent,
-              saved: format(load.relief.savedPounds, 1),
-              capacity: format(load.relief.capacityLb, 1),
-            })}
-          </span>
-        </Text>
-      )}
-      {load.unearned && (
-        <Text size="sm" className="balance-relief is-idle">
-          <Info size={16} aria-hidden="true" />
-          <span>
-            {t('items.container.unearned', {
-              name: localizedName(
-                definitions.get(load.unearned.definitionId) ?? load.unearned,
-                i18n.language,
-              ),
-            })}
-          </span>
-        </Text>
-      )}
     </section>
   )
 }

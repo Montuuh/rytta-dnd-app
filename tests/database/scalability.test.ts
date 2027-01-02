@@ -273,7 +273,7 @@ async function visibility(): Promise<Snapshot> {
       // Rows are compared without columns added by later migrations (20261130120000,
       // 20261203120000, 20270113120000, 20270114120000, 20270211120000, 20270214120000).
       for (const table of readTables) {
-        // Only the columns the actor may read (RYT-156 closes item_definitions.value_gp).
+        // Only the columns the actor may read (RYT-156 closes item_definitions.value_gp and RYT-293 its created_at).
         const columns = await scalar(
           `select string_agg(quote_ident(attname), ', ' order by attnum) result from pg_attribute
             where attrelid = '${schema}.${table}'::regclass and attnum > 0 and not attisdropped
@@ -281,7 +281,8 @@ async function visibility(): Promise<Snapshot> {
         )
         result[`${schema}.${table}:${name}`] = await scalar(
           `select coalesce(string_agg(r, '|' order by r), '') result from (select
-            (to_jsonb(t) - array['party_level', 'dice_mode', 'roll_visibility', 'concentration', 'value_gp', 'players_take_pack_items', 'custom_name', 'image_path', 'cover', 'kit_id'])::text r
+            (to_jsonb(t) - array['party_level', 'dice_mode', 'roll_visibility', 'concentration', 'value_gp', 'players_take_pack_items', 'custom_name', 'image_path', 'cover', 'kit_id', 'attunement', 'equipment_hp', 'outcome']
+              ${table === 'item_definitions' ? "- 'created_at'" : ''})::text r
             from (select ${columns} from ${schema}.${table}) t) x`,
         )
       }

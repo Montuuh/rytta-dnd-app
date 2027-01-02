@@ -314,8 +314,13 @@ export function initialDraft(level = 1): SheetDraft {
     armorClass: 11,
   }
 }
+/** What is worn by now adds to the suggestion, as it does to the maximum it is compared with. */
 export const suggestedHpFor = (draft: SheetDraft) =>
-  suggestedMaxHp(draft.build.hitDie, draft.level, finalAbilities(draft.build).con)
+  Math.max(
+    1,
+    suggestedMaxHp(draft.build.hitDie, draft.level, finalAbilities(draft.build).con) +
+      (draft.equipmentHp ?? 0),
+  )
 
 export const pointBuyStart = () =>
   Object.fromEntries(abilityKeys.map((key) => [key, 8])) as Build['baseAbilities']

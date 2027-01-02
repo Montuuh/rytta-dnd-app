@@ -1,5 +1,11 @@
 import { useRef, useState } from 'react'
-import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  infiniteQueryOptions,
+  queryOptions,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query'
 import { useAuth } from '@/features/auth'
 import { firstRead } from '@/shared/lib/first-read'
 import {
@@ -8,6 +14,11 @@ import {
   loadDefinitionImpact,
   syncListingPrices,
   loadCatalogue,
+  disguiseItem,
+  faceCurse,
+  listReveals,
+  saveItemFace,
+  seeReveals,
   itemImageTtlSeconds,
   itemImageUrl,
   listCampaignPortraits,
@@ -17,6 +28,8 @@ import {
   type LootRequest,
   listLootPeople,
   listRoster,
+  listLedger,
+  listPricedOrders,
   loadInventory,
   portraitUrl,
   removePortrait,
@@ -55,28 +68,73 @@ import { chunks } from './domain/pack-choice'
 import { packImageBlob } from '@/shared/api/pack-images'
 import { toItemImage } from './ui/item-image'
 import type { ImportItem } from './domain/catalogue'
-import type { InventoryAction } from './domain/item'
+import type { InventoryAction, ItemDefinition } from './domain/item'
+import type { Face } from './domain/secrets'
+import { bestSlot, displacedBy, equippedBySlot } from './domain/equipment'
 import { knownAfter, lootFailure } from './domain/loot-lines'
+import { campaignFollowed, followedPollMs, quietInterval } from '@/shared/lib/live-poll'
+import { ledgerPage, type LedgerCursor, type LedgerFilter } from './domain/ledger'
 import { newRequestId } from '@/shared/lib/request-id'
 
 export const inventoryQuery = (userId: string, campaignId: string, characterId: string) =>
   queryOptions({
     queryKey: ['private', userId, 'campaign', campaignId, 'inventory', characterId],
-    queryFn: ({ signal }) => loadInventory(campaignId, characterId, signal),
-    refetchInterval: 20_000,
+    queryFn: ({ signal, client }) =>
+      loadInventory(campaignId, characterId, signal, (now) =>
+        client.fetchQuery({
+          ...catalogueQuery(userId, campaignId),
+          // The campaign's things are by far the most of it, and seldom what changed.
+          staleTime: campaignFollowed(campaignId) && !now ? followedPollMs / 2 : 0,
+        }),
+      ),
+    refetchInterval: quietInterval(campaignId, 20_000),
+  })
+/** RYT-292: the ledger by pages, asked again as the satchel is. Under the satchel's key, so what refreshes
+ * one refreshes the other. */
+export const ledgerQuery = (
+  userId: string,
+  campaignId: string,
+  characterId: string,
+  filter: LedgerFilter,
+) =>
+  infiniteQueryOptions({
+    queryKey: [
+      'private',
+      userId,
+      'campaign',
+      campaignId,
+      'inventory',
+      characterId,
+      'ledger',
+      filter,
+    ],
+    queryFn: ({ signal, pageParam }) =>
+      listLedger(campaignId, characterId, filter, pageParam, signal),
+    initialPageParam: null as LedgerCursor | null,
+    getNextPageParam: (last) => {
+      const end = last.at(-1)
+      return end && last.length >= ledgerPage ? { at: end.created_at, id: end.id } : null
+    },
+    refetchInterval: quietInterval(campaignId, 20_000),
+  })
+export const pricedOrdersQuery = (userId: string, campaignId: string, characterId: string) =>
+  queryOptions({
+    queryKey: ['private', userId, 'campaign', campaignId, 'inventory', characterId, 'orders'],
+    queryFn: ({ signal }) => listPricedOrders(campaignId, characterId, signal),
+    staleTime: 60_000,
   })
 export const rosterQuery = (userId: string, campaignId: string) =>
   queryOptions({
     queryKey: ['private', userId, 'campaign', campaignId, 'inventory', 'roster'],
     queryFn: ({ signal }) => listRoster(campaignId, signal),
-    refetchInterval: 20_000,
+    refetchInterval: quietInterval(campaignId, 20_000),
   })
 /** RYT-265: everyone the DM can give things to, who has not come included. */
 export const lootPeopleQuery = (userId: string, campaignId: string) =>
   queryOptions({
     queryKey: ['private', userId, 'campaign', campaignId, 'inventory', 'loot-people'],
     queryFn: ({ signal }) => listLootPeople(campaignId, signal),
-    refetchInterval: 20_000,
+    refetchInterval: quietInterval(campaignId, 20_000),
   })
 export const campaignPortraitsQuery = (userId: string, campaignId: string) =>
   queryOptions({
@@ -84,6 +142,43 @@ export const campaignPortraitsQuery = (userId: string, campaignId: string) =>
     queryFn: ({ signal }) => listCampaignPortraits(campaignId, signal),
     refetchInterval: 60_000,
   })
+/**
+ * RYT-292 (L1): wears something that has just reached the satchel: a loose unit of it, found again since taking it
+ * says nothing of its row. Answers what went back to the satchel, or null when there was nothing to wear.
+ */
+export function useWearTaken(campaignId: string) {
+  const { state } = useAuth()
+  const cache = useQueryClient()
+  const action = useInventoryAction(campaignId)
+  const wear = async (characterId: string, definitionId: string, customName: string | null) => {
+    const satchel = await cache.fetchQuery({
+      ...inventoryQuery(state.user?.id ?? '', campaignId, characterId),
+      staleTime: 0,
+    })
+    if (!satchel) return null
+    const definitions = new Map(satchel.definitions.map((item) => [item.id, item]))
+    const stack = satchel.stacks.find(
+      (one) =>
+        one.definition_id === definitionId &&
+        !one.equipped_slot &&
+        one.quantity > 0 &&
+        (one.custom_name?.trim() || null) === customName,
+    )
+    const definition = definitions.get(definitionId)
+    const equipped = equippedBySlot(satchel.stacks, definitions)
+    const slot = definition && bestSlot(definition.slot_kind, equipped)
+    if (!stack || !slot) return null
+    const away = displacedBy(definition.slot_kind, slot, equipped)
+    await action.mutateAsync({
+      kind: 'wear',
+      itemId: stack.id,
+      expectedRevision: stack.revision,
+      slot,
+    })
+    return away.map((entry) => entry.definition)
+  }
+  return { wear, pending: action.isPending }
+}
 /** The portrait path of every face this viewer may see in a campaign, by character id: null for who
  * has none, undefined while that is not known. */
 export function useCampaignPortraits(campaignId: string) {
@@ -121,10 +216,20 @@ export function useInventoryAction(campaignId: string) {
     networkMode: 'always',
     mutationFn: async (action: InventoryAction) => {
       if (!current()) throw new Error('unavailable')
-      return changeInventory(campaignId, action)
+      try {
+        return await changeInventory(campaignId, action)
+      } catch (failure) {
+        // RYT-293: a curse that refuses something is told with the refusal.
+        if (failure instanceof Error && failure.message === 'cursed' && 'itemId' in action)
+          await faceCurse(campaignId, action.itemId).catch(() => undefined)
+        throw failure
+      }
     },
     onSettled: async (_data, error) => {
-      if (!current() || (error && !['stale', 'conflict', 'occupied'].includes(error.message)))
+      if (
+        !current() ||
+        (error && !['stale', 'conflict', 'occupied', 'cursed'].includes(error.message))
+      )
         return
       // Equipment moves AC on the sheet, so refresh the whole campaign character scope.
       await Promise.all([
@@ -171,11 +276,61 @@ export function usePortraitRemove(campaignId: string, characterId: string) {
   })
 }
 
+/** RYT-293: what was found out of the reader's own things and they have not seen yet. */
+export const revealsQuery = (userId: string, campaignId: string) =>
+  queryOptions({
+    queryKey: ['private', userId, 'campaign', campaignId, 'reveals'],
+    queryFn: ({ signal }) => listReveals(campaignId, signal),
+    refetchInterval: quietInterval(campaignId, 30_000),
+  })
+export function useSeeReveals(campaignId: string) {
+  const { userId, current } = useGuard()
+  const cache = useQueryClient()
+  return async (ids: string[]) => {
+    const key = revealsQuery(userId ?? '', campaignId).queryKey
+    // Seen once it has been on the screen: an answer that does not come shows it again another time, no more.
+    cache.setQueryData(key, (now) => now?.filter((one) => !ids.includes(one.id)))
+    if (current()) await seeReveals(campaignId, ids).catch(() => undefined)
+  }
+}
+/** RYT-293, the DM: what the storeroom remembers that an item seems. */
+export function useItemFace(campaignId: string) {
+  const { userId, current } = useGuard()
+  const cache = useQueryClient()
+  return useMutation({
+    retry: false,
+    networkMode: 'always',
+    mutationFn: async (input: { definitionId: string; face: Face | null }) => {
+      if (!current()) throw new Error('unavailable')
+      await saveItemFace(campaignId, input.definitionId, input.face)
+    },
+    onSuccess: () =>
+      cache.invalidateQueries({ queryKey: catalogueQuery(userId ?? '', campaignId).queryKey }),
+  })
+}
+/** RYT-293, the DM: the definition to give so that its Player sees what it seems. */
+export function useDisguise(campaignId: string) {
+  const { userId, current } = useGuard()
+  const cache = useQueryClient()
+  return async (item: ItemDefinition, face: Face): Promise<ItemDefinition> => {
+    if (!current()) throw new Error('unavailable')
+    const id = await disguiseItem(campaignId, item.id, face)
+    if (id === item.id) return item
+    const after = await cache.fetchQuery({
+      ...catalogueQuery(userId ?? '', campaignId),
+      staleTime: 0,
+    })
+    const made = after.find((one) => one.id === id)
+    if (!made) throw new Error('unavailable')
+    return made
+  }
+}
+
 export const catalogueQuery = (userId: string, campaignId: string) =>
   queryOptions({
     queryKey: ['private', userId, 'campaign', campaignId, 'catalogue'],
     queryFn: ({ signal }) => loadCatalogue(campaignId, signal),
-    refetchInterval: 20_000,
+    refetchInterval: quietInterval(campaignId, 20_000),
   })
 export const definitionImpactQuery = (userId: string, campaignId: string, definitionId: string) =>
   queryOptions({
@@ -254,7 +409,7 @@ export const proposalsQuery = (userId: string, campaignId: string, characterId: 
   queryOptions({
     queryKey: ['private', userId, 'campaign', campaignId, 'proposals', characterId ?? 'all'],
     queryFn: ({ signal }) => listItemProposals(campaignId, characterId, signal),
-    refetchInterval: 20_000,
+    refetchInterval: quietInterval(campaignId, 20_000),
   })
 
 /** Every catalogue write refreshes the whole campaign scope: satchels, shops and the storeroom. */
@@ -352,9 +507,9 @@ export const campaignItemCatalogueQuery = (userId: string, campaignId: string) =
     },
     staleTime: 5 * 60_000,
   })
-export function useCampaignItemCatalogue(campaignId: string) {
+export function useCampaignItemCatalogue(campaignId: string, enabled = true) {
   const { state } = useAuth()
-  return useQuery(campaignItemCatalogueQuery(state.user?.id ?? '', campaignId))
+  return useQuery({ ...campaignItemCatalogueQuery(state.user?.id ?? '', campaignId), enabled })
 }
 
 /**

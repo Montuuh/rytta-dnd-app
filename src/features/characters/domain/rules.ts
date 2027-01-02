@@ -1,6 +1,13 @@
-import { encumbrance, type EquipmentSlot, type Equipped } from '@/features/inventory'
+import {
+  encumbrance,
+  isTrained,
+  type EquipmentSlot,
+  type Equipped,
+  type ItemDefinition,
+} from '@/features/inventory'
 import { signed, signedWith } from '@/shared/lib/signed'
 import type { Abilities, Build, Vitals } from './sheet'
+import { missingStrength, trainedAs, type WornBuild } from './worn'
 import {
   abilityKeys,
   backgroundKeys,
@@ -27,6 +34,8 @@ export type ModifierPart = {
   key: string
   labelKey?: string
   label?: string
+  /** The thing it comes from: its name is written in the reader's language. */
+  item?: Pick<ItemDefinition, 'name' | 'translations'>
   value: number
 }
 
@@ -86,34 +95,55 @@ function hasFightingStyleDefense(build: Build) {
   })
 }
 
+/** The Two-Weapon Fighting style: the extra attack adds its ability to the damage. */
+export const hasTwoWeaponStyle = (build: Build) =>
+  build.features.some(
+    (f) =>
+      f.ref === 'feature.feat-two-weapon-fighting' ||
+      /\b(two-weapon fighting|combate con dos armas)\b/.test(
+        normalizeFeature(f.ref?.endsWith('fighting-style') ? `${f.name} ${f.description}` : f.name),
+      ),
+  )
+
 export function finalAbilities(build: Pick<Build, 'baseAbilities' | 'bonuses'>): Abilities {
   return Object.fromEntries(
     abilityKeys.map((key) => [key, Math.min(30, build.baseAbilities[key] + build.bonuses[key])]),
   ) as Abilities
 }
-export const saveBonus = (build: Build, level: number, ability: Ability) =>
+export const saveBonus = (build: WornBuild, level: number, ability: Ability) =>
   modifier(finalAbilities(build)[ability]) +
-  (build.saves.includes(ability) ? proficiencyBonus(level) : 0)
+  (build.saves.includes(ability) ? proficiencyBonus(level) : 0) +
+  (build.worn?.save ?? 0)
+/** An ability check without a skill. */
+export const checkBonus = (
+  build: Pick<WornBuild, 'baseAbilities' | 'bonuses' | 'worn'>,
+  ability: Ability,
+) => modifier(finalAbilities(build)[ability]) + (build.worn?.check ?? 0)
 export function skillBonus(
-  build: Pick<Build, 'baseAbilities' | 'bonuses' | 'skills'>,
+  build: Pick<WornBuild, 'baseAbilities' | 'bonuses' | 'skills' | 'worn'>,
   level: number,
   skill: Skill,
 ) {
   const proficiency = build.skills[skill]
   const multiplier = proficiency === 'expertise' ? 2 : proficiency === 'proficient' ? 1 : 0
   return (
-    modifier(finalAbilities(build)[skillAbilities[skill]]) + multiplier * proficiencyBonus(level)
+    checkBonus(build, skillAbilities[skill]) +
+    multiplier * proficiencyBonus(level) +
+    (build.worn?.skills[skill] ?? 0)
   )
 }
-export const passivePerception = (build: Build, level: number) =>
+export const passivePerception = (build: WornBuild, level: number) =>
   10 + skillBonus(build, level, 'perception')
 
-export function initiativeBreakdown(build: Build, level = 1): StatBreakdown {
+export function initiativeBreakdown(build: WornBuild, level = 1): StatBreakdown {
   const dex = modifier(finalAbilities(build).dex)
   const parts: ModifierPart[] = [{ key: 'dex', labelKey: 'panel.mod.dex', value: dex }]
   if (hasFeatName(build, ['alert', 'alerta'])) {
     parts.push({ key: 'alert', labelKey: 'panel.mod.alert', value: proficiencyBonus(level) })
   }
+  // Initiative is a Dexterity check.
+  if (build.worn?.check)
+    parts.push({ key: 'worn-check', labelKey: 'panel.mod.wornCheck', value: build.worn.check })
   const total = parts.reduce((sum, part) => sum + part.value, 0)
   const modified = parts.length > 1
   const formula = modified
@@ -125,12 +155,15 @@ export function initiativeBreakdown(build: Build, level = 1): StatBreakdown {
   return { total, base: dex, formula, modified, parts }
 }
 
-export const initiative = (build: Build, level = 1) => initiativeBreakdown(build, level).total
+export const initiative = (build: WornBuild, level = 1) => initiativeBreakdown(build, level).total
 
+/** `build` is the one of `wornBuild` when something worn changes an ability; `carried` is what works without
+ * a place of its own. Same rule as `private.recompute_worn`. */
 export function acBreakdown(
   build: Build,
   equipped?: Map<EquipmentSlot, Equipped>,
   level = 1,
+  carried: Equipped[] = [],
 ): StatBreakdown {
   const scores = finalAbilities(build)
   const dex = modifier(scores.dex)
@@ -142,7 +175,9 @@ export function acBreakdown(
   const armor = body?.category === 'armor' ? body.properties : null
   const offHand = eq.get('off_hand')?.definition
   const shield = offHand?.category === 'shield' ? offHand : null
-  const shieldBonus = shield ? (shield.properties.acBonus ?? 2) : 0
+  // Who is not trained in shields gets nothing from one (RYT-290).
+  const shieldBonus =
+    shield && isTrained(trainedAs(build), shield) ? (shield.properties.acBonus ?? 2) : 0
 
   const parts: ModifierPart[] = []
   const extraParts: ModifierPart[] = []
@@ -154,10 +189,10 @@ export function acBreakdown(
     hasExternal = true
     const armorBase = armor.base ?? 10
     const dexMod = typeof armor.dexCap === 'number' ? Math.min(dex, armor.dexCap) : dex
-    parts.push({ key: 'armor', label: body!.name, value: armorBase })
+    parts.push({ key: 'armor', item: body!, value: armorBase })
     if (dexMod !== 0) parts.push({ key: 'dex', labelKey: 'panel.mod.dex', value: dexMod })
     formulaHead = armorBase + dexMod
-    if ((armor.acBonus ?? 0) !== 0) {
+    if ((armor.acBonus ?? 0) !== 0 && eq.get('body')!.works !== false) {
       const magicPart: ModifierPart = {
         key: 'armor-magic',
         labelKey: 'panel.mod.magicBonus',
@@ -167,7 +202,7 @@ export function acBreakdown(
       extraParts.push(magicPart)
     }
     if (shield && shieldBonus !== 0) {
-      const shieldPart: ModifierPart = { key: 'shield', label: shield.name, value: shieldBonus }
+      const shieldPart: ModifierPart = { key: 'shield', item: shield, value: shieldBonus }
       parts.push(shieldPart)
       extraParts.push(shieldPart)
     }
@@ -204,7 +239,18 @@ export function acBreakdown(
         level >= 3 &&
         !isFeatureRemoved(build, 'feature.sorcerer-draconic-draconic-resilience'))
 
+    const robe = [...eq.values(), ...carried]
+      .filter(
+        (entry) => entry.works !== false && entry.definition.properties.effects?.unarmoredBase,
+      )
+      .sort(
+        (a, b) =>
+          b.definition.properties.effects!.unarmoredBase! -
+          a.definition.properties.effects!.unarmoredBase!,
+      )[0]?.definition
+    const robeBase = robe?.properties.effects?.unarmoredBase ?? 0
     const baseAc = 10 + dex + shieldBonus
+    const robeAc = robe ? robeBase + dex + shieldBonus : -999
     const monkAc = monkEligible ? 10 + dex + wis : -999
     const barbAc = barbEligible ? 10 + dex + con + shieldBonus : -999
     const draconicAc = draconicEligible ? 10 + dex + cha + shieldBonus : -999
@@ -216,10 +262,14 @@ export function acBreakdown(
       formulaHeadExtras.push(dexPart)
     }
 
-    const bestUnarmored = Math.max(baseAc, monkAc, barbAc, draconicAc)
+    const bestUnarmored = Math.max(baseAc, robeAc, monkAc, barbAc, draconicAc)
     if (bestUnarmored > baseAc) {
       hasExternal = true
-      if (monkAc === bestUnarmored && wis > 0) {
+      if (robe && robeAc === bestUnarmored) {
+        const part: ModifierPart = { key: 'robe', item: robe, value: robeBase - 10 }
+        parts.push(part)
+        formulaHeadExtras.push(part)
+      } else if (monkAc === bestUnarmored && wis > 0) {
         const part: ModifierPart = {
           key: 'monk-unarmored',
           labelKey: 'panel.mod.monkUnarmored',
@@ -248,21 +298,27 @@ export function acBreakdown(
 
     if (shield && shieldBonus !== 0) {
       hasExternal = true
-      const shieldPart: ModifierPart = { key: 'shield', label: shield.name, value: shieldBonus }
+      const shieldPart: ModifierPart = { key: 'shield', item: shield, value: shieldBonus }
       parts.push(shieldPart)
       extraParts.push(shieldPart)
     }
   }
 
-  for (const [slot, entry] of eq) {
-    if (slot === 'body' && armor) continue
-    if (slot === 'off_hand' && shield) continue
-    const bonus = entry.definition.properties.acBonus ?? 0
+  const places: [string, Equipped][] = [
+    ...eq,
+    ...carried.map((entry): [string, Equipped] => [entry.stack.id, entry]),
+  ]
+  for (const [slot, entry] of places) {
+    if (entry.works === false) continue
+    const { acBonus = 0, effects } = entry.definition.properties
+    // The bonus of an armour or a shield is already in its own line; its effects are not.
+    const own = (slot === 'body' && armor) || (slot === 'off_hand' && shield) ? 0 : acBonus
+    const bonus = own + (effects?.unarmored && (armor || shield) ? 0 : (effects?.acBonus ?? 0))
     if (bonus !== 0) {
       hasExternal = true
       const part: ModifierPart = {
         key: `item-${slot}`,
-        label: entry.definition.name,
+        item: entry.definition,
         value: bonus,
       }
       parts.push(part)
@@ -398,12 +454,15 @@ export function speedBreakdown(
     parts.push({ key: 'speedy', labelKey: 'panel.mod.speedy', value: 10 })
   }
 
+  const weak = missingStrength(build, { slots: eq, carried: [] })
+  if (weak) parts.push({ key: 'strength', item: weak.item, value: -10 })
+
   for (const [slot, entry] of eq) {
-    const bonus = entry.definition.properties.speedBonus ?? 0
+    const bonus = entry.works === false ? 0 : (entry.definition.properties.speedBonus ?? 0)
     if (bonus !== 0) {
       parts.push({
         key: `item-speed-${slot}`,
-        label: entry.definition.name,
+        item: entry.definition,
         value: bonus,
       })
     }
@@ -434,13 +493,17 @@ export function speedBreakdown(
   return { total, base, formula, modified, parts }
 }
 export function spellcasting(
-  build: Pick<Build, 'baseAbilities' | 'bonuses' | 'casterKind' | 'spellAbility'>,
+  build: Pick<WornBuild, 'baseAbilities' | 'bonuses' | 'casterKind' | 'spellAbility' | 'worn'>,
   level: number,
 ) {
   if (build.casterKind === 'none' || !build.spellAbility) return null
   const mod = modifier(finalAbilities(build)[build.spellAbility])
   const prof = proficiencyBonus(level)
-  return { ability: build.spellAbility, saveDc: 8 + prof + mod, attack: prof + mod }
+  return {
+    ability: build.spellAbility,
+    saveDc: 8 + prof + mod + (build.worn?.spellDc ?? 0),
+    attack: prof + mod + (build.worn?.spellAttack ?? 0),
+  }
 }
 
 /** Spell slots per spell level (index 0 = 1st level), always nine entries. */

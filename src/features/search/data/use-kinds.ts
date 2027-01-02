@@ -6,7 +6,7 @@ import { charactersQuery, partyOverviewQuery } from '@/features/characters'
 import { chroniclesQuery } from '@/features/chronicles'
 import { combatStateQuery, previewAsPlayer, useCreatureNames } from '@/features/combat'
 import { useClassName, useGlossary } from '@/features/glossary'
-import { catalogueQuery, inventoryQuery } from '@/features/inventory'
+import { catalogueQuery, inventoryQuery, kept } from '@/features/inventory'
 import { playerView, questsQuery } from '@/features/quests'
 import { shopAdminQuery, storefrontQuery } from '@/features/shops'
 import { PinSlotContext } from '@/shared/ui/pin-slot-context'
@@ -153,7 +153,7 @@ export function useStoreKind(reader: SearchReader): KindOf<'store'> {
   const on = reader.open && reader.role === 'dm'
   const query = useQuery({ ...catalogueQuery(userId, campaignId), ...searchReads, enabled: on })
   const data = on ? query.data : undefined
-  const docs = useMemo(() => data && storeDocs(data, language), [data, language])
+  const docs = useMemo(() => data && storeDocs(kept(data), language), [data, language])
   return kindOf('store', on, settle(readOf(query, docs), on, reader.offline))
 }
 

@@ -50,7 +50,7 @@ vi.mock('@/shared/api/supabase', () => ({
         delivered.push(body)
         return Promise.resolve(delivery)
       }
-      const call = Promise.resolve({ data: values, error: null })
+      const call = Promise.resolve({ data: { values }, error: null })
       return Object.assign(call, { abortSignal: () => call })
     },
     storage: {

@@ -515,3 +515,12 @@
   justify-items: start;
   gap: 8px;
 }
+.glance-worn {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+}
+.glance-worn .gem {
+  --gem-size: 0.8rem;
+}

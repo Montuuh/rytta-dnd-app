@@ -46,16 +46,19 @@ import { useGlossary, useSrdLibrary } from '@/features/glossary'
 import {
   attacks,
   carriedTenths,
-  equippedBySlot,
+  stackName,
   inventoryQuery,
   proficiencyBonus,
   SheetAttacks,
   useCampaignPortraits,
+  weaponMasters,
 } from '@/features/inventory'
 import { RestRequestDialog, type RecoveryView } from '@/features/rest'
 import { NoteSlot } from '@/shared/ui/note-slot'
+import { localizedName } from '@/shared/lib/translations'
 import { RefreshControl } from '@/shared/ui/refresh-control'
 import { newRequestId } from '@/shared/lib/request-id'
+import { useCheckedAt } from '@/shared/lib/use-checked-at'
 import { charactersQuery, playLockQuery, sheetQuery, useSheetAction } from '../../api'
 import { syncChanges, syncProgression } from '../../domain/progression'
 import { LeaveDialog } from '../leave-guard'
@@ -69,6 +72,7 @@ import { useTarotGlance } from './tarot-glance'
 import {
   acBreakdown,
   finalAbilities,
+  hasTwoWeaponStyle,
   initiativeBreakdown,
   restRecovery,
   signed,
@@ -80,6 +84,17 @@ import {
 import type { CastPlan } from '../../domain/casting'
 import type { Build, SheetBlock, SheetDraft, SheetRow, Spell, Vitals } from '../../domain/sheet'
 import { skillKeys } from '../../domain/srd'
+import {
+  abilityChanges,
+  attunedTo,
+  trainedAs,
+  wornBuild,
+  actingCurses,
+  wornOf,
+  type Worn,
+} from '../../domain/worn'
+import { WornView } from '../equipment/parts'
+import { Gems } from '../equipment/gems'
 import { classDefFor } from '../../domain/class-catalog'
 import { missingItems } from '../../domain/missing'
 import { useClassCatalog } from '../class-catalog'
@@ -93,6 +108,7 @@ import { LevelUpPrompt } from '../level-up/level-up-prompt'
 import { LevelUpSheet, type LevelUpSnapshot } from '../level-up/level-up-sheet'
 import { useCharacterLabels } from '../labels'
 import { AbilityStrip } from './abilities'
+import { ActiveNow } from './active-now'
 import { CastDialog, type CastHeld, type CastTarget } from './cast-dialog'
 import { ConditionsBlock, FeaturesBlock, NotesBlock, SkillsBlock, SpellsBlock } from './blocks'
 import { EditLine } from './edit-line'
@@ -110,6 +126,7 @@ import { BookGlyph } from '@/shared/ui/glyphs/drawings/book'
 import { HalfHeartGlyph } from '@/shared/ui/glyphs/drawings/half-heart'
 import { HourglassGlyph } from '@/shared/ui/glyphs/drawings/hourglass'
 import { LaurelsGlyph } from '@/shared/ui/glyphs/drawings/laurels'
+import { LeatherArmorGlyph } from '@/shared/ui/glyphs/drawings/leather-armor'
 import { QuillGlyph } from '@/shared/ui/glyphs/drawings/quill'
 import { SparklesGlyph } from '@/shared/ui/glyphs/drawings/sparkles'
 import { SwordGlyph } from '@/shared/ui/glyphs/drawings/sword'
@@ -121,12 +138,13 @@ import '@/shared/ui/rows.css'
 import './panel.css'
 import './blocks.css'
 
-type TileKey = 'resources' | 'tarot' | SheetBlock | 'history'
+type TileKey = 'resources' | 'tarot' | 'equipment' | SheetBlock | 'history'
 const tileGlyphs = {
   resources: HourglassGlyph,
   tarot: SparklesGlyph,
   skills: LaurelsGlyph,
   attacks: SwordGlyph,
+  equipment: LeatherArmorGlyph,
   features: BookGlyph,
   conditions: HalfHeartGlyph,
   spells: WandGlyph,
@@ -150,6 +168,7 @@ export function CharacterSheetPage() {
   const userId = state.user!.id
   const client = useQueryClient()
   const query = useQuery(sheetQuery(userId, campaign.id, characterId))
+  const checkedAt = useCheckedAt(campaign.id, query.dataUpdatedAt, query.isError)
   const lock = useQuery({
     ...playLockQuery(userId, campaign.id, characterId),
     enabled: Boolean(query.data?.sheet.build),
@@ -274,6 +293,7 @@ export function CharacterSheetPage() {
         },
         fetching: query.isFetching,
         updatedAt: query.dataUpdatedAt,
+        checkedAt,
       }}
     />
   )
@@ -319,9 +339,9 @@ function SheetPanel({
   characterPath: string
   /** RYT-161: the page's own queries, for the line that says a refresh failed. */
   loaded: LoadedQuery[]
-  refresh: { run: () => void; fetching: boolean; updatedAt: number }
+  refresh: { run: () => void; fetching: boolean; updatedAt: number; checkedAt: number }
 }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const { state } = useAuth()
   const campaign = useCampaign()
   const realDm = useIsRealDm()
@@ -348,7 +368,8 @@ function SheetPanel({
     [inventory.data?.definitions],
   )
   const stacks = inventory.data?.stacks
-  const equipped = useMemo(() => equippedBySlot(stacks ?? [], definitions), [stacks, definitions])
+  const worn = useMemo(() => wornOf(stacks ?? [], definitions), [stacks, definitions])
+  const equipped = worn.slots
   const carried = useMemo(() => carriedTenths(stacks ?? [], definitions), [stacks, definitions])
   const [draft, setDraft] = useState<SheetDraft | null>(null)
   // The saved sheet this draft started from. The page keeps reading the server while editing, so
@@ -361,6 +382,8 @@ function SheetPanel({
   const menuButton = useRef<HTMLButtonElement>(null)
   const [notice, setNotice] = useState<PanelNotice | null>(null)
   const [open, setOpen] = useState<TileKey | null>(null)
+  // A place of the figure is open over the sheet of the equipment.
+  const [placeOpen, setPlaceOpen] = useState(false)
   const [personalise, setPersonalise] = useState(false)
   // RYT-110: Mantine closes every open overlay on Escape; the sheet stays while Font of Magic is up.
   const [fontOpen, setFontOpen] = useState(false)
@@ -401,6 +424,8 @@ function SheetPanel({
   useEffect(() => {
     live.current = { vitals, shown: optimistic ?? vitals }
   })
+  // A blow may be read while one's own write is on its way: what came then is looked at when the write ends.
+  const [writesEnded, setWritesEnded] = useState(0)
   // Server play state caught up with the last write: drop the local copy.
   useEffect(() => {
     if (!optimistic || inFlight.current || queued.current) return
@@ -408,7 +433,7 @@ function SheetPanel({
       latestRevision.current = null
       setOptimistic(null)
     }
-  }, [vitals.revision, optimistic])
+  }, [vitals.revision, optimistic, writesEnded])
   const shownVitals = optimistic ?? vitals
   const restOpener = useRef<HTMLElement | null>(null)
   const pencil = useRef<HTMLButtonElement>(null)
@@ -608,7 +633,7 @@ function SheetPanel({
     return {
       ...next,
       build: synced,
-      armorClass: acBreakdown(synced, equipped, next.level).total,
+      armorClass: acBreakdown(wornBuild(synced, worn), equipped, next.level, worn.carried).total,
     }
   }
   const validName = shownName.trim().length > 0
@@ -782,6 +807,7 @@ function SheetPanel({
       .finally(() => {
         inFlight.current = false
         pump()
+        setWritesEnded((ended) => ended + 1)
       })
   }
   // A cast waits for a slot or pip tap that is still on its way (it needs that write's revision),
@@ -906,8 +932,11 @@ function SheetPanel({
     if (draft) setDraft((current) => (current ? update(current) : current))
     else void save(update(saved), done)
   }
-  const ac = acBreakdown(build, equipped, shown.level)
-  const speed = speedBreakdown(build, shown.level, { equipped, carriedTenths: carried })
+  // RYT-290: every number counts what is worn. While editing, the scores and bonuses shown are the sheet's
+  // own, which are the ones being written.
+  const full = wornBuild(build, worn)
+  const ac = acBreakdown(full, equipped, shown.level, worn.carried)
+  const speed = speedBreakdown(full, shown.level, { equipped, carriedTenths: carried })
   const lineState = kitLineState(
     kitLineInput(kit, created, {
       ready: settled,
@@ -987,18 +1016,22 @@ function SheetPanel({
     watch.observe(document.body, { childList: true, subtree: true })
   })
   useEffect(() => () => dialogWatch.current?.disconnect(), [])
-  const init = initiativeBreakdown(build, shown.level)
+  const init = initiativeBreakdown(full, shown.level)
   const monkLevel = build.classKey === 'monk' ? shown.level : 0
-  const attackList = attacks(finalAbilities(build), proficiencyBonus(shown.level), equipped, {
+  const attackList = attacks(finalAbilities(full), proficiencyBonus(shown.level), equipped, {
     monkLevel,
     includeUnarmed: true,
     unarmedName: t('inventory.attacks.unarmed'),
+    nameOf: (entry) => stackName(entry.stack, entry.definition, i18n.language),
+    trained: trainedAs(build),
+    twoWeaponStyle: hasTwoWeaponStyle(build),
   })
   const props: PanelProps = {
     campaignId: campaign.id,
     characterId: character.id,
     name: shownName,
-    build,
+    build: editing ? build : full,
+    changes: editing ? [] : abilityChanges(build, worn),
     level: shown.level,
     maxHp: shown.maxHp,
     armorClass: draft || inventory.data ? ac.total : sheet.armor_class,
@@ -1029,8 +1062,10 @@ function SheetPanel({
     'resources' as const,
     // RYT-188: a Tarot Master keeps the cards in hand beside the class resources.
     ...(tarotPackRef(build.classKey) ? (['tarot'] as const) : []),
-    ...(['skills', 'attacks', 'features', 'conditions', 'spells', 'notes'] as const).filter(
-      (key) => !hidden.has(key) && (key !== 'spells' || caster),
+    ...(
+      ['skills', 'attacks', 'equipment', 'features', 'conditions', 'spells', 'notes'] as const
+    ).filter((key) =>
+      key === 'equipment' ? inventoryOpen : !hidden.has(key) && (key !== 'spells' || caster),
     ),
     'history' as const,
   ]
@@ -1041,8 +1076,14 @@ function SheetPanel({
         ? t('tarot.tile')
         : key === 'history'
           ? t('panel.history')
-          : t(`panel.block.${key}`)
-  const glance = useGlance(props, exhaustion)
+          : key === 'equipment'
+            ? t('worn.party.short')
+            : t(`panel.block.${key}`)
+  const glance = useGlance(props, exhaustion, {
+    worn,
+    attuned: attunedTo(stacks ?? [], definitions).length,
+    pending: (stacks ?? []).some((stack) => stack.attunement === 'pending'),
+  })
   const detail: Record<TileKey, ReactNode> = {
     resources: (
       <ResourcesBlock
@@ -1058,6 +1099,7 @@ function SheetPanel({
         <RollHint />
         <SheetAttacks
           lines={attackList}
+          mastery={weaponMasters.has(build.classKey)}
           renderRoll={(line, part, content) => {
             const specs = attackSpecs(line)
             const spec =
@@ -1078,6 +1120,15 @@ function SheetPanel({
           }}
         />
       </>
+    ),
+    equipment: (
+      <WornView
+        campaignId={campaign.id}
+        characterId={character.id}
+        canEdit={canEdit && !editing}
+        dm={realDm}
+        onPlaceOpen={setPlaceOpen}
+      />
     ),
     features: <FeaturesBlock {...props} onLibrary={() => openLibrary('features')} />,
     conditions: <ConditionsBlock {...props} exhaustion={exhaustion} />,
@@ -1159,6 +1210,10 @@ function SheetPanel({
   }
   // RYT-080: what this character would get back; the DM asks for the group without one.
   const recovery = rest ? restRecovery(shownVitals, build, shown.maxHp, shown.level, rest) : null
+  // RYT-290: what waits for a rest to be attuned.
+  const waiting = definitions.get(
+    (stacks ?? []).find((stack) => stack.attunement === 'pending')?.definition_id ?? '',
+  )
   const restPreview: RecoveryView | null =
     recovery && ownSheet
       ? {
@@ -1168,6 +1223,7 @@ function SheetPanel({
             rest === 'long' && recovery.canRest
               ? (shownVitals.concentration ?? undefined)
               : undefined,
+          attuned: recovery.canRest && waiting ? localizedName(waiting, i18n.language) : undefined,
           trackers: recovery.trackers.map((tracker) => ({
             id: tracker.id,
             label: tracker.key
@@ -1189,7 +1245,7 @@ function SheetPanel({
             <RefreshControl
               onRefresh={refresh.run}
               fetching={refresh.fetching}
-              updatedAt={refresh.updatedAt}
+              updatedAt={refresh.checkedAt}
             />
             <NoteSlot place="head" />
             {canEdit && !editing && (
@@ -1314,6 +1370,15 @@ function SheetPanel({
           <div className="panel-side">
             {canEdit && !editing && <DiceModeChoice campaignId={campaign.id} />}
             <AbilityStrip {...props} />
+            {!editing && (
+              <ActiveNow
+                build={full}
+                raw={build}
+                worn={worn}
+                level={shown.level}
+                curses={actingCurses(stacks ?? [], definitions)}
+              />
+            )}
             {open === null && <RollResultSlot where="page" />}
             <RecentRolls campaignId={campaign.id} names={rollerNames} />
             <section className="panel-tiles-wrap page-card" aria-labelledby="panel-tiles-title">
@@ -1381,7 +1446,9 @@ function SheetPanel({
         )}
         <BlockSheet
           opened={open !== null}
-          closeOnEscape={libraryTab === null && !personalise && !cast?.opened && !fontOpen}
+          closeOnEscape={
+            libraryTab === null && !personalise && !cast?.opened && !fontOpen && !placeOpen
+          }
           onClose={() => {
             setOpen(null)
             setCastNote(null)
@@ -1460,7 +1527,7 @@ function SheetPanel({
             key={cast.token}
             opened={cast.opened}
             target={cast.target}
-            build={build}
+            build={full}
             level={shown.level}
             vitals={shownVitals}
             onClose={() => setCast((current) => current && { ...current, opened: false })}
@@ -1501,8 +1568,12 @@ function SheetPanel({
 }
 
 /** One-line glances for the tiles: enough to read at the table without opening anything. */
-function useGlance(props: PanelProps, exhaustion: number | undefined): Record<TileKey, ReactNode> {
-  const { t } = useTranslation()
+function useGlance(
+  props: PanelProps,
+  exhaustion: number | undefined,
+  things: { worn: Worn; attuned: number; pending: boolean },
+): Record<TileKey, ReactNode> {
+  const { t, i18n } = useTranslation()
   const trackerLabel = useTrackerLabel()
   const tarot = useTarotGlance(props)
   const { build, level, vitals } = props
@@ -1539,6 +1610,22 @@ function useGlance(props: PanelProps, exhaustion: number | undefined): Record<Ti
     .map(({ skill, bonus }) => `${t(`srd.skill.${skill}`)} ${signed(bonus)}`)
     .join(', ')
   const casting = spellcasting(build, level)
+  // The weapon is in the line of the attacks already.
+  const on = [...things.worn.slots.entries()]
+    .filter(([slot]) => slot !== 'main_hand')
+    .map(([, entry]) => stackName(entry.stack, entry.definition, i18n.language))
+  const wornSummary =
+    on.length === 0
+      ? things.worn.slots.size > 0
+        ? stackName(
+            things.worn.slots.get('main_hand')!.stack,
+            things.worn.slots.get('main_hand')!.definition,
+            i18n.language,
+          )
+        : t('worn.nothing')
+      : on.length > 2
+        ? t('worn.row.more', { names: on.slice(0, 2).join(', '), count: on.length - 2 })
+        : on.join(', ')
   const firstNotes = build.notes.split('\n').find((line) => line.trim())
   const weaponAttacks = props.attacks.filter((line) => !line.unarmed)
   const attackSummary = (weaponAttacks.length ? weaponAttacks : props.attacks.slice(0, 1))
@@ -1555,6 +1642,12 @@ function useGlance(props: PanelProps, exhaustion: number | undefined): Record<Ti
           ? t('panel.glance.skillsMore', { list: topSkills, count: skills.length - 2 })
           : topSkills,
     attacks: attackSummary || t('panel.glance.attacks'),
+    equipment: (
+      <span className="glance-worn">
+        <span className="user-copy">{wornSummary}</span>
+        <Gems attuned={things.attuned} pending={things.pending} />
+      </span>
+    ),
     features:
       build.features.length === 0
         ? t('sheet.noFeatures')

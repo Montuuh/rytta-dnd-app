@@ -9,7 +9,9 @@ import {
   eventSchema,
   stackSchema,
   type InventoryAction,
+  type ItemDefinition,
 } from '../domain/item'
+import { revealSchema, storeroomNotesSchema, type Face } from '../domain/secrets'
 import {
   importResultSchema,
   mergeResultSchema,
@@ -21,6 +23,13 @@ import {
 } from '../domain/catalogue'
 import { itemPackEntriesSchema, itemPacksSchema, type ItemPack } from '../domain/pack-items'
 import { removalImpactSchema } from '../domain/pack-choice'
+import {
+  filterKinds,
+  ledgerPage,
+  pricedOrderSchema,
+  type LedgerCursor,
+  type LedgerFilter,
+} from '../domain/ledger'
 import { lootAllocationSchema, lootFailures, lootPeople } from '../domain/loot-lines'
 import { kitStatusSchema, kitUndoError, kitUndoSchema } from '../domain/starting-kit'
 import type { Json } from '@/shared/api/database.generated'
@@ -38,7 +47,7 @@ async function client() {
 const definitionColumns =
   'id, campaign_id, name, category, icon, rarity, weight_tenths, weight_lb, description, translations, slot_kind, properties, origin, basic_key, is_template, archived, created_by, revision, image_path'
 const stackColumns =
-  'id, campaign_id, character_id, definition_id, quantity, equipped_slot, source, notes, custom_name, image_path, revision'
+  'id, campaign_id, character_id, definition_id, quantity, equipped_slot, source, notes, custom_name, image_path, attunement, revision'
 const eventColumns =
   'id, character_id, item_id, actor_id, kind, quantity_delta, after_value, undo_of, undone_by, created_at, kit_id'
 
@@ -69,29 +78,55 @@ const gold = (row: unknown) => {
 }
 
 /**
- * RYT-156: item values come from a DM-only read (an empty object for anyone else), never from the
- * table select, so the column can be closed to Players. Each definition row gets its value here.
+ * What only the DM knows of the storeroom comes from a reading of their own (null for anyone else), never from
+ * the table: the value of each thing (RYT-156) and what it hides (RYT-293). Each row gets its part here.
  */
-const valuesSchema = z.record(z.string(), z.coerce.number().pipe(gpAmount))
-async function withValues(
+async function withNotes(
   db: Awaited<ReturnType<typeof client>>,
   campaign: string,
   rows: unknown[],
   signal?: AbortSignal,
-) {
-  let call = db.rpc('get_item_values', { target_campaign: campaign })
+): Promise<ItemDefinition[]> {
+  let call = db.rpc('get_storeroom_notes', { target_campaign: campaign })
   if (signal) call = call.abortSignal(signal)
   const result = await call
   if (result.error) throw result.error
-  const values = valuesSchema.parse(result.data ?? {})
-  return (rows as { id: string }[]).map((row) => ({ ...row, value_gp: values[row.id] ?? null }))
+  const notes = storeroomNotesSchema.parse(result.data)
+  return definitionSchema
+    .array()
+    .parse(
+      (rows as { id: string }[]).map((row) => ({
+        ...row,
+        value_gp: notes?.values[row.id] ?? null,
+      })),
+    )
+    .map((item) => {
+      const hidden = notes?.layers[item.id]
+      const face = notes?.faces[item.id]
+      const sold = (notes?.sold ?? [])
+        .filter((sale) => sale.definition_id === item.id)
+        .map((sale) => sale.character_id)
+      return {
+        ...item,
+        ...(hidden && { hidden }),
+        ...(face && { face }),
+        ...(sold.length > 0 && { sold: [...new Set(sold)] }),
+      }
+    })
 }
 
-export async function loadInventory(campaignId: string, characterId: string, signal: AbortSignal) {
+/** `catalogue`: the campaign's things (`loadCatalogue`), those at hand or read now. */
+export async function loadInventory(
+  campaignId: string,
+  characterId: string,
+  signal: AbortSignal,
+  catalogue: (now?: boolean) => ReturnType<typeof loadCatalogue>,
+) {
   const db = await client()
   const campaign = z.uuid().parse(campaignId)
   const character = z.uuid().parse(characterId)
-  const [stacks, definitions, events, holder, resources] = await Promise.all([
+  const [atHand, stacks, events, holder, resources] = await Promise.all([
+    catalogue(),
     db
       .from('inventory_items')
       .select(stackColumns)
@@ -99,12 +134,6 @@ export async function loadInventory(campaignId: string, characterId: string, sig
       .eq('character_id', character)
       .gt('quantity', 0)
       .order('created_at')
-      .abortSignal(signal),
-    db
-      .from('item_definitions')
-      .select(definitionColumns)
-      .eq('campaign_id', campaign)
-      .order('name')
       .abortSignal(signal),
     db
       .from('inventory_events')
@@ -132,14 +161,17 @@ export async function loadInventory(campaignId: string, characterId: string, sig
       .abortSignal(signal)
       .maybeSingle(),
   ])
-  for (const r of [stacks, definitions, events, holder]) if (r.error) throw r.error
+  for (const r of [stacks, events, holder]) if (r.error) throw r.error
   if (!holder.data) return null
   const h = holderSchema.parse(holder.data)
+  const carried = stackSchema.array().parse(stacks.data)
+  const known = new Set(atHand.map(({ id }) => id))
   return {
-    stacks: stackSchema.array().parse(stacks.data),
-    definitions: definitionSchema
-      .array()
-      .parse(await withValues(db, campaign, definitions.data ?? [], signal)),
+    stacks: carried,
+    // Given the moment it was made: those at hand are from before.
+    definitions: carried.every((stack) => known.has(stack.definition_id))
+      ? atHand
+      : await catalogue(true),
     events: eventSchema.array().parse(events.data),
     gold: gold(resources.data),
     holder: {
@@ -151,6 +183,51 @@ export async function loadInventory(campaignId: string, characterId: string, sig
       monkLevel: h.class_key === 'monk' ? h.level : 0,
     } satisfies Holder,
   }
+}
+
+/** RYT-292: one page of a character's ledger, older than `before`, of the kinds asked for. */
+export async function listLedger(
+  campaignId: string,
+  characterId: string,
+  filter: LedgerFilter,
+  before: LedgerCursor | null,
+  signal: AbortSignal,
+) {
+  const db = await client()
+  let query = db
+    .from('inventory_events')
+    .select(eventColumns)
+    .eq('campaign_id', z.uuid().parse(campaignId))
+    .eq('character_id', z.uuid().parse(characterId))
+    .order('created_at', { ascending: false })
+    .order('id', { ascending: false })
+    .limit(ledgerPage)
+  if (filter !== 'all') query = query.in('kind', filterKinds[filter])
+  // One transaction writes several rows at the same moment (a starting kit, a trade): the id parts them.
+  if (before) {
+    const at = z.iso.datetime({ offset: true }).parse(before.at)
+    const id = z.uuid().parse(before.id)
+    query = query.or(`created_at.lt."${at}",and(created_at.eq."${at}",id.lt.${id})`)
+  }
+  const { data, error } = await query.abortSignal(signal)
+  if (error) throw error
+  return eventSchema.array().parse(data)
+}
+/** The orders of a character, for the prices of its ledger. A reading that fails only leaves them out. */
+export async function listPricedOrders(
+  campaignId: string,
+  characterId: string,
+  signal: AbortSignal,
+) {
+  const db = await client()
+  const { data, error } = await db
+    .rpc('list_shop_orders', {
+      target_campaign: z.uuid().parse(campaignId),
+      target_character: z.uuid().parse(characterId),
+    })
+    .abortSignal(signal)
+  if (error) throw error
+  return pricedOrderSchema.array().parse(data)
 }
 
 /**
@@ -165,6 +242,15 @@ const errorCode = (message: string) =>
     ['Stale revision', 'stale'],
     ['Undo conflict', 'conflict'],
     ['Slot occupied', 'occupied'],
+    ['Attunement full', 'attunementFull'],
+    // RYT-293
+    ['Cursed', 'cursed'],
+    ['Curse in text', 'curseText'],
+    ['Unidentified', 'unidentified'],
+    ['Nothing found', 'nothingFound'],
+    ['Not hidden', 'stale'],
+    ['Already hidden', 'stale'],
+    ['Already attuned', 'stale'],
     ['Insufficient', 'insufficient'],
     ['Forbidden', 'forbidden'],
     ['Open orders', 'openOrders'],
@@ -228,6 +314,42 @@ export async function changeInventory(campaignId: string, action: InventoryActio
         request_id,
       })
       break
+    case 'wear':
+      result = await db.rpc('wear_item', {
+        target_campaign,
+        target_item: z.uuid().parse(action.itemId),
+        expected_revision: action.expectedRevision,
+        target_slot: action.slot,
+        request_id,
+      })
+      break
+    case 'attune':
+      result = await db.rpc('set_attunement', {
+        target_campaign,
+        target_item: z.uuid().parse(action.itemId),
+        expected_revision: action.expectedRevision,
+        step: action.step,
+        request_id,
+      })
+      break
+    case 'unveil':
+      result = await db.rpc('unveil_item', {
+        target_campaign,
+        target_item: z.uuid().parse(action.itemId),
+        expected_revision: action.expectedRevision,
+        step: action.step,
+        request_id,
+      })
+      break
+    case 'hide':
+      result = await db.rpc('hide_item', {
+        target_campaign,
+        target_item: z.uuid().parse(action.itemId),
+        expected_revision: action.expectedRevision,
+        face: action.face as unknown as Json,
+        request_id,
+      })
+      break
     case 'unequip':
       result = await db.rpc('unequip_item', {
         target_campaign,
@@ -248,6 +370,67 @@ export async function changeInventory(campaignId: string, action: InventoryActio
   return action.kind === 'define'
     ? { definitionId: z.object({ id: z.uuid() }).parse(result.data).id }
     : actionResultSchema.parse(result.data)
+}
+
+/** RYT-293: makes what an item will seem and answers the definition to give in its place. */
+export async function disguiseItem(campaignId: string, definitionId: string, face: Face) {
+  const db = await client()
+  const { data, error } = await db.rpc('disguise_item', {
+    target_campaign: z.uuid().parse(campaignId),
+    target_definition: z.uuid().parse(definitionId),
+    face: face as unknown as Json,
+    request_id: newRequestId(),
+  })
+  if (error) throw failure(error)
+  return z.object({ definition_id: z.uuid() }).parse(data).definition_id
+}
+/** What the storeroom remembers that an item seems; null forgets it. */
+export async function saveItemFace(campaignId: string, definitionId: string, face: Face | null) {
+  const db = await client()
+  const { error } = await db.rpc('save_item_face', {
+    target_campaign: z.uuid().parse(campaignId),
+    target_definition: z.uuid().parse(definitionId),
+    face: face as unknown as Json,
+  })
+  if (error) throw failure(error)
+}
+/** What the reader's own characters found out and they have not seen yet. */
+export async function listReveals(campaignId: string, signal: AbortSignal) {
+  const db = await client()
+  const { data, error } = await db
+    .rpc('get_item_reveals', { target_campaign: z.uuid().parse(campaignId) })
+    .abortSignal(signal)
+  if (error) throw error
+  return revealSchema.array().parse(data)
+}
+export async function seeReveals(campaignId: string, seen: string[]) {
+  const db = await client()
+  const { error } = await db.rpc('see_item_reveals', {
+    target_campaign: z.uuid().parse(campaignId),
+    seen: z.uuid().array().parse(seen),
+  })
+  if (error) throw failure(error)
+}
+/**
+ * After a curse has refused something: its Player is told which, if they did not know. Whoever offers, leaves or
+ * sells it calls this with the item; what the server answers is read again by the satchel.
+ */
+export async function faceCurse(campaignId: string, itemId: string) {
+  const db = await client()
+  const row = await db
+    .from('inventory_items')
+    .select('revision')
+    .eq('campaign_id', z.uuid().parse(campaignId))
+    .eq('id', z.uuid().parse(itemId))
+    .maybeSingle()
+  if (row.error || !row.data) return
+  await db.rpc('unveil_item', {
+    target_campaign: campaignId,
+    target_item: itemId,
+    expected_revision: z.object({ revision: z.number() }).parse(row.data).revision,
+    step: 'face',
+    request_id: newRequestId(),
+  })
 }
 
 const portraitTypes = ['image/webp', 'image/png', 'image/jpeg']
@@ -447,7 +630,7 @@ export async function loadCatalogue(campaignId: string, signal?: AbortSignal) {
     rows.push(...result.data)
     if (result.data.length < cataloguePageSize) break
   }
-  return definitionSchema.array().parse(await withValues(db, campaign, rows, signal))
+  return withNotes(db, campaign, rows, signal)
 }
 
 /** Signed item pictures stay valid this long; the cache re-signs them well before expiry. */

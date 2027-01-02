@@ -74,7 +74,8 @@ Into a **new** Supabase project, never over the damaged one, which may still hol
 4. Files: upload `files/rytta-private` and `files/rytta-media` to buckets of those names, if they were lost.
 5. The Edge Functions, and the keys the Worker and the MCP server register in the database, which belong to
    the old project ([deployment](deployment.md)).
-6. The new project's address and publishable key in the Pages project and in the Worker, and publish.
+6. The new project's address and publishable key in the Pages project and in the Worker, and publish. Both also in
+   `private.awake_settings`, in one statement: until then the copy calls the former project every 25 seconds.
 
 To recover one campaign that was deleted by mistake, restore in a local or new database and copy its rows; do not
 restore over production.

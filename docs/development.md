@@ -56,7 +56,8 @@ role/RLS probe intended only for a user-authorized staging project; all fixtures
 
 ## Tests and dependencies
 
-npm run check is the local gate. npm run test:db executes policy tests without Docker.
+npm run check is the local gate. It ends with the build and its weight (`scripts/check-weight.mjs`, ADR 087): what a phone
+downloads to open five screens, each with a limit. A screen of a campaign has its line in `scripts/lib/boot-files.mts`. npm run test:db executes policy tests without Docker.
 Each suite of `tests/database` has a database of its own from `migrated()` (`tests/database/migrated.ts`),
 with the migrations and, where it asks for it, a PRE copied before one of them. What a sequence of SQL
 leaves is kept in `node_modules/.cache/databases` for a week, up to 1.5 GB, and used again only while every

@@ -25,6 +25,7 @@ export type NewsKind =
   | 'level_available'
   | 'rest_resolved'
   | 'stash_left'
+  | 'item_revealed'
 
 /** What the card of a 'stash_left' paints: `things` of its subject, the first three of the batch. */
 export type NewsStashThing = {
@@ -47,6 +48,8 @@ export type NewsStashThing = {
  * subject_id: it opens the stash. Payload: items (at most 20, event_id the move and item_id the
  * lot), more, and gold {delta, reason}; either may be missing. A 'gold_changed' whose movement is
  * 'stash_share' is a part of the stash's gold that somebody shared out.
+ *
+ * 'item_revealed' (RYT-293: something a character carries was found out) has an empty payload; its subject is the item.
  *
  * What was given to a character while absent is not in any answer until it is back; then
  * updated_at is the moment of the return, created_at still the moment it was given, and away true.

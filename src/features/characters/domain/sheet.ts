@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { trainingKeys } from '@/features/inventory'
 import { abilityKeys, casterKinds, conditionKeys, skillKeys, type Ability, type Skill } from './srd'
 
 const id = z.string().min(1).max(40)
@@ -119,6 +120,8 @@ export const buildSchema = z.object({
   /** RYT-247: the class's suggested spells were offered to this draft once; a list the Player
    * emptied stays empty when the draft is opened again. */
   spellsSuggested: z.boolean().optional(),
+  /** RYT-290: what the character knows how to wear and wield, where it is not what the class says. */
+  training: z.partialRecord(z.enum(trainingKeys), z.boolean()).optional(),
 })
 export type Build = z.infer<typeof buildSchema>
 export type Feature = z.infer<typeof featureSchema>
@@ -189,6 +192,8 @@ export const sheetRowSchema = z.object({
   build: storedBuild,
   revision: safeRevision,
   portrait_path: z.string().max(200).nullable().optional(),
+  /** RYT-290: the part of `max_hp` that what is worn gives. */
+  equipment_hp: z.number().int().default(0),
 })
 export type SheetRow = z.infer<typeof sheetRowSchema>
 export const vitalsSchema = z.object({
@@ -231,6 +236,8 @@ export type SheetDraft = {
   level: number
   maxHp: number
   armorClass: number
+  /** RYT-290: the part of `maxHp` that comes from what is worn. It is read, never saved. */
+  equipmentHp?: number
 }
 export type SheetAction =
   | {

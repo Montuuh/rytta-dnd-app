@@ -14,6 +14,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { LoadingPage, LoadingScreen } from '@/shared/ui/loading-screen'
 import { rememberOpened } from '@/shared/lib/boot-shape'
+import { whenIdle } from '@/shared/lib/when-idle'
 import { PartBoundary } from '@/shared/ui/part-boundary'
 import { lazyPart } from '@/shared/lib/failed-parts'
 import { Layout, SettingsRoute } from './layout'
@@ -24,6 +25,7 @@ import {
   JoinPage,
   campaignsQuery,
   useCampaign,
+  useCampaignView,
   type CampaignMark,
 } from '@/features/campaigns'
 import { documentTitleKey } from './document-title'
@@ -35,14 +37,21 @@ import { UnsavedDialog } from '@/shared/ui/unsaved-dialog'
 import { afterOverlayEntriesSettle } from '@/shared/ui/use-back-to-close'
 import { LibraryPage } from '@/features/content-library'
 import { AdminPage } from '@/features/admin'
-import { PartyFace } from '@/features/characters'
+import {
+  CharacterCreationPage,
+  CharacterParty,
+  CharacterRosterPage,
+  CharacterSheetPage,
+  equipmentSlot,
+  PartyFace,
+  RevealLayer,
+} from '@/features/characters'
 import { QuestsPage } from '@/features/quests'
 import { ChroniclesPage, ChronicleLiveLayer, LastTime } from '@/features/chronicles'
 import { NextSessionLead, NextSessionPage } from '@/features/next-session'
 import { config } from '@/shared/lib/config'
 import { routeOf, routerBasename } from '@/shared/lib/app-path'
 import { SignInPage } from '@/pages/sign-in-page'
-import { CampaignLanding } from '@/pages/campaign-landing'
 import { LegalPage } from '@/pages/legal-page'
 // RYT-209: the DM's price marks and fixes, offered to the shops, storeroom and Forge. The layer is
 // light (its marks and sheets load on first use) and the economy entrypoint is already in the shell.
@@ -55,113 +64,130 @@ import { CheatSheetBridge } from '@/features/cheat-sheet'
 import { HubNewsMark, NewsLayer } from '@/features/news'
 // RYT-265: the stash is a view of the inventory; the slot is light and its view loads when opened.
 import { StashLine, stashSlot } from '@/features/stash'
+// RYT-288: the screens these features offer are files of their own, fetched when they are shown.
+// RYT-034: campaign pages render inside the trade layer (invitation popup, window, dock).
+import { TradeLayer } from '@/features/trades'
+// RYT-008: the glossary layer makes rules terms clickable on every campaign page.
+import { CampaignGlossaryLayer, GlossaryPage, StandaloneGlossaryLayer } from '@/features/glossary'
+// RYT-191 to RYT-195: the campaign's AI layer (importer, Forge, jobs and Oracle).
+import { CampaignAiLayer } from '@/features/ai-forge'
+import { InventoryPage } from '@/features/inventory'
+import { ShopsPage } from '@/features/shops'
+import { CombatEncounterPage, CombatPage, CombatTablePage } from '@/features/combat'
+// ADR 032: the tabletop editor, the Player view and the chrome-less table screen.
+import {
+  EncounterMap,
+  TableProjectionButton as ProjectionButton,
+  TabletopPage,
+  TabletopScenePage,
+  TabletopTablePage,
+} from '@/features/tabletop'
+import {
+  AiPendingLayer as PendingLayer,
+  AiPendingStrip,
+  ConnectGuidePage,
+  ConsentPage,
+} from '@/features/ai-connections'
 import { LootCart } from './loot-host'
 
-// RYT-034: campaign pages render inside the trade layer (invitation popup, window, dock).
-const TradeLayer = lazyPart(() =>
-  import('@/features/trades').then((module) => ({ default: module.TradeLayer })),
+const DmHome = lazyPart(() =>
+  import('@/pages/campaign-landing').then((module) => ({ default: module.DmHome })),
 )
-// RYT-008: the glossary layer makes rules terms clickable on every campaign page.
-const CampaignGlossaryLayer = lazyPart(() =>
-  import('@/features/glossary').then((module) => ({ default: module.CampaignGlossaryLayer })),
-)
-// RYT-191 to RYT-195: the campaign's AI layer (importer, Forge, jobs and Oracle).
-const CampaignAiLayer = lazyPart(() =>
-  import('@/features/ai-forge').then((module) => ({ default: module.CampaignAiLayer })),
-)
-const StandaloneGlossaryLayer = lazyPart(() =>
-  import('@/features/glossary').then((module) => ({ default: module.StandaloneGlossaryLayer })),
-)
-const GlossaryPage = lazyPart(() =>
-  import('@/features/glossary').then((module) => ({ default: module.GlossaryPage })),
-)
-const CharacterParty = lazyPart(() =>
-  import('@/features/characters').then((module) => ({ default: module.CharacterParty })),
-)
-
-// RYT-044: the Player character manager (roster and active character).
-const CharacterRosterPage = lazyPart(() =>
-  import('@/features/characters').then((module) => ({ default: module.CharacterRosterPage })),
-)
-
-const CharacterSheetPage = lazyPart(() =>
-  import('@/features/characters').then((module) => ({ default: module.CharacterSheetPage })),
-)
-const CharacterCreationPage = lazyPart(() =>
-  import('@/features/characters').then((module) => ({ default: module.CharacterCreationPage })),
-)
-
 const DmCenterPage = lazyPart(() =>
   import('@/pages/dm-center-page').then((module) => ({ default: module.DmCenterPage })),
-)
-
-const InventoryPage = lazyPart(() =>
-  import('@/features/inventory').then((module) => ({ default: module.InventoryPage })),
-)
-const ShopsPage = lazyPart(() =>
-  import('@/features/shops').then((module) => ({ default: module.ShopsPage })),
 )
 
 const SessionPage = lazyPart(() =>
   import('@/pages/session-page').then((module) => ({ default: module.SessionPage })),
 )
-const CombatPage = lazyPart(() =>
-  import('@/features/combat').then((module) => ({ default: module.CombatPage })),
-)
-const CombatEncounterPage = lazyPart(() =>
-  import('@/features/combat').then((module) => ({ default: module.CombatEncounterPage })),
-)
-const CombatTablePage = lazyPart(() =>
-  import('@/features/combat').then((module) => ({ default: module.CombatTablePage })),
-)
 
-// ADR 032: the tabletop editor, the Player view and the chrome-less table screen.
-const TabletopPage = lazyPart(() =>
-  import('@/features/tabletop').then((module) => ({ default: module.TabletopPage })),
-)
-const LazyProjectionButton = lazyPart(() =>
-  import('@/features/tabletop').then((module) => ({ default: module.TableProjectionButton })),
-)
 /** An extra of the fight: when it cannot load, the fight stays. */
 const TableProjectionButton = (props: { campaignId: string; short?: string }) => (
   <PartBoundary look="line">
-    <LazyProjectionButton {...props} />
+    <ProjectionButton {...props} />
   </PartBoundary>
 )
-const LazyEncounterMap = lazyPart(() =>
-  import('@/features/tabletop').then((module) => ({ default: module.EncounterMap })),
-)
-const TabletopScenePage = lazyPart(() =>
-  import('@/features/tabletop').then((module) => ({ default: module.TabletopScenePage })),
-)
-const TabletopTablePage = lazyPart(() =>
-  import('@/features/tabletop').then((module) => ({ default: module.TabletopTablePage })),
-)
 
-const LazyAiPendingLayer = lazyPart(() =>
-  import('@/features/ai-connections').then((module) => ({ default: module.AiPendingLayer })),
-)
 /** An extra of the campaign: when it cannot load, its pages stay. */
 const AiPendingLayer = () => (
   <PartBoundary fallback={<Outlet />}>
-    <LazyAiPendingLayer />
+    <PendingLayer />
   </PartBoundary>
 )
 /** RYT-254 (N11): under a Player's campaign in the hub, its news; one summary read serves all. */
 const hubNewsMark: CampaignMark = (campaign) =>
   campaign.role === 'player' ? <HubNewsMark campaignId={campaign.id} /> : null
-const AiPendingStrip = lazyPart(() =>
-  import('@/features/ai-connections').then((module) => ({ default: module.AiPendingStrip })),
-)
-const ConsentPage = lazyPart(() =>
-  import('@/features/ai-connections').then((module) => ({ default: module.ConsentPage })),
-)
-const ConnectGuidePage = lazyPart(() =>
-  import('@/features/ai-connections').then((module) => ({ default: module.ConnectGuidePage })),
-)
 const ModulePage = lazyPart(() =>
   import('@/pages/module-page').then((module) => ({ default: module.ModulePage })),
 )
+
+/** Its layers lie one inside another: each would ask for its file only when the one around it has come. */
+const campaignLayers = [
+  PendingLayer,
+  TradeLayer,
+  CampaignAiLayer,
+  CampaignGlossaryLayer,
+  ChronicleLiveLayer,
+]
+const warm = (parts: readonly { warm: () => void }[]) => parts.forEach((part) => part.warm())
+
+/**
+ * RYT-288: from My campaigns the next step is one of them. Its layers and the first screen of whoever
+ * is here are fetched together, once the page is still.
+ */
+function WarmCampaign() {
+  const { state } = useAuth()
+  const { data } = useQuery(campaignsQuery(state.user!.id))
+  const plays = data?.some(({ role }) => role === 'player') ?? false
+  const runs = data?.some(({ role }) => role === 'dm') ?? false
+  useEffect(() => {
+    if (!plays && !runs) return
+    return whenIdle(() => {
+      warm(campaignLayers)
+      if (plays) CharacterParty.warm()
+      if (runs) DmHome.warm()
+    })
+  }, [plays, runs])
+  return null
+}
+
+/** After what the screen itself needs, on a slow connection too. */
+const warmScreensMs = 4000
+/**
+ * RYT-288: the screens that are opened in the middle of a game are fetched behind the first one, so
+ * that a table that loses the signal can still go from one to another, with what they had read.
+ */
+function useWarmScreens() {
+  useEffect(() => {
+    let cancel = () => {}
+    const timer = window.setTimeout(() => {
+      cancel = whenIdle(() =>
+        warm([
+          CharacterParty,
+          CharacterSheetPage,
+          CharacterRosterPage,
+          InventoryPage,
+          CombatPage,
+          GlossaryPage,
+          DmHome,
+        ]),
+      )
+    }, warmScreensMs)
+    return () => {
+      window.clearTimeout(timer)
+      cancel()
+    }
+  }, [])
+}
+
+/** RYT-029: the campaign index. The DM gets the command centre home; Players land on Party. */
+function CampaignLanding() {
+  const campaign = useCampaign()
+  const { playerPreview } = useCampaignView()
+  const dm = campaign.role === 'dm' && !playerPreview
+  if (!dm) return <Navigate to={`/campaign/${campaign.id}/party`} replace />
+  return <DmHome />
+}
 
 /** J3-16: the storeroom lives in the DM Command Center; a Player's equivalent is the inventory. */
 function ItemsRedirect() {
@@ -198,9 +224,10 @@ function PlayerAiStrip() {
 function PageOutlet({ look = 'page' }: { look?: 'page' | 'start' }) {
   const { t } = useTranslation()
   const { pathname } = useLocation()
-  const title = shellTitle(pathname)
+  // The campaign's home has its name for a title; here the menu's word says which page it is.
+  const title = shellTitle(pathname) ?? 'centre.nav.home'
   return (
-    <PartBoundary look={look} at={pathname} name={title ? t(title) : undefined}>
+    <PartBoundary look={look} at={pathname} name={t(title)}>
       {look === 'page' ? <WaitingOutlet part={pathname.split('/')[3]} /> : <Outlet />}
     </PartBoundary>
   )
@@ -230,6 +257,7 @@ function FrameOutlet() {
  */
 function CampaignEntry() {
   const { state } = useAuth()
+  useWarmScreens()
   const { isPending, fetchStatus } = useQuery(campaignsQuery(state.user!.id))
   // Without signal the list is paused: the campaign kept on the device takes the page (RYT-160).
   const waiting = isPending && fetchStatus !== 'paused'
@@ -406,7 +434,10 @@ export function AppRouter() {
                     index
                     element={
                       live ? (
-                        <CampaignHub campaignMark={hubNewsMark} />
+                        <>
+                          <CampaignHub campaignMark={hubNewsMark} />
+                          <WarmCampaign />
+                        </>
                       ) : (
                         <Navigate to="/glossary" replace />
                       )
@@ -426,6 +457,7 @@ export function AppRouter() {
                                       <>
                                         <CheatSheetBridge />
                                         <LootCart />
+                                        <RevealLayer />
                                         <SearchLayer />
                                       </>
                                     }
@@ -464,7 +496,12 @@ export function AppRouter() {
                                         <Route path="items" element={<ItemsRedirect />} />
                                         <Route
                                           path="inventory"
-                                          element={<InventoryPage stash={stashSlot} />}
+                                          element={
+                                            <InventoryPage
+                                              stash={stashSlot}
+                                              equipment={equipmentSlot}
+                                            />
+                                          }
                                         />
                                         <Route path="shops" element={<ShopsPage />} />
                                         <Route path="quests" element={<QuestsPage />} />
@@ -475,7 +512,7 @@ export function AppRouter() {
                                           element={
                                             <CombatEncounterPage
                                               projection={TableProjectionButton}
-                                              map={LazyEncounterMap}
+                                              map={EncounterMap}
                                             />
                                           }
                                         />

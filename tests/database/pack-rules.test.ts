@@ -4,7 +4,7 @@ import { migrated } from './migrated.ts'
 
 // RYT-164, RYT-165: spells, class features and rules come from the campaign's packs, for
 // every active member; the glossary outside a campaign reads the published SRD.
-const db = await migrated()
+const db = await migrated({ preBefore: '20270311120000_rule_indexes.sql' })
 type Json = Record<string, unknown>
 
 const asUser = async (id: string) => {
@@ -174,6 +174,7 @@ describe('pack rules (RYT-164, RYT-165)', () => {
     const reads: [string, unknown[]][] = [
       ['select public.get_campaign_rule_packs($1)', [c]],
       ['select public.get_campaign_rule_pack($1, $2, $3, 1, $4)', [c, srd, 'spells', 'index']],
+      ['select public.get_campaign_rule_indexes($1)', [c]],
     ]
     for (const [sql, args] of reads) {
       await asAnon()
@@ -228,6 +229,84 @@ describe('pack rules (RYT-164, RYT-165)', () => {
     const es = (await part(north, 'spells', 1, 'es')) as { bodies: Json }
     expect(Object.keys(es.bodies)).toEqual([`spell.${ref}--frost-lance`])
     expect(es.bodies[`spell.${ref}--frost-lance`]).toMatchObject({ summary: 'Frost Lance summary' })
+  })
+
+  it('RYT-288 gives the indexes of every pack it lists in one answer, each as it is alone', async () => {
+    const all = () =>
+      scalar<(Json & { pack: string; category: string; version: number })[]>(
+        'select public.get_campaign_rule_indexes($1) result',
+        [c],
+      )
+    for (const who of [player, dm]) {
+      await asUser(who)
+      const listed = await packs()
+      const indexes = await all()
+      expect(indexes).toHaveLength(listed.length)
+      for (const { id, category, version } of listed) {
+        const {
+          pack: _,
+          category: __,
+          ...index
+        } = indexes.find((row) => row.pack === id && row.category === category)!
+        expect(index).toEqual(await part(id, category, version, 'index'))
+      }
+    }
+    // Neither texts nor anything a pack has outside these categories.
+    expect(JSON.stringify(await all())).not.toMatch(/resumen|creature/)
+    // Turned off it is still read, for the characters that have it; no longer offered it is not.
+    await asUser(dm)
+    await db.query('select public.set_campaign_content($1, $2, $3, false)', [c, north, 'spells'])
+    expect((await all()).some((row) => row.pack === north)).toBe(true)
+    await db.query('select public.set_campaign_content($1, $2, $3, true)', [c, north, 'spells'])
+    await visibility(north, 'private')
+    await asUser(player)
+    expect((await all()).some((row) => row.pack === north)).toBe(false)
+    await visibility(north, 'public')
+    await asSystem()
+    await refused('select public.get_campaign_rule_indexes(null)', [])
+  })
+
+  it('RYT-288 gives neither drafts nor versions the campaign has not taken, and follows admin access', async () => {
+    const all = () =>
+      scalar<{ pack: string; version: number; rows: { id: string }[] }[]>(
+        'select public.get_campaign_rule_indexes($1) result',
+        [c],
+      )
+    await asUser(player)
+    const before = await all()
+    await asUser(editor)
+    const add = (key: string) =>
+      db.query('select public.save_content_entry($1, null, null, $2, $3)', [
+        north,
+        JSON.stringify(glossaryEntry('spell', key, key)),
+        randomUUID(),
+      ])
+    await add('hidden-draft')
+    await asUser(player)
+    expect(await all()).toEqual(before)
+    await publish(north, 1)
+    await asUser(player)
+    expect(await all()).toEqual(before)
+    // A super admin is nobody in a campaign until they enter it through the panel.
+    await asUser(editor)
+    await refused('select public.get_campaign_rule_indexes($1)', [c])
+  })
+
+  it('RYT-288 stops before an answer of more than 8 MB', async () => {
+    await asSystem()
+    await db.exec('begin')
+    // Each index is within its own limit; two together are not.
+    await db.exec(`create or replace function private.rule_pack_part(target_pack uuid,
+      target_category text, at_version integer, part text) returns jsonb
+      language sql stable security definer set search_path = '' as
+      $$ select jsonb_build_object('version', at_version, 'rows', jsonb_build_array(repeat('x', 5000000))) $$`)
+    await asUser(player)
+    try {
+      await refused('select public.get_campaign_rule_indexes($1)', [c], /Too large/)
+    } finally {
+      await db.exec('rollback')
+      await asSystem()
+    }
   })
 
   it('refuses other versions, categories outside the glossary and packs no longer offered', async () => {
@@ -291,10 +370,29 @@ describe('pack rules (RYT-164, RYT-165)', () => {
       'public.get_campaign_rule_packs(uuid)',
       'public.get_campaign_rule_pack(uuid,uuid,text,integer,text)',
       'public.get_srd_rule_pack(text,text)',
+      'public.get_campaign_rule_indexes(uuid)',
     ])
       expect(
         await scalar<boolean>(`select has_function_privilege('anon', '${fn}', 'execute') result`),
       ).toBe(false)
+  })
+
+  it('RYT-288 the copy for tests has the same function, over its own tables', async () => {
+    await asSystem()
+    const [body, open] = [
+      await scalar<string>(
+        "select prosrc result from pg_proc where oid = to_regprocedure('pre.get_campaign_rule_indexes(uuid)')",
+      ),
+      await scalar<boolean[]>(
+        `select array[has_function_privilege('anon', 'pre.get_campaign_rule_indexes(uuid)', 'execute'),
+           has_function_privilege('authenticated', 'pre.get_campaign_rule_indexes(uuid)', 'execute')] result`,
+      ),
+    ]
+    expect(body).toMatch(/pre\.campaign_content/)
+    expect(body).not.toMatch(/public\.|[^_]private\./)
+    expect(open).toEqual([false, true])
+    await asUser(outsider)
+    await refused('select pre.get_campaign_rule_indexes($1)', [c])
   })
 
   it('RYT-171 serves species, backgrounds and feats with the classes category', async () => {

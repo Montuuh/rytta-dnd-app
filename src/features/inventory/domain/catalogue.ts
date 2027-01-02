@@ -65,7 +65,8 @@ export function draftFrom(item: CatalogueItem, dm: boolean): DefinitionDraft {
     description: item.description,
     translations: item.translations,
     slot_kind: item.slot_kind,
-    properties: item.properties,
+    // It is another item, with the picture of the one that it was made from.
+    properties: { ...item.properties, looks: item.properties.looks ?? item.basic_key ?? undefined },
   }
 }
 

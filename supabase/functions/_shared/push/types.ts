@@ -9,8 +9,9 @@ export type Outcome = 'sent' | 'gone' | 'retry' | 'refused' | 'bad'
 /** Facts by kind, made by `private.push_facts` and read by `texts.ts`. */
 export type Facts =
   | { kind: 'turn'; character: string; module: 'combat' | 'tabletop' }
-  /** With `stash` the gift is the group's, not a character's: `character_id` is null. */
-  | { kind: 'gift'; character_id: string | null; stash?: true }
+  /** With `stash` the gift is the group's, not a character's: `character_id` is null. With `reveal` nothing was given:
+   * something that the character carries was found out. */
+  | { kind: 'gift'; character_id: string | null; stash?: true; reveal?: true }
   | { kind: 'join' }
   /** RYT-266: the DM shows something. Who, by username; never what it is nor that it is for one. */
   | { kind: 'shown'; by: string | null }

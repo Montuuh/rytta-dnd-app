@@ -347,6 +347,104 @@ describe('MCP server in process (RYT-233)', () => {
     expect(without).toMatchObject({ character: 'Ilse', stash: null })
   })
 
+  it('wears by the same rules as the app, and says the attunement of each item (RYT-290)', async () => {
+    const calls: [string, Record<string, unknown>][] = []
+    const row = (id: string, definition_id: string, more = {}) => ({
+      id,
+      character_id: 'own',
+      definition_id,
+      quantity: 1,
+      equipped_slot: null,
+      attunement: null,
+      revision: 4,
+      ...more,
+    })
+    const rows = [
+      row('s1', 'great'),
+      row('s2', 'shield', { equipped_slot: 'off_hand' }),
+      row('s3', 'ring', { equipped_slot: 'ring_1' }),
+      row('s4', 'ring', { attunement: 'pending' }),
+      row('s5', 'cloak'),
+      row('s6', 'odd', { attunement: 'study' }),
+    ]
+    const asks = { attunement: true }
+    const db: Db = {
+      user: 'u1',
+      rpc: async (name, args) => {
+        calls.push([name, args ?? {}])
+        return name === 'wear_item' ? { item_id: 's1', away: ['shield'] } : {}
+      },
+      select: async (table, _columns, match) =>
+        table === 'characters'
+          ? [{ id: 'own', name: 'Ilse' }]
+          : table === 'inventory_items'
+            ? rows.filter((one) => !match?.id || one.id === match.id)
+            : [
+                { id: 'great', name: 'Greatsword', slot_kind: 'two_hands', properties: {} },
+                { id: 'shield', name: 'Shield', slot_kind: 'shield', properties: {} },
+                { id: 'ring', name: 'Ring of Protection', slot_kind: 'ring', properties: asks },
+                { id: 'cloak', name: 'Cloak of Protection', slot_kind: 'cloak', properties: asks },
+                {
+                  id: 'odd',
+                  name: 'Odd boots',
+                  slot_kind: 'feet',
+                  properties: { unidentified: true },
+                },
+              ],
+    }
+    const run = (name: string, args: Record<string, unknown>) =>
+      catalog
+        .find((t) => t.name === name)!
+        .run({ db, campaigns: [astyr], action: 'a1' }, { campaign_id: campaign, ...args })
+    const { items } = (await run('my_inventory', {})) as {
+      items: { item_id: string; attunement?: string; unidentified?: boolean; studying?: boolean }[]
+    }
+    expect(items.map((item) => item.attunement)).toEqual([
+      undefined,
+      undefined,
+      'pending',
+      'pending',
+      'needed',
+      undefined,
+    ])
+    // RYT-293: that it hides something, and that the next rest examines it. What it is, the server never sends.
+    expect(items.map((item) => [item.unidentified, item.studying]).slice(-2)).toEqual([
+      [undefined, undefined],
+      [true, true],
+    ])
+    expect(await run('equip_item', { item_id: 's1', slot: 'main_hand' })).toEqual({
+      equipped: 'Greatsword',
+      slot: 'main_hand',
+      put_away: ['Shield'],
+    })
+    expect(await run('attune_item', { item_id: 's5', step: 'ask' })).toEqual({
+      item: 'Cloak of Protection',
+      attunement: 'pending',
+    })
+    expect(calls.filter(([name]) => name !== 'get_stash')).toEqual([
+      [
+        'wear_item',
+        {
+          target_campaign: campaign,
+          target_item: 's1',
+          expected_revision: 4,
+          target_slot: 'main_hand',
+          request_id: 'a1',
+        },
+      ],
+      [
+        'set_attunement',
+        {
+          target_campaign: campaign,
+          target_item: 's5',
+          expected_revision: 4,
+          step: 'ask',
+          request_id: 'a1',
+        },
+      ],
+    ])
+  })
+
   it('validates arguments before the gate', async () => {
     const log: string[] = []
     const client = await connect(coreTools, fakeGate(log), fakeDb([]))

@@ -30,6 +30,7 @@ import {
 import { useTranslation } from 'react-i18next'
 import {
   type CharacterPortrait,
+  faceCurse,
   ItemThing,
   Stepper,
   useCampaignPortraits,
@@ -169,6 +170,10 @@ export function TradeWindow({
               return flush(next, attempt + 1)
             }
           }
+          // RYT-293: a curse that refuses something is told with the refusal.
+          if (failure.message === 'cursed')
+            for (const line of next.lines)
+              await faceCurse(campaignId, line.item_id).catch(() => undefined)
           setSaving(false)
           setDraft(null)
           setError(failure.message as TradeErrorCode)
@@ -563,7 +568,7 @@ function OfferColumn({
                   <QuantityTag value={line.quantity} className="trade-slot-quantity" />
                 </span>
                 <span className="trade-slot-name user-copy">{name}</span>
-                <RarityMark rarity={item.rarity} iconOnly />
+                <RarityMark rarity={item.rarity} sealed={item.unidentified} iconOnly />
               </UnstyledButton>
             </li>
           )

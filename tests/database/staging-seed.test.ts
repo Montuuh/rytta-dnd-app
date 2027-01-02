@@ -78,6 +78,8 @@ async function counts(): Promise<Counts> {
     `select n.nspname || '.' || c.relname as name from pg_class c
        join pg_namespace n on n.oid = c.relnamespace
       where c.relkind in ('r', 'p') and n.nspname in ('public', 'private', 'auth', 'storage')
+        -- RYT-300: what a change said stays for a day, also when its campaign goes.
+        and c.relname <> 'campaign_changes'
       order by 1`,
   )
   const result: Counts = {}

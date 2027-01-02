@@ -87,14 +87,15 @@ html[data-mantine-color-scheme='light'] .chs-ruler {
   position: relative;
   flex: none;
 }
-.chs-face > .combat-token {
+/* `[class]`: over the ring that the fight gives to the shape of each side. */
+.chs-face > .combat-token[class] {
   --ring: var(--chs-stem);
 }
 .chs-faces li:not([data-up]) .combat-token-face {
   filter: grayscale(0.75);
   opacity: 0.62;
 }
-[data-up] > .chs-face > .combat-token {
+[data-up] > .chs-face > .combat-token[class] {
   --ring: var(--mark);
 }
 /* The tick says it to whoever does not tell the two rims apart. */
@@ -297,7 +298,7 @@ html[data-mantine-color-scheme='light'] .chs-ruler {
 .chs-table.chs-who thead th {
   padding-block: 7px 1px;
 }
-.chs-companion .combat-token {
+.chs-companion .combat-token[class] {
   --ring: var(--chs-stem);
 }
 .chs-companion > [aria-hidden] {

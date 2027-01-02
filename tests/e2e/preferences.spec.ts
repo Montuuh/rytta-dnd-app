@@ -507,6 +507,23 @@ test('a successful keyboard retry of a failed language switch focuses the checke
   ).toBe('language:true')
 })
 
+test('RYT-288 the chosen language is marked above as it is below, whichever it is', async ({
+  page,
+}) => {
+  await page.goto('./settings')
+  const group = drawer(page).getByRole('radiogroup', { name: 'Idioma' })
+  await group.getByText('English').click()
+  await expect(drawer(page, 'Settings').getByRole('radio', { name: 'English' })).toBeChecked()
+  const lines = await page
+    .locator('.language-card.rows-line[data-checked]')
+    .first()
+    .evaluate((card) => {
+      const { borderTopColor, borderBottomColor } = getComputedStyle(card)
+      return [borderTopColor, borderBottomColor]
+    })
+  expect(lines[0]).toBe(lines[1])
+})
+
 test('J1-11 Back closes the Settings drawer; closing it any other way leaves no history entry', async ({
   page,
 }) => {

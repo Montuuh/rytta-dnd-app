@@ -261,6 +261,8 @@ describe.each(schemas)('who can do what in %s', (s) => {
       [
         // RYT-276: the mail about failures leaves the same way.
         'failure_mail_wake',
+        // RYT-301: calls the project itself, to keep its connections open.
+        'keep_awake',
         'push_pair',
         'push_renew_keys',
         'push_store_sender_keys',

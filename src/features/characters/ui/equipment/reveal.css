@@ -1,0 +1,108 @@
+/* RYT-293: what has just been found out, alone on the screen. */
+.reveal {
+  display: flex;
+  overflow: hidden;
+  max-height: 94dvh;
+}
+.reveal-body {
+  --thing-size: 148px;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  min-height: 0;
+  padding: 26px 20px 20px;
+  text-align: center;
+}
+.reveal-thing {
+  position: relative;
+  flex: none;
+  margin-bottom: 14px;
+}
+.reveal-skull {
+  flex: none;
+  width: 60px;
+  height: 60px;
+  color: var(--curse);
+}
+.reveal-words {
+  display: grid;
+  flex: 0 1 auto;
+  justify-items: center;
+  overflow-y: auto;
+  gap: 10px;
+  width: 100%;
+  min-height: 0;
+}
+.reveal-title {
+  font-family: var(--font-title);
+  font-size: var(--fs-h2);
+  font-weight: 600;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+.reveal-was,
+.reveal-gives,
+.reveal-text,
+.reveal-wrong {
+  margin: 0;
+}
+.reveal-was {
+  color: var(--app-muted);
+}
+.reveal-wrong {
+  color: var(--danger);
+}
+.reveal-was:empty,
+.reveal-wrong:empty {
+  display: none;
+}
+.reveal-gives {
+  font-weight: 600;
+}
+.reveal-text,
+.reveal-words > .curse-note {
+  width: 100%;
+  text-align: start;
+}
+.reveal-acts {
+  display: grid;
+  flex: none;
+  gap: 8px;
+  width: 100%;
+}
+/* A phone lying down: the picture beside the words, and the buttons in one row under both. */
+@media (max-height: 30em) {
+  .reveal {
+    flex-basis: min(40rem, 94vw);
+  }
+  .reveal-body {
+    --thing-size: 84px;
+    display: grid;
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 10px 20px;
+    padding: 14px 16px;
+    text-align: start;
+  }
+  .reveal-thing {
+    margin-bottom: 0;
+  }
+  .reveal-thing > .seal-broken {
+    scale: 0.6;
+    transform-origin: bottom right;
+  }
+  .reveal-words {
+    justify-items: start;
+    max-height: 100%;
+  }
+  .reveal-was:not(.reveal-words > *),
+  .reveal-wrong,
+  .reveal-acts {
+    grid-column: 1 / -1;
+  }
+  .reveal-acts {
+    grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  }
+}

@@ -126,6 +126,7 @@ export const economyEs = {
   'economy.accepted.revoke': 'Revocar',
   'economy.accepted.revokeAria': 'Revocar: {{what}}',
   'economy.accepted.revoked': 'Aceptación revocada: el hallazgo vuelve a la lista.',
+  'economy.accepted.revokedOnly': 'Aceptación revocada.',
   'economy.accepted.orphan': '{{kind}}: ya no se detecta',
   'economy.accepted.error': 'No se pudo revocar. Reintenta cuando haya conexión.',
 

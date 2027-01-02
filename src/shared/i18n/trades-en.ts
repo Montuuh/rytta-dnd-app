@@ -78,6 +78,7 @@ export const tradesEn = {
   'trade.error.gold': 'You do not have that much gold.',
   'trade.error.quantity': 'Someone no longer has that many units. Review the offer.',
   'trade.error.equipped': 'Take the item off before you trade it.',
+  'trade.error.cursed': 'The curse does not let you part with it. It takes the Remove Curse spell.',
   'trade.error.item': 'That item is no longer in your inventory.',
   'trade.error.busy': 'You already have a trade in progress.',
   'trade.error.partnerBusy': 'That character is already trading.',

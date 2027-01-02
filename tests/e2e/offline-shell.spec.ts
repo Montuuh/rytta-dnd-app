@@ -818,7 +818,7 @@ test.describe('RYT-259 a part of the app that does not load', () => {
 
   test('a page says so in its place and Retry brings it, without a reload', async ({ page }) => {
     await identityFixture(page, { modules: ['party', 'shops'] })
-    const mend = await breakPart(page, 'shops')
+    const mend = await breakPart(page, 'shops-page')
     await page.goto(`./campaign/${campaignId}/party`)
     await expect(page.getByText('Arin').first()).toBeVisible()
     await markPage(page)
@@ -853,7 +853,7 @@ test.describe('RYT-259 a part of the app that does not load', () => {
     page,
   }) => {
     await identityFixture(page, { modules: ['party', 'shops'] })
-    const mend = await breakPart(page, 'shops')
+    const mend = await breakPart(page, 'shops-page')
     await page.goto(`./campaign/${campaignId}/shops`)
     await failure(page).getByRole('button', { name: 'Reintentar' }).click()
     const reload = failure(page).getByRole('button', { name: 'Recargar' })
@@ -868,7 +868,7 @@ test.describe('RYT-259 a part of the app that does not load', () => {
 
   test('a layer of the campaign fails inside the frame and comes with Retry', async ({ page }) => {
     await identityFixture(page)
-    const mend = await breakPart(page, 'ai-forge')
+    const mend = await breakPart(page, 'ai-layer')
     await page.goto(`./campaign/${campaignId}/party`)
     await expect(failure(page)).toContainText('No se ha podido abrir Grupo.')
     await expect(page.locator('.app-header')).toContainText('The Sunken Coast')
@@ -879,7 +879,7 @@ test.describe('RYT-259 a part of the app that does not load', () => {
 
   test('an extra of the campaign that cannot load leaves its pages', async ({ page }) => {
     await identityFixture(page)
-    await breakPart(page, 'ai-connections')
+    await breakPart(page, '(?:pending-layer|campaign-ai-panel|ai-connections)')
     for (const path of ['party', 'members', '']) {
       await page.goto(`./campaign/${campaignId}/${path}`)
       const title = page.getByRole('heading', { level: 1 })
@@ -921,6 +921,267 @@ test.describe('RYT-259 a part of the app that does not load', () => {
     mend()
     await page.getByRole('button', { name: 'Reintentar' }).click()
     await expect(page.getByText('Arin').first()).toBeVisible()
+  })
+
+  for (const [what, name] of [
+    ['the texts', 'catalogue-es'],
+    ['the list of campaigns', 'supabase-repository'],
+    ['the frame', 'router'],
+    ['the session', 'live-auth-provider'],
+  ])
+    test(`RYT-288 one lost request of ${what} does not keep the app shut`, async ({ page }) => {
+      await identityFixture(page)
+      let lost = 0
+      await page.route(new RegExp(`/assets/${name}-[^/]+\\.js`), (route) =>
+        lost++ ? route.fallback() : route.abort(),
+      )
+      await page.goto(`./campaign/${campaignId}/party`)
+      await expect(page.getByText('Arin').first()).toBeVisible()
+      expect(lost).toBeGreaterThan(1)
+    })
+
+  test('RYT-288 after a long loss of the texts Retry opens the app, and so does a reload', async ({
+    page,
+  }) => {
+    await identityFixture(page)
+    const mend = await breakPart(page, 'catalogue-es')
+    await page.goto(`./campaign/${campaignId}/party`)
+    const retry = page.getByRole('button', { name: /Reintentar/ })
+    await expect(retry).toBeVisible({ timeout: 20_000 })
+    await page.reload()
+    await expect(retry).toBeVisible({ timeout: 20_000 })
+    mend()
+    await retry.click()
+    await expect(page.getByText('Arin').first()).toBeVisible()
+    await page.reload()
+    await expect(page.getByText('Arin').first()).toBeVisible()
+  })
+
+  test('RYT-288 the home of a DM says its name when it does not load', async ({ page }) => {
+    await identityFixture(page)
+    const mend = await breakPart(page, 'campaign-landing')
+    await page.goto(`./campaign/${campaignId}`)
+    await expect(failure(page)).toContainText('No se ha podido abrir Inicio.')
+    mend()
+    await failure(page).getByRole('button', { name: 'Reintentar' }).click()
+    await expect(page.getByRole('heading', { name: 'Ahora' })).toBeVisible()
+  })
+
+  test('RYT-288 the styles that did not come are had with Retry, not left out', async ({
+    page,
+  }) => {
+    await identityFixture(page)
+    let broken = true
+    await page.route(/\/assets\/screens-[^/]+\.css/, (route) =>
+      broken ? route.abort() : route.fallback(),
+    )
+    await page.goto(`./campaign/${campaignId}/party`)
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('No se ha podido abrir Rytta.')
+    broken = false
+    await page.getByRole('button', { name: 'Reintentar' }).click()
+    await expect(page.getByText('Arin').first()).toBeVisible()
+    const styled = () =>
+      page.evaluate(() =>
+        [...document.styleSheets].some(
+          ({ href, cssRules }) => /\/screens-/.test(href ?? '') && cssRules.length > 100,
+        ),
+      )
+    expect(await styled()).toBe(true)
+  })
+
+  const styled = (page: Page, name: string) =>
+    page.evaluate(
+      (name) =>
+        [...document.styleSheets].some(({ href, ownerNode }) => {
+          if (!new RegExp(`/${name}-[^/]+\\.css`).test(href ?? '')) return false
+          return (ownerNode as HTMLLinkElement).sheet!.cssRules.length > 100
+        }),
+      name,
+    )
+  const opens = (page: Page) => expect(page.getByText('Arin').first()).toBeVisible()
+  const startedAgain = (page: Page) =>
+    page.evaluate(() => Object.keys(sessionStorage).filter((key) => /started/.test(key)))
+
+  for (const [what, name] of [
+    ['a library', 'react-[^/]+\\.js'],
+    ['the script itself', 'index-[^/]+\\.js'],
+  ])
+    test(`RYT-289 the page starts again by itself when it loses ${what} once`, async ({ page }) => {
+      await identityFixture(page)
+      let lost = 0
+      await page.route(new RegExp(`/assets/${name}`), (route) =>
+        lost++ ? route.fallback() : route.abort(),
+      )
+      await page.goto(`./campaign/${campaignId}/party`)
+      await opens(page)
+      expect(lost).toBeGreaterThan(1)
+      expect(await startedAgain(page)).toEqual([])
+    })
+
+  test('RYT-289 a style of the page lost once is put in its place', async ({ page }) => {
+    await identityFixture(page)
+    let lost = 0
+    await page.route(/\/assets\/index-[^/]+\.css/, (route) =>
+      lost++ ? route.fallback() : route.abort(),
+    )
+    await page.goto(`./campaign/${campaignId}/party`)
+    await markPage(page)
+    await opens(page)
+    await expect.poll(() => styled(page, 'index')).toBe(true)
+    expect(await pageKept(page)).toBe(true)
+  })
+
+  for (const [language, theme, title, hint, label, busy] of [
+    [
+      'es',
+      'default',
+      'No se ha podido abrir Rytta.',
+      'Comprueba la conexión y vuelve a intentarlo.',
+      'Reintentar',
+      'Cargando…',
+    ],
+    [
+      'en',
+      'parchment',
+      'Rytta could not be opened.',
+      'Check your connection and try again.',
+      'Try again',
+      'Loading…',
+    ],
+  ] as const)
+    test(`RYT-289 without any of its files the page says so and Retry opens it (${language}, ${theme})`, async ({
+      page,
+    }, info) => {
+      limitMatrix(info, language === 'es')
+      await identityFixture(page)
+      await page.addInitScript(
+        ([language, theme]) => {
+          localStorage.setItem('rytta-language', language)
+          localStorage.setItem('rytta-theme', theme)
+        },
+        [language, theme] as const,
+      )
+      let broken = true
+      await page.route(/\/assets\//, (route) => (broken ? route.abort() : route.fallback()))
+      await page.goto(`./campaign/${campaignId}/party`)
+      // None of the application's styles is here: these are the page's own.
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText(title)
+      await expect(page.getByRole('alert')).toContainText(hint)
+      const retry = page.getByRole('button')
+      await expectTouchTargets(page, 'button')
+      await axeClean(page)
+      await capture(page, info.outputPath('lost.png'))
+      // Without connection the press is seen, and the way out stays where it was.
+      await retry.focus()
+      await page.keyboard.press('Enter')
+      await expect(retry).toHaveText(busy)
+      await expect(retry).toHaveText(label)
+      await expect(retry).toBeFocused()
+      broken = false
+      await retry.click()
+      await opens(page)
+      expect(await startedAgain(page)).toEqual([])
+    })
+
+  test('RYT-289 one press opens the page though a file of the screen is still missing', async ({
+    page,
+  }) => {
+    await identityFixture(page)
+    let broken = true
+    // The party's own file is asked for early, and nobody answers; the application can bring it once it
+    // runs, so the press does not wait for it.
+    let party = 0
+    await page.route(/\/assets\//, (route) => {
+      if (broken) return route.abort()
+      if (/\/party-[^/]+\.js/.test(route.request().url()) && !party++) return
+      return route.fallback()
+    })
+    await page.goto(`./campaign/${campaignId}/party`)
+    const retry = page.getByRole('button', { name: 'Reintentar' })
+    await expect(retry).toBeVisible()
+    broken = false
+    await Promise.all([page.waitForEvent('domcontentloaded', { timeout: 8_000 }), retry.click()])
+    await opens(page)
+    expect(party).toBeGreaterThan(1)
+  })
+
+  test('RYT-289 a press that nobody answers gives the button back', async ({ page }) => {
+    await page.clock.install()
+    await identityFixture(page)
+    let silent = false
+    await page.route(/\/assets\//, (route) => (silent ? undefined : route.abort()))
+    await page.goto(`./campaign/${campaignId}/party`)
+    const retry = page.getByRole('button', { name: 'Reintentar' })
+    await expect(retry).toBeVisible()
+    silent = true
+    await retry.click()
+    const busy = page.getByRole('button', { name: 'Cargando…' })
+    await expect(busy).toBeVisible()
+    await page.clock.fastForward(5_000)
+    await expect(busy).toBeVisible()
+    await page.clock.fastForward(6_000)
+    await expect(retry).toBeVisible()
+    await expect(retry).not.toHaveAttribute('aria-disabled')
+  })
+
+  test('RYT-289 a page that does not start with its files at hand stops trying', async ({
+    page,
+  }) => {
+    await identityFixture(page)
+    let broken = true
+    // Read by itself it comes; as part of the page it never does.
+    await page.route(/\/assets\/index-[^/]+\.js/, (route) =>
+      broken && route.request().resourceType() === 'script' ? route.abort() : route.fallback(),
+    )
+    let opened = 0
+    page.on('domcontentloaded', () => opened++)
+    await page.goto(`./campaign/${campaignId}/party`)
+    const retry = page.getByRole('button', { name: 'Reintentar' })
+    await expect(retry).toBeVisible()
+    const times = opened
+    expect(times).toBeLessThanOrEqual(4)
+    await page.waitForTimeout(600)
+    expect(opened).toBe(times)
+    broken = false
+    await retry.click()
+    await opens(page)
+  })
+
+  test('RYT-289 a file that a part brings asks for one press at most', async ({ page }) => {
+    await identityFixture(page)
+    let lost = 0
+    await page.route(/\/assets\/storage-errors-[^/]+\.js/, (route) =>
+      lost++ ? route.fallback() : route.abort(),
+    )
+    await page.goto(`./campaign/${campaignId}/party`)
+    const here = page.getByText('Arin').first()
+    const retry = page.getByRole('button', { name: 'Reintentar' })
+    await expect(here.or(retry).first()).toBeVisible()
+    if (await retry.isVisible()) await retry.click()
+    await opens(page)
+    expect(lost).toBeGreaterThan(1)
+  })
+
+  test('RYT-289 Retry of a part that nobody answers gives the button back', async ({ page }) => {
+    await page.clock.install()
+    await identityFixture(page)
+    let silent = false
+    await page.route(/\/assets\/cart-drawer-[^/]+\.js/, (route) =>
+      silent ? undefined : route.abort(),
+    )
+    await page.goto(`./campaign/${campaignId}/party?do=give`)
+    const dialog = page.getByRole('dialog', { name: 'No se ha podido abrir Repartir botín.' })
+    const retry = dialog.getByRole('button', { name: 'Reintentar' })
+    await expect(retry).toBeVisible()
+    silent = true
+    await retry.click()
+    await expect(retry).toHaveAttribute('aria-disabled', 'true')
+    await page.clock.fastForward(5_000)
+    await expect(retry).toHaveAttribute('aria-disabled', 'true')
+    await page.clock.fastForward(6_000)
+    const again = dialog.getByRole('button', { name: 'Recargar' })
+    await expect(again).toBeVisible()
+    await expect(again).not.toHaveAttribute('aria-disabled')
   })
 
   test('small parts leave quietly; a window says so when it is opened', async ({ page }) => {

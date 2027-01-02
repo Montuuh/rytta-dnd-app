@@ -161,14 +161,16 @@ function GoldEditor({ character, onClose }: { character: Character; onClose: () 
   const { t } = useTranslation()
   const campaign = useCampaign()
   const action = useCharacterAction(campaign.id)
-  const [gold, setGold] = useState<number | null>(character.character_resources.gold)
+  // As they were when it opened: a change that arrives meanwhile is refused by its revision, never written over.
+  const [opened] = useState(character.character_resources)
+  const [gold, setGold] = useState<number | null>(opened.gold)
   const [reason, setReason] = useState('')
   const [attempted, setAttempted] = useState(false)
   const errorMessage = useRef<HTMLDivElement>(null)
   const request = useRef(newRequestId())
   const valid = gold !== null && gpAmount.safeParse(gold).success
   // RYT-211: a reason belongs to a change of gold; it is optional and kept in the gold journal.
-  const changed = valid && roundGp(gold ?? 0) !== character.character_resources.gold
+  const changed = valid && roundGp(gold ?? 0) !== opened.gold
   useBackToClose(true, () => !action.isPending && onClose())
   return (
     <Modal
@@ -186,7 +188,7 @@ function GoldEditor({ character, onClose }: { character: Character; onClose: () 
             {
               kind: 'resources',
               characterId: character.id,
-              values: { ...character.character_resources, gold: roundGp(gold ?? 0) },
+              values: { ...opened, gold: roundGp(gold ?? 0) },
               requestId: request.current,
               ...(changed && reason.trim() ? { goldReason: reason.trim() } : {}),
             },

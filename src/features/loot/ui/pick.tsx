@@ -1,8 +1,24 @@
 import { memo, useDeferredValue, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { Button, SegmentedControl, Text, TextInput, UnstyledButton } from '@mantine/core'
-import { ChevronRight, Plus, Search } from 'lucide-react'
+import {
+  ActionIcon,
+  Button,
+  SegmentedControl,
+  Text,
+  TextInput,
+  UnstyledButton,
+} from '@mantine/core'
+import { ChevronRight, EyeClosed, Plus, Search } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { Destinations, ItemNote, ItemThing, type ItemDefinition } from '@/features/inventory'
+import {
+  Destinations,
+  isSealed,
+  ItemNote,
+  ItemThing,
+  kept,
+  mayHide,
+  useBaseChoice,
+  type ItemDefinition,
+} from '@/features/inventory'
 import { PursePicture, thingName } from '@/features/stash'
 import { rankSearch } from '@/shared/lib/search-rank'
 import { localizedName } from '@/shared/lib/translations'
@@ -18,6 +34,7 @@ import {
   type GoldSource,
 } from '../domain/cart'
 import { useGp, useNames, type Shelf } from './names'
+import type { Secrets } from './use-secrets'
 
 export type Source = 'store' | 'stash'
 
@@ -38,14 +55,19 @@ const ThingRow = memo(function ThingRow({
   note,
   held,
   blocked,
+  seems,
   onAdd,
+  onHide,
 }: {
   row: Row
   note: string | null
   /** Somebody has it in the cart. */
   held: boolean
   blocked: boolean
+  /** RYT-293: what it will seem to whoever gets it, when that is not what it is. */
+  seems: string | null
   onAdd: (row: Row) => void
+  onHide: (row: Row) => void
 }) {
   const { t } = useTranslation()
   return (
@@ -60,13 +82,17 @@ const ThingRow = memo(function ThingRow({
         </span>
         <span className="rows-words">
           <span className="rows-name user-copy">{row.name}</span>
+          {seems && (
+            <span className="rows-note user-copy">{t('secret.store.given', { name: seems })}</span>
+          )}
           {note ? (
             <span className="rows-note user-copy" data-held={held || undefined}>
               {note}
             </span>
-          ) : (
+          ) : seems ? null : (
             <ItemNote
               rarity={row.item.rarity}
+              sealed={isSealed(row.item)}
               parts={[t(`inventory.category.${row.item.category}`)]}
             />
           )}
@@ -76,6 +102,18 @@ const ThingRow = memo(function ThingRow({
           <Plus size={20} strokeWidth={2.4} />
         </span>
       </UnstyledButton>
+      {row.has === null && mayHide(row.item) && (
+        <ActionIcon
+          variant="subtle"
+          size={44}
+          className="cart-hide"
+          aria-label={t('secret.loot.hide', { name: row.name })}
+          title={t('secret.loot.hide', { name: row.name })}
+          onClick={() => onHide(row)}
+        >
+          <EyeClosed size={22} aria-hidden="true" />
+        </ActionIcon>
+      )}
     </li>
   )
 })
@@ -101,6 +139,7 @@ export function Pick({
   onChange,
   onGold,
   onBatch,
+  secrets,
 }: {
   campaignId: string
   cart: Cart
@@ -122,11 +161,15 @@ export function Pick({
   onChange: (change: (cart: Cart) => Cart) => void
   onGold: (source: GoldSource) => void
   onBatch: () => void
+  secrets: Secrets
 }) {
   const { t, i18n } = useTranslation()
   const gp = useGp()
   const { nameOf, whoOf, holders } = useNames(shelf)
   const Propose = useAiTools()?.Propose
+  const base = useBaseChoice(campaignId)
+  // RYT-293 (D1): what is prepared or cursed is asked about; any other magic goes as it is, and its row hides it.
+  const { ask, answered } = secrets
   const wanted = useDeferredValue(query)
   const [added, setAdded] = useState('')
   const language = i18n.language
@@ -141,7 +184,8 @@ export function Pick({
         image: pile.image_path,
         has: pile.quantity,
       }))
-    return [...shelf.items.values()]
+    // RYT-293: what only makes something seem another thing is in the cart, not on the shelf.
+    return kept([...shelf.items.values()])
       .map((item) => ({
         key: item.id,
         thing: { item: item.id },
@@ -163,21 +207,40 @@ export function Pick({
   )
   // Nobody marked is the stash, which cannot give to itself.
   const nobody = source === 'stash' && faces.length === 0
-  const add = (row: Row) => {
+  const add = async (row: Row, hide = false) => {
+    // RYT-291: a magic weapon without a type goes in as the one it is.
+    const whole = row.has === null ? await base.resolve(row.item) : row.item
+    if (!whole) return
+    const made = row.has === null ? await ask(whole, hide) : whole
+    if (!made) return
+    const thing = made === row.item ? row.thing : { item: made.id }
+    const name = made === row.item ? row.name : localizedName(made, language)
     const to = nextRecipients(faces)
     // The last of a pile go to the first ones marked.
     const room = row.has === null ? to.length : row.has - inCart(cart, row.thing)
     if (room <= 0) return
-    const next = addUnits(cart, row.thing, to.slice(0, room))
-    onChange((now) => addUnits(now, row.thing, to.slice(0, room)))
-    setAdded(t('lootCart.added', { name: row.name, where: holders(next, row.thing) ?? '' }))
+    const next = addUnits(cart, thing, to.slice(0, room))
+    onChange((now) => addUnits(now, thing, to.slice(0, room)))
+    setAdded(t('lootCart.added', { name, where: holders(next, thing) ?? '' }))
+  }
+  /** What the assistant proposes, one by one: what is prepared or cursed is asked about here too. */
+  const addProposed = async (lines: { item: ItemDefinition; quantity: number }[]) => {
+    const names: string[] = []
+    for (const { item, quantity } of lines) {
+      const made = await ask(item)
+      if (!made) continue
+      onChange((now) => addUnits(now, { item: made.id }, nextRecipients(faces), quantity))
+      names.push(localizedName(made, language))
+    }
+    setAdded(names.join(', '))
   }
   // The rows are memoized: they always press the latest.
   const latest = useRef(add)
   useEffect(() => {
     latest.current = add
   })
-  const [press] = useState(() => (row: Row) => latest.current(row))
+  const [press] = useState(() => (row: Row) => void latest.current(row))
+  const [hide] = useState(() => (row: Row) => void latest.current(row, true))
   const goldSource: GoldSource = source === 'stash' ? 'purse' : 'gold'
   const gold = cart[goldSource]
   const waits = unsentGold[goldSource]
@@ -200,6 +263,7 @@ export function Pick({
   }
   return (
     <div className="cart-pick">
+      {base.dialog}
       <div className="cart-to">
         <span className="cart-to-word" aria-hidden="true">
           {t('lootCart.for')}
@@ -249,7 +313,7 @@ export function Pick({
               if (event.key !== 'Enter' || event.nativeEvent.isComposing || nobody) return
               event.preventDefault()
               const best = rankSearch(rows, query, (row) => [row.also, row.name])[0]
-              if (best && query.trim()) add(best)
+              if (best && query.trim()) void add(best)
             }}
           />
         )}
@@ -279,15 +343,12 @@ export function Pick({
                 }
                 onProposal={(proposal) => {
                   if (proposal.kind !== 'loot') return
-                  const usable = proposal.items.filter((line) => shelf.items.has(line.itemId))
-                  onChange((now) =>
-                    usable.reduce(
-                      (next, line) =>
-                        addUnits(next, { item: line.itemId }, nextRecipients(faces), line.quantity),
-                      now,
-                    ),
+                  void addProposed(
+                    proposal.items.flatMap(({ itemId, quantity }) => {
+                      const item = shelf.items.get(itemId)
+                      return item ? [{ item, quantity }] : []
+                    }),
                   )
-                  setAdded(usable.map((line) => nameOf({ item: line.itemId })).join(', '))
                 }}
               />
             )}
@@ -322,8 +383,11 @@ export function Pick({
             </li>
           )}
           {found.map((row) => {
-            const note = noteOf(row)
-            const taken = inCart(cart, row.thing)
+            // What goes as something else is in the cart under what it seems.
+            const given = row.has === null ? answered.get(row.item.id) : undefined
+            const thing = given ? { item: given.id } : row.thing
+            const note = noteOf({ ...row, thing })
+            const taken = inCart(cart, thing)
             return (
               <ThingRow
                 key={row.key}
@@ -331,7 +395,9 @@ export function Pick({
                 note={note}
                 held={taken > 0}
                 blocked={nobody || (row.has !== null && taken >= row.has)}
+                seems={given && given.id !== row.item.id ? localizedName(given, language) : null}
                 onAdd={press}
+                onHide={hide}
               />
             )
           })}

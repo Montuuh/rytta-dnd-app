@@ -54,6 +54,7 @@ import { BatchPicker, type Deleting } from './batches'
 import { CartList, EmptyCart } from './cart-list'
 import { GoldView } from './gold-view'
 import { useGp, useNames, type Shelf } from './names'
+import { useSecrets } from './use-secrets'
 import { Pick, type Source } from './pick'
 import { startWriting, usePromise } from './writing'
 import './cart.css'
@@ -156,6 +157,7 @@ export function CartDrawer({
     [catalogue.data, stash.data?.lots, i18n.language, people],
   )
   const { nameOf, whoOf } = useNames(shelf)
+  const { secrets, dialog: secretDialog } = useSecrets(campaignId)
   const purse = stash.data?.gold ?? null
   const usesStash = Object.keys(cart.purse).length > 0 || cart.lines.some((l) => 'pile' in l.thing)
   const usesStore = cart.lines.some((line) => 'item' in line.thing)
@@ -356,8 +358,27 @@ export function CartDrawer({
         campaignId={campaignId}
         deleting={deleting}
         onDeleting={setDeleting}
-        onPick={(saved) => {
-          change((now) => addBatch(now, saved))
+        onPick={async (saved) => {
+          // A lot was saved with things, not with what they seem: each one with a secret is asked about here too.
+          const goes = new Map<string, string | null>()
+          for (const { definition_id: id } of saved) {
+            const item = shelf.items.get(id)
+            if (item && !goes.has(id)) goes.set(id, (await secrets.ask(item))?.id ?? null)
+          }
+          const left = [...goes].filter(([, to]) => to === null).map(([id]) => nameOf({ item: id }))
+          if (left.length > 0)
+            notifications.show({ message: t('secret.loot.left', { names: left.join(', ') }) })
+          change((now) =>
+            addBatch(
+              now,
+              saved.flatMap((line) => {
+                const id = goes.has(line.definition_id)
+                  ? goes.get(line.definition_id)
+                  : line.definition_id
+                return id ? [{ ...line, definition_id: id }] : []
+              }),
+            ),
+          )
           go(phone ? 'cart' : 'pick')
         }}
       />
@@ -398,6 +419,7 @@ export function CartDrawer({
       waiting={catalogue.data ? null : load(catalogue)}
       onChange={change}
       onGold={go}
+      secrets={secrets}
       onBatch={() => go('batch')}
     />
   )
@@ -584,6 +606,7 @@ export function CartDrawer({
           />
         </Drawer.Header>
         <Drawer.Body className="cart-body">
+          {secretDialog}
           {roster.data?.length === 0 && !locked ? (
             <div className="cart-nobody">
               <NoCharacters campaignId={campaignId} />

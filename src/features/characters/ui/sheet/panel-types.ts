@@ -1,6 +1,7 @@
 import type { Attack, EquipmentSlot, Equipped } from '@/features/inventory'
 import type { StatBreakdown } from '../../domain/rules'
-import type { Build, SheetDraft, SheetRow, Spell, Vitals } from '../../domain/sheet'
+import type { SheetDraft, SheetRow, Spell, Vitals } from '../../domain/sheet'
+import type { AbilityChange, WornBuild } from '../../domain/worn'
 
 export type PanelNotice =
   'sheet.saved' | 'sheet.restDone' | 'panel.added' | 'panel.removed' | 'panel.synced'
@@ -11,7 +12,10 @@ export type PanelProps = {
   campaignId: string
   characterId: string
   name: string
-  build: Build
+  /** With what is worn counted; while editing, as it is written. */
+  build: WornBuild
+  /** The scores that what is worn changes (none while editing). */
+  changes: AbilityChange[]
   level: number
   maxHp: number
   armorClass: number

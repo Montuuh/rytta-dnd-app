@@ -38,6 +38,7 @@ import {
   DefinitionEditor,
   EmptyPanel,
   GpInput,
+  isSealed,
   ItemNote,
   ItemThing,
   itemCategories,
@@ -207,6 +208,7 @@ function ListingRow({
           <span className="rows-name user-copy">{name}</span>
           <ItemNote
             rarity={item.rarity}
+            sealed={isSealed(item)}
             parts={[
               listing.stock === null
                 ? t('shop.stockUnlimited')
@@ -215,6 +217,11 @@ function ListingRow({
                   : t('admin.listing.stockCount', { count: listing.stock }),
             ]}
           />
+          {item.hides && (
+            <span className="rows-note user-copy">
+              {t('secret.party.is', { name: localizedName(item.hides, i18n.language) })}
+            </span>
+          )}
           {listing.visibility !== 'shop' && (
             <span className="rows-note stock-row-seen">
               {listing.visibility === 'hidden' ? (

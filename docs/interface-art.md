@@ -7,21 +7,22 @@ empty-state plates. Creature portraits and map sprites have their own guides
 
 ## Where it lives
 
-| Set             | Shipped files                                        | Size                 | Used by                                                    |
-| --------------- | ---------------------------------------------------- | -------------------- | ---------------------------------------------------------- |
-| Brand           | `public/art/brand/{hero-wide,hero-tall,emblem}.webp` | 1920×1080, 1080×1440 | landing, header, loading screen                            |
-| App icons       | `public/icons/icon-{32,180,192,512}.png`, maskable   | PNG                  | `index.html`, `public/manifest.webmanifest`                |
-| Share image     | `public/icons/share.jpg`                             | 1200×630             | Open Graph and Twitter meta                                |
-| Campaign covers | `public/art/covers/*.webp` (8)                       | 1280×720             | hub cards, picked by campaign id; no schema field          |
-| Shop banners    | `public/art/shops/*.webp` (12, one per shop type)    | 1280×720             | shops without an uploaded image (no type: general store)   |
-| Class emblems   | `art/paintings/classes/*.webp` (14) and `thumbs/`    | 512×512, 128×128     | creation, default portraits, tokens, the end of a level up |
-| Item categories | `public/art/items/*.webp` (9) and `thumbs/`          | 256×256, 96×96       | item tiles of 40px or more without an uploaded picture     |
-| Basic items     | `art/paintings/items/basic/*.webp` and `thumbs/`     | 256×256, 96×96       | item tiles by basic key (RYT-170)                          |
-| SRD magic items | `art/paintings/items/srd/*.webp` and `thumbs/`       | 256×256, 96×96       | item tiles by library key (RYT-178)                        |
-| Empty states    | `public/art/empty/*.webp` (6)                        | 480×480              | whole-panel empty states, not-found and error screens      |
-| Empty pages     | `public/art/empty-pages/*.webp` (8)                  | 1200×800             | pages with nothing in them yet, across the page (RYT-269)  |
-| Stash table     | `public/art/stash/planks.webp`                       | 768×768, repeats     | the wood under the group's stash                           |
-| Scenes          | `public/art/scenes/campfire.webp`                    | 1280×720             | group rest                                                 |
+| Set              | Shipped files                                        | Size                 | Used by                                                    |
+| ---------------- | ---------------------------------------------------- | -------------------- | ---------------------------------------------------------- |
+| Brand            | `public/art/brand/{hero-wide,hero-tall,emblem}.webp` | 1920×1080, 1080×1440 | landing, header, loading screen                            |
+| App icons        | `public/icons/icon-{32,180,192,512}.png`, maskable   | PNG                  | `index.html`, `public/manifest.webmanifest`                |
+| Share image      | `public/icons/share.jpg`                             | 1200×630             | Open Graph and Twitter meta                                |
+| Campaign covers  | `public/art/covers/*.webp` (8)                       | 1280×720             | hub cards, picked by campaign id; no schema field          |
+| Shop banners     | `public/art/shops/*.webp` (12, one per shop type)    | 1280×720             | shops without an uploaded image (no type: general store)   |
+| Class emblems    | `art/paintings/classes/*.webp` (14) and `thumbs/`    | 512×512, 128×128     | creation, default portraits, tokens, the end of a level up |
+| Item categories  | `public/art/items/*.webp` (9) and `thumbs/`          | 256×256, 96×96       | item tiles of 40px or more without an uploaded picture     |
+| Basic items      | `art/paintings/items/basic/*.webp` and `thumbs/`     | 256×256, 96×96       | item tiles by basic key (RYT-170)                          |
+| SRD magic items  | `art/paintings/items/srd/*.webp` and `thumbs/`       | 256×256, 96×96       | item tiles by library key (RYT-178)                        |
+| Empty states     | `public/art/empty/*.webp` (6)                        | 480×480              | whole-panel empty states, not-found and error screens      |
+| Empty pages      | `public/art/empty-pages/*.webp` (8)                  | 1200×800             | pages with nothing in them yet, across the page (RYT-269)  |
+| Stash table      | `public/art/stash/planks.webp`                       | 768×768, repeats     | the wood under the group's stash                           |
+| Scenes           | `public/art/scenes/campfire.webp`                    | 1280×720             | group rest                                                 |
+| Equipment figure | `public/art/equipment/stand.webp`                    | 720×1080             | a character without a portrait, in Equipment (RYT-291)     |
 
 The class and item paintings, like the creature art, are not shipped with the app (RYT-198, ADR 063):
 they are kept in `art/paintings/`, served from `https://media.rytta.app/paintings/<path>` through
@@ -51,8 +52,9 @@ decorative (`alt=""`) unless a caller passes text. An uploaded image always wins
 
 The things of the game are filled silhouettes from [game-icons.net](https://game-icons.net) (RYT-270); the
 verbs of the interface (search, add, close, back, more, sort, filter, edit, delete, undo, copy, settings)
-stay Lucide line icons. The phone's bottom bar also keeps its line icons, so a module has both: `icon` for
-that bar and `glyph` for everywhere else (`src/features/campaigns/ui/module-catalog.ts`).
+stay Lucide line icons. A module has one drawing, its `glyph`
+(`src/features/campaigns/ui/module-catalog.ts`): the top bar, the phone's bottom bar, "More", Settings and
+the search show the same one (RYT-287).
 
 - `scripts/glyphs/list.mjs` is the choice: our name and the drawing's place in the game-icons repository.
   `node scripts/glyphs/build.mjs` reads them from a pinned commit and writes one module per drawing in
@@ -104,11 +106,13 @@ and anything that breaks the rules above, delete the source and render it again.
 
 ## Provenance log
 
-| Set                                                                                                | Date       | Model                                              | Prompts                                                  | Notes                                                                                                                                                                                                             |
-| -------------------------------------------------------------------------------------------------- | ---------- | -------------------------------------------------- | -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| All 51 pictures of the first delivery                                                              | 2026-11-17 | Google Gemini image model, `gemini-3-pro-image`    | `scripts/art-gen/build-batch.mjs`                        | Three rejected and rendered again: `items/ammo`, `items/tool`, `covers/underdark`.                                                                                                                                |
-| Items: 200 basic, 267 SRD magic                                                                    | 2026-11-30 | ChatGPT (gpt-image), painted by hand by the author | `art/queue/requests.json` IMG-001 to IMG-468             | C2PA manifest naming ChatGPT on every source. Breastplate and half plate were saved swapped and swapped back; horseshoes of speed (IMG-439) was a copy of the zephyr picture and was painted again on 2026-12-25. |
-| Empty pages (8), emblems of the Tarot Master and the adventurer, stash planks, horseshoes of speed | 2026-12-25 | ChatGPT (gpt-image), in the author's account       | `art/queue/requests.json` IMG-733 to IMG-743 and IMG-439 | C2PA manifest naming ChatGPT on every source; approved by the author. The adventurer was painted twice: at 48px the first one was only a thin staff.                                                              |
+| Set                                                                                                | Date       | Model                                                  | Prompts                                                  | Notes                                                                                                                                                                                                             |
+| -------------------------------------------------------------------------------------------------- | ---------- | ------------------------------------------------------ | -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| All 51 pictures of the first delivery                                                              | 2026-11-17 | Google Gemini image model, `gemini-3-pro-image`        | `scripts/art-gen/build-batch.mjs`                        | Three rejected and rendered again: `items/ammo`, `items/tool`, `covers/underdark`.                                                                                                                                |
+| Items: 200 basic, 267 SRD magic                                                                    | 2026-11-30 | ChatGPT (gpt-image), painted by hand by the author     | `art/queue/requests.json` IMG-001 to IMG-468             | C2PA manifest naming ChatGPT on every source. Breastplate and half plate were saved swapped and swapped back; horseshoes of speed (IMG-439) was a copy of the zephyr picture and was painted again on 2026-12-25. |
+| Empty pages (8), emblems of the Tarot Master and the adventurer, stash planks, horseshoes of speed | 2026-12-25 | ChatGPT (gpt-image), in the author's account           | `art/queue/requests.json` IMG-733 to IMG-743 and IMG-439 | C2PA manifest naming ChatGPT on every source; approved by the author. The adventurer was painted twice: at 48px the first one was only a thin staff.                                                              |
+| Equipment figure: the armour stand                                                                 | 2027-01-01 | Google Gemini, "Create image", in the author's account | `art/queue/requests.json` IMG-754                        | Converted with `from_download.py --opaque`; the PNG names the generator and the SHA-256 of the download.                                                                                                          |
+| Nine plain things that are worn, for an item without a picture of its own                          | 2027-01-02 | Google Gemini, "Create image", in the author's account | `art/queue/requests.json` IMG-755 to IMG-763             | Painted in one conversation, the ring twice for a darker ground. Converted with `from_download.py --opaque`.                                                                                                      |
 
 ## Credits
 

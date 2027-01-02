@@ -1,6 +1,5 @@
-import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { queryOptions, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '@/features/auth'
-import { config } from '@/shared/lib/config'
 import { newRequestId } from '@/shared/lib/request-id'
 import {
   changeEntry,
@@ -45,15 +44,6 @@ export const draftQuery = (userId: string, entryId: string) =>
     // Opening an entry always checks the server: edits must start from its latest revision.
     staleTime: 0,
   })
-
-/** Whether the signed-in account may open the content library (presentation only: RLS decides). */
-export function useContentEditor(): boolean {
-  const { state } = useAuth()
-  const userId = state.user?.id
-  const live = config.VITE_DATA_MODE === 'supabase'
-  const library = useQuery({ ...libraryQuery(userId ?? ''), enabled: live && !!userId })
-  return library.data?.editor === true
-}
 
 export type LibraryAction =
   | { kind: 'savePack'; packId: string | null; revision: number | null; input: PackInput }

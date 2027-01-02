@@ -34,6 +34,7 @@ const slotKinds = [
   'cloak',
   'body',
   'hands',
+  'wrists',
   'belt',
   'feet',
   'ring',
@@ -48,6 +49,7 @@ const slots = [
   'cloak',
   'body',
   'hands',
+  'wrists',
   'belt',
   'feet',
   'ring_1',
@@ -180,7 +182,7 @@ export const playerTools: ToolDefinition[] = [
     toolset: 'player',
     write: false,
     description:
-      "What the member's character carries: item_id, name, quantity, where it is equipped and what slot it fits. Use these item_id values with equip_item, unequip_item, use_item and propose_item_change. `stash` is what the whole group keeps together, its gold and its things: nobody carries it, and it is taken in Rytta only.",
+      "What the member's character carries: item_id, name, quantity, where it is equipped, what slot it fits and, for magic that asks for it, the attunement (`needed`, `pending` until the next rest, or `attuned`): its magic does nothing before. `unidentified`: it hides something the member does not know; never guess what. They examine it in Rytta during a rest (`studying`: it waits for the next). Use item_id with equip_item, unequip_item, attune_item, use_item and propose_item_change. `stash` is what the group keeps together, gold and things: nobody carries it, and it is taken in Rytta only.",
     input: z.object({ campaign_id: campaignId, character_id: characterId }),
     run: async (context, args) => {
       const character = await ownCharacter(context.db, campaign(args), args.character_id)
@@ -197,6 +199,9 @@ export const playerTools: ToolDefinition[] = [
           equipped: stack.equipped,
           slot_kind: stack.slot_kind,
           category: stack.category,
+          ...(stack.attunement ? { attunement: stack.attunement } : {}),
+          ...(stack.unidentified ? { unidentified: true } : {}),
+          ...(stack.studying ? { studying: true } : {}),
         })),
         stash,
       }
@@ -273,19 +278,64 @@ export const playerTools: ToolDefinition[] = [
     toolset: 'player',
     write: true,
     description:
-      "Equips an item the member's character carries in a slot (main_hand, off_hand, body, head, ring_1 and so on).",
+      "Equips an item the member's character carries in a slot (main_hand, off_hand, body, head, wrists, ring_1 and so on). What was in the way goes back to the satchel (`put_away`): the old piece, or the shield when a two-handed weapon is equipped.",
     input: z.object({ campaign_id: campaignId, item_id: itemId, slot: z.enum(slots) }),
     target: (args) => `item:${String(args.item_id)}`,
     run: async (context, args) => {
-      const { stack } = await ownStack(context.db, campaign(args), String(args.item_id))
-      await context.db.rpc('equip_item', {
+      const { stack, character } = await ownStack(context.db, campaign(args), String(args.item_id))
+      const worn = (await context.db.rpc('wear_item', {
         target_campaign: campaign(args),
         target_item: stack.item_id,
         expected_revision: stack.revision,
         target_slot: args.slot,
         request_id: context.action,
+      })) as { away?: unknown[] } | null
+      const away = (worn?.away ?? []).map(String)
+      const names = away.length
+        ? await context.db.select(
+            'item_definitions',
+            'id,name',
+            { campaign_id: campaign(args) },
+            2000,
+          )
+        : []
+      // RYT-293: a curse that begins to act tells itself as its item is put on, and then it is another one.
+      const now = (await ownStacks(context.db, campaign(args), character.id)).find(
+        (one) =>
+          one.item_id === String((worn as { item_id?: unknown } | null)?.item_id ?? stack.item_id),
+      )
+      return {
+        equipped: stack.name,
+        ...(now && now.name !== stack.name ? { turned_out_to_be: now.name } : {}),
+        slot: args.slot,
+        put_away: names.filter((row) => away.includes(String(row.id))).map((row) => row.name),
+      }
+    },
+  },
+  {
+    name: 'attune_item',
+    title: 'Attune to an item',
+    toolset: 'player',
+    write: true,
+    description:
+      "Changes the attunement of the member's character to a magic item they carry. `ask`: it waits, and is done when the group's next rest ends in Rytta or when the DM completes it; only one waits at a time, and no more than 3 items can be attuned. `cancel`: it no longer waits. `end`: the attunement ends and its magic stops.",
+    input: z.object({
+      campaign_id: campaignId,
+      item_id: itemId,
+      step: z.enum(['ask', 'cancel', 'end']),
+    }),
+    target: (args) => `item:${String(args.item_id)}`,
+    run: async (context, args) => {
+      const { stack } = await ownStack(context.db, campaign(args), String(args.item_id))
+      await context.db.rpc('set_attunement', {
+        target_campaign: campaign(args),
+        target_item: stack.item_id,
+        expected_revision: stack.revision,
+        step: args.step,
+        request_id: context.action,
       })
-      return { equipped: stack.name, slot: args.slot }
+      const now = { ask: 'pending', cancel: 'needed', end: 'needed' } as const
+      return { item: stack.name, attunement: now[args.step as keyof typeof now] }
     },
   },
   {

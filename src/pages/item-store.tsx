@@ -16,6 +16,7 @@ import {
 } from '@mantine/core'
 import { useElementSize } from '@mantine/hooks'
 import { Drawer } from '@/shared/ui/overlays'
+import { WhenGone } from '@/shared/ui/when-gone'
 import { DmPanelTitle } from '@/features/campaigns'
 import { usePhone } from '@/shared/ui/use-viewport'
 import { FilterLine, StatusRail } from '@/shared/ui/rail-line'
@@ -49,6 +50,7 @@ import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/features/auth'
 import {
   catalogueQuery,
+  kept,
   DefinitionEditor,
   DeleteItemDialog,
   filterCount,
@@ -379,7 +381,7 @@ export function ItemStore({ campaignId }: { campaignId: string }) {
     setOrderState(next)
     remember(orderKey, JSON.stringify(next))
   }
-  const all = useMemo(() => (query.data ?? []).filter((item) => !item.archived), [query.data])
+  const all = useMemo(() => kept(query.data ?? []).filter((item) => !item.archived), [query.data])
   // RYT-257: `?item=` opens one item. The address drops it first and the sheet opens after, so Back
   // closes the sheet (never opens it again) and the same link works twice.
   const askedItem = params.get('item')
@@ -510,7 +512,9 @@ export function ItemStore({ campaignId }: { campaignId: string }) {
   }
   const saved = (item: ItemDefinition, outcome?: GiveOutcome, repriced?: number) => {
     closeEditor()
-    if (repriced)
+    if (outcome?.kept)
+      setNotice({ tone: 'ok', text: t('secret.store.kept', { name: nameOf(item) }) })
+    else if (repriced)
       setNotice({
         tone: 'ok',
         text: t('lifecycle.syncDone', { name: nameOf(item), count: repriced }),
@@ -1084,6 +1088,17 @@ export function ItemStore({ campaignId }: { campaignId: string }) {
           }}
         />
       )}
+      <WhenGone
+        id={sheetId}
+        name={sheetItem ? nameOf(sheetItem) : null}
+        busy={!query.data || Boolean(removing || merging || editor)}
+        onGone={(name) => {
+          setSheetId(null)
+          trigger.current = null
+          setNotice({ tone: 'warn', text: t('store.gone', { name }) })
+          returnFocus()
+        }}
+      />
       {sheetItem && !pane && renderSheet(sheetItem, 'sheet')}
       {editor && (
         <DefinitionEditor
@@ -1163,6 +1178,7 @@ export function ItemStore({ campaignId }: { campaignId: string }) {
           }}
           onDeleted={(item) => {
             setRemoving(null)
+            setSheetId(null)
             // The row is gone: land on the menu button rather than a detached trigger.
             trigger.current = null
             setNotice({ tone: 'ok', text: t('lifecycle.deleted', { name: nameOf(item) }) })
@@ -1208,6 +1224,7 @@ export function ItemStore({ campaignId }: { campaignId: string }) {
           }}
           onDone={(done) => {
             setMerging(null)
+            setSheetId(null)
             // The duplicate's row is gone: land on the menu button.
             trigger.current = null
             setNotice({ tone: 'ok', text: done })

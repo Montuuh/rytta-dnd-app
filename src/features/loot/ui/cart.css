@@ -144,6 +144,17 @@
 .cart-row .rows-press {
   flex-wrap: nowrap;
 }
+/* With large text the second button goes under the name, and no word breaks for it. */
+.cart-row:has(> .cart-hide) {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.cart-row:has(> .cart-hide) > .rows-press {
+  flex: 1 1 13rem;
+}
+.cart-hide:focus-visible {
+  outline-offset: -3px;
+}
 .cart-row .rows-note[data-held] {
   color: var(--app-text);
   font-weight: 600;
@@ -282,7 +293,7 @@
   padding: 0;
   list-style: none;
 }
-.cart-line {
+.cart-lines > .cart-line {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -316,6 +327,7 @@
   overflow-wrap: break-word;
 }
 .cart-line-note {
+  overflow-wrap: break-word;
   color: var(--app-muted);
   font-size: var(--fs-meta);
 }

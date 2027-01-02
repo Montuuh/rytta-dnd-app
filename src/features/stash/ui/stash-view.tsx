@@ -3,7 +3,8 @@ import { Button, TextInput, UnstyledButton } from '@mantine/core'
 import { Plus, Search, Undo2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { keepsStaleData, StaleLine, useCampaign, useCampaignView } from '@/features/campaigns'
-import type { InventoryPage } from '@/features/inventory'
+import { useWearTaken, type InventoryPage } from '@/features/inventory'
+import { localizedName } from '@/shared/lib/translations'
 import { rankSearch } from '@/shared/lib/search-rank'
 import { focusLost } from '@/shared/ui/focus-lost'
 import { focusWhenReady } from '@/shared/ui/focus-when-ready'
@@ -49,6 +50,7 @@ export function StashView({ canAct, noCharacter, Readout }: Props) {
   const query = useStash(campaign.id)
   const writer = useStashAction(campaign.id)
   const giver = useStashAction(campaign.id)
+  const taken = useWearTaken(campaign.id)
   const reasonText = useStashReasonText()
   const gp = useGp()
   const now = useNow()
@@ -131,6 +133,7 @@ export function StashView({ canAct, noCharacter, Readout }: Props) {
     characterId: string | null,
     said: (item: string) => Omit<Notice, 'groupId'>,
     canGiveBack: boolean,
+    then?: (item: string) => void,
   ) => {
     const lines = pickLots(thing, amount)
     writer.send(
@@ -139,8 +142,29 @@ export function StashView({ canAct, noCharacter, Readout }: Props) {
         const item = withCount(thingName(thing, language), answer.quantity ?? amount)
         setNotice({ ...said(item), groupId: canGiveBack ? answer.group_id : undefined })
         closeThing(thing.key)
+        then?.(item)
       },
     )
+  }
+  /** RYT-292 (L1): what was taken goes on; when it cannot, it is in the satchel and it is said. */
+  const wearIt = async (thing: StashThing, item: string) => {
+    try {
+      const away = await taken.wear(me!.character_id, thing.definition.id, thing.custom_name)
+      if (!away) return
+      setNotice({
+        text:
+          away.length > 0
+            ? t('stash.wornAway', {
+                item,
+                names: new Intl.ListFormat(language).format(
+                  away.map((one) => localizedName(one, language)),
+                ),
+              })
+            : t('stash.worn', { item }),
+      })
+    } catch {
+      setNotice({ text: t('stash.notWorn', { item }), failed: true })
+    }
   }
   /** The button that asked goes away: `then` keeps the keyboard near, without moving the page. */
   const giveBack = (groupId: string, name: string | null, then: HTMLElement | null) => {
@@ -364,13 +388,14 @@ export function StashView({ canAct, noCharacter, Readout }: Props) {
           why={why}
           writer={writer}
           Readout={Readout}
-          onTake={(amount) =>
+          onTake={(amount, wear) =>
             moveLots(
               live ?? open.thing,
               amount,
               me!.character_id,
               (item) => ({ text: t('stash.taken', { item }) }),
               true,
+              wear ? (item) => void wearIt(open.thing, item) : undefined,
             )
           }
           onGive={(amount, person) =>

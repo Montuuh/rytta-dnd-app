@@ -327,6 +327,20 @@ test('without a party the difficulties are read all the same', async ({ page }) 
   await expect(page.locator('.chs-who')).toHaveCount(0)
 })
 
+test('RYT-288 only whoever reaches the difficulty has a bright rim', async ({ page }) => {
+  await ruler(page)
+  await expect(says(page)).toHaveText('CD 15: Sael')
+  const rims = await faces(page).evaluateAll((all) =>
+    all.map((one) => {
+      const token = getComputedStyle(one.querySelector('.combat-token')!)
+      const ring = (name: string) => token.getPropertyValue(name).trim()
+      return { up: one.hasAttribute('data-up'), party: ring('--ring') === ring('--info') }
+    }),
+  )
+  expect(rims.some(({ up }) => up) && rims.some(({ up }) => !up)).toBe(true)
+  expect(rims.filter(({ party }) => party)).toEqual([])
+})
+
 test('a party that does not load leaves the ruler, and Retry brings it', async ({ page }) => {
   await visit(page)
   const { trouble } = await rulerParty(page, party())
@@ -364,7 +378,10 @@ test.describe('without connection', () => {
     await expect(says(page)).toHaveText('CD 15: Sael')
     await page.evaluate(() => navigator.serviceWorker.ready)
     await expect
-      .poll(async () => (await kept(page)).filter((url) => /assets\/leaves-/.test(url)).length)
+      .poll(
+        async () =>
+          (await kept(page)).filter((url) => /assets\/(leaves|screens)-/.test(url)).length,
+      )
       .toBeGreaterThanOrEqual(2)
     expect((await kept(page)).filter((url) => backend.test(url))).toEqual([])
     await page.waitForTimeout(500)
@@ -413,7 +430,10 @@ test('the party is read with its leaf in sight, and not before nor after', async
   await tab(page, 'Pruebas').click()
   await expect(says(page)).toHaveText('CD 15: Sael')
   expect(reads).toEqual({ overview: 1, sheets: 1 })
-  await page.clock.runFor(61_000)
+  // RYT-300: with nothing changed, once in five minutes.
+  await page.clock.runFor(240_000)
+  expect(reads).toEqual({ overview: 1, sheets: 1 })
+  await page.clock.runFor(70_000)
   await expect.poll(() => reads).toEqual({ overview: 2, sheets: 2 })
   await tab(page, 'Camino').click()
   await expect(tab(page, 'Camino')).toHaveAttribute('aria-selected', 'true')

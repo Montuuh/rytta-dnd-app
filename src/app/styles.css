@@ -666,6 +666,7 @@ main h3 {
   font-weight: 400;
   font-size: var(--fs-h1);
   max-width: 20ch;
+  text-wrap: balance;
 }
 .fatal-error p {
   max-width: 30rem;
@@ -804,7 +805,8 @@ main h3 {
   font-weight: 600;
   line-height: 1.15;
 }
-/* The phone's bar keeps the look it had (the owner's decision, RYT-270): the theme's plain colour. */
+/* The phone's bar keeps the look it had (the owner's decision, RYT-270): the theme's plain colour.
+   Its drawings are the modules' own silhouettes, as everywhere else (RYT-287). */
 .bottom-nav-item::before {
   content: '';
   position: absolute;
@@ -822,9 +824,6 @@ main h3 {
 }
 .bottom-nav-item.active::before {
   transform: translateX(-50%) scaleX(1);
-}
-.bottom-nav-item.is-dm:not(.active) svg {
-  color: var(--app-accent); /* style-ok: the phone's bar */
 }
 .bottom-nav-item:focus-visible {
   outline-offset: -3px;

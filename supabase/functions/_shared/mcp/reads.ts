@@ -74,6 +74,11 @@ export interface Stack {
   equipped: string | null
   slot_kind: string | null
   category: string | null
+  /** Only for an item that asks for it: none yet, waiting for the next rest, or attuned. */
+  attunement?: 'needed' | 'pending' | 'attuned'
+  /** RYT-293: its carrier does not know what it is; `studying`, the next rest examines it. */
+  unidentified?: true
+  studying?: true
   revision: number
 }
 
@@ -81,20 +86,27 @@ export interface Stack {
 export async function ownStacks(db: Db, campaignId: string, characterId: string): Promise<Stack[]> {
   const stacks = await db.select(
     'inventory_items',
-    'id,definition_id,quantity,equipped_slot,revision',
+    'id,definition_id,quantity,equipped_slot,attunement,revision',
     { campaign_id: campaignId, character_id: characterId },
     300,
   )
   if (!stacks.length) return []
   const definitions = await db.select(
     'item_definitions',
-    'id,name,category,slot_kind',
+    'id,name,category,slot_kind,properties',
     { campaign_id: campaignId },
     2000,
   )
   const known = new Map(definitions.map((d) => [text(d.id), d]))
+  // The mark is on one row of the item; it counts for every copy the character has.
+  const marks = new Map(
+    stacks
+      .filter((stack) => stack.attunement === 'attuned' || stack.attunement === 'pending')
+      .map((stack) => [text(stack.definition_id), stack.attunement as 'attuned' | 'pending']),
+  )
   return stacks.map((stack) => {
     const definition = known.get(text(stack.definition_id)) ?? {}
+    const properties = (definition.properties ?? {}) as Record<string, unknown>
     return {
       item_id: text(stack.id),
       name: text(definition.name) || 'item',
@@ -102,6 +114,11 @@ export async function ownStacks(db: Db, campaignId: string, characterId: string)
       equipped: text(stack.equipped_slot) || null,
       slot_kind: text(definition.slot_kind) || null,
       category: text(definition.category) || null,
+      ...(properties.attunement === true
+        ? { attunement: marks.get(text(stack.definition_id)) ?? ('needed' as const) }
+        : {}),
+      ...(properties.unidentified === true ? { unidentified: true as const } : {}),
+      ...(stack.attunement === 'study' ? { studying: true as const } : {}),
       revision: num(stack.revision) ?? 0,
     }
   })

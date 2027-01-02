@@ -6,7 +6,7 @@ import { Link } from 'react-router'
 import { Plus } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ItemNote, ItemThing, Stepper, useWeightFormat } from '@/features/inventory'
+import { isSealed, ItemNote, ItemThing, Stepper, useWeightFormat } from '@/features/inventory'
 import { localizedDescription, localizedName } from '@/shared/lib/translations'
 import { RarityMark } from '@/shared/ui/rarity-mark'
 import { itemPounds, maxPurchasable, type Listing } from '../domain/shops'
@@ -73,7 +73,11 @@ export function ListingCard({
         onClick={(event) => onOpen(event.currentTarget)}
       >
         <span className="listing-name user-copy">{name}</span>
-        <ItemNote rarity={listing.item.rarity} parts={[pounds > 0 && weight(pounds)]} />
+        <ItemNote
+          rarity={listing.item.rarity}
+          sealed={isSealed(listing.item)}
+          parts={[pounds > 0 && weight(pounds)]}
+        />
       </button>
       <p className="listing-price">
         <span className="visually-hidden">
@@ -175,7 +179,7 @@ export function ListingDrawer({
             <ItemThing item={listing.item} size={104} glow viewable={name} />
             <div>
               <Text fw={600}>{t(`inventory.category.${listing.item.category}`)}</Text>
-              <RarityMark rarity={listing.item.rarity} />
+              <RarityMark rarity={listing.item.rarity} sealed={isSealed(listing.item)} />
               {listing.exclusive && <Text fw={600}>{t('shop.onlyForYou')}</Text>}
             </div>
           </div>

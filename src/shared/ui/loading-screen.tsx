@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { openingShape, type BootShape } from '@/shared/lib/boot-shape'
+import { isOpening, openingShape, type BootShape } from '@/shared/lib/boot-shape'
 import { artUrl } from './art-url'
 import { PageBlocks, PageFrame } from './page-frame'
 import './page-frame.css'
@@ -8,10 +8,13 @@ import './page-frame.css'
 /** After this long without the app opening, the screen offers a way out. */
 const STALLED_AFTER_MS = 8000
 
+/** While the app opens it counts from when the page was asked for: the files that say so take their own time. */
 function useStalled() {
-  const [stalled, setStalled] = useState(false)
+  // One loading screen follows another as the app opens: what was said already stands.
+  const [stalled, setStalled] = useState(() => isOpening() && performance.now() >= STALLED_AFTER_MS)
   useEffect(() => {
-    const timer = window.setTimeout(() => setStalled(true), STALLED_AFTER_MS)
+    const waited = isOpening() ? performance.now() : 0
+    const timer = window.setTimeout(() => setStalled(true), STALLED_AFTER_MS - waited)
     return () => window.clearTimeout(timer)
   }, [])
   return stalled

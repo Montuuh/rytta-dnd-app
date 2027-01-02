@@ -30,6 +30,8 @@
     <meta name="twitter:image" content="%BASE_URL%icons/share.jpg" />
     <title>Rytta · Tu compañero de mesa</title>
     <script>
+      // First of all: what this page itself loads may not come (boot-shape.ts).
+      /* boot-watch */
       // Set validated preferences before the first paint; storage may be unavailable.
       try {
         document.documentElement.lang =
@@ -110,6 +112,46 @@
         min-height: 44px;
         color: inherit;
         opacity: 0.75;
+      }
+      /* What the page says when the app could not start: its styles may be what is missing, and with
+         :where() they win when they are here. */
+      .boot-lost {
+        position: fixed;
+        inset: 0;
+        overflow: auto;
+      }
+      :where(.boot-lost) {
+        box-sizing: border-box;
+        padding: 32px 20px;
+        display: grid;
+        place-content: center;
+        justify-items: center;
+        gap: 14px;
+        text-align: center;
+        font-family: system-ui, sans-serif;
+        background: var(--boot-bg, #140f0b);
+      }
+      :where(.boot-lost h1, .boot-lost p) {
+        margin: 0;
+      }
+      :where(.boot-lost h1) {
+        margin-bottom: 12px;
+        font:
+          400 1.75rem/1.25 Georgia,
+          serif;
+      }
+      :where(.boot-lost button) {
+        min-height: 44px;
+        padding: 0 20px;
+        border: 1px solid;
+        border-radius: 6px;
+        background: none;
+        color: inherit;
+        font: inherit;
+      }
+      :where(.boot-lost button:focus-visible) {
+        outline: 2px solid;
+        outline-offset: 3px;
       }
     </style>
   </head>

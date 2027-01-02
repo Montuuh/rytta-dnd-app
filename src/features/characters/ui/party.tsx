@@ -33,6 +33,7 @@ import { TradeHistory } from '@/features/trades'
 import { MAX_GP, roundGp } from '@/shared/lib/money'
 import { newRequestId } from '@/shared/lib/request-id'
 import { firstRead } from '@/shared/lib/first-read'
+import { useCheckedAt } from '@/shared/lib/use-checked-at'
 import { EmptyPage } from '@/shared/ui/empty-page'
 import { focusWhenReady } from '@/shared/ui/focus-when-ready'
 import { PageHead } from '@/shared/ui/page-head'
@@ -75,6 +76,12 @@ export function CharacterParty({ lead, stash }: { lead?: ReactNode; stash?: Reac
   const members = useQuery({ ...membersQuery(state.user!.id, campaign.id), enabled: dm })
   const summaries = useQuery(sheetSummariesQuery(state.user!.id, campaign.id))
   const overview = useQuery(partyOverviewQuery(state.user!.id, campaign.id))
+  const [pulls, setPulls] = useState(0)
+  const checkedAt = useCheckedAt(
+    campaign.id,
+    Math.max(query.dataUpdatedAt, overview.dataUpdatedAt),
+    query.isError || overview.isError,
+  )
   // RYT-044: the Player's roster feeds the manager entry point; the DM's shows the reserve.
   const own = useOwnRoster(campaign.id, dm ? null : (filterUserId ?? null))
   const dmRoster = useQuery({ ...characterRosterQuery(state.user!.id, campaign.id), enabled: dm })
@@ -171,12 +178,18 @@ export function CharacterParty({ lead, stash }: { lead?: ReactNode; stash?: Reac
           <RefreshControl
             onRefresh={refresh}
             fetching={query.isFetching || overview.isFetching}
-            updatedAt={Math.max(query.dataUpdatedAt, overview.dataUpdatedAt)}
+            updatedAt={checkedAt}
+            asked={pulls}
           />
         }
       />
       {lead}
-      <PullToRefresh onRefresh={refresh} />
+      <PullToRefresh
+        onRefresh={() => {
+          setPulls((count) => count + 1)
+          refresh()
+        }}
+      />
       <StaleLine queries={[query, overview, summaries, members, dmRoster]} />
       {/* RYT-247: a Player's new character received its starting kit; the DM can undo it here. */}
       {dm && !playerPreview && query.data && (

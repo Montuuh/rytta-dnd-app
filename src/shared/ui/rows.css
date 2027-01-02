@@ -97,11 +97,14 @@
   white-space: nowrap;
 }
 .rows-act {
-  display: flex;
   flex: none;
   align-items: center;
   gap: 0.25rem;
   margin-inline-start: auto;
+}
+/* A button that is the whole of it keeps the box of a button. */
+.rows-act:where(:not(.mantine-Button-root)) {
+  display: flex;
 }
 /* The one in force is tinted, and its rail stands outside the line: what it says keeps the left edge
    of its neighbours. */

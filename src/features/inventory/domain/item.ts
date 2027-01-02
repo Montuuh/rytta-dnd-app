@@ -1,6 +1,8 @@
 import { z } from 'zod'
 import { gpAmount } from '@/shared/lib/money'
 import { descriptionLimit, translationsSchema, type Translations } from '@/shared/lib/translations'
+import { damageTypes, itemEffectsSchema } from './effects'
+import type { Face, Layer } from './secrets'
 
 export const itemCategories = [
   'weapon',
@@ -26,6 +28,7 @@ export const slotKinds = [
   'neck',
   'cloak',
   'body',
+  'wrists',
   'hands',
   'belt',
   'feet',
@@ -40,6 +43,7 @@ export const equipmentSlots = [
   'neck',
   'cloak',
   'body',
+  'wrists',
   'hands',
   'belt',
   'feet',
@@ -71,7 +75,7 @@ export const itemPropertiesSchema = z.object({
     .string()
     .regex(/^\d{1,2}d\d{1,3}$/)
     .optional(),
-  damageType: z.enum(['bludgeoning', 'piercing', 'slashing']).optional(),
+  damageType: z.enum(damageTypes).optional(),
   finesse: z.boolean().optional(),
   ranged: z.boolean().optional(),
   thrown: z.boolean().optional(),
@@ -98,6 +102,26 @@ export const itemPropertiesSchema = z.object({
     .object({
       capacityLb: z.number().min(0).max(10000),
       loadReductionPercent: z.number().int().min(0).max(90),
+    })
+    .optional(),
+  /** RYT-290: its magic works only for who is attuned to it. */
+  attunement: z.boolean().optional(),
+  /** What it does to who wears it; its magic, so it waits for the attunement when it asks for one. */
+  effects: itemEffectsSchema.optional(),
+  /** A magic weapon or armour without a type: the basic items it may be. It is not worn until one is chosen. */
+  bases: z.array(z.string().max(50)).max(60).optional(),
+  /** RYT-293: it is not known what it is, and its seal says so. Only the server writes it. */
+  unidentified: z.boolean().optional(),
+  /** The basic item whose picture it has, for what only seems something. Only the server writes it. */
+  looks: z.string().max(80).optional(),
+  /** What its curse keeps from doing, and how it is called until the curse is told. */
+  curse: z
+    .object({
+      keeps: z
+        .array(z.enum(['doff', 'attunement', 'part']))
+        .max(3)
+        .default([]),
+      as: z.object({ en: z.string().optional(), es: z.string().optional() }).optional(),
     })
     .optional(),
 })
@@ -127,7 +151,14 @@ export const definitionSchema = z.object({
   created_by: z.uuid().nullable(),
   revision: safeRevision,
 })
-export type ItemDefinition = z.infer<typeof definitionSchema>
+export type ItemDefinition = z.infer<typeof definitionSchema> & {
+  /** RYT-293, the DM's readings only: this is what an item seems, and what comes after it. */
+  hidden?: Layer
+  /** What the storeroom remembers that it seems. */
+  face?: Face
+  /** Who sold it in a shop these days without knowing what it was. */
+  sold?: string[]
+}
 
 export const stackSchema = z.object({
   id: z.uuid(),
@@ -141,6 +172,9 @@ export const stackSchema = z.object({
   /** RYT-224: the Player's own name and picture for this copy. */
   custom_name: z.string().max(100).nullable().catch(null),
   image_path: z.string().nullable().catch(null),
+  /** RYT-290: the character's attunement to this item, on one of its rows (see `attunementOf`). */
+  /** 'study' (RYT-293): the next rest examines it. */
+  attunement: z.enum(['pending', 'attuned', 'study']).nullish(),
   revision: safeRevision,
 })
 export type ItemStack = z.infer<typeof stackSchema>
@@ -197,7 +231,8 @@ const suppliesSchema = z.object({
 export type Supplies = z.infer<typeof suppliesSchema>
 export const actionResultSchema = z.object({
   item_id: z.uuid(),
-  event_id: z.uuid(),
+  // Asking for an attunement writes nothing in the ledger.
+  event_id: z.uuid().nullable(),
   revision: safeRevision,
   /** RYT-104: rations and water a use added (or an undo took back). */
   supplies: suppliesSchema.optional(),
@@ -247,7 +282,41 @@ export type InventoryAction =
   | { kind: 'use' | 'remove'; itemId: string; expectedRevision: number; amount: number }
   | { kind: 'equip'; itemId: string; expectedRevision: number; slot: EquipmentSlot }
   | { kind: 'unequip'; itemId: string; expectedRevision: number }
+  | { kind: 'wear'; itemId: string; expectedRevision: number; slot: EquipmentSlot }
+  | {
+      kind: 'attune'
+      itemId: string
+      expectedRevision: number
+      /** `ask` waits for the next rest; `finish` is the DM's and needs none. */
+      step: 'ask' | 'cancel' | 'finish' | 'end'
+    }
   | { kind: 'undo'; eventId: string }
+  /**
+   * RYT-293. The Player: `study` waits for the next rest, `cancel` stops waiting, `sip` tries a potion and `face`
+   * is told the curse that has just refused something. The DM: `tell` the next layer and `lift` the curse.
+   */
+  | {
+      kind: 'unveil'
+      itemId: string
+      expectedRevision: number
+      step: 'study' | 'cancel' | 'sip' | 'face' | 'tell' | 'lift'
+    }
+  /** The DM hides what somebody carries already, or writes again what it seems. */
+  | { kind: 'hide'; itemId: string; expectedRevision: number; face: Face }
+
+/** RYT-293: what was found out of an item, or its curse lifted, written with the same kinds and this mark. */
+export const revealMark = (event: Pick<InventoryEvent, 'after_value'>) => {
+  const { reveal, curse } = event.after_value
+  return reveal === 'identity' || reveal === 'curse' ? reveal : curse === 'lifted' ? curse : null
+}
+/** RYT-290: an attunement begins and ends in the ledger as `equip` and `unequip`, the kinds a tab of before
+ * knows, with this mark. */
+export const attunementMark = (event: Pick<InventoryEvent, 'kind' | 'after_value'>) =>
+  event.after_value.attunement === 'attuned' && event.kind === 'equip'
+    ? ('attuned' as const)
+    : event.after_value.attunement === 'ended' && event.kind === 'unequip'
+      ? ('ended' as const)
+      : null
 
 /** Usable means the server lets `use_item` subtract it. */
 export const isUsable = (category: ItemCategory) => category === 'consumable' || category === 'ammo'

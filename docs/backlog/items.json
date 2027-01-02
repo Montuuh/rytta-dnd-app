@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-25",
+  "updatedAt": "2026-12-31",
   "items": [
     {
       "id": "RYT-000",
@@ -8402,7 +8402,7 @@
       "title": "A release takes less: the browser tests on twelve machines, and the same code is tested once",
       "priority": "P2",
       "owner": "reviewer",
-      "status": "review",
+      "status": "done",
       "dependsOn": [],
       "sources": [
         "The owner on 29 December 2026: \"cuando acabes, sigue con el siguiente punto débil\", the fifth of the list of 27 December (a release is slow).",
@@ -8420,7 +8420,7 @@
         "node scripts/quality-result.mjs on past merges, a failed round and a commit never pushed",
         "a full round on GitHub, timed"
       ],
-      "evidence": ["docs/evidence/RYT-285/validation.md"]
+      "evidence": ["docs/evidence/RYT-285/validation.md", "docs/evidence/releases/2026-12-31.md"]
     },
     {
       "id": "RYT-286",
@@ -8444,6 +8444,257 @@
         "all the suites on databases prepared almost a week before"
       ],
       "evidence": ["docs/evidence/RYT-286/validation.md"]
+    },
+    {
+      "id": "RYT-287",
+      "title": "A module has one icon on every device",
+      "priority": "P2",
+      "owner": "frontend",
+      "status": "review",
+      "dependsOn": ["RYT-270"],
+      "sources": [
+        "Owner, 31 December 2026: the icons of the modules differ between laptop and phone; make them one set and keep the better one. It replaces, for the icons only, the answer U9 of RYT-270 (the phone's bottom bar stays as it is)."
+      ],
+      "scope": "The phone's bottom bar draws the silhouettes that the top bar, More, Settings and the search already draw, and the catalogue of modules keeps one drawing for each. Home is no longer in the accent colour while one is elsewhere, as in the top bar. Non-goals: the measures, labels, order and mark of the bottom bar, and the icons that are not of a module.",
+      "acceptance": [
+        "Home and the eight modules show the same drawing at 390, 820 and 1440 px, for the DM and for Players.",
+        "The catalogue of modules holds one drawing per module, so two sets cannot come back.",
+        "In the bottom bar only the current destination is in the accent colour.",
+        "Dark and light themes, both languages and 150% text; UI review passes."
+      ],
+      "validation": ["npm run check", "browser tests of the navigation", "UI review"],
+      "evidence": ["docs/evidence/RYT-287/validation.md"]
+    },
+    {
+      "id": "RYT-288",
+      "title": "Rytta opens sooner on a phone: each screen asks for its own files, all at once",
+      "priority": "P1",
+      "owner": "frontend",
+      "status": "review",
+      "dependsOn": ["RYT-262", "RYT-128"],
+      "sources": [
+        "Owner, 31 December 2026: \"sigue con el siguiente punto débil\". The list of weak points of 27 December was finished except for what waits on the owner; measured again on the live application."
+      ],
+      "scope": "What the application downloads and asks the database to open a screen: screens in files of their own, the files of a route asked for together, libraries that a release leaves in the cache, the offline worker without second downloads, and the reads that every opening made for nothing or one by one. Non-goals: how any screen looks, keeping private data on the device, and dividing the texts.",
+      "acceptance": [
+        "Opening a campaign on a phone with a poor connection takes clearly less, the first time and after a release, measured before and after.",
+        "No screen looks different, whatever the way to it.",
+        "A file that fails on its way is asked for again as before, and the application opens without connection as before.",
+        "The check fails when a screen grows past its limit or an index is fetched on demand again.",
+        "An opening does not read the content library, and reads the rules of a campaign's packs in one request."
+      ],
+      "validation": [
+        "npm run check",
+        "npm run test:e2e",
+        "the computed styles of 36 screens before and after",
+        "first openings measured on an emulated phone"
+      ],
+      "evidence": [
+        "docs/evidence/RYT-288/validation.md",
+        "docs/decisions/087-a-screen-asks-for-all-its-files-at-once.md"
+      ]
+    },
+    {
+      "id": "RYT-289",
+      "title": "On an iPhone a lost file asks for one press at most, and never leaves an empty page",
+      "priority": "P1",
+      "owner": "frontend",
+      "status": "review",
+      "dependsOn": ["RYT-288"],
+      "sources": [
+        "UI review of RYT-288, 31 December 2026, findings 15 and 16, in WebKit with lost requests."
+      ],
+      "scope": "WebKit answers a new import from the failure it remembers. Two cases are left. After most lost files Rytta asks for two presses, Reintentar and then Recargar, where one was enough before RYT-288: the wait of 50 ms in failed-parts.ts lets the loading state be drawn and PartBoundary no longer knows the failure it was asked about. And when the file lost is one of those that index.html itself loads (react, mantine, icons and six more), nothing of the application has run: the page's shape stays, without words or Retry, and a reload does not help; it was already so, with 19 files. Non-goals: the offline worker, and Chromium, which opens in every case.",
+      "acceptance": [
+        "In WebKit one press opens Rytta after any lost file of an opening, and by itself after one of its texts, campaigns or a part's own file.",
+        "One lost request of any file that index.html loads does not leave a page without words or a way out, and a reload opens it.",
+        "Chromium opens by itself in the cases in which it does now, and nothing waits when nothing fails."
+      ],
+      "validation": [
+        "npm run check",
+        "npm run test:e2e with the lost files in WebKit, by interception and with a server that cuts the connection"
+      ],
+      "evidence": ["docs/evidence/RYT-289/validation.md"]
+    },
+    {
+      "id": "RYT-290",
+      "title": "What a character wears counts: effects, attunement and the rules of training",
+      "priority": "P1",
+      "owner": "fullstack",
+      "status": "review",
+      "dependsOn": ["RYT-004", "RYT-176", "RYT-080"],
+      "sources": [
+        "docs/evidence/RYT-290/design.md: the owner's request and answers of 1 January 2027."
+      ],
+      "scope": "Decisions E3 and E4 and the rules announced in the design record: the effects of magic items as data, attunement to three, a place for bracers and one for magic without a place, training in armour, shields and weapons, the Strength of heavy armour, hit points and armour class with what is worn, wearing in one step, the effects of every published item, and the same rules for the combat, the rest, the cheat sheet, the forge, the importer and the connector. Non-goals: effects that depend on a choice, an action or a target.",
+      "acceptance": [
+        "Magic gives nothing without the attunement that it asks for; the armour and the dice do.",
+        "Nobody is attuned to more than three items or to two copies of one; what waits is attuned when the group's rest ends.",
+        "The server and the sheet give the same armour class and hit points for the same things.",
+        "Only the character's Player and the DM wear, attune and correct the training; only the DM completes an attunement; denial tests for anon, outsider, player and cross-campaign DM.",
+        "Every item of the published packs was read, and what is not certain stays in its text."
+      ],
+      "validation": [
+        "npm run check",
+        "PGlite denial tests",
+        "parity test of the two reckonings",
+        "security review"
+      ],
+      "evidence": ["docs/evidence/RYT-290/validation.md"]
+    },
+    {
+      "id": "RYT-291",
+      "title": "Equipment on a figure, and what it changes on the sheet",
+      "priority": "P1",
+      "owner": "frontend",
+      "status": "review",
+      "dependsOn": ["RYT-290"],
+      "sources": [
+        "docs/evidence/RYT-290/design.md: the owner's request and answers of 1 January 2027."
+      ],
+      "scope": "Decisions E1, E2, E5, E6, F1 and F2: the figure with its places, the sheet of a place with what each thing would change, a magic weapon or armour without a type asked for when it is given, weapons without dice, and the sheet with its numbers summed, its row of equipment and \"Activo ahora\". The armour stand is painted through the image queue.",
+      "acceptance": [
+        "Each decision of the design record is built as written, on phone, tablet and desktop; any difference is written in the validation record.",
+        "What a change does to the numbers is said before it is pressed, and what is put away by it.",
+        "Every number that an item changes says so on the sheet.",
+        "Keyboard, focus, 150% text, both themes and languages and axe clean on every changed screen; UI review passes."
+      ],
+      "validation": ["npm run check", "e2e at 820 and 390", "UI review"],
+      "evidence": ["docs/evidence/RYT-291/validation.md"]
+    },
+    {
+      "id": "RYT-292",
+      "title": "The group's equipment on one screen, a satchel with the things first and a whole ledger",
+      "priority": "P1",
+      "owner": "frontend",
+      "status": "review",
+      "dependsOn": ["RYT-290", "RYT-265"],
+      "sources": [
+        "docs/evidence/RYT-290/design.md: the owner's request and answers of 1 January 2027."
+      ],
+      "scope": "Decisions D1, M1, L1 and B1: the DM's screen of what everybody wears, the satchel in piles with the load in one line, taking from the stash and wearing in one press, and the ledger by days with filters, prices and its whole length.",
+      "acceptance": [
+        "Each decision of the design record is built as written, on phone, tablet and desktop; any difference is written in the validation record.",
+        "The ledger reaches its first movement and loses none between pages.",
+        "Keyboard, focus, 150% text, both themes and languages and axe clean on every changed screen; UI review passes."
+      ],
+      "validation": ["npm run check", "e2e at 820 and 390", "UI review"],
+      "evidence": ["docs/evidence/RYT-292/validation.md"]
+    },
+    {
+      "id": "RYT-293",
+      "title": "Unidentified and cursed items",
+      "priority": "P2",
+      "owner": "fullstack",
+      "status": "review",
+      "dependsOn": ["RYT-290"],
+      "sources": [
+        "docs/evidence/RYT-290/design.md: the owner's request and answers of 1 January 2027.",
+        "docs/evidence/RYT-293/design.md: the owner's nine answers of 2 January 2027."
+      ],
+      "scope": "The nine decisions of the design record: what an item seems and its seal, what counts meanwhile, how it is examined, the moment of finding out, curses and what they hold, how the DM prepares, gives and tells them, the group's equipment with both faces, and the shops. Nine plain pictures come through the image queue.",
+      "acceptance": [
+        "The options page is answered by the owner before anything is built.",
+        "What the DM hides never reaches the Player's browser, in the data, the cache or the numbers, and nothing tells an item that hides something from one that does not.",
+        "A curse holds by every way of letting go, and the DM is always free.",
+        "Each decision of the design record is built as written, on phone and tablet; any difference is written in the validation record.",
+        "Keyboard, focus, 150% text, both themes and languages and axe clean on every changed screen; UI review passes."
+      ],
+      "validation": ["npm run check", "PGlite denial tests", "security review", "UI review"],
+      "evidence": ["docs/evidence/RYT-293/design.md", "docs/evidence/RYT-293/validation.md"]
+    },
+    {
+      "id": "RYT-294",
+      "title": "Equipment: the small findings that its review left",
+      "priority": "P3",
+      "owner": "frontend",
+      "status": "planned",
+      "dependsOn": ["RYT-291", "RYT-292"],
+      "sources": [
+        "UI review of RYT-291 and RYT-292, 1 January 2027, third round, the low findings."
+      ],
+      "scope": "The step \"Ya hay tres sintonías\" still asks to break one when another ended meanwhile and only two are left. At 820 a second tap on \"Sí sabe usarlo\" undoes it. Closing the chooser of a magic weapon in a shop leaves that weapon out without naming it. The first pile of the satchel stands further under its title than the others. In the stash, Escape during a change takes a second and a half to say why. With forced colours an attunement that waits looks like a free one.",
+      "acceptance": [
+        "Below three attunements that step goes back to the place by itself.",
+        "Two taps on the correction of the training leave it corrected.",
+        "What a shop did not add is named."
+      ],
+      "validation": ["npm run check", "e2e at 820 and 390", "UI review"],
+      "evidence": []
+    },
+    {
+      "id": "RYT-300",
+      "title": "An open sheet stops asking for everything every twenty seconds, and what the DM gives is there at once",
+      "priority": "P1",
+      "owner": "backend",
+      "status": "review",
+      "dependsOn": ["RYT-114"],
+      "sources": [
+        "Production's own numbers, 1 January 2027: one sheet left open made 306 of the 384 requests of that hour."
+      ],
+      "scope": "The sheet, the satchel, the party, the storeroom and the lists of characters have no live signal. Each open one reads all it shows again every 10 or 20 seconds: some 30 requests a minute from a phone nobody touches, with the whole list of the campaign's things (up to 216 kB) in each round, and up to 20 seconds to see what the DM has just given. The database says which part of a campaign changed, without what nor who, and each screen reads again only the parts it shows. Non-goals: the shops, whose readings depend on orders and prices, and the screens that already have a signal (fight, map, stash, quests, chronicles, trades, rest).",
+      "acceptance": [
+        "A sheet, a satchel or a party open and untouched for five minutes read what they show at most once.",
+        "What the DM changes is on the open screen of a Player in a second or two with the live channel, and in ten without it.",
+        "A change of gold, health or a thing carried does not read the campaign's list of things again.",
+        "When the signal cannot be had, each screen asks as often as before.",
+        "The signal says the campaign, the part and the moment, only to the active members of that campaign; nobody writes it by hand, and an AI connection does not read it."
+      ],
+      "validation": [
+        "npm run check, with the denial tests of tests/database/campaign-changes.test.ts",
+        "npm run test:e2e, with the request budget of tests/e2e/network-budget.spec.ts",
+        "An independent security review before the migration reaches production"
+      ],
+      "evidence": ["docs/evidence/RYT-300/validation.md"]
+    },
+    {
+      "id": "RYT-301",
+      "title": "The first answer after a pause is as quick as the others",
+      "priority": "P1",
+      "owner": "backend",
+      "status": "review",
+      "dependsOn": ["RYT-300"],
+      "sources": [
+        "Production's own numbers, 1 January 2027: a list that takes 228 ms takes 718 after 40 seconds without use."
+      ],
+      "scope": "The API server lets go of its connections with the database after 30 seconds, and the next readings wait for new ones. The page asks for them as it starts to load, and the database keeps the server awake while somebody has Rytta open. Non-goals: renewing the session, which has a server of its own, and keeping anything awake with nobody in.",
+      "acceptance": [
+        "With a session, the page asks for the connections before the application runs; a visitor and the demo ask for nothing.",
+        "While somebody has Rytta open, or 15 minutes after the last change, the readings of a phone that wakes take what they take with the server awake.",
+        "With nobody in, nothing is called.",
+        "What is called gives nothing and reads nothing, and nobody but the owner sees or changes its settings."
+      ],
+      "validation": [
+        "npm run check, with tests/database/first-answer.test.ts",
+        "npm run test:e2e, with the opening in tests/e2e/network-budget.spec.ts",
+        "An independent security review before the migration reaches production",
+        "The times of the live application after applying it"
+      ],
+      "evidence": ["docs/evidence/RYT-301/validation.md"]
+    },
+    {
+      "id": "RYT-302",
+      "title": "Reading what the packs hold costs the server less",
+      "priority": "P2",
+      "owner": "backend",
+      "status": "review",
+      "dependsOn": ["RYT-301"],
+      "sources": [
+        "Production's own numbers, 2 January 2027: the content library is the reading of the application that takes most of the database."
+      ],
+      "scope": "To say how many entries are not published, the library compares each entry with what is published of it. The rules of a campaign, asked for by everybody who opens it, unpack each entry up to seven times. The first comes from an index that is empty when all is published, and the second unpacks each entry once. The answers do not change. Non-goals: the list of pictures, which gains nothing, and keeping ready-made copies of the rules.",
+      "acceptance": [
+        "The library and its changes say the same for every state an entry can be in, without comparing the entries when they are read.",
+        "The rules of a pack are equal to those of before, for each category, version and part.",
+        "An answer of more than 8 MB is still refused.",
+        "Who may call each function does not change."
+      ],
+      "validation": [
+        "npm run check, with tests/database/lighter-content.test.ts",
+        "An independent security review before the migration reaches production",
+        "The times in production after applying it"
+      ],
+      "evidence": ["docs/evidence/RYT-302/validation.md"]
     }
   ]
 }

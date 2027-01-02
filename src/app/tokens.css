@@ -51,6 +51,13 @@
   --font-book: 'Literata Variable', Georgia, 'Noto Serif', serif;
   --content-max: 1280px;
   --bottom-nav-h: 64px;
+  /* RYT-291: an attunement, a cut stone that is lit from within in every theme. */
+  --gem-1: #c8ecfb;
+  --gem-2: #4fa8d1;
+  --gem-3: #1f5f80;
+  --gem-edge: #0b2c3d;
+  /* RYT-293: the ink of a curse. */
+  --curse: #cdb2ee;
   --rarity-common: #b8a68c;
   --rarity-uncommon: #82cc85;
   --rarity-rare: #7ec8e8;
@@ -88,6 +95,7 @@ html[data-mantine-color-scheme='light'] {
   --rarity-very_rare: #5b2f8c;
   --rarity-legendary: #7a4b06;
   --rarity-artifact: #8f241c;
+  --curse: #5b2f8c;
   --wax: #8f241c;
 }
 

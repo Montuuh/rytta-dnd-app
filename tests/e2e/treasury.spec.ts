@@ -167,6 +167,25 @@ for (const [language, theme] of [
   })
 }
 
+/** As on a slow device: what asks for a frame now gets it before the lists are drawn again. */
+const framesAtOnce = (page: Page) =>
+  page.evaluate(() => {
+    const frame = window.requestAnimationFrame
+    const { fetch } = window
+    let early = 0
+    window.fetch = async (input, init) => {
+      const answer = await fetch(input, init)
+      if (/revoke_acknowledgement/.test(input instanceof Request ? input.url : String(input)))
+        window.requestAnimationFrame = (draw) => {
+          // Ten and no more: a loop that waits for the lists would never let them be drawn.
+          if (++early > 10) return frame(draw)
+          queueMicrotask(() => draw(performance.now()))
+          return 0
+        }
+      return answer
+    }
+  })
+
 test('RYT-208 "It is intended" keeps a finding quiet with a note, and revoking brings it back', async ({
   page,
 }) => {
@@ -208,13 +227,133 @@ test('RYT-208 "It is intended" keeps a finding quiet with a note, and revoking b
   const revoke = accepted.getByRole('button', { name: /Revocar/ })
   // The way back is never squeezed to "Rev".
   expect(await revoke.evaluate((node) => node.scrollWidth <= node.clientWidth + 1)).toBe(true)
+  await framesAtOnce(page)
   await revoke.click()
-  // Focus stays on something on screen (the restored slip's action), not on the hidden heading.
-  await expect(treasury.locator('.tr-slip-actions button').first()).toBeFocused()
+  // The keyboard goes to the finding that came back, not to another one nor to the hidden heading.
+  await expect(slip.getByRole('button').first()).toBeFocused()
   await expect(slip).toBeVisible()
   await expect(treasury.getByRole('region', { name: /Aceptados/ })).toHaveCount(0)
   await expect(page.getByText('Aceptación revocada: el hallazgo vuelve a la lista.')).toBeAttached()
   expect(server.calls.some((call) => call.method === 'revoke_acknowledgement')).toBe(true)
+})
+
+test('RYT-208 a finding of a purse goes back to its purse, and the keyboard with it', async ({
+  page,
+}) => {
+  await identityFixture(page, { modules: ['party'] })
+  await economyServer().install(page)
+  await page.goto(panel)
+  const treasury = region(page)
+  const purse = treasury.locator('.tr-purse').filter({ hasText: 'Arin' })
+  const name = (await purse.getByRole('article').first().getAttribute('aria-label'))!
+  const finding = purse.getByRole('article', { name, exact: true })
+  const intended = finding.getByRole('button', { name: /Es intencionado/ })
+  await intended.click()
+  const dialog = page.getByRole('dialog', { name: 'Aceptar como intencionado' })
+  await dialog.getByRole('button', { name: 'Aceptar', exact: true }).click()
+  await expect(finding).toHaveCount(0)
+  await treasury.getByRole('button', { name: /aceptada/ }).click()
+  await framesAtOnce(page)
+  await treasury.getByRole('button', { name: /Revocar/ }).click()
+  await expect(intended).toBeFocused()
+})
+
+/** One finding accepted and its "Revocar" in sight. */
+async function acceptMoneyMachine(
+  page: Page,
+  onRevoke: () => Promise<boolean | void>,
+  alone = false,
+) {
+  await identityFixture(page, { modules: ['party'] })
+  const server = economyServer({ onRevoke })
+  if (alone) {
+    // One new Player with little gold and nothing to tidy: no other line in the fold.
+    const world = server.rows()
+    world.campaign = { ...world.campaign, party_level: 1, suggested_level: 1 }
+    world.characters = world.characters
+      .filter(({ name }) => name === 'Bera')
+      .map((bera) => ({ ...bera, level: 1, gold: 100 }))
+    world.definitions = world.definitions.filter(({ value_gp }) => value_gp !== null)
+  }
+  await server.install(page)
+  await page.goto(panel)
+  const treasury = region(page)
+  const slip = treasury.getByRole('article', { name: /Bera gana 5 po/ })
+  await slip.getByRole('button', { name: /Es intencionado/ }).click()
+  const dialog = page.getByRole('dialog', { name: 'Aceptar como intencionado' })
+  await dialog.getByRole('button', { name: 'Aceptar', exact: true }).click()
+  await expect(slip).toHaveCount(0)
+  await treasury.locator('.tr-more-toggle').click()
+  const revoke = treasury.getByRole('button', { name: /Revocar.*Bera gana 5 po/ })
+  return { treasury, slip, dialog, revoke }
+}
+
+test('RYT-208 a slow revoke never takes the keyboard from whoever has gone on', async ({
+  page,
+}) => {
+  let answer = () => {}
+  const asked = new Promise<void>((resolve) => (answer = resolve))
+  const { treasury, slip, dialog, revoke } = await acceptMoneyMachine(page, () => asked)
+  await revoke.click()
+  await treasury
+    .getByRole('article', { name: /Espada larga \+2/ })
+    .getByRole('button', { name: /Es intencionado/ })
+    .click()
+  const note = dialog.getByLabel('Nota para ti (opcional)')
+  await expect(note).toBeFocused()
+  await page.keyboard.type('Arin heredó ')
+  answer()
+  await expect(slip).toBeAttached()
+  await page.waitForTimeout(500)
+  await page.keyboard.type('la espada')
+  await expect(note).toHaveValue('Arin heredó la espada')
+})
+
+test('RYT-208 a revoke that fails gives the keyboard back to what retries', async ({ page }) => {
+  let refused = 0
+  const { treasury, slip, revoke } = await acceptMoneyMachine(page, async () => {
+    await new Promise((later) => setTimeout(later, 300))
+    return ++refused > 1
+  })
+  await revoke.focus()
+  await page.keyboard.press('Enter')
+  await expect(treasury.getByRole('alert')).toBeVisible()
+  await expect(revoke).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(slip.getByRole('button').first()).toBeFocused()
+  await expect(treasury.getByRole('alert')).toHaveCount(0)
+})
+
+test('RYT-208 revoking what no rule raises any more stays at the fold and says only that', async ({
+  page,
+}) => {
+  await identityFixture(page, { modules: ['party'] })
+  await economyServer({ orphan: true }).install(page)
+  await page.goto(panel)
+  const treasury = region(page)
+  const fold = treasury.locator('.tr-more-toggle')
+  await fold.click()
+  await treasury.getByRole('button', { name: /Revocar/ }).click()
+  await expect(treasury.getByRole('region', { name: /Aceptados/ })).toHaveCount(0)
+  await expect(fold).toBeFocused()
+  await expect(treasury.locator('.tr-live')).toHaveText('Aceptación revocada.')
+})
+
+test('RYT-208 a fold closed during the revoke leaves with the keyboard in the finding', async ({
+  page,
+}) => {
+  let answer = () => {}
+  const asked = new Promise<void>((resolve) => (answer = resolve))
+  const { treasury, slip, revoke } = await acceptMoneyMachine(page, () => asked, true)
+  await revoke.click()
+  const fold = treasury.locator('.tr-more-toggle')
+  await fold.focus()
+  await page.keyboard.press('Enter')
+  await expect(fold).toHaveAttribute('aria-expanded', 'false')
+  answer()
+  await expect(slip).toBeVisible()
+  await expect(fold).toHaveCount(0)
+  await expect(slip.getByRole('button').first()).toBeFocused()
 })
 
 test('RYT-208 an accepted finding whose inputs moved comes back saying so', async ({ page }) => {

@@ -23,6 +23,7 @@ export const newsKinds = [
   'level_available',
   'rest_resolved',
   'stash_left',
+  'item_revealed',
 ] as const
 export type NewsKind = (typeof newsKinds)[number]
 
@@ -123,6 +124,8 @@ export const newsPayloadSchemas = {
     status: z.enum(['done', 'rejected']),
   }),
   stash_left: itemsPayload,
+  /** RYT-293: something was found out. What, only the screens of its Player say. */
+  item_revealed: z.object({}),
 } satisfies Record<NewsKind, z.ZodType>
 
 /** RYT-265: a thing of the stash ready to paint; a Player cannot read its definition by themselves. */
@@ -197,6 +200,7 @@ export const newsRowSchema = z.discriminatedUnion('kind', [
   variant('level_available'),
   variant('rest_resolved'),
   variant('stash_left'),
+  variant('item_revealed'),
 ])
 
 /** One row of the tray, its payload narrowed by `kind`. */
@@ -293,6 +297,7 @@ export function newsFamily(row: NewsRow): NewsFamily {
   switch (row.kind) {
     case 'item_received':
     case 'stash_left':
+    case 'item_revealed':
     case 'level_available':
       return 'loot'
     case 'gold_changed':

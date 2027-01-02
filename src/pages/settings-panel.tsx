@@ -20,6 +20,7 @@ import {
 import { AccountSection, UsernameSettings, useAuth } from '@/features/auth'
 import { campaignsQuery } from '@/features/campaigns'
 import { NoticesSettings, usePushSettings, type NoticeSwitch } from '@/features/push'
+import { AiConnectionsSection } from '@/features/ai-connections'
 import { LegalLinks } from './legal-page'
 import { AxeGlyph } from '@/shared/ui/glyphs/drawings/axe'
 import { BowGlyph } from '@/shared/ui/glyphs/drawings/bow'
@@ -38,12 +39,6 @@ import { WandGlyph } from '@/shared/ui/glyphs/drawings/wand'
 import '@/shared/ui/rows.css'
 import './settings-panel.css'
 
-// RYT-233: the AI connections load with Settings' own drawer, not with the app shell.
-const AiConnectionsSection = lazyPart(() =>
-  import('@/features/ai-connections').then((module) => ({
-    default: module.AiConnectionsSection,
-  })),
-)
 import {
   classThemes,
   setClassTheme,
@@ -51,7 +46,6 @@ import {
   useClassTheme,
   type ClassThemeId,
 } from '@/shared/theme'
-import { lazyPart } from '@/shared/lib/failed-parts'
 import { PartBoundary } from '@/shared/ui/part-boundary'
 
 const glyphs: Record<ClassThemeId, LucideIcon> = {

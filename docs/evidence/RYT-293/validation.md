@@ -63,6 +63,26 @@ the item is called until it is told. The four cursed items of the SRD have their
 - After the corrections of the UI review: 346 browser tests of the campaign's items, loot, shops, trades, stash, inventory, equipment, proposals and
   the market pass, and 3755 unit tests.
 
+## Hosted project (2 January 2027)
+
+- `20270313120000_hidden_items.sql` (78454 bytes, md5 `7ff1c6d91c660c9877f256035c900fc0`) applied to production and PRE in one
+  transaction, from the text of the pushed commit, after a run that undid itself. The stored statement has the same md5.
+- Read back, in both: the four tables have RLS and no grants, anon runs none of the seven calls, no new function lacks its
+  search path, and nobody signed in reads when an item was made. The columns that the released web asks for are still read.
+- In PRE, in a block that undid itself: a Player cannot hide nor tell, and the storeroom's notes are empty for them (in production
+  too); a DM hid something, its Player read what it seems and not what it is, and after it was told they read it and had one
+  thing to see; an outsider and anon were refused.
+- Packs in PRE: the four cursed items of the SRD pack, at version 9 with its baseline, and the four of a private pack, each
+  accepted by the database's own check. A word that was split in the Spanish text of the berserker axe is corrected.
+
+### Left for the release
+
+1. The web application and the Edge Functions of the connector and of the notices go out after the migration, which is already
+   there.
+2. **Only then, the packs in production**, with the steps of PRE: `curse` in the drafts, the corrected word, publish as the owner,
+   and move the baseline of the SRD pack. The web of today refuses an entry with a key that it does not know. It goes with the
+   step that RYT-290 left.
+
 ## Not verified
 
 - Real phones, Safari and a real screen reader.

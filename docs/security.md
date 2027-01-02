@@ -526,7 +526,7 @@ cross-campaign DM, plus the guarded PRE mirror.
 - Glossary ids are `<kind>.<key>` for the SRD and `<kind>.<ref>--<key>` for other packs. The server
   does not validate the glossary ids stored in character builds (format only, as before).
 - One read is capped at 8 MB (`Too large`), checked on the entries' size before the answer is
-  built. Reads are not paginated; pack size at publish time is not capped yet.
+  built and on the answer itself. Reads are not paginated; pack size at publish time is not capped yet.
 
 ## Pack items and private packs (RYT-166, RYT-163)
 

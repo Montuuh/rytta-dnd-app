@@ -36,6 +36,17 @@ One run of each. An opening after a long pause took 2.7 s until the list: 1.0 to
 - `tests/unit/boot-shape.test.ts` and `tests/e2e/network-budget.spec.ts`: six plain requests before the application asks for anything, only with
   a session, and nothing left unsaid without signal.
 
+## Applied
+
+The migration was applied to production and PRE on 2 January 2027, and the server is kept awake since then. The same page, reading only:
+
+| Case                                 | Answer          |
+| ------------------------------------ | --------------- |
+| Reload after 40 s, two runs          | 255 and 323 ms  |
+| The same before                      | 718 ms          |
+
+Nine runs of the job and no failure. The calls answered 200, and stopped once the page was closed.
+
 ## Not tested
 
-The opening of the built page against the real server: the function is not there until the migration is applied. A real phone.
+What the page asks for as it starts to load, against the real server: it comes with the release. A real phone.

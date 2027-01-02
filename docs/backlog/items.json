@@ -8667,6 +8667,30 @@
         "The times of the live application after applying it"
       ],
       "evidence": ["docs/evidence/RYT-301/validation.md"]
+    },
+    {
+      "id": "RYT-302",
+      "title": "Reading what the packs hold costs the server less",
+      "priority": "P2",
+      "owner": "backend",
+      "status": "review",
+      "dependsOn": ["RYT-301"],
+      "sources": [
+        "Production's own numbers, 2 January 2027: the content library is the reading of the application that takes most of the database."
+      ],
+      "scope": "To say how many entries are not published, the library compares each entry with what is published of it. The rules of a campaign, asked for by everybody who opens it, unpack each entry up to seven times. The first comes from an index that is empty when all is published, and the second unpacks each entry once. The answers do not change. Non-goals: the list of pictures, which gains nothing, and keeping ready-made copies of the rules.",
+      "acceptance": [
+        "The library and its changes say the same for every state an entry can be in, without comparing the entries when they are read.",
+        "The rules of a pack are equal to those of before, for each category, version and part.",
+        "An answer of more than 8 MB is still refused.",
+        "Who may call each function does not change."
+      ],
+      "validation": [
+        "npm run check, with tests/database/lighter-content.test.ts",
+        "An independent security review before the migration reaches production",
+        "The times in production after applying it"
+      ],
+      "evidence": ["docs/evidence/RYT-302/validation.md"]
     }
   ]
 }
